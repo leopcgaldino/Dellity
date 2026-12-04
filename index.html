@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castelo Sombrio – Teste de Personagens</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #07050c; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+         font-family: ui-monospace, Menlo, Consolas, monospace; color: #b9afcc; padding: 12px; box-sizing: border-box; }
+  canvas { height: min(74dvh, 177.78vw); width: auto; aspect-ratio: 9 / 16; image-rendering: pixelated;
+           image-rendering: crisp-edges; border: 2px solid #2a2236; box-shadow: 0 0 40px rgba(0,0,0,0.8);
+           touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  #hud { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: 13px; min-height: 18px; color: #e6dcf5; }
+  #hud b { color: #ffb347; font-weight: normal; }
+  #help { font-size: 13px; line-height: 1.8; max-width: 960px; text-align: center; color: #8f85a6; }
+  kbd { background: #1d1828; border: 1px solid #433a5a; border-radius: 4px; padding: 1px 6px; color: #e6dcf5; font-family: inherit; }
+  @media (max-aspect-ratio: 4/5) {
+    body { padding: 0; gap: 0; background: #07050c; }
+    canvas { height: min(100dvh, 177.78vw); border: none; box-shadow: none; }
+    #hud, #help { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="720" height="1280"></canvas>
+<div id="hud"></div>
+<div id="help">
+  <kbd>←</kbd> <kbd>→</kbd> andar &nbsp;·&nbsp; <kbd>↑</kbd> golpe para cima &nbsp;·&nbsp;
+  <kbd>Espaço</kbd> pular &nbsp;·&nbsp; <kbd>Z</kbd> atacar (combo de 3) &nbsp;·&nbsp; <kbd>X</kbd> bloquear (segure) &nbsp;·&nbsp;
+  <kbd>C</kbd> dash &nbsp;·&nbsp; <kbd>K</kbd> morte (só no chão) &nbsp;·&nbsp; <kbd>H</kbd> hitboxes &nbsp;·&nbsp; <kbd>R</kbd> reiniciar &nbsp;·&nbsp; <kbd>T</kbd> trocar personagem · <kbd>B</kbd> trocar cenário (castelo / lava) · <kbd>B</kbd> também funciona na tela de escolha<br>Casas de cenário: arte de elie automata (licença gratuita)<br>Interface: Dark Ages UI, por Hypnobius (hypnobius.itch.io)<br>
+  Assassino: <kbd>A</kbd> arremesso · <kbd>S</kbd> magia · <kbd>D</kbd> Shadow Strike · <kbd>F</kbd> golpe ascendente · <kbd>J</kbd> reação a dano<br>
+  Monstros: <kbd>1</kbd>–<kbd>9</kbd> criam Mawcap, Bloodstalker, Deathcap, Lanterncap, Ironcap, Blightbloat, Thorncap, Ghostcap e Sporeshaman · <kbd>0</kbd> remove todos. Eles não atacam; recebem os golpes do personagem.<br>
+  Dano por dados: Z normal 1d4 · 3º golpe do combo 2d6 · ↑+Z, ↓+Z e Z no ar 1d6. Os números flutuam sobre o monstro.<br>
+  Animações ausentes são substituídas pelo Idle do personagem.
+</div>
+<script>
+'use strict';
+
+// ===== Constantes =====
+const W = 320, H = 180, GROUND = 150;
+const TORCHES = [{ x: 62, y: 92 }, { x: 258, y: 92 }];
+const DASH_T = 28;
+const DASH_SPEED = 3.2;
+const GRAV = 0.33;
+
+// ===== Personagens selecionáveis =====
+// tags: nome -> [primeiro frame, último frame] dentro da spritesheet (ordem linha a linha)
+// Animações que não existem usam o Idle.
+const CHARS = [
+  {
+    id: 'cavaleiro', name: 'Cavaleiro', src: 'sheet.png',
+    fw: 128, fh: 128, cols: 16, footX: 60, footY: 112, stepsPerFrame: 3, prev: 0.7,
+    tags: {
+      idle: [0, 7], run: [9, 16], dash: [18, 27], death: [94, 127],
+      atk1: [29, 46], atk2: [47, 67], atk3: [68, 93], atk4: [128, 197]
+    }
+  },
+  {
+    // Black Assassin (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada pelo jogo.
+    // Os 4 golpes usam a adaga; A arremesso, S magia, D Shadow Strike, F golpe ascendente (leste), J reação a dano.
+    id: 'assassino', name: 'Assassino', src: 'assassin.png',
+    fw: 109, fh: 85, cols: 16, footX: 59, footY: 83, stepsPerFrame: 4, ss: 2, prev: 0.8,
+    tags: {
+      idle: [0, 7], walk: [8, 15], run: [16, 23], jump: [24, 32],
+      atk1: [33, 41], atk2: [33, 41], atk3: [33, 41], atk4: [33, 41],
+      hit: [42, 57], death: [58, 74],
+      throw: [75, 83], spell: [84, 100], shadow: [101, 116], rising: [117, 124]
+    }
+  }
+];
+CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
+
+// Trajes do Assassino: mesma folha de animação (mesmos golpes), só o manto muda de cor
+const ASSASSIN_SKINS = ['assassin.png', 'assassin_verde.png'];
+const SKIN_IMGS = ASSASSIN_SKINS.map((src) => { const im = new Image(); im.src = src; return im; });
+let assassinSkin = 0;   // 0 = padrão (cinza), 1 = verde
+function setAssassinSkin(v) {
+  assassinSkin = v;
+  const c = CHARS.find((ch) => ch.id === 'assassino');
+  c.img = SKIN_IMGS[v];
+  c.cardBox = null;   // recalcula o recorte da foto no cartão
+}
+let CUR = CHARS[0];
+const tagOf = (name) => CUR.tags[name] || CUR.tags.idle;
+
+// Golpes: dur = passos de 60 Hz; tag = animação; box = hitbox aproximada [x1,y1,x2,y2] (local, olhando para +x)
+const ATK = {
+  stand: [
+    { dur: 30, tag: 'atk1', box: [8, -34, 30, -18] },
+    { dur: 32, tag: 'atk2', box: [8, -34, 30, -18] },
+    { dur: 40, tag: 'atk3', box: [8, -40, 34, -16] }
+  ],
+  up:   [{ dur: 36, tag: 'atk4', box: [-4, -50, 16, -14] }],
+  down: [{ dur: 36, tag: 'atk4', box: [6, -16, 30, -2] }],
+  air:  [{ dur: 36, tag: 'atk4', box: [6, -36, 28, -10] }]
+};
+const ATK_NAME = { stand: 'em pé', up: 'para cima', down: 'agachado', air: 'no ar' };
+
+// Dados de dano de cada golpe: [quantidade, lados]. Rolados a cada acerto em um monstro.
+ATK.stand[0].dice = [1, 4];
+ATK.stand[1].dice = [1, 4];
+ATK.stand[2].dice = [2, 6];   // estocada final do combo
+ATK.up[0].dice = [1, 6];
+ATK.down[0].dice = [1, 6];
+ATK.air[0].dice = [1, 6];
+
+function rollDice(n, sides) {
+  let total = 0;
+  for (let i = 0; i < n; i++) total += 1 + Math.floor(Math.random() * sides);
+  return total;
+}
+let lastRoll = '';
+let DMG_POPS = [];   // números de dano flutuantes
+
+// ===== Canvas =====
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const hud = document.getElementById('hud');
+// Toda a lógica usa unidades de 320×180; o canvas tem o dobro de resolução para os sprites ficarem nítidos
+// Tela em retrato (9:16, estilo Reels): 360×640 lógicos. A fase ocupa a faixa do meio;
+// em cima e embaixo ficam o título e os botões de toque.
+const PW = 360, PH = 640;
+const PX = 2;                 // pixels do canvas por unidade lógica (canvas 720×1280)
+const STAGE_K = 1.125;        // escala da fase: 320 -> 360 de largura
+const STAGE_Y = 150;          // origem da fase (chão no mesmo lugar)
+const FRAME_TOP = 102;        // topo da moldura: a fase mostra mais céu acima
+function setStageTransform() { ctx.setTransform(PX * STAGE_K, 0, 0, PX * STAGE_K, 0, PX * STAGE_Y); }
+function setPortraitTransform() { ctx.setTransform(PX, 0, 0, PX, 0, 0); }
+let nextMon = 0;              // próximo monstro criado pelo botão +MON
+
+// ===== Modo: 'menu' ou 'game' =====
+let mode = 'menu';
+let menuSel = 0;
+
+// ===== Entrada =====
+const keys = {};
+const pressed = {};
+let DEBUG = false;
+
+function norm(e) { return e.key.length === 1 ? e.key.toLowerCase() : e.key; }
+
+window.addEventListener('keydown', (e) => {
+  const k = norm(e);
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(k)) e.preventDefault();
+  if (e.repeat) return;
+  if (!keys[k]) pressed[k] = true;
+  keys[k] = true;
+  if (mode !== 'game') return;
+  if (/^[1-9]$/.test(k) && MON_DEFS[+k - 1]) spawnMonster(+k - 1);   // 1–9: cria um monstro
+  if (k === '0') MONSTERS = [];                                      // 0: remove todos
+  if (k === 'h') DEBUG = !DEBUG;
+  if (k === 'r') P = makePlayer();
+  if (k === 't') { mode = 'menu'; menuSel = CHARS.indexOf(CUR); }
+  if (k === 'b') SCENE = SCENE === 'castle' ? 'lava' : 'castle';
+  if (k === 'k' && P.onGround && !P.dead) {
+    P.dead = true; P.deathT = 0; P.vx = 0; P.roll.t = 0; P.atk.t = 0; P.act.t = 0; P.hitT = 0;
+  }
+});
+window.addEventListener('keyup', (e) => { keys[norm(e)] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+function takeEdges() {
+  const e = {
+    space: !!pressed[' '], z: !!pressed.z, c: !!pressed.c,
+    a: !!pressed.a, s: !!pressed.s, d: !!pressed.d, f: !!pressed.f, j: !!pressed.j
+  };
+  for (const k in pressed) delete pressed[k];
+  return e;
+}
+
+// ===== Utilidades =====
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function pixelCircle(c, cx, cy, r) {
+  for (let dy = -r; dy <= r; dy++) {
+    const w = Math.floor(Math.sqrt(r * r - dy * dy));
+    c.fillRect(cx - w, cy + dy, w * 2 + 1, 1);
+  }
+}
+
+// ===== Cenário estático (pré-renderizado) =====
+function drawWindow(g, x, y, w, h) {
+  g.fillStyle = '#07050c'; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+  const gl = g.createLinearGradient(0, y, 0, y + h);
+  gl.addColorStop(0, '#4a3c86'); gl.addColorStop(1, '#1b1433');
+  g.fillStyle = gl; g.fillRect(x, y + 3, w, h - 3);
+  g.fillRect(x + 2, y + 1, w - 4, 2); g.fillRect(x + 4, y, w - 8, 1);
+  g.fillStyle = '#07050c';
+  g.fillRect(x + (w >> 1), y + 1, 1, h - 1);
+  g.fillRect(x, y + (h >> 1), w, 1);
+}
+function drawPillar(g, x) {
+  g.fillStyle = '#2a2236'; g.fillRect(x + 3, 34, 10, GROUND - 40);
+  g.fillStyle = '#41375a'; g.fillRect(x + 3, 34, 2, GROUND - 40);
+  g.fillStyle = '#17121f'; g.fillRect(x + 11, 34, 2, GROUND - 40);
+  g.fillStyle = '#342b44'; g.fillRect(x, 26, 16, 2); g.fillRect(x, 28, 16, 6);
+  g.fillRect(x, GROUND - 6, 16, 6);
+}
+
+function buildBackground() {
+  const b = document.createElement('canvas'); b.width = W; b.height = H;
+  const g = b.getContext('2d');
+  const rnd = rng(42);
+
+  const sky = g.createLinearGradient(0, 0, 0, GROUND);
+  sky.addColorStop(0, '#040309'); sky.addColorStop(0.55, '#120d20'); sky.addColorStop(1, '#2a1c32');
+  g.fillStyle = sky; g.fillRect(0, 0, W, GROUND);
+
+  for (let i = 0; i < 80; i++) {
+    g.fillStyle = `rgba(190,190,240,${(0.15 + rnd() * 0.5).toFixed(2)})`;
+    g.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * 60), 1, 1);
+  }
+
+  const glow = g.createRadialGradient(262, 34, 8, 262, 34, 50);
+  glow.addColorStop(0, 'rgba(230,222,190,0.30)'); glow.addColorStop(1, 'rgba(230,222,190,0)');
+  g.fillStyle = glow; g.fillRect(200, 0, 120, 90);
+  g.fillStyle = '#e4dcc4'; pixelCircle(g, 262, 34, 10);
+  g.fillStyle = '#bfb49a'; g.fillRect(257, 30, 3, 3); g.fillRect(265, 37, 2, 2); g.fillRect(262, 26, 2, 1);
+
+  g.fillStyle = '#0d0918';
+  g.fillRect(0, 84, W, GROUND - 84);
+  const towers = [
+    { x: -4, w: 34, top: 50 }, { x: 40, w: 16, top: 66 },
+    { x: 140, w: 26, top: 36, spire: true }, { x: 176, w: 12, top: 64 },
+    { x: 262, w: 24, top: 46, spire: true }, { x: 296, w: 30, top: 60 }
+  ];
+  for (const t of towers) {
+    g.fillRect(t.x, t.top, t.w, GROUND - t.top);
+    for (let x = t.x; x < t.x + t.w; x += 4) g.fillRect(x, t.top - 3, 2, 3);
+    if (t.spire) {
+      g.beginPath();
+      g.moveTo(t.x - 1, t.top - 2); g.lineTo(t.x + t.w / 2, t.top - 24); g.lineTo(t.x + t.w + 1, t.top - 2);
+      g.closePath(); g.fill();
+    }
+  }
+  g.fillStyle = 'rgba(255,170,80,0.55)';
+  [[146, 50], [266, 56], [300, 70], [44, 74]].forEach(([x, y]) => g.fillRect(x, y, 2, 3));
+
+  g.fillStyle = '#1c1628'; g.fillRect(0, 96, W, GROUND - 96);
+  for (let y = 96, row = 0; y < GROUND; y += 6, row++) {
+    g.fillStyle = '#120d1b'; g.fillRect(0, y, W, 1);
+    for (let x = (row % 2) * 8; x < W; x += 16) g.fillRect(x, y, 1, 6);
+  }
+  drawWindow(g, 106, 100, 14, 28);
+  drawWindow(g, 200, 100, 14, 28);
+
+  drawPillar(g, 12);
+  drawPillar(g, 290);
+
+  for (const tc of TORCHES) {
+    g.fillStyle = '#3b3242';
+    g.fillRect(tc.x - 2, tc.y + 3, 5, 1);
+    g.fillRect(tc.x - 1, tc.y + 4, 3, 2);
+    g.fillRect(tc.x, tc.y, 1, 3);
+  }
+
+  const fog = g.createLinearGradient(0, GROUND - 26, 0, GROUND);
+  fog.addColorStop(0, 'rgba(120,100,150,0)'); fog.addColorStop(1, 'rgba(120,100,150,0.12)');
+  g.fillStyle = fog; g.fillRect(0, GROUND - 26, W, 26);
+
+  g.fillStyle = '#2b2435'; g.fillRect(0, GROUND, W, H - GROUND);
+  for (let y = GROUND + 6, row = 0; y < H; y += 6, row++) {
+    g.fillStyle = '#1c1726'; g.fillRect(0, y, W, 1);
+    for (let x = (row % 2) * 10; x < W; x += 20) g.fillRect(x, y - 6, 1, 6);
+  }
+  g.fillStyle = '#6a5c80'; g.fillRect(0, GROUND, W, 1);
+  g.fillStyle = '#3e3450'; g.fillRect(0, GROUND + 1, W, 1);
+
+  return b;
+}
+
+function buildVignette() {
+  const v = document.createElement('canvas'); v.width = W; v.height = H;
+  const g = v.getContext('2d');
+  const grd = g.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H / 2, W * 0.62);
+  grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.78)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  return v;
+}
+
+const BG_CANVAS = buildBackground();
+
+// ===== Cenário 2: lava (estático, pré-renderizado) =====
+function buildLava() {
+  const b = document.createElement('canvas'); b.width = W; b.height = H;
+  const g = b.getContext('2d');
+  const rnd = rng(7);
+  const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+
+  // Céu alaranjado
+  const sky = g.createLinearGradient(0, 0, 0, 120);
+  sky.addColorStop(0, '#c4531a'); sky.addColorStop(0.5, '#d4621f'); sky.addColorStop(1, '#e2792a');
+  g.fillStyle = sky; g.fillRect(0, 0, W, 120);
+
+  // Cadeias de montanhas, da mais distante para a mais próxima
+  const ridge = (color, baseY, amp, rough) => {
+    g.fillStyle = color; g.beginPath(); g.moveTo(0, H);
+    let y = baseY;
+    for (let x = 0; x <= W; x += 3) {
+      y = clamp(y + (rnd() - 0.5) * rough, baseY - amp, baseY + amp);
+      g.lineTo(x, Math.round(y));
+    }
+    g.lineTo(W, H); g.closePath(); g.fill();
+  };
+  ridge('#b4522a', 46, 16, 10);
+  ridge('#8c3a22', 70, 12, 8);
+  ridge('#68281c', 92, 8, 6);
+
+  // Vulcão à direita
+  g.fillStyle = '#5e2620';
+  g.beginPath();
+  g.moveTo(186, 120); g.lineTo(246, 68); g.lineTo(262, 62); g.lineTo(276, 70);
+  g.lineTo(300, 84); g.lineTo(320, 96); g.lineTo(320, 120); g.closePath(); g.fill();
+  g.strokeStyle = '#8a3a2a'; g.lineWidth = 1; g.beginPath();
+  g.moveTo(246, 68); g.lineTo(262, 62); g.lineTo(276, 70); g.lineTo(300, 84); g.lineTo(320, 96); g.stroke();
+  for (let i = 0; i < 40; i++) px(250 + rnd() * 66, 70 + rnd() * 44, 1 + Math.floor(rnd() * 2), 1, '#7a3226');
+
+  // Colina à esquerda
+  g.fillStyle = '#4a1c1a'; g.beginPath();
+  g.moveTo(0, 120); g.lineTo(0, 96); g.lineTo(40, 84); g.lineTo(80, 92);
+  g.lineTo(120, 104); g.lineTo(140, 112); g.lineTo(140, 120); g.closePath(); g.fill();
+
+  // Coluna de lava que sobe
+  const CX = 160, CW = 30;
+  px(CX, 0, CW, 124, '#d62a1c');
+  for (let i = 0; i < 6; i++) {
+    const x = CX + 2 + Math.floor(rnd() * (CW - 8));
+    for (let j = 0; j < 3; j++) px(x, Math.floor(rnd() * 110), 2, 10 + Math.floor(rnd() * 10), '#ff6a2a');
+  }
+  px(CX, 0, 2, 124, '#ff7a3a');
+  px(CX + CW - 4, 0, 4, 124, '#8a1410');
+
+  // Respingo da lava na base da coluna
+  for (let dx = -22; dx <= 22; dx++) {
+    const hgt = Math.round(8 * Math.sqrt(Math.max(0, 1 - (dx / 22) * (dx / 22))));
+    px(175 + dx, 120 - hgt, 1, hgt * 2, '#ff4a1e');
+    px(175 + dx, 120 - hgt, 1, 2, '#ffb040');
+  }
+
+  // Lago de lava (atrás do chão)
+  px(0, 118, W, 32, '#b81e10');
+  for (const y of [122, 128, 134, 140, 146]) {
+    for (let x = Math.floor(rnd() * 10); x < W; x += 12 + Math.floor(rnd() * 8)) {
+      px(x, y, 6 + Math.floor(rnd() * 8), 1, '#ff4a1e');
+      px(x + 2, y + 1, 4, 1, '#ff8a2a');
+    }
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * W, y = 120 + rnd() * 24, w = 4 + rnd() * 8;
+    px(x, y, w, 2, '#4a0c0a'); px(x, y - 1, w * 0.6, 1, '#6a1a10');
+  }
+  px(0, 117, W, 1, '#3a1410');
+  px(0, 118, W, 1, '#ff5a2a');
+
+  // Chão de rocha escura (linha de chão = 150)
+  px(0, GROUND, W, H - GROUND, '#1e1414');
+  px(0, GROUND, W, 1, '#5a2a22');
+  for (let i = 0; i < 26; i++) px(rnd() * W, GROUND + 2 + rnd() * 26, 3 + rnd() * 6, 1, '#ff4a1e');
+  for (let i = 0; i < 40; i++) px(rnd() * W, GROUND + 2 + rnd() * 28, 1, 1, '#2c1e1c');
+
+  // Rochas laterais
+  const rock = (pts) => {
+    g.fillStyle = '#1d1514'; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (const [x, y] of pts.slice(1)) g.lineTo(x, y);
+    g.closePath(); g.fill();
+    g.strokeStyle = '#3a2420'; g.lineWidth = 1; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (const [x, y] of pts.slice(1, -1)) g.lineTo(x, y);
+    g.stroke();
+  };
+  rock([[0, 104], [14, 124], [40, 150], [60, 180], [0, 180]]);
+  rock([[W, 100], [W - 14, 124], [W - 40, 150], [W - 60, 180], [W, 180]]);
+
+  return b;
+}
+const BG_LAVA = buildLava();
+let SCENE = 'castle';
+const sceneBg = () => (SCENE === 'lava' ? BG_LAVA : BG_CANVAS);
+
+// ===== Casas de fundo (decoração: sem colisão, não podem ser atacadas) =====
+// Arte: elie automata (licença gratuita, crédito obrigatório). Só a vista frontal (South).
+// Desenhadas a cada quadro, na resolução da tela, para não ficarem borradas.
+const DECOR = [
+  { src: 'forge_red.png', s: 0.42, cx: 62, bottom: 231 },   // ferraria vermelha (lado esquerdo)
+  { src: 'lodge.png', s: 0.55, cx: 154, bottom: 239 },     // casa de caça
+  { src: 'barracks.png', s: 0.5, cx: 278, bottom: 240 }     // quartel de arqueiros (lado direito, parte fora da tela)
+];
+const DECOR_BASE = 152;   // base das casas, na linha do chão
+for (const d of DECOR) { d.img = new Image(); d.img.src = d.src; }
+function drawDecor() {
+  ctx.save();
+  for (const d of DECOR) {
+    if (!d.img.complete || !d.img.naturalWidth) continue;
+    const w = 256 * d.s;
+    ctx.drawImage(d.img, d.cx - w / 2, DECOR_BASE - d.bottom * d.s, w, w);
+  }
+  ctx.restore();
+}
+
+const activeTorches = () => (SCENE === 'castle' ? TORCHES : []);
+
+const VIG_CANVAS = buildVignette();
+
+// ===== Personagem =====
+function makePlayer() {
+  return {
+    x: 48, y: GROUND, vx: 0, vy: 0, prevY: GROUND,
+    facing: 1, onGround: true, walking: false, walkT: 0, idleT: 0,
+    crouch: false, blocking: false,
+    dead: false, deathT: 0,
+    roll: { t: 0, cd: 0 },
+    atk: { t: 0, dur: 0, type: 'stand', combo: 0, lastType: null, lastCombo: 0, window: 0 },
+    act: { name: null, t: 0, dur: 0 },     // ações extras (arremesso, magia, Shadow Strike, golpe ascendente)
+    hitT: 0,                               // tempo restante da reação a dano
+    hp: 100, maxHp: 100,                   // imortal: o dano nunca leva abaixo de 1
+    lockT: 0, freeT: 0, immuneT: 0,        // anti-travamento: tempo preso, tempo livre, imunidade
+    cool: {}                               // recarga restante de cada habilidade
+  };
+}
+let P = makePlayer();
+
+// Teclas das ações extras e duração em passos de 60 Hz
+const ACTIONS = {
+  a: { name: 'throw', dur: 30 },
+  s: { name: 'spell', dur: 56 },
+  d: { name: 'shadow', dur: 53 },
+  f: { name: 'rising', dur: 27 }
+};
+const HIT_DUR = 40;
+// Recarga das habilidades, em ticks (60 = 1 s): evita repetir o mesmo golpe sem parar
+const COOLDOWN = { throw: 60, spell: 150, shadow: 120, rising: 90, combo: 50, up: 45, air: 45 };
+
+function startAttack(type, combo) {
+  const A = P.atk, d = ATK[type][combo];
+  A.type = type; A.combo = combo; A.dur = d.dur; A.t = 1;
+  A.lastType = type; A.lastCombo = combo;
+  A.serial = ++HIT_SEQ;
+}
+
+// Alcance visível de cada frame de ataque (unidades lógicas, a partir dos pés), por personagem.
+// Usado para o golpe corpo a corpo acertar só o que aparece perto do corpo.
+const REACH = {"cavaleiro":{"29":18,"30":19,"31":18,"32":17,"33":10,"34":16,"35":10,"36":55,"37":59,"38":63,"39":65,"40":68,"41":68,"42":26,"43":17,"44":20,"45":14,"46":18,"47":18,"48":22,"49":26,"50":64,"51":65,"52":66,"53":66,"54":67,"55":26,"56":21,"57":18,"58":13,"59":22,"60":28,"61":58,"62":61,"63":64,"64":65,"65":22,"66":22,"67":18,"68":18,"69":20,"70":20,"71":18,"72":18,"73":20,"74":20,"75":20,"76":18,"77":18,"78":18,"79":12,"80":8,"81":18,"82":42,"83":56,"84":57,"85":57,"86":58,"87":59,"88":48,"89":49,"90":20,"91":8,"92":19,"93":20,"128":18,"129":19,"130":19,"131":19,"132":19,"133":19,"134":19,"135":19,"136":19,"137":19,"138":19,"139":22,"140":28,"141":34,"142":51,"143":59,"144":59,"145":62,"146":60,"147":59,"148":59,"149":59,"150":59,"151":59,"152":59,"153":59,"154":59,"155":60,"156":61,"157":57,"158":40,"159":-18,"160":-5,"161":-5,"162":1,"163":47,"164":47,"165":49,"166":52,"167":54,"168":56,"169":-5,"170":-9,"171":-12,"172":-13,"173":-13,"174":-13,"175":-13,"176":-13,"177":-9,"178":-9,"179":47,"180":50,"181":39,"182":40,"183":36,"184":34,"185":32,"186":31,"187":-11,"188":-13,"189":-13,"190":-12,"191":-12,"192":-8,"193":9,"194":22,"195":20,"196":19,"197":19},"igq":{"12":16,"13":16,"14":23,"15":24,"16":24,"17":24,"18":22,"19":21,"20":16,"21":16,"22":20,"23":20,"24":31,"25":31,"26":31,"27":22,"28":20,"29":20,"30":22,"31":22,"32":15,"33":14,"34":17,"35":16,"36":8,"37":16,"38":38,"39":40,"40":40,"41":41,"42":88,"43":87,"44":27,"45":27,"46":24,"47":22,"48":22,"49":22,"50":23,"51":24,"52":20,"53":20,"54":26,"55":30,"56":33,"57":36,"58":27,"59":24},"assassino":{"33":11,"34":17,"35":22,"36":18,"37":13,"38":15,"39":15,"40":14,"41":18,"75":23,"76":23,"77":16,"78":18,"79":18,"80":18,"81":18,"82":18,"83":18,"84":8,"85":9,"86":8,"87":8,"88":8,"89":16,"90":20,"91":24,"92":22,"93":22,"94":22,"95":16,"96":16,"97":16,"98":14,"99":11,"100":8,"101":8,"102":8,"103":10,"104":9,"105":10,"106":10,"107":10,"108":14,"109":16,"110":15,"111":20,"112":19,"113":21,"114":22,"115":24,"116":24,"117":8,"118":22,"119":19,"120":11,"121":11,"122":11,"123":10,"124":9}};
+const MELEE_CAP = 24;   // alcance máximo de golpes corpo a corpo
+function meleeReach(localX2, frame) {
+  const table = REACH[CUR.id];
+  const r = table && table[frame] !== undefined ? table[frame] : localX2;
+  return Math.min(r, localX2, MELEE_CAP);
+}
+
+// Hitbox do golpe em coordenadas do mundo (só nos quadros ativos)
+function attackBox(pl) {
+  const A = pl.atk;
+  if (A.t <= 0) return null;
+  const d = ATK[A.type][A.combo];
+  const k = A.t / d.dur;
+  if (k < 0.25 || k > 0.8) return null;
+  const [lx1, ly1, lx2b, ly2] = d.box;
+  const lx2 = meleeReach(lx2b, currentFrame());   // corpo a corpo: não passa do que aparece perto do corpo
+  const x1 = pl.facing > 0 ? pl.x + lx1 : pl.x - lx2;
+  const x2 = pl.facing > 0 ? pl.x + lx2 : pl.x - lx1;
+  return { x1, x2, y1: pl.y + ly1, y2: pl.y + ly2 };
+}
+
+// ===== Monstros (teste: não causam dano; recebem golpes do personagem) =====
+const MON_DEFS = [
+  { name: 'Mawcap', hp: 10 }, { name: 'Bloodstalker', hp: 12 }, { name: 'Deathcap', hp: 14 },
+  { name: 'Lanterncap', hp: 8 }, { name: 'Ironcap', hp: 20 }, { name: 'Blightbloat', hp: 9 },
+  { name: 'Thorncap', hp: 16 }, { name: 'Ghostcap', hp: 10 }, { name: 'Sporeshaman', hp: 11 }
+];
+// Planilha: uma linha por monstro; colunas 0–8 = leste (Idle), 9–17 = oeste (Idle). Resolução nativa (ss = 2)
+const MON_SHEET = { cw: 80, ch: 90, footX: 40, footY: 78, ss: 2 };
+const MON_IMG = new Image();
+MON_IMG.src = 'monsters.png';
+const MON_TMP = document.createElement('canvas');
+MON_TMP.width = MON_SHEET.cw; MON_TMP.height = MON_SHEET.ch;
+const MON_TMP_CTX = MON_TMP.getContext('2d');
+let MONSTERS = [];
+let monTick = 0;
+
+function spawnMonster(i, xAt) {
+  const def = MON_DEFS[i];
+  const x = xAt !== undefined ? xAt : clamp(P.x + 70 * P.facing, 30, W - 30);
+  MONSTERS.push({ row: i, name: def.name, x, hp: def.hp, maxHp: def.hp, flash: 0, kx: 0, dead: false, deadT: 0, lastSerial: -1, cd: 40 });
+}
+
+// Golpes extras que causam dano: caixa de acerto (local, olhando para +x), janela ativa e dados
+const ACT_HIT = {
+  throw:  { box: [10, -30, 70, -14], from: 0.3,  to: 0.8,  dice: [1, 6] },
+  spell:  { box: [-12, -44, 44, -2], from: 0.4,  to: 0.7,  dice: [2, 4] },
+  shadow: { box: [4, -34, 46, -8],   from: 0.25, to: 0.75, dice: [2, 6], melee: true },
+  rising: { box: [4, -50, 26, -14],  from: 0.2,  to: 0.8,  dice: [1, 8], melee: true }
+};
+let HIT_SEQ = 0;   // identifica cada golpe, para o mesmo monstro não ser atingido duas vezes
+
+function worldBox(lb) {
+  const [lx1, ly1, lx2, ly2] = lb;
+  return {
+    x1: P.facing > 0 ? P.x + lx1 : P.x - lx2,
+    x2: P.facing > 0 ? P.x + lx2 : P.x - lx1,
+    y1: P.y + ly1, y2: P.y + ly2
+  };
+}
+
+// Golpe ativo neste quadro (adaga ou ação extra), com caixa, identificador e dados
+function currentHit() {
+  if (P.act.t > 0 && ACT_HIT[P.act.name]) {
+    const h = ACT_HIT[P.act.name], k = P.act.t / P.act.dur;
+    if (k < h.from || k > h.to) return null;
+    // Shadow Strike e golpe ascendente são corpo a corpo: alcance limitado ao que aparece
+    const lb = h.melee ? [h.box[0], h.box[1], meleeReach(h.box[2], currentFrame()), h.box[3]] : h.box;
+    return { box: worldBox(lb), serial: P.act.serial, dice: h.dice };
+  }
+  const box = attackBox(P);
+  if (!box) return null;
+  return { box, serial: P.atk.serial, dice: ATK[P.atk.type][P.atk.combo].dice };
+}
+
+// ===== Luta automática =====
+let ANTI_LOCK = true; // anti-travamento: 3 s presos -> 2 s de imunidade
+let FIGHT = true;     // luta ligada: monstros aparecem, andam, atacam e o personagem luta sozinho
+let spawnT = 0;
+const FIGHT_MAX = 6;  // monstros vivos ao mesmo tempo
+const FIGHT_SPAWN = 90;   // quadros entre um spawn e outro (1,5 s)
+
+function spawnRandom() {
+  const i = Math.floor(Math.random() * MON_DEFS.length);
+  spawnMonster(i, Math.random() < 0.5 ? 30 : W - 30);
+  const m = MONSTERS[MONSTERS.length - 1];
+  m.hp = m.maxHp = Math.round(MON_DEFS[i].hp * (1 + 0.25 * (WAVE - 1)));   // mais forte a cada onda
+  m.fromWave = true;   // conta para a quota da onda
+}
+// ===== Ondas: quota de monstros derrotados, XP e níveis =====
+const WAVE_XP = 50;                       // XP que cada personagem ganha ao terminar uma onda
+const waveQuota = (w) => 50 + 10 * (w - 1);   // monstros a derrotar na onda (50, 60, 70...)
+const xpNeed = (lvl) => 100 + 50 * lvl;   // XP para subir do nível lvl para lvl + 1
+const KILL_XP = 10;                       // XP para o personagem que derrota um monstro
+
+// Dá XP a um personagem e sobe o nível quando completa a barra
+function addXP(ci, amt) {
+  const L = LEVELS[ci];
+  L.xp += amt;
+  while (L.xp >= xpNeed(L.lvl)) {
+    L.xp -= xpNeed(L.lvl);
+    L.lvl++;
+    applyMaxHp(ci, 10);
+    const f = CHARS.indexOf(CUR) === ci ? P : TEAM_AI.find((t) => t.ci === ci);
+    if (f) DMG_POPS.push({ x: f.x, t: 0, text: 'NV UP', dice: '' });
+  }
+}
+let WAVE = 1, waveSpawned = 0, waveKilled = 0, waveWait = 0, waveEnding = false;
+let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, zerado em cada partida
+
+// ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
+const ATTR_BASE = {
+  cavaleiro: { for: 3, vit: 4, agi: 2 },   // Força, Vitalidade, Agilidade
+  assassino: { for: 3, vit: 2, agi: 5 }
+};
+const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
+function attrOf(ci, key) {
+  const b = ATTR_BASE[CHARS[ci].id] || { for: 2, vit: 2, agi: 2 };
+  return b[key] + LEVELS[ci].lvl;
+}
+const forBonus = (ci) => attrOf(ci, 'for') - 2;                       // dano extra somado aos dados
+const mhpOf = (ci) => 80 + 5 * attrOf(ci, 'vit') + 10 * LEVELS[ci].lvl; // vida máxima
+const agiMul = (ci) => 1 + 0.03 * attrOf(ci, 'agi');                  // velocidade de caminhada
+
+function resetMatch() {
+  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
+}
+
+// Aplica o novo máximo de vida e cura um pouco ao subir de nível
+function applyMaxHp(ci, heal) {
+  const mx = mhpOf(ci);
+  if (CHARS.indexOf(CUR) === ci) { P.maxHp = mx; P.hp = Math.min(mx, P.hp + heal); }
+  for (const f of TEAM_AI) if (f.ci === ci) { f.maxHp = mx; f.hp = Math.min(mx, f.hp + heal); }
+}
+
+function grantWaveXP() {
+  CHARS.forEach((_, ci) => addXP(ci, WAVE_XP));
+}
+
+function updateFight() {
+  // Conta os monstros da onda derrotados (qualquer golpe, do personagem ou da equipe)
+  for (const m of MONSTERS) {
+    if (m.dead && !m.counted) {
+      m.counted = true;
+      if (m.fromWave) waveKilled++;
+      if (m.killer !== undefined) addXP(m.killer, KILL_XP);
+    }
+  }
+  if (waveEnding) {
+    waveWait++;
+    if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas, depois a próxima começa sozinha
+      WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
+    }
+    return;
+  }
+  spawnT++;
+  const quota = waveQuota(WAVE);
+  const alive = MONSTERS.filter((m) => !m.dead).length;
+  if (waveKilled >= quota || (waveSpawned >= quota && alive === 0)) {
+    waveEnding = true; waveWait = 0;
+    grantWaveXP();
+    return;
+  }
+  if (waveSpawned < quota && spawnT >= FIGHT_SPAWN && alive < FIGHT_MAX) {
+    spawnT = 0; spawnRandom(); waveSpawned++;
+  }
+}
+// Piloto automático: anda até o monstro mais perto e ataca com o combo Z
+let autoT = 0;
+function autoPilot(e) {
+  if (!FIGHT || P.dead) return e;
+  keys.ArrowLeft = false; keys.ArrowRight = false; keys.ArrowUp = false; keys.x = false;
+  const alive = MONSTERS.filter((m) => !m.dead);
+  if (alive.length === 0 || P.hitT > 0) return e;
+  const alvo = alive.reduce((a, m) => (Math.abs(m.x - P.x) < Math.abs(a.x - P.x) ? m : a));
+  const dist = alvo.x - P.x;
+  const lado = dist > 0 ? 'ArrowRight' : 'ArrowLeft';
+  if (Math.abs(dist) > 26) {
+    keys[lado] = true;                  // anda até o alvo
+  } else {
+    if (Math.sign(dist) !== P.facing) keys[lado] = true;   // vira para o alvo
+    autoT++;
+    if (autoT % 28 === 0) e.z = true;   // golpes em sequência, até 3 no combo
+  }
+  return e;
+}
+// Anti-travamento: se o personagem ficar 3 s seguidos sofrendo golpes, fica imune por 2 s
+function updateLock() {
+  if (P.immuneT > 0) P.immuneT--;
+  if (P.hitT > 0) {
+    P.freeT = 0;
+    if (ANTI_LOCK && P.immuneT === 0) P.lockT++;
+  } else {
+    P.freeT++;
+    if (P.freeT >= 60) P.lockT = 0;   // 1 s livre quebra a sequência
+  }
+  if (ANTI_LOCK && P.immuneT === 0 && P.lockT >= 180) {
+    P.immuneT = 120;                  // 2 s de imunidade
+    P.lockT = 0;
+    P.hitT = 0; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;   // o personagem volta a reagir
+  }
+}
+
+// Liga/desliga só o automático do personagem controlado; a equipe e os monstros seguem sempre
+function toggleFight() {
+  FIGHT = !FIGHT;
+  autoT = 0;
+  if (!FIGHT) releaseAll();   // personagem controlado volta ao controle manual
+}
+
+// ===== Equipe: personagens controlados pelo computador =====
+// O personagem controlado pelo jogador é P; os outros da equipe ficam em TEAM_AI.
+const ALLY_DUR = 36, ALLY_HIT_AT = 18, ALLY_COOLDOWN = 50;
+let ALLY_SERIAL = 0;
+let TEAM_AI = [];
+function makeFighter(ci, x) {
+  const mx = mhpOf(ci);
+  return { ci, x, facing: -1, hp: mx, maxHp: mx, cd: 0, walking: false, walkT: 0, flash: 0, atk: { t: 0, serial: 0 } };
+}
+// Animação que não existe usa o Idle (ex.: o Fogo só tem Idle)
+function animTag(c, name) { return c.tags[name] || c.tags.idle; }
+
+// Monstro escolhe o personagem da equipe mais perto (inclui o controlado)
+function nearestFighter(m) {
+  let best = P, bd = Math.abs(m.x - P.x);
+  for (const f of TEAM_AI) {
+    const d = Math.abs(m.x - f.x);
+    if (d < bd) { best = f; bd = d; }
+  }
+  return best;
+}
+
+function updateTeam() {
+  for (const f of TEAM_AI) {
+    if (f.flash > 0) f.flash--;
+    f.walking = false;
+    updateFighter(f);
+  }
+}
+
+function updateFighter(A) {
+  if (A.atk.t > 0) {
+    A.atk.t++;
+    if (A.atk.t === ALLY_HIT_AT) {   // o golpe acerta no meio da animação
+      for (const m of MONSTERS) {
+        if (m.dead) continue;
+        const rel = (m.x - A.x) * A.facing;   // positivo = à frente do personagem
+        if (rel > -4 && rel < 30 && m.allySerial !== A.atk.serial) {
+          m.allySerial = A.atk.serial;
+          const roll = rollDice(1, 6) + forBonus(A.ci);
+          m.hp = Math.max(0, m.hp - roll);
+          m.flash = 8;
+          m.kx = (m.x >= A.x ? 1 : -1) * 2;
+          DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: '1d6' });
+          if (m.hp <= 0) { m.dead = true; m.deadT = 0; m.killer = A.ci; }
+        }
+      }
+    }
+    if (A.atk.t > ALLY_DUR) A.atk.t = 0;
+    return;
+  }
+  if (A.cd > 0) A.cd--;
+  const alive = MONSTERS.filter((m) => !m.dead);
+  if (alive.length === 0) return;
+  const alvo = alive.reduce((a, m) => (Math.abs(m.x - A.x) < Math.abs(a.x - A.x) ? m : a));
+  const dist = alvo.x - A.x;
+  if (Math.abs(dist) > 22) {
+    A.x = clamp(A.x + Math.sign(dist) * 0.7, 20, W - 20);
+    A.facing = Math.sign(dist);
+    A.walking = true;
+  } else if (A.cd === 0) {
+    A.facing = Math.sign(dist) || A.facing;
+    A.atk.t = 1; A.atk.serial = ++ALLY_SERIAL; A.cd = ALLY_COOLDOWN;
+  }
+}
+
+function drawFighter(A) {
+  const c = CHARS[A.ci];
+  if (!(c.img.complete && c.img.naturalWidth)) return;
+  let fr;
+  if (A.atk.t > 0) {
+    const t = animTag(c, 'atk1'), n = t[1] - t[0] + 1;
+    fr = t[0] + Math.min(n - 1, Math.floor((A.atk.t - 1) / ALLY_DUR * n));
+  } else if (A.walking) {
+    const t = animTag(c, 'run'), n = t[1] - t[0] + 1;
+    A.walkT++;
+    fr = t[0] + Math.floor(A.walkT / 3) % n;
+  } else {
+    const t = animTag(c, 'idle'), n = t[1] - t[0] + 1;
+    fr = t[0] + Math.floor(monTick / 8) % n;
+  }
+  const col = fr % c.cols, row = Math.floor(fr / c.cols);
+  const ss = c.ss || 1;
+  ctx.save();
+  ctx.translate(Math.round(A.x), GROUND);
+  ctx.scale(A.facing, 1);
+  if (A.flash > 0 && A.flash % 2 === 0) ctx.globalAlpha = 0.5;
+  ctx.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, -c.footX / ss, -c.footY / ss, c.fw / ss, c.fh / ss);
+  ctx.restore();
+}
+
+// Troca o personagem controlado; o anterior passa a ser automático
+function switchTo(ci) {
+  const atual = CHARS.indexOf(CUR);
+  if (ci === atual) return;
+  const idx = TEAM_AI.findIndex((f) => f.ci === ci);
+  if (idx < 0) return;
+  const novo = TEAM_AI.splice(idx, 1)[0];
+  const antigo = makeFighter(atual, P.x);
+  antigo.facing = P.facing; antigo.hp = P.hp; antigo.maxHp = P.maxHp; antigo.cd = 30;
+  TEAM_AI.push(antigo);
+  CUR = CHARS[ci];
+  P = makePlayer();
+  P.x = novo.x; P.facing = novo.facing; P.hp = novo.hp; P.maxHp = novo.maxHp;
+  menuSel = ci;
+}
+
+function updateMonsters() {
+  monTick++;
+  for (const p of DMG_POPS) p.t++;
+  DMG_POPS = DMG_POPS.filter((p) => p.t < 45);
+  const hit = currentHit();   // só existe nos quadros em que o golpe causa dano
+  for (const m of MONSTERS) {
+    if (m.dead) { m.deadT++; continue; }
+    if (m.flash > 0) m.flash--;
+    if (Math.abs(m.kx) > 0.05) { m.x = clamp(m.x + m.kx, 12, W - 12); m.kx *= 0.8; } else m.kx = 0;
+    {
+      const alvoM = nearestFighter(m);
+      const dist = m.x - alvoM.x;
+      if (Math.abs(dist) > 18) m.x = clamp(m.x - Math.sign(dist) * 0.35, 12, W - 12);   // anda até o alvo
+      else if (m.cd > 0) m.cd--;
+      else if (alvoM !== P) {                                    // ataca um aliado automático
+        const dmg = rollDice(1, 4);
+        alvoM.hp = Math.max(1, alvoM.hp - dmg);
+        alvoM.flash = 6;
+        DMG_POPS.push({ x: alvoM.x, t: 0, text: `-${dmg}`, dice: '1d4' });
+        m.cd = 70;
+      } else if (P.hitT === 0 && !P.dead && P.immuneT === 0) {   // ataca o personagem controlado
+        const dmg = rollDice(1, 4);
+        P.hp = Math.max(1, P.hp - dmg);
+        P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
+        DMG_POPS.push({ x: P.x, t: 0, text: `-${dmg}`, dice: '1d4' });
+        m.cd = 70;
+      }
+    }
+    if (hit && m.lastSerial !== hit.serial) {
+      const b = hit.box;
+      if (b.x1 < m.x + 10 && b.x2 > m.x - 10 && b.y1 < GROUND && b.y2 > GROUND - 30) {
+        m.lastSerial = hit.serial;
+        const [n, sides] = hit.dice;
+        const roll = rollDice(n, sides) + forBonus(CHARS.indexOf(CUR));
+        m.hp = Math.max(0, m.hp - roll);
+        m.flash = 8;
+        lastRoll = `${n}d${sides} = ${roll}`;
+        DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}` });
+        m.kx = (m.x >= P.x ? 1 : -1) * 2;
+        if (m.hp <= 0) { m.dead = true; m.deadT = 0; m.killer = CHARS.indexOf(CUR); }
+      }
+    }
+  }
+  MONSTERS = MONSTERS.filter((m) => !m.dead || m.deadT < 40);
+}
+
+function drawPops() {
+  ctx.textAlign = 'center';
+  for (const p of DMG_POPS) {
+    const y = GROUND - 40 - p.t * 0.35;
+    ctx.globalAlpha = Math.max(0, 1 - p.t / 45);
+    ctx.font = '5px monospace';
+    ctx.fillStyle = '#000';
+    ctx.fillText(p.dice, p.x + 1, y + 1);
+    ctx.fillStyle = '#b9afcc';
+    ctx.fillText(p.dice, p.x, y);
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = '#000';
+    ctx.fillText(p.text, p.x + 1, y + 9);
+    ctx.fillStyle = '#ffd34d';
+    ctx.fillText(p.text, p.x, y + 8);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
+}
+
+function drawMonsters() {
+  if (!MON_IMG.complete || !MON_IMG.naturalWidth) return;
+  const { cw, ch, footX, footY, ss } = MON_SHEET;
+  for (const m of MONSTERS) {
+    const col = (P.x > m.x ? 0 : 9) + (Math.floor(monTick / 6) % 9);   // vira para o personagem
+    ctx.save();
+    if (m.dead) ctx.globalAlpha = Math.max(0, 1 - m.deadT / 40);
+    // sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(Math.round(m.x) - 5, GROUND + 1, 10, 1);
+    // sprite (flash branco quando atingido)
+    MON_TMP_CTX.clearRect(0, 0, cw, ch);
+    MON_TMP_CTX.drawImage(MON_IMG, col * cw, m.row * ch, cw, ch, 0, 0, cw, ch);
+    if (m.flash > 0) {
+      MON_TMP_CTX.globalCompositeOperation = 'source-atop';
+      MON_TMP_CTX.fillStyle = 'rgba(255,255,255,0.8)';
+      MON_TMP_CTX.fillRect(0, 0, cw, ch);
+      MON_TMP_CTX.globalCompositeOperation = 'source-over';
+    }
+    ctx.drawImage(MON_TMP, 0, 0, cw, ch,
+                  Math.round(m.x) - footX / ss, GROUND - footY / ss, cw / ss, ch / ss);
+    ctx.restore();
+    // barra de vida
+    if (!m.dead && m.hp < m.maxHp) {
+      R(ctx, Math.round(m.x) - 7, GROUND - 35, 14, 2, '#2a0d0d');
+      R(ctx, Math.round(m.x) - 7, GROUND - 35, Math.round(14 * m.hp / m.maxHp), 2, '#e0484c');
+    }
+  }
+}
+
+// ===== Atualização (passo fixo de 60 Hz) =====
+function update(e) {
+  const A = P.atk;
+
+  if (P.dead) {
+    P.deathT++;
+    P.vx = 0;
+    P.walking = false;
+    return;
+  }
+
+  // Reação a dano e ações extras bloqueiam o movimento
+  const stunned = P.hitT > 0;
+  if (stunned) P.hitT--;
+  if (P.act.t > 0) { P.act.t++; if (P.act.t > P.act.dur) P.act.t = 0; }
+  const busy = stunned || P.act.t > 0;
+
+  const left = !busy && !!keys.ArrowLeft, right = !busy && !!keys.ArrowRight;
+  const up = !!keys.ArrowUp;
+  const holdJump = !!keys[' '], holdBlock = !!keys.x;
+
+  P.idleT++;
+  if (P.roll.cd > 0) P.roll.cd--;
+  for (const key in P.cool) if (P.cool[key] > 0) P.cool[key]--;
+  if (P.roll.t > 0) P.roll.t--;
+  if (A.window > 0) A.window--;
+  if (A.t > 0) {
+    A.t++;
+    if (A.t > A.dur) {
+      A.t = 0;
+      A.window = (A.type === 'stand' && A.combo < 2) ? 40 : 0;
+    }
+  }
+
+  let attacking = A.t > 0 || busy;
+  let rolling = P.roll.t > 0;
+
+  if (!attacking && !rolling && left !== right) P.facing = left ? -1 : 1;
+
+  P.blocking = holdBlock && P.onGround && !attacking && !rolling;
+  P.crouch = false;   // agachar removido: a pose achatava o sprite
+
+  // Dash
+  if (e.c && P.onGround && !rolling && !attacking && !P.blocking && P.roll.cd === 0) {
+    P.roll.t = DASH_T; P.roll.cd = 40; rolling = true;
+  }
+
+  // Ataque
+  if (e.z && !rolling && !P.blocking && !busy) {
+    if (!attacking) {
+      const type = !P.onGround ? 'air' : up ? 'up' : 'stand';
+      let combo = 0;
+      if (type === 'stand' && A.window > 0 && A.lastType === 'stand') combo = (A.lastCombo + 1) % 3;
+      const key = type === 'stand' ? (combo === 0 ? 'combo' : null) : type;   // só o início do combo e os golpes especiais têm recarga
+      if (!(key && P.cool[key] > 0)) {
+        startAttack(type, combo);
+        if (type === 'stand' && combo === 2) P.cool.combo = COOLDOWN.combo;
+        if (type === 'up' || type === 'air') P.cool[type] = COOLDOWN[type];
+      }
+    } else if (A.type === 'stand' && A.combo < 2 && A.t >= ATK.stand[A.combo].dur * 0.45) {
+      startAttack('stand', A.combo + 1);
+      if (A.combo === 2) P.cool.combo = COOLDOWN.combo;   // o 3º golpe do combo começa a recarga
+    }
+    attacking = A.t > 0;
+  }
+
+  // Ações extras e reação a dano (só se o personagem tiver a animação)
+  if (e.j && CUR.tags.hit && P.hitT === 0) {
+    P.hitT = HIT_DUR; P.act.t = 0; A.t = 0; A.window = 0; attacking = true;
+  } else if (!busy && !rolling && A.t <= 0) {
+    for (const k of ['a', 's', 'd', 'f']) {
+      if (e[k] && CUR.tags[ACTIONS[k].name]) {
+        const nm = ACTIONS[k].name;
+        if (P.cool[nm] > 0) break;   // em recarga: o toque não faz nada
+        P.cool[nm] = COOLDOWN[nm];
+        P.act.name = nm; P.act.t = 1; P.act.dur = ACTIONS[k].dur;
+        P.act.serial = ++HIT_SEQ;
+        attacking = true;
+        break;
+      }
+    }
+  }
+
+  // Pulo
+  if (e.space && P.onGround && !P.crouch && !P.blocking && !rolling && !attacking) {
+    P.vy = -5.6; P.onGround = false;
+  }
+  if (P.vy < 0 && !holdJump) P.vy = Math.max(P.vy, -2.2);
+
+  // Horizontal
+  const move = (right ? 1 : 0) - (left ? 1 : 0);
+  if (rolling) P.vx = P.facing * DASH_SPEED;
+  else if (attacking && !P.onGround) { /* mantém impulso no ar */ }
+  else if (P.crouch || (attacking && P.onGround)) P.vx = 0;
+  else if (P.blocking) P.vx = move * 0.5;
+  else P.vx = move * 1.8 * agiMul(CHARS.indexOf(CUR));
+
+  // Física
+  P.vy = Math.min(P.vy + GRAV, 6);
+  P.prevY = P.y;
+  P.x = clamp(P.x + P.vx, 12, W - 12);
+  P.y += P.vy;
+
+  // Colisão
+  const wasAir = !P.onGround;
+  P.onGround = false;
+  if (P.vy >= 0) {
+    if (P.y >= GROUND) { P.y = GROUND; P.vy = 0; P.onGround = true; }
+  }
+  if (P.onGround && wasAir && A.t > 0 && A.type === 'air') { A.t = 0; A.window = 0; }
+
+  P.walking = P.onGround && Math.abs(P.vx) > 0.1 && !P.crouch && !attacking && !rolling && !P.blocking;
+  if (P.walking) P.walkT++;
+}
+
+// ===== Desenho =====
+// Escolhe o frame da spritesheet do personagem atual
+function currentFrame() {
+  const A = P.atk, s = CUR.stepsPerFrame;
+  if (P.dead) {
+    const t = tagOf('death'), n = t[1] - t[0] + 1;
+    return t[0] + Math.min(n - 1, Math.floor(P.deathT / s));
+  }
+  if (P.hitT > 0) {
+    const t = tagOf('hit'), n = t[1] - t[0] + 1;
+    return t[0] + Math.min(n - 1, Math.floor((1 - P.hitT / HIT_DUR) * n));
+  }
+  if (P.act.t > 0) {
+    const t = tagOf(P.act.name), n = t[1] - t[0] + 1;
+    return t[0] + Math.min(n - 1, Math.floor(Math.min(1, P.act.t / P.act.dur) * n));
+  }
+  if (A.t > 0) {
+    const d = ATK[A.type][A.combo], t = tagOf(d.tag);
+    const k = Math.min(1, A.t / d.dur), n = t[1] - t[0] + 1;
+    return t[0] + Math.min(n - 1, Math.floor(k * n));
+  }
+  if (P.roll.t > 0) {
+    const t = tagOf('dash'), n = t[1] - t[0] + 1;
+    return t[0] + Math.min(n - 1, Math.floor((1 - P.roll.t / DASH_T) * n));
+  }
+  if (!P.onGround) return (CUR.tags.jump || CUR.tags.run || CUR.tags.idle)[0];
+  if (P.walking) {
+    const t = CUR.tags.walk ? tagOf('walk') : tagOf('run'), n = t[1] - t[0] + 1;
+    return t[0] + (Math.floor(P.walkT / s) % n);
+  }
+  const t = tagOf('idle'), n = t[1] - t[0] + 1;
+  return t[0] + (Math.floor(P.idleT / s) % n);
+}
+
+function drawPlayer() {
+  if (!CUR.img.complete || !CUR.img.naturalWidth) return;
+  const fr = currentFrame();
+  const col = fr % CUR.cols, row = Math.floor(fr / CUR.cols);
+  ctx.save();
+  ctx.translate(Math.round(P.x), Math.round(P.y));
+  ctx.scale(P.facing, 1);
+  if (P.crouch) ctx.scale(1, 0.72);
+  const ss = CUR.ss || 1;   // pixels da planilha por unidade lógica
+  ctx.drawImage(CUR.img, col * CUR.fw, row * CUR.fh, CUR.fw, CUR.fh,
+                -CUR.footX / ss, -CUR.footY / ss, CUR.fw / ss, CUR.fh / ss);
+  ctx.restore();
+}
+
+function render(t) {
+  setStageTransform();
+  ctx.drawImage(sceneBg(), 0, 0);
+  drawDecor();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const tc of activeTorches()) {
+    const f = 0.85 + 0.15 * Math.sin(t * 0.012 + tc.x) + 0.05 * Math.sin(t * 0.031 + tc.y);
+    const gr = ctx.createRadialGradient(tc.x, tc.y, 2, tc.x, tc.y, 64);
+    gr.addColorStop(0, `rgba(255,150,70,${(0.24 * f).toFixed(3)})`);
+    gr.addColorStop(1, 'rgba(255,150,70,0)');
+    ctx.fillStyle = gr; ctx.fillRect(tc.x - 64, tc.y - 64, 128, 128);
+  }
+  ctx.restore();
+
+  for (const tc of activeTorches()) {
+    const flick = Math.sin(t * 0.02 + tc.x) > 0.2 ? 1 : 0;
+    R(ctx, tc.x - 2, tc.y - 6 - flick, 4, 4 + flick, '#ff7a1f');
+    R(ctx, tc.x - 1, tc.y - 7 - flick, 2, 3, '#ffd34d');
+    R(ctx, tc.x - 1, tc.y - 5, 1, 1, '#fff4c2');
+  }
+
+  R(ctx, Math.round(P.x) - 6, GROUND + 1, 12, 1, 'rgba(0,0,0,0.4)');
+
+  drawMonsters();
+  for (const f of TEAM_AI) drawFighter(f);
+  drawPlayer();
+  drawPops();
+
+  if (DEBUG) {
+    const bh = P.crouch ? 16 : 24;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#3cff7a';
+    ctx.strokeRect(Math.round(P.x) - 5 + 0.5, Math.round(P.y) - bh + 0.5, 10, bh);
+    const hb = attackBox(P);
+    if (hb) {
+      ctx.strokeStyle = '#ff3c5a';
+      ctx.strokeRect(hb.x1 + 0.5, hb.y1 + 0.5, hb.x2 - hb.x1, hb.y2 - hb.y1);
+    }
+  }
+
+  ctx.drawImage(VIG_CANVAS, 0, 0);
+}
+
+// ===== Menu em abas: Personagens, Habilidades e Configurações (pixel art) =====
+const TABS = [
+  { id: 'personagens', label: 'PERSONAGENS' },
+  { id: 'habilidades', label: 'HABILIDADES' },
+  { id: 'config', label: 'CONFIGURAÇÕES' }
+];
+const PANEL = { x: 8, y: 38, w: 304, h: 126 };
+const FOOT = {
+  personagens: 'Q/E abas · ← → escolher · Enter/Z jogar',
+  habilidades: 'Q/E abas · ← → personagem · Enter/Z jogar',
+  config: 'Q/E abas · ↑ ↓ opção · Enter/Z mudar'
+};
+let menuTab = 'personagens';
+let topMore = false;
+let SPEED = 1;         // velocidade da batalha: 1 = normal, 2 = dobro (botão VEL)   // mostra a segunda linha de botões (CENÁRIO, MONSTRO, LIMPA, REINICIAR)
+let cfgSel = 0;
+let UI_HITS = [];   // áreas clicáveis do menu, refeitas a cada quadro
+
+const DESC = {
+  cavaleiro: 'Cavaleiro de armadura. Combo corpo a corpo e bloqueio.',
+  assassino: 'Assassino com adaga e magia. Ataques à distância e corpo a corpo.'
+};
+const GOLPES_BASE = [
+  ['Z', 'Combo x3', '1d4·1d4·2d6'],
+  ['Z ↑', 'Para cima', '1d6'],
+  ['Z no ar', 'No ar', '1d6']
+];
+const GOLPES_ASSASSINO = [
+  ['A', 'Arremesso', '1d6 dist.'],
+  ['S', 'Magia', '2d4 dist.'],
+  ['D', 'Shadow Strike', '2d6 corpo'],
+  ['F', 'Ascendente', '1d8 corpo']
+];
+function golpesDe(c) {
+  return c.id === 'assassino' ? GOLPES_BASE.concat(GOLPES_ASSASSINO) : GOLPES_BASE;
+}
+
+// Primitivas em pixel inteiro
+function rectPx(x, y, w, h, col) {
+  ctx.fillStyle = col;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+function borderPx(x, y, w, h, col) {
+  rectPx(x, y, w, 1, col); rectPx(x, y + h - 1, w, 1, col);
+  rectPx(x, y, 1, h, col); rectPx(x + w - 1, y, 1, h, col);
+}
+function pushHit(x, y, w, h, fn) { UI_HITS.push({ x, y, w, h, fn }); }
+
+// ===== Interface Dark Ages UI (Hypnobius) =====
+// Recortes do tilesheet 384×352: x, y, tamanho e borda das quinas (em pixels do PNG original)
+const UI_IMG = new Image();
+UI_IMG.src = 'ui.png';
+const UI = {
+  big:   { x: 0,   y: 0,   w: 96, h: 96, b: 12 },   // moldura dourada com azulejo azul
+  parch: { x: 96,  y: 0,   w: 96, h: 96, b: 4 },    // pergaminho
+  dark:  { x: 210, y: 18,  w: 60, h: 60, b: 12 },   // painel de pedra escura
+  blue:  { x: 256, y: 96,  w: 32, h: 32, b: 6 },    // botão azul com moldura dourada
+  btn:   { x: 194, y: 101, w: 28, h: 27, b: 4 }     // botão pequeno, borda cinza
+};
+// Desenha um recorte 9-slice: cantos fixos, bordas e miolo esticados
+function nineSlice(s, dx, dy, dw, dh) {
+  const b = s.b;
+  const bx = Math.min(b, dw / 2), by = Math.min(b, dh / 2);
+  const sxs = [s.x, s.x + b, s.x + s.w - b], sws = [b, s.w - 2 * b, b];
+  const sys = [s.y, s.y + b, s.y + s.h - b], shs = [b, s.h - 2 * b, b];
+  const dxs = [dx, dx + bx, dx + dw - bx], dws = [bx, dw - 2 * bx, bx];
+  const dys = [dy, dy + by, dy + dh - by], dhs = [by, dh - 2 * by, by];
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      if (dws[c] <= 0 || dhs[r] <= 0) continue;
+      ctx.drawImage(UI_IMG, sxs[c], sys[r], sws[c], shs[r], dxs[c], dys[r], dws[c], dhs[r]);
+    }
+  }
+}
+// Moldura de interface: usa o recorte Dark Ages; se a imagem não carregou, usa cores lisas
+function frameBox(kind, x, y, w, h) {
+  if (UI_IMG.complete && UI_IMG.naturalWidth) { nineSlice(UI[kind], x, y, w, h); return; }
+  const cores = {
+    big: ['#0c0912', '#7a5a2a'], parch: ['#d8c68a', '#6b5224'], dark: ['#14101c', '#433a5a'],
+    blue: ['#2a1e12', '#ffb347'], btn: ['#17121f', '#5a4a70']
+  }[kind];
+  rectPx(x, y, w, h, cores[0]); borderPx(x, y, w, h, cores[1]);
+}
+
+// Painel grande de fundo do menu
+function pixelPanel(x, y, w, h) { frameBox('big', x, y, w, h); }
+
+// Aba: botão de pedra, azul quando ativa
+function tabButton(x, y, w, h, label, active) {
+  frameBox(active ? 'blue' : 'btn', x, y, w, h);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 8px monospace';
+  ctx.fillStyle = active ? '#ffe2b0' : '#c9bfd9';
+  ctx.fillText(label, x + w / 2, y + h / 2 + 3);
+}
+
+// Quebra um texto em linhas que caibam em maxW
+function wrapText(text, maxW) {
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// Prévia do Idle, com os pés em feetY e recortada na moldura
+function drawIdle(c, bx, by, bw, bh, s, feetY) {
+  if (!(c.img.complete && c.img.naturalWidth)) return;
+  const ss = c.ss || 1;
+  const frame = c.tags.idle[0];
+  const col = frame % c.cols, row = Math.floor(frame / c.cols);
+  const dx = bx + bw / 2 - (c.footX / ss) * s;
+  const dy = feetY - (c.footY / ss) * s;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+  ctx.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, dx, dy, (c.fw / ss) * s, (c.fh / ss) * s);
+  ctx.restore();
+}
+
+function startSelected() {
+  CUR = CHARS[menuSel];
+  P = makePlayer();
+  FIGHT = true; spawnT = 0; autoT = 0;
+  resetMatch();
+  P.maxHp = P.hp = mhpOf(menuSel);
+  TEAM_AI = CHARS.map((c, i) => i).filter((i) => i !== menuSel).map((ci, k) => makeFighter(ci, W - 60 - k * 36));
+  mode = 'game';
+}
+
+function toggleCfg(i) {
+  if (i === 0) SCENE = SCENE === 'castle' ? 'lava' : 'castle';
+  else if (i === 1) DEBUG = !DEBUG;
+  else if (i === 2) ANTI_LOCK = !ANTI_LOCK;
+  else if (i === 3) menuSel = (menuSel + 1) % CHARS.length;   // personagem controlado ao começar
+  else setAssassinSkin(1 - assassinSkin);
+}
+
+function menuInput() {
+  const ti = TABS.findIndex((tb) => tb.id === menuTab);
+  if (pressed.q) menuTab = TABS[(ti + TABS.length - 1) % TABS.length].id;
+  if (pressed.e) menuTab = TABS[(ti + 1) % TABS.length].id;
+  if (pressed.b) SCENE = SCENE === 'castle' ? 'lava' : 'castle';
+  const left = !!pressed.ArrowLeft, right = !!pressed.ArrowRight;
+  const up = !!pressed.ArrowUp, down = !!pressed.ArrowDown;
+  const confirm = !!(pressed.Enter || pressed.z || pressed[' ']);
+  if (menuTab === 'config') {
+    if (down) cfgSel = (cfgSel + 1) % 5;
+    if (up) cfgSel = (cfgSel + 4) % 5;
+    if (confirm || left || right) toggleCfg(cfgSel);
+  } else {
+    if (left || up) menuSel = (menuSel + CHARS.length - 1) % CHARS.length;
+    if (right || down) menuSel = (menuSel + 1) % CHARS.length;
+    if (confirm) startSelected();
+  }
+  for (const k in pressed) delete pressed[k];
+}
+
+// ===== Toque e mouse =====
+// Botões da tela em coordenadas de retrato; PHITS é refeito a cada quadro
+let PHITS = [];
+const TOUCH_KEYS = new Map();   // pointerId -> tecla pressionada por aquele dedo
+const inRect = (p, r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+function portraitPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * PW, y: (e.clientY - r.top) / r.height * PH };
+}
+function pressKey(k) { keys[k] = true; pressed[k] = true; }
+function releaseKey(k) { keys[k] = false; }
+function releaseAll() { for (const k in keys) keys[k] = false; TOUCH_KEYS.clear(); }
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const p = portraitPoint(e);
+  for (const h of PHITS) if (inRect(p, h)) { h.fn(); return; }
+  if (mode === 'menu') {
+    const d = { x: p.x / STAGE_K, y: (p.y - STAGE_Y) / STAGE_K };
+    for (const h of UI_HITS) if (inRect(d, h)) { h.fn(); return; }
+    return;
+  }
+  for (const b of touchButtons()) {
+    if (inRect(p, b)) {
+      TOUCH_KEYS.set(e.pointerId, b.key);
+      pressKey(b.key);
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+  }
+});
+const endTouch = (e) => {
+  const k = TOUCH_KEYS.get(e.pointerId);
+  if (k) { releaseKey(k); TOUCH_KEYS.delete(e.pointerId); }
+};
+canvas.addEventListener('pointerup', endTouch);
+canvas.addEventListener('pointercancel', endTouch);
+
+function drawPersonagens() {
+  const boxW = 68, boxH = 78, gap = 6;
+  const startX = PANEL.x + (PANEL.w - (CHARS.length * boxW + (CHARS.length - 1) * gap)) / 2;
+  const by = PANEL.y + 8;
+  CHARS.forEach((c, i) => {
+    const bx = startX + i * (boxW + gap);
+    const sel = i === menuSel;
+    frameBox(sel ? 'blue' : 'dark', bx, by, boxW, boxH);
+    drawIdle(c, bx, by, boxW, boxH, c.prev || 1, by + boxH - 24);
+    ctx.textAlign = 'center';
+    ctx.font = '9px monospace';
+    ctx.fillStyle = sel ? '#ffe2b0' : '#9a90b3';
+    ctx.fillText(c.name, bx + boxW / 2, by + boxH + 12);
+    pushHit(bx, by, boxW, boxH, () => { if (menuSel === i) startSelected(); else menuSel = i; });
+  });
+}
+
+function drawHabilidades() {
+  const c = CHARS[menuSel];
+  const ss = c.ss || 1;
+  // Coluna da esquerda: prévia, nome, atributos do momento e descrição
+  const ci = CHARS.indexOf(c);
+  const px = PANEL.x + 16, py = PANEL.y + 12, pw = 100, ph = 40;
+  frameBox('dark', px, py, pw, ph);
+  drawIdle(c, px, py, pw, ph, Math.min((c.prev || 1) * 1.4, 34 / (c.fh / ss)), py + ph - 3);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 10px monospace';
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText(c.name, PANEL.x + 66, PANEL.y + 62);
+
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 7px monospace';
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText('ATRIBUTOS', PANEL.x + 16, PANEL.y + 71);
+  ctx.textAlign = 'right';
+  ctx.font = '7px monospace';
+  ctx.fillStyle = '#c8bedb';
+  ctx.fillText('Nv ' + LEVELS[ci].lvl, PANEL.x + 116, PANEL.y + 71);
+  ATTR_KEYS.forEach(([key, label], i) => {
+    const y = PANEL.y + 80 + i * 8, v = attrOf(ci, key);
+    ctx.textAlign = 'left';
+    ctx.font = '7px monospace';
+    ctx.fillStyle = '#e6dcf5';
+    ctx.fillText(label, PANEL.x + 16, y);
+    ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = '#ffe27a';
+    ctx.fillText(String(v), PANEL.x + 40, y);
+    for (let k = 0; k < Math.min(10, v); k++) rectPx(PANEL.x + 56 + k * 6, y - 5, 5, 5, '#ffb347');
+  });
+
+  ctx.textAlign = 'center';
+  ctx.font = '6px monospace';
+  ctx.fillStyle = '#c8bedb';
+  wrapText(DESC[c.id] || '', 92).slice(0, 3).forEach((ln, i) => {
+    ctx.fillText(ln, PANEL.x + 66, PANEL.y + 103 + i * 6);
+  });
+
+  // Divisor e coluna de golpes
+  rectPx(PANEL.x + 124, PANEL.y + 14, 1, PANEL.h - 28, '#433a5a');
+  const x0 = PANEL.x + 132, xr = PANEL.x + PANEL.w - 20;
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 9px monospace';
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText('GOLPES', x0, PANEL.y + 16);
+  rectPx(x0, PANEL.y + 22, xr - x0, 1, '#433a5a');
+
+  const golpes = golpesDe(c);
+  if (golpes.length === 0) {
+    ctx.font = '8px monospace';
+    ctx.fillStyle = '#9a90b3';
+    ctx.fillText('Sem golpes próprios.', x0, PANEL.y + 36);
+    ctx.fillText('Só a animação parada.', x0, PANEL.y + 46);
+  }
+  golpes.forEach((g, i) => {
+    const y = PANEL.y + 34 + i * 13;
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = '#ffb347';
+    ctx.fillText(g[0], x0, y);
+    ctx.font = '8px monospace';
+    ctx.fillStyle = '#e6dcf5';
+    ctx.fillText(g[1], x0 + 40, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#9a90b3';
+    ctx.fillText(g[2], xr, y);
+  });
+}
+
+function drawConfig() {
+  const x = PANEL.x + 18, w = PANEL.w - 36;
+  const rows = [
+    { label: 'Cenário', value: SCENE === 'castle' ? 'Castelo' : 'Lava' },
+    { label: 'Hitboxes (H)', value: DEBUG ? 'Ligadas' : 'Desligadas' },
+    { label: 'Anti-travamento', value: ANTI_LOCK ? 'Ligado' : 'Desligado' },
+    { label: 'Controlar', value: CHARS[menuSel].name },
+    { label: 'Traje assassino', value: assassinSkin ? 'Verde' : 'Padrão' }
+  ];
+  rows.forEach((r, i) => {
+    // linhas simples: fundo escuro e borda fina (dourada quando selecionada)
+    const y = PANEL.y + 13 + i * 12, h = 11, sel = i === cfgSel;
+    rectPx(x, y, w, h, sel ? '#2a1e12' : '#17121f');
+    borderPx(x, y, w, h, sel ? '#ffb347' : '#433a5a');
+    ctx.textAlign = 'left';
+    ctx.font = '8px monospace';
+    ctx.fillStyle = sel ? '#ffe2b0' : '#c9bfd9';
+    ctx.fillText(r.label, x + 6, y + 8);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffb347';
+    ctx.fillText('‹ ' + r.value + ' ›', x + w - 6, y + 8);
+    pushHit(x, y, w, h, () => { cfgSel = i; toggleCfg(i); });
+  });
+
+  rectPx(x, PANEL.y + 78, w, 1, '#433a5a');
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 8px monospace';
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText('NÍVEIS · +' + WAVE_XP + ' XP por onda', x + 2, PANEL.y + 88);
+  ctx.font = '8px monospace';
+  ctx.fillStyle = '#c8bedb';
+  const nv = (ci) => `${CHARS[ci].name}: ${LEVELS[ci].lvl}`;
+  ctx.fillText(nv(0) + '   ' + nv(1), x + 2, PANEL.y + 98);
+  ctx.fillText(nv(2) + '   ' + nv(3), x + 2, PANEL.y + 107);
+}
+
+function drawMenu(t) {
+  setStageTransform();
+  UI_HITS = [];
+  ctx.drawImage(sceneBg(), 0, 0);
+  drawDecor();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, W, H);
+
+
+  // Abas
+  const tw = 98, tg = 5, tx0 = (W - (TABS.length * tw + (TABS.length - 1) * tg)) / 2;
+  TABS.forEach((tb, i) => {
+    const x = tx0 + i * (tw + tg), y = 14, h = 20;
+    tabButton(x, y, tw, h, tb.label, tb.id === menuTab);
+    pushHit(x, y, tw, h, () => { menuTab = tb.id; });
+  });
+
+  pixelPanel(PANEL.x, PANEL.y, PANEL.w, PANEL.h);
+  if (menuTab === 'habilidades') drawHabilidades();
+  else if (menuTab === 'config') drawConfig();
+  else drawPersonagens();
+
+  ctx.textAlign = 'center';
+  ctx.font = '8px monospace';
+  ctx.fillStyle = '#8f85a6';
+  ctx.fillText(FOOT[menuTab], W / 2, H - 6);
+  ctx.textAlign = 'left';
+
+  ctx.drawImage(VIG_CANVAS, 0, 0);
+}
+
+// ===== Retrato: fundo, título, botões de toque e botão JOGAR =====
+function drawBackdrop() {
+  setPortraitTransform();
+  const g = ctx.createLinearGradient(0, 0, 0, PH);
+  g.addColorStop(0, '#040309'); g.addColorStop(0.4, '#120d20');
+  g.addColorStop(0.75, '#241a2c'); g.addColorStop(1, '#0a0608');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  // moldura dourada em volta da fase
+  const FT = FRAME_TOP, FB = STAGE_Y + PW * 0.5625;   // topo e base da moldura da fase
+  // céu acima da fase: começa preto e termina na cor do topo da cena (sem linha de corte), com estrelas
+  const sk = ctx.createLinearGradient(0, FT, 0, STAGE_Y);
+  sk.addColorStop(0, '#000000'); sk.addColorStop(1, '#040309');
+  ctx.fillStyle = sk; ctx.fillRect(4, FT + 4, PW - 8, STAGE_Y - FT - 4);
+  let sd = 7;
+  for (let i = 0; i < 40; i++) {
+    sd = (sd * 1103515245 + 12345) & 0x7fffffff;
+    const sx = 6 + (sd % (PW - 12));
+    sd = (sd * 1103515245 + 12345) & 0x7fffffff;
+    const sy = FT + 6 + (sd % (STAGE_Y - FT - 12));
+    ctx.fillStyle = (i % 3 === 0) ? 'rgba(200,200,255,0.55)' : 'rgba(190,190,240,0.25)';
+    ctx.fillRect(sx, sy, 1, 1);
+  }
+  ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 2;
+  ctx.strokeRect(1, FT - 1, PW - 2, FB - FT + 2);
+  ctx.strokeStyle = '#2a2236'; ctx.lineWidth = 1;
+  ctx.strokeRect(4.5, FT + 3.5, PW - 9, FB - FT - 7);
+}
+
+// Botão de toque: moldura escura, azul quando pressionado
+function padButton(b, label, active, pressed) {
+  const { x, y, w, h } = b;
+  const dy = pressed ? 1 : 0;                       // afunda um pixel ao pressionar
+  const kind = b.small ? 'btn' : 'dark';
+  rectPx(x + 1, y + h + 2, w, 2, 'rgba(0,0,0,0.5)'); // sombra embaixo
+  // contorno dourado por fora (mais forte quando ativo)
+  borderPx(x - 1, y - 1 + dy, w + 2, h + 2, active ? '#ffe27a' : '#c9a24a');
+  frameBox(active ? 'blue' : kind, x, y + dy, w, h);
+  // brilho no topo da face
+  rectPx(x + 3, y + 3 + dy, w - 6, 1, active ? 'rgba(255,240,200,0.45)' : 'rgba(255,220,150,0.22)');
+  const cx = x + w / 2, cy = y + dy + h / 2;
+  // texto com sombra para ler melhor
+  const txt = (t, yy, font, col) => {
+    ctx.textAlign = 'center';
+    ctx.font = font;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillText(t, cx + 1, yy + 1);
+    ctx.fillStyle = col; ctx.fillText(t, cx, yy);
+  };
+  const main = active ? '#fff1c8' : '#f1e6c8';
+  const fs = b.fs || 13;
+
+  const onCd = !!(b.cd && b.cd[0] > 0);   // em recarga, a linha de baixo mostra os segundos
+  if (b.sub) {
+    txt(label, cy - 1, 'bold ' + fs + 'px monospace', main);
+    if (!onCd) txt(b.sub, cy + 9, '7px monospace', active ? '#ffe2b0' : '#c2b8d6');
+  } else {
+    txt(label, cy + fs * 0.35, 'bold ' + fs + 'px monospace', main);
+  }
+  // recarga: escurece o botão, mostra os segundos restantes e uma barra que se esvazia
+  if (b.cd && b.cd[0] > 0) {
+    const f = Math.min(1, b.cd[0] / b.cd[1]);
+    rectPx(x, y + dy, w, h, 'rgba(0,0,0,0.55)');
+    rectPx(x + 2, y + h - 4 + dy, Math.round((w - 4) * f), 2, '#ffb347');
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 9px monospace';
+    ctx.fillStyle = '#ffe2b0';
+    ctx.fillText((b.cd[0] / 60).toFixed(1) + 's', cx, cy + 9);
+  }
+}
+
+// Botões de jogo: direcionais à esquerda, ações à direita (e A S D F para o Assassino)
+function touchButtons() {
+  // Grade simétrica: movimento à esquerda, ações à direita; linhas de 56 px com 6 px de espaço
+  const R1 = 462, R2 = 524, BH = 56;
+  const list = [
+    // movimento (esquerda)
+    { key: 'ArrowUp', label: 'CIMA', sub: 'golpe ↑', x: 51, y: R1, w: 66, h: BH, fs: 11, cd: [P.cool.up, COOLDOWN.up] },
+    { key: 'ArrowLeft', label: 'ESQ.', sub: 'andar', x: 14, y: R2, w: 66, h: BH, fs: 11 },
+    { key: 'ArrowRight', label: 'DIR.', sub: 'andar', x: 88, y: R2, w: 66, h: BH, fs: 11 },
+    // ações (direita): grade 2x2, ATAQUE no canto de baixo à direita (alcance do polegar)
+    { key: ' ', label: 'PULAR', sub: 'pular', x: 206, y: R1, w: 66, h: BH, fs: 11 },
+    { key: 'x', label: 'BLOQ.', sub: 'segure', x: 280, y: R1, w: 66, h: BH, fs: 10 },
+    { key: 'c', label: 'DASH', sub: 'esquiva', x: 206, y: R2, w: 66, h: BH, fs: 10, cd: [P.roll.cd, 40] },
+    { key: 'z', label: 'ATAQUE', sub: 'combo', x: 280, y: R2, w: 66, h: BH, fs: 12, cd: [P.cool.combo, COOLDOWN.combo] }
+  ];
+  if (CUR.id === 'assassino') {
+    // A S D F alinhados em 4 colunas iguais, na linha acima dos grupos
+    const aw = (332 - 3 * 6) / 4;
+    [['a', 'A', 'arremesso'], ['s', 'S', 'magia'], ['d', 'D', 'shadow'], ['f', 'F', 'ascendente']]
+      .forEach(([key, label, sub], i) => {
+        const nm = ACTIONS[key].name;
+        list.push({ key, label, sub, x: 14 + i * (aw + 6), y: 418, w: aw, h: 34, fs: 11, cd: [P.cool[nm], COOLDOWN[nm]] });
+      });
+  }
+  return list;
+}
+
+// Nome curto para os cartões
+const SHORT_NAME = ['Cavaleiro', 'Assassino'];
+
+// Cartões com a foto, o HP restante e o nível de cada personagem; toque para controlar
+// Recorte do personagem (área com pixels visíveis) no primeiro quadro do Idle, guardado por personagem
+function computeCardBox(c) {
+  const t = c.tags.idle, fr = t[0], col = fr % c.cols, row = Math.floor(fr / c.cols);
+  const full = { x0: 0, y0: 0, x1: c.fw, y1: c.fh };
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = c.fw; cv.height = c.fh;
+    const g = cv.getContext('2d');
+    g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, 0, 0, c.fw, c.fh);
+    const d = g.getImageData(0, 0, c.fw, c.fh).data;
+    let x0 = c.fw, y0 = c.fh, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.fh; y++) for (let x = 0; x < c.fw; x++) {
+      if (d[(y * c.fw + x) * 4 + 3] > 20) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    c.cardBox = x1 >= 0 ? { x0, y0, x1: x1 + 1, y1: y1 + 1 } : full;
+  } catch (e) {
+    c.cardBox = full;   // sem permissão para ler os pixels: usa a célula inteira
+  }
+}
+
+function drawTeamCards() {
+  const cw = 84, ch = 56, cg = 4, cy = 358;
+  const x0 = (PW - (CHARS.length * cw + (CHARS.length - 1) * cg)) / 2;
+  const ctrl = CHARS.indexOf(CUR);
+  CHARS.forEach((c, ci) => {
+    const f = ci === ctrl ? P : TEAM_AI.find((t) => t.ci === ci);
+    if (!f) return;
+    const x = x0 + ci * (cw + cg);
+    const ativo = ci === ctrl;
+    frameBox(ativo ? 'blue' : 'dark', x, cy, cw, ch);
+    // foto: primeiro quadro do Idle, dentro de uma janela de 36×44
+    if (!c.cardBox && c.img.complete && c.img.naturalWidth) computeCardBox(c);
+    if (c.cardBox) {
+      // Mesma altura para todos (40 px); a largura segue o personagem e é cortada na janela
+      const bb = c.cardBox, bw = bb.x1 - bb.x0, bh = bb.y1 - bb.y0;
+      const k = 40 / bh, dw = bw * k, dh = 40;
+      const fr = c.tags.idle[0], col = fr % c.cols, row = Math.floor(fr / c.cols);
+      const jx = x + 2, jy = cy + 3, jw = 38, jh = ch - 6;   // janela da foto
+      ctx.save();
+      ctx.beginPath(); ctx.rect(jx, jy, jw, jh); ctx.clip();
+      ctx.drawImage(c.img, col * c.fw + bb.x0, row * c.fh + bb.y0, bw, bh,
+        jx + (jw - dw) / 2, jy + (jh - dh) / 2 + 2, dw, dh);
+      ctx.restore();
+    }
+    // nome, HP e barra
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = ativo ? '#ffe2b0' : '#c9bfd9';
+    ctx.fillText(SHORT_NAME[ci], x + 42, cy + 14);
+    ctx.font = 'bold 9px monospace';
+    ctx.fillStyle = f.hp <= f.maxHp * 0.3 ? '#ff7a6a' : '#e8dcc0';
+    ctx.fillText('HP ' + Math.ceil(f.hp), x + 42, cy + 26);
+    rectPx(x + 42, cy + 30, 38, 4, '#2a0c0c');
+    rectPx(x + 42, cy + 30, Math.round(38 * Math.max(0, f.hp) / f.maxHp), 4,
+      f.hp <= f.maxHp * 0.3 ? '#e0523c' : '#5ad16a');
+    ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = '#ffb347';
+    ctx.fillText('Nível ' + LEVELS[ci].lvl, x + 42, cy + 41);
+    // progressão até o próximo nível (fica clara quando está perto de subir)
+    const L = LEVELS[ci], frac = Math.min(1, L.xp / xpNeed(L.lvl));
+    rectPx(x + 4, cy + ch - 6, cw - 8, 3, '#1a1408');
+    rectPx(x + 4, cy + ch - 6, Math.round((cw - 8) * frac), 3, frac >= 0.8 ? '#ffe27a' : '#c9a24a');
+    PHITS.push({ x, y: cy, w: cw, h: ch, fn: () => switchTo(ci) });
+  });
+  ctx.textAlign = 'center';
+}
+
+// Tela entre as ondas: 5 s de jogo (com VEL x2 o tempo real é o mesmo)
+const BREAK_TICKS = 300;
+const breakLen = () => BREAK_TICKS * SPEED;
+
+// Sobe da base da tela, mostra a próxima onda e encolhe a barra de contagem
+function drawWaveBreak() {
+  const t = waveWait, len = breakLen();
+  const p = Math.min(1, t / 30), ease = 1 - Math.pow(1 - p, 3);
+  const FT = FRAME_TOP, FB = STAGE_Y + PW * 0.5625;
+  ctx.fillStyle = 'rgba(0,0,0,' + (0.5 * ease).toFixed(3) + ')';
+  ctx.fillRect(0, FT, PW, FB - FT);                  // escurece a fase atrás
+
+  const w = 280, h = 156, x = (PW - w) / 2, yEnd = 188;
+  const y = Math.round(PH - (PH - yEnd) * ease);     // sobe até o centro
+  frameBox('big', x, y, w, h);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillStyle = '#c8bedb';
+  ctx.fillText('ONDA ' + WAVE + ' COMPLETA', PW / 2, y + 30);
+
+  const bob = Math.sin(t / 6) * 2;                   // o número balança
+  const glow = 0.6 + 0.4 * Math.sin(t / 8);          // e pulsa
+  ctx.font = 'bold 26px monospace';
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillText('ONDA ' + (WAVE + 1), PW / 2 + 1, y + 66 + bob + 1);
+  ctx.fillStyle = 'rgba(255,179,71,' + glow.toFixed(2) + ')';
+  ctx.fillText('ONDA ' + (WAVE + 1), PW / 2, y + 66 + bob);
+
+  ctx.font = '10px monospace';
+  ctx.fillStyle = '#e6dcf5';
+  ctx.fillText('Monstros: ' + waveQuota(WAVE + 1) + ' a derrotar', PW / 2, y + 92);
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText('Monstros mais fortes: +25% de vida', PW / 2, y + 106);
+
+  const left = Math.max(0, (len - t) / len);         // barra que encolhe até a próxima onda
+  const bx = x + 30, bw = w - 60, by = y + 120;
+  rectPx(bx, by, bw, 8, '#17121f');
+  borderPx(bx, by, bw, 8, '#433a5a');
+  rectPx(bx + 1, by + 1, Math.round((bw - 2) * left), 6, '#ffb347');
+  ctx.font = '9px monospace';
+  ctx.fillStyle = '#c8bedb';
+  ctx.fillText('Começa em ' + Math.ceil(left * 5) + ' s', PW / 2, y + 143);
+  ctx.textAlign = 'left';
+}
+
+function drawPortraitUI(menu) {
+  setPortraitTransform();
+  PHITS = [];
+  ctx.textAlign = 'center';
+
+  // Título em pergaminho
+  frameBox('parch', PW / 2 - 150, 12, 300, 34);
+  ctx.font = 'bold 18px monospace';
+  ctx.fillStyle = '#3a2410';
+  ctx.fillText('CASTELO SOMBRIO', PW / 2, 35);
+  ctx.font = '11px monospace';
+  ctx.fillStyle = '#8f85a6';
+  ctx.font = menu ? '11px monospace' : '10px monospace';
+  const faltam = waveQuota(WAVE) - waveKilled;
+  const sub = menu ? 'escolha seu personagem'
+    : waveEnding ? `ONDA ${WAVE} COMPLETA · +${WAVE_XP} XP para cada personagem`
+    : `${CUR.name} Nv ${LEVELS[CHARS.indexOf(CUR)].lvl} · HP ${P.hp} · onda ${WAVE} · faltam ${faltam}${P.immuneT > 0 ? ' · IMUNE' : ''}`;
+  ctx.fillText(sub, PW / 2, 58);
+
+  // Linha de botões superior: na partida ficam três; os demais abrem com MAIS
+  if (menu) {
+    const b = { x: PW / 2 - 60, y: 66, w: 120, h: 26, fs: 10, small: true };
+    padButton(b, 'CENÁRIO', false);
+    PHITS.push({ ...b, fn: () => { SCENE = SCENE === 'castle' ? 'lava' : 'castle'; } });
+  } else {
+    const top = [
+      { label: 'MENU', fn: () => { mode = 'menu'; releaseAll(); } },
+      { label: FIGHT ? 'LUTA ON' : 'LUTA OFF', on: FIGHT, fn: toggleFight },
+      { label: 'VEL x' + SPEED, on: SPEED === 2, fn: () => { SPEED = SPEED === 1 ? 2 : 1; } },
+      { label: topMore ? 'FECHAR' : 'MAIS', on: topMore, fn: () => { topMore = !topMore; } }
+    ];
+    const bw = 82, gap = 6, x0 = (PW - (top.length * bw + (top.length - 1) * gap)) / 2;
+    top.forEach((t, i) => {
+      const b = { x: x0 + i * (bw + gap), y: 66, w: bw, h: 26, fs: 9, small: true };
+      padButton(b, t.label, !!t.on);
+      PHITS.push({ ...b, fn: t.fn });
+    });
+    if (topMore) {
+      const extra = [
+        { label: 'CENÁRIO', fn: () => { SCENE = SCENE === 'castle' ? 'lava' : 'castle'; } },
+        { label: 'MONSTRO', fn: () => { spawnMonster(nextMon); nextMon = (nextMon + 1) % MON_DEFS.length; } },
+        { label: 'LIMPA', fn: () => { MONSTERS = []; } },
+        { label: 'REINICIAR', fn: () => { P = makePlayer(); } }
+      ];
+      const ew = 82, eg = 6, ex0 = (PW - (extra.length * ew + (extra.length - 1) * eg)) / 2;
+      extra.forEach((t, i) => {
+        const b = { x: ex0 + i * (ew + eg), y: 96, w: ew, h: 26, fs: 8, small: true };
+        padButton(b, t.label, false);
+        PHITS.push({ ...b, fn: t.fn });
+      });
+    }
+  }
+
+  if (!menu) drawTeamCards();
+  if (!menu && waveEnding) drawWaveBreak();
+  if (menu) {
+    // Botão JOGAR com o personagem selecionado
+    const b = { x: PW / 2 - 110, y: 470, w: 220, h: 56, fs: 16 };
+    frameBox('parch', b.x, b.y, b.w, b.h);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillStyle = '#2e1f10';
+    ctx.fillText('JOGAR · ' + CHARS[menuSel].name.toUpperCase(), b.x + b.w / 2, b.y + b.h / 2 + 6);
+    PHITS.push({ ...b, fn: startSelected });
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#8f85a6';
+    ctx.fillText('toque no personagem e depois em JOGAR', PW / 2, 556);
+    ctx.fillText('use as abas acima para ver habilidades', PW / 2, 572);
+  } else {
+    // Controles de toque
+    for (const b of touchButtons()) {
+      const down = !!keys[b.key];
+      padButton(b, b.label, down, down);
+    }
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#6a5f80';
+    ctx.fillText('segure para andar, pular e atacar', PW / 2, 634);
+  }
+  ctx.textAlign = 'left';
+}
+
+// ===== HUD =====
+let lastHud = '';
+function updateHUD() {
+  if (mode !== 'game') {
+    const html = '<span>escolha o personagem na tela do jogo</span>';
+    if (html !== lastHud) { hud.innerHTML = html; lastHud = html; }
+    return;
+  }
+  const A = P.atk;
+  let st;
+  if (P.dead) st = 'MORTO (R reinicia)';
+  else if (P.hitT > 0) st = 'REAÇÃO A DANO';
+  else if (P.act.t > 0) st = `AÇÃO: ${P.act.name}`;
+  else if (P.roll.t > 0) st = 'DASH';
+  else if (A.t > 0) st = `ATAQUE ${ATK_NAME[A.type]} · golpe ${A.combo + 1}/3`;
+  else if (P.blocking) st = 'BLOQUEIO';
+  else if (!P.onGround) st = P.vy < 0 ? 'PULO (subindo)' : 'QUEDA';
+  else if (P.crouch) st = 'AGACHADO';
+  else if (P.walking) st = 'ANDANDO';
+  else st = 'PARADO';
+  const html = `<span>personagem: <b>${CUR.name}</b></span>` +
+    `<span>estado: <b>${st}</b></span>` +
+    `<span>direção: <b>${P.facing > 0 ? '→' : '←'}</b></span>` +
+    `<span>chão: <b>${P.onGround ? 'sim' : 'não'}</b></span>` +
+    `<span>vx: <b>${P.vx.toFixed(1)}</b> vy: <b>${P.vy.toFixed(1)}</b></span>` +
+    `<span>último dado: <b>${lastRoll || '—'}</b></span>` +
+    `<span>monstros: <b>${MONSTERS.filter((m) => !m.dead).length}</b> (1–9 cria · 0 remove)</span>` +
+    `<span>hitbox: <b>${DEBUG ? 'ligada' : 'desligada'}</b> (H)</span>`;
+  if (html !== lastHud) { hud.innerHTML = html; lastHud = html; }
+}
+
+// ===== Loop principal =====
+const STEP = 1000 / 60;
+let acc = 0, last = performance.now();
+function frame(now) {
+  if (mode === 'menu') {
+    acc = 0;
+    menuInput();
+    drawBackdrop();
+    drawMenu(now);
+    drawPortraitUI(true);
+  } else {
+    acc += Math.min(now - last, 100);
+    while (acc >= STEP) {
+      for (let k = 0; k < SPEED; k++) {   // com VEL x2 a batalha roda duas vezes por quadro
+        update(autoPilot(takeEdges()));
+        updateMonsters();
+        updateFight();
+        updateTeam();
+        updateLock();
+      }
+      acc -= STEP;
+    }
+    drawBackdrop();
+    render(now);
+    drawPortraitUI(false);
+  }
+  last = now;
+  updateHUD();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
