@@ -29,7 +29,7 @@
 <div id="help">
   <kbd>←</kbd> <kbd>→</kbd> andar &nbsp;·&nbsp; <kbd>↑</kbd> golpe para cima &nbsp;·&nbsp;
   <kbd>Espaço</kbd> pular &nbsp;·&nbsp; <kbd>Z</kbd> atacar (combo de 3) &nbsp;·&nbsp; <kbd>X</kbd> bloquear (segure) &nbsp;·&nbsp;
-  <kbd>C</kbd> dash &nbsp;·&nbsp; <kbd>K</kbd> morte (só no chão) &nbsp;·&nbsp; <kbd>H</kbd> hitboxes &nbsp;·&nbsp; <kbd>R</kbd> reiniciar &nbsp;·&nbsp; <kbd>T</kbd> trocar personagem · <kbd>B</kbd> trocar cenário (castelo / lava) · <kbd>B</kbd> também funciona na tela de escolha<br>Casas, Assassino e Caçadora: arte de elie automata (licença gratuita)<br>Interface: Dark Ages UI, por Hypnobius (hypnobius.itch.io)<br>
+  <kbd>C</kbd> dash &nbsp;·&nbsp; <kbd>K</kbd> morte (só no chão) &nbsp;·&nbsp; <kbd>H</kbd> hitboxes &nbsp;·&nbsp; <kbd>R</kbd> reiniciar &nbsp;·&nbsp; <kbd>T</kbd> trocar personagem · <kbd>B</kbd> trocar cenário (castelo / lava) · <kbd>B</kbd> também funciona na tela de escolha<br>Casas, Assassino, Caçadora e Guerreira: arte de elie automata (licença gratuita)<br>Interface: Dark Ages UI, por Hypnobius (hypnobius.itch.io)<br>
   Assassino: <kbd>A</kbd> arremesso · <kbd>S</kbd> magia · <kbd>D</kbd> Shadow Strike · <kbd>F</kbd> golpe ascendente · <kbd>J</kbd> reação a dano<br>
   Monstros: <kbd>1</kbd>–<kbd>9</kbd> criam Mawcap, Bloodstalker, Deathcap, Lanterncap, Ironcap, Blightbloat, Thorncap, Ghostcap e Sporeshaman · <kbd>0</kbd> remove todos. Eles não atacam; recebem os golpes do personagem.<br>
   Bosses: <kbd>,</kbd> invoca o BOSS I · <kbd>.</kbd> invoca o BOSS II (gigantes, muita vida, atacam 3× mais rápido e machucam quem estiver perto do impacto). A equipe recupera 25% da vida máxima a cada nova onda.<br>
@@ -96,6 +96,18 @@ const CHARS = [
       idle: [0, 16], walk: [17, 26], run: [17, 26], death: [27, 50],
       atk1: [51, 70], atk2: [51, 70], atk3: [51, 70], atk4: [51, 70],
       win: [71, 94], sun: [95, 114], hal: [115, 138], fea: [139, 158]
+    }
+  },
+  {
+    // Battle Axemaiden (FREE, de elie automata; char 6 do assets-games). Só a direção leste, sem sombra.
+    id: 'axemaiden', name: 'Guerreira', src: 'axemaiden.png', sul: 'sul_axemaiden.png',
+    classe: 'TANQUE', cor: '#ff8a3d', papel: 'Machado pesado na linha de frente e proteção da equipe',
+    fw: 228, fh: 207, cols: 16, footX: 100, footY: 165, stepsPerFrame: 4, ss: 2.75, prev: 0.8,
+    tags: {
+      idle: [0, 13], walk: [14, 25], run: [26, 33], dash: [26, 33], jump: [34, 49],
+      atk1: [50, 65], atk2: [66, 81], atk3: [66, 81], atk4: [50, 65],
+      hit: [82, 96], death: [97, 108],
+      spin: [109, 124], quake: [125, 139], cry: [140, 155], judge: [156, 171]
     }
   }
 ];
@@ -755,6 +767,13 @@ const ABIL = {
     { key: 's', tag: 'sun', nome: 'Veredito Solar', sub: 'veredito', info: '3d6 · +30% dano eq.', dur: 64, cd: 150, box: [0, -50, 80, -6], from: 0.35, to: 0.8, dice: [3, 6], eff: { who: 'team', dmg: 1.3, ticks: 660, label: 'EQUIPE DANO +30%' } },
     { key: 'd', tag: 'hal', nome: 'Halo Inquebrável', sub: 'halo', info: '2d10 · -35% dano', dur: 77, cd: 190, box: [-24, -52, 70, -2], from: 0.4, to: 0.85, dice: [2, 10], eff: { who: 'team', def: 0.65, ticks: 900, label: 'EQUIPE DEFESA +35%' } },
     { key: 'f', tag: 'fea', nome: 'Juramento de Plumas', sub: 'plumas', info: '2d8 · regen 2%', dur: 64, cd: 130, box: [4, -40, 46, -10], from: 0.25, to: 0.75, dice: [2, 8], melee: true, eff: { who: 'team', regen: 0.02, ticks: 780, label: 'EQUIPE REGEN' } }
+  ],
+  // Guerreira: aguenta a linha de frente e fortalece a equipe
+  axemaiden: [
+    { key: 'a', tag: 'spin', nome: 'Machado Giratório', sub: 'giro', info: '2d6 · -35% dano', dur: 64, cd: 110, box: [-30, -40, 36, -4], from: 0.3, to: 0.7, dice: [2, 6], eff: { who: 'self', def: 0.65, ticks: 540, label: 'DEFESA +35%' } },
+    { key: 's', tag: 'quake', nome: 'Quebra-Terra', sub: 'terra', info: '3d6 área', dur: 64, cd: 480, box: [0, -40, 56, -2], from: 0.4, to: 0.7, dice: [3, 6] },
+    { key: 'd', tag: 'cry', nome: 'Grito de Guerra', sub: 'grito', info: '1d8 · +20% dano eq.', dur: 64, cd: 150, box: [-10, -44, 48, -4], from: 0.3, to: 0.65, dice: [1, 8], eff: { who: 'team', dmg: 1.2, ticks: 720, label: 'EQUIPE DANO +20%' } },
+    { key: 'f', tag: 'judge', nome: 'Julgamento Carmesim', sub: 'julgamento', info: '3d8 · -30% dano eq.', dur: 77, cd: 200, box: [-36, -52, 56, -2], from: 0.35, to: 0.75, dice: [3, 8], eff: { who: 'team', def: 0.7, ticks: 960, label: 'EQUIPE DEFESA +30%' } }
   ]
 };
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
@@ -1069,7 +1088,8 @@ const ATTR_BASE = {
   assassino: { for: 3, vit: 2, agi: 5 },
   huntress: { for: 4, vit: 3, agi: 4 },
   cyber: { for: 4, vit: 2, agi: 5 },
-  santuario: { for: 3, vit: 4, agi: 4 }
+  santuario: { for: 3, vit: 4, agi: 4 },
+  axemaiden: { for: 5, vit: 5, agi: 2 }
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -1832,7 +1852,7 @@ const TABS = [
 ];
 const PANEL = { x: 8, y: 38, w: 304, h: 126 };
 // Colunas das grades do menu: usadas no desenho e na navegação com as setas
-const GRID_COLS = { personagens: 2, classes: 2 };
+const GRID_COLS = { personagens: 3, classes: 2 };
 const FOOT = {
   personagens: 'Q/E abas · ← → escolher · Enter/Z jogar',
   classes: 'Q/E abas · ← → classe · Enter/Z jogar',
@@ -1850,7 +1870,8 @@ const DESC = {
   assassino: 'Assassino com adaga e magia. Ataques à distância e corpo a corpo.',
   huntress: 'Caçadora ciborgue com lâmina de plasma. Cortes rápidos de energia.',
   cyber: 'Cyberpunk das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
-  santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.'
+  santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.',
+  axemaiden: 'Guerreira do machado. Golpes amplos e proteção para a equipe.'
 };
 const GOLPES_BASE = [
   ['Z', 'Combo x3', '1d4·1d4·2d6'],
@@ -2120,7 +2141,7 @@ function drawClasses() {
 }
 
 function drawPersonagens() {
-  // Grade de 2 colunas: os personagens cabem no painel e a última linha fica centralizada
+  // Grade de 3 colunas: os personagens cabem no painel e a última linha fica centralizada
   const cols = GRID_COLS.personagens, gap = 5, boxH = 60;
   const boxW = Math.floor((PANEL.w - 12 - (cols - 1) * gap) / cols);
   const y0 = PANEL.y + 4;
