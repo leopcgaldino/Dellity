@@ -193,12 +193,10 @@ const PX = 2;                 // pixels do canvas por unidade lógica (canvas 72
 const STAGE_K = 1.125;        // escala da fase: 320 -> 360 de largura
 const STAGE_H = H * STAGE_K;  // altura da fase desenhada (202,5)
 const FRAME_TOP = 100;        // topo da moldura: a fase mostra mais céu acima
-// Empilhamento de baixo para cima: dica, botões de toque, cartões da equipe e a moldura.
+// Empilhamento de baixo para cima: botões de habilidade, cartões da equipe e a moldura.
 // A moldura fica com todo o espaço que sobra, então a tela do jogo cresce na vertical.
 const CARDS_Y = 470, CARDS_H = 56;
 const PAD2_Y = 532, PAD2_H = 40;   // linha extra (A S D F do Assassino)
-const PAD_Y = 578, PAD_H = 44;
-const HINT_Y = 634;
 const FRAME_BOT = CARDS_Y - 6;     // base da moldura encostada nos cartões
 const STAGE_Y = FRAME_BOT - STAGE_H;   // origem da fase (base alinhada à moldura)
 const SKY_EXTRA = 146;         // céu extra acima da fase: o cenário preenche a moldura inteira
@@ -2463,18 +2461,9 @@ function padButton(b, label, active, pressed) {
   }
 }
 
-// Botões de jogo: movimento à esquerda, ações à direita (e A S D F para o Assassino)
+// Botões de jogo: só as habilidades (andar, dash e ataque ficam no automático ou no teclado)
 function touchButtons() {
-  // Grade simétrica: movimento à esquerda, ações à direita
-  const R2 = PAD_Y, BH = PAD_H;
-  const list = [
-    // movimento (esquerda)
-    { key: 'ArrowLeft', label: 'ESQ.', sub: 'andar', x: 14, y: R2, w: 66, h: BH, fs: 11 },
-    { key: 'ArrowRight', label: 'DIR.', sub: 'andar', x: 88, y: R2, w: 66, h: BH, fs: 11 },
-    // ações (direita): ATAQUE no canto de baixo à direita (alcance do polegar)
-    { key: 'c', label: 'DASH', sub: 'esquiva', x: 206, y: R2, w: 66, h: BH, fs: 10, cd: [P.roll.cd, 40] },
-    { key: 'z', label: 'ATAQUE', sub: 'combo', x: 280, y: R2, w: 66, h: BH, fs: 12, cd: [P.cool.combo, COOLDOWN.combo] }
-  ];
+  const list = [];
   // Habilidades do personagem atual: uma coluna por técnica, com recarga própria
   const abils = abilityList();
   if (abils.length) {
@@ -2722,9 +2711,6 @@ function drawPortraitUI(menu) {
       const down = !!keys[b.key];
       padButton(b, b.label, down, down);
     }
-    ctx.font = '10px monospace';
-    ctx.fillStyle = '#6a5f80';
-    ctx.fillText('segure para andar · toque para atacar e dar dash', PW / 2, HINT_Y);
   }
   ctx.textAlign = 'left';
 }
