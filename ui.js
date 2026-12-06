@@ -44,7 +44,7 @@ const els = {
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
-  bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'),
+  bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
   menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
@@ -250,6 +250,7 @@ function startRun() {
   spawnT = 0; autoT = 0;
   MONSTERS = []; LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
+  OPTIONS.auto = true;
   applyOptions();
   RUN_ACTIVE = true;
   SAVE_STARTED = true;
@@ -775,6 +776,20 @@ function spendSkillPoint(key) {
 }
 
 /* ---------- opções ---------- */
+function updateSpeedButton() {
+  if (!els.btnSpeed) return;
+  const fast = SPEED === 2;
+  els.btnSpeed.textContent = fast ? '2x' : '1x';
+  els.btnSpeed.classList.toggle('active', fast);
+  els.btnSpeed.title = fast ? 'Velocidade 2x ativa — clique para 1x' : 'Ativar velocidade 2x';
+  els.btnSpeed.setAttribute('aria-label', fast ? 'Velocidade 2x ativa. Clique para voltar a 1x' : 'Ativar velocidade 2x');
+}
+function toggleSpeed() {
+  OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  applyOptions();
+  markSave();
+  showToast('Velocidade da batalha', OPTIONS.speed === 2 ? 'Agora em 2x' : 'De volta a 1x', 'hourglass');
+}
 function applyOptions() {
   FIGHT = !!OPTIONS.auto;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
@@ -782,6 +797,7 @@ function applyOptions() {
   ANTI_LOCK = !!OPTIONS.antiLock;
   DEBUG = !!OPTIONS.debug;
   setAssassinSkin(OPTIONS.skin ? 1 : 0);
+  updateSpeedButton();
 }
 function renderOptions() {
   const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
@@ -1204,6 +1220,7 @@ function bindEvents() {
   els.btnCharacter.addEventListener('click', () => openCharacter(currentCi()));
   els.btnBag.addEventListener('click', () => openBag());
   els.btnSkills.addEventListener('click', () => openSkills(currentCi()));
+  els.btnSpeed.addEventListener('click', toggleSpeed);
   els.btnOpenBag.addEventListener('click', openBag);
 
   els.lootChatList.addEventListener('click', (e) => {
@@ -1554,6 +1571,7 @@ function loop(now) {
 
 /* ---------- início ---------- */
 function initUI() {
+  OPTIONS.auto = true;
   applyOptions();
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
   CUR = CHARS[SELECTED];
