@@ -130,7 +130,7 @@ function abilityDescription(ab) {
   const eff = ab.eff || {};
   const team = eff.who === 'team';
   const parts = [];
-  if (ab.dice) parts.push(`causa ${ab.dice[0]}d${ab.dice[1]} de dano`);
+  if (ab.dice) parts.push(`causa de ${ab.dice[0]} a ${ab.dice[0] * ab.dice[1]} de dano`);
   if (ab.stun) parts.push(`atordoa por ${abilitySeconds(ab.stun)}s`);
   if (eff.heal) parts.push(team ? `cura ${abilityPercent(eff.heal)}% da vida da equipe` : `cura ${abilityPercent(eff.heal)}% da sua vida`);
   if (eff.regen) {
@@ -707,7 +707,7 @@ function renderSkillDetail() {
     const ab = abilityList(c).find((a) => a.tag === key);
     if (!ab) { els.skillDetail.innerHTML = 'Habilidade não encontrada.'; return; }
     els.skillDetail.innerHTML = `<div class="sd-title">${esc(ab.nome)}</div><div class="sd-sub">habilidade ativa · tecla ${esc(ab.key.toUpperCase())}</div>
-      <div class="sd-desc">${esc(ab.info)}</div>
+      <div class="sd-desc">${esc(abilityDescription(ab))}</div>
       <div class="sd-effect">Custo: <b>${abilityCost(ab)} essência</b><br>Recarga: <b>${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</b></div>
       <div class="skill-points">HABILIDADE DESBLOQUEADA</div>`;
     return;
