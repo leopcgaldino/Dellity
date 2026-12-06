@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.20">
+<link rel="stylesheet" href="ui.css?v=2.21">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -142,7 +142,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.20 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.21 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1730,11 +1730,13 @@ function updateTeam() {
   }
 }
 
+// Monstros normais são desenhados no tamanho dos personagens.
+function normalMonsterScale() { return 1.4; }
 // Meia-largura do corpo para acerto. O chefe é gigante: a área de acerto acompanha o corpo dele.
 function bodyHalfWidth(m) {
   if (!m.boss) {
     const def = MON_DEFS[m.row];
-    return def && def.halfWidth ? def.halfWidth : 10;
+    return Math.round((def && def.halfWidth ? def.halfWidth : 10) * normalMonsterScale(m));
   }
   const c = BOSS_SHEETS[m.sheet];
   return (c.bwL + c.bwR) * m.scale * 0.42;
@@ -2061,25 +2063,30 @@ function drawMonster(m) {
   }
   // a morte toca a animação e só depois desaparece aos poucos
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 40) / 16) : 1;
+  const scale = normalMonsterScale(m);
+  const shadowW = Math.round((hob ? 8 : 10) * scale);
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.fillRect(Math.round(m.x) - (hob ? 4 : 5), GROUND + 1, hob ? 8 : 10, 1);
+  ctx.fillRect(Math.round(m.x) - Math.round(shadowW / 2), GROUND + 1, shadowW, 1);
   ctx.translate(Math.round(m.x), GROUND);
   ctx.scale(m.facing < 0 ? -1 : 1, 1);
-  ctx.drawImage(tmp, 0, 0, cw, ch, -footX / ss, -footY / ss, cw / ss, ch / ss);
+  ctx.drawImage(tmp, 0, 0, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
   ctx.restore();
   // barra de vida (o chefe usa a barra grande no topo)
+  const barLift = Math.round(32 * scale);
+  const barW = Math.max(14, Math.round(14 * scale));
   if (!m.dead && m.hp < m.maxHp) {
-    R(ctx, Math.round(m.x) - 7, GROUND - 35, 14, 2, '#2a0d0d');
-    R(ctx, Math.round(m.x) - 7, GROUND - 35, Math.round(14 * m.hp / m.maxHp), 2, '#e0484c');
+    R(ctx, Math.round(m.x) - Math.round(barW / 2), GROUND - barLift, barW, 2, '#2a0d0d');
+    R(ctx, Math.round(m.x) - Math.round(barW / 2), GROUND - barLift, Math.round(barW * m.hp / m.maxHp), 2, '#e0484c');
   }
   // estrelas de atordoamento
   if (!m.dead && m.stunT > 0) {
-    const cx = Math.round(m.x), cy = GROUND - 38;
+    const cx = Math.round(m.x), cy = GROUND - barLift - 3;
+    const orbit = 7 * scale;
     for (let i = 0; i < 3; i++) {
       const a = monTick * 0.09 + i * 2.09;
-      R(ctx, Math.round(cx + Math.cos(a) * 7) - 1, Math.round(cy + Math.sin(a) * 2) - 1, 2, 2, '#ffd75e');
+      R(ctx, Math.round(cx + Math.cos(a) * orbit) - 1, Math.round(cy + Math.sin(a) * 2) - 1, 2, 2, '#ffd75e');
     }
   }
 }
@@ -2442,7 +2449,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.20"></script>
-<script src="ui.js?v=2.20"></script>
+<script src="items.js?v=2.21"></script>
+<script src="ui.js?v=2.21"></script>
 </body>
 </html>
