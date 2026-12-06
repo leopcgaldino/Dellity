@@ -26,6 +26,13 @@ Goblin Smasher
 Sprites Hobgoblin (Hobgoblin.zip), fornecidos pelo usuário do projeto.
 Variações no-outline e outline usadas como inimigo comum e elite.
 
+Efeito de surgimento
+--------------------
+"Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
+Pasta "efeitos 2" do repositório assets-games.
+Licença: uso comercial e não comercial com crédito a elie automata;
+não revender ou redistribuir os arquivos como pack de assets.
+
 Ícones
 ------
 Raven Fantasy Icons (free pack) - Clockwork Raven Studios / Caio.

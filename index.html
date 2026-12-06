@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.21">
+<link rel="stylesheet" href="ui.css?v=2.22">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -142,7 +142,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.21 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.22 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1313,6 +1313,15 @@ const HOB_SHEET = { cw: 16, ch: 16, footX: 8, footY: 16, ss: 0.5, cols: 1 };
 const HOB_TMP = document.createElement('canvas');
 HOB_TMP.width = HOB_SHEET.cw; HOB_TMP.height = HOB_SHEET.ch;
 const HOB_TMP_CTX = HOB_TMP.getContext('2d');
+// Efeito de surgimento "Reality Rend" (elie automata) — 30 quadros de 256×256.
+const SPAWN_FX_TICKS = 60;
+const SPAWN_FX_SCALE = 0.55;
+const SPAWN_FX_SIZE = 256, SPAWN_FX_ANCHOR_Y = 231;
+const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
+  const im = new Image();
+  im.src = 'vfx/spawn-rift/frame_' + String(i).padStart(3, '0') + '.png';
+  return im;
+});
 // canvas temporário dos chefes, do tamanho da maior célula (177 × 173)
 const BOSS_TMP = document.createElement('canvas');
 BOSS_TMP.width = 177; BOSS_TMP.height = 173;
@@ -1384,6 +1393,8 @@ function spawnRandom() {
   const m = MONSTERS[MONSTERS.length - 1];
   m.hp = m.maxHp = Math.round(MON_DEFS[i].hp * (1 + 0.25 * (WAVE - 1)));   // mais forte a cada onda
   m.fromWave = true;   // conta para a quota da onda
+  m.spawnFxT = 0;
+  m.spawnFxX = m.x < W / 2 ? 34 : W - 34;
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
@@ -1945,6 +1956,7 @@ function updateMonsters() {
     if (m.dead) { m.deadT++; continue; }
     if (m.flash > 0) m.flash--;
     if (m.hurtT > 0) m.hurtT--;
+    if (m.spawnFxT !== undefined && m.spawnFxT < SPAWN_FX_TICKS) m.spawnFxT++;
     if (m.boss) m.kx = 0;                                    // chefe não é empurrado: o dano só tira vida
     else if (Math.abs(m.kx) > 0.05) { m.x = clamp(m.x + m.kx, 12, W - 12); m.kx *= 0.8; } else m.kx = 0;
     if (m.stunT > 0) {
@@ -2032,7 +2044,22 @@ function monsterFrame(m) {
   return { sheet: 'idle', frame: Math.floor(monTick / 7) % 9 };
 }
 
+function drawSpawnRift(m) {
+  if (m.spawnFxT === undefined || m.spawnFxT >= SPAWN_FX_TICKS) return;
+  const idx = Math.min(SPAWN_FX_IMGS.length - 1, Math.floor(m.spawnFxT / 2));
+  const img = SPAWN_FX_IMGS[idx];
+  if (!(img.complete && img.naturalWidth)) return;
+  const fadeIn = Math.min(1, m.spawnFxT / 4);
+  const fadeOut = Math.min(1, (SPAWN_FX_TICKS - m.spawnFxT) / 10);
+  const s = SPAWN_FX_SCALE;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = fadeIn * fadeOut;
+  ctx.drawImage(img, m.spawnFxX - SPAWN_FX_SIZE / 2 * s, GROUND - SPAWN_FX_ANCHOR_Y * s, SPAWN_FX_SIZE * s, SPAWN_FX_SIZE * s);
+  ctx.restore();
+}
 function drawMonster(m) {
+  drawSpawnRift(m);
   const def = MON_DEFS[m.row] || {};
   const hob = def.sprite === 'hob';
   const cfg = hob ? HOB_SHEET : MON_SHEET;
@@ -2449,7 +2476,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.21"></script>
-<script src="ui.js?v=2.21"></script>
+<script src="items.js?v=2.22"></script>
+<script src="ui.js?v=2.22"></script>
 </body>
 </html>
