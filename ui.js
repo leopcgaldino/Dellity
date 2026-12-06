@@ -82,10 +82,9 @@ let lastBossHtml = '', lastNoticeHtml = '';
 const previewBoxes = new Map();
 const TOASTS = [];
 const DESC = {
-  cavaleiro: 'Cavaleiro de armadura. Combo corpo a corpo e bloqueio na linha de frente.',
-  assassino: 'Assassino com adaga e magia. Ataques à distância e corpo a corpo.',
-  huntress: 'Caçadora ciborgue com lâmina de plasma. Cortes rápidos de energia.',
-  cyber: 'Cyberpunk das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
+  assassino: 'Lâmina das sombras. Adaga, magia e ataques à distância.',
+  huntress: 'Duelista ciborgue com lâmina de plasma. Cortes rápidos de energia.',
+  cyber: 'Assassino das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
   santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.',
   espadachim: 'Jovem espadachim. Três cortes de lâmina e uma bênção para a equipe.',
   inquisidor: 'Cruzado de armadura pesada. Julga em área, ergue um santuário de ferro e abençoa o zelo da equipe.',
@@ -754,7 +753,7 @@ function renderActionBar() {
       <span class="action-cd hidden"></span>
     </button>`).join('');
   } else {
-    // Cavaleiro e outros sem técnicas próprias: a barra mostra as ações básicas.
+    // Personagens sem técnicas próprias: a barra mostra as ações básicas.
     const base = [
       { key: 'z', label: 'Z', name: 'Ataque', icon: 'sword', kind: 'base' },
       { key: 'x', label: 'X', name: 'Bloquear', icon: 'shield', kind: 'base' },

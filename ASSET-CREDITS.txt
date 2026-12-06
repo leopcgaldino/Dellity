@@ -4,7 +4,7 @@ CASTELO SOMBRIO - CRÉDITOS DOS ASSETS
 Personagens, monstros e chefes
 ------------------------------
 elie automata
-- Cavaleiro, Assassino, Caçadora, Cyberpunk, Serafim do Santuário e Espadachim
+- Assassino, Caçadora, Cyberpunk, Serafim do Santuário e Espadachim
 - Inquisidor de Ferro (Ironclad Inquisitor)
 - Magister da Academia (Lightning Academy Magister)
 - Hierofante Abissal (Abyssal Hierophant, pacote Arcane Duo)

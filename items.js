@@ -6,6 +6,16 @@
 
 const BAG_SIZE = 48;
 const SAVE_KEY = 'castelo_sombrio_save_v3';
+// Ordem dos personagens nas versões anteriores, para migrar saves por índice.
+const LEGACY_CHAR_IDS = ['cavaleiro', 'assassino', 'huntress', 'cyber', 'santuario', 'espadachim', 'inquisidor', 'magister', 'hierofante', 'guardiao', 'caranguejo'];
+const DEFAULT_TEAM_IDS = ['espadachim', 'assassino', 'huntress', 'cyber'];
+function defaultTeam() {
+  return DEFAULT_TEAM_IDS.map((id) => CHARS.findIndex((c) => c.id === id)).filter((i) => i >= 0).slice(0, 4);
+}
+function defaultSelected() {
+  const team = defaultTeam();
+  return team.length ? team[0] : 0;
+}
 const RARITY_ORDER = { common: 0, magic: 1, rare: 2, legendary: 3, mythic: 4 };
 const RARITY_LABEL = { common: 'Comum', magic: 'Mágico', rare: 'Raro', legendary: 'Lendário', mythic: 'Mítico' };
 const RARITY_COLOR = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
@@ -184,7 +194,7 @@ const EQUIP_SLOTS = [
 
 /* ---------- estado ---------- */
 let GOLD = 0;
-let SELECTED = 5;
+let SELECTED = defaultSelected();
 let BAG = Array(BAG_SIZE).fill(null);
 let EQUIP = {};
 let SKILL_POINTS = CHARS.map(() => 1);
@@ -368,7 +378,7 @@ function makeLootItem(ci, level, bias, opts = {}) {
 
 function makeStarterWeapon(ci) {
   const id = CHARS[ci].id;
-  const keys = { cavaleiro: 'espada', assassino: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', espadachim: 'espada', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca' };
+  const keys = { assassino: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', espadachim: 'espada', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca' };
   const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
   const it = makeItem(base, 'common', 1);
   it.name = base.name + ' de Treino';
@@ -422,18 +432,41 @@ function loadSave() {
     while (BAG.length < BAG_SIZE) BAG.push(null);
     BAG.length = BAG_SIZE;
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
-    SKILL_POINTS = Array.isArray(data.skillPoints) ? data.skillPoints.slice(0, CHARS.length) : CHARS.map(() => 1);
-    while (SKILL_POINTS.length < CHARS.length) SKILL_POINTS.push(1);
-    SKILL_RANKS = data.skillRanks && typeof data.skillRanks === 'object' ? data.skillRanks : defaultSkills();
-    if (Array.isArray(data.levels)) LEVELS = data.levels.slice(0, CHARS.length);
-    while (LEVELS.length < CHARS.length) LEVELS.push({ lvl: 0, xp: 0 });
-    if (Array.isArray(data.team) && data.team.length) {
-      const valid = data.team.filter((i) => Number.isInteger(i) && i >= 0 && i < CHARS.length).slice(0, 4);
-      // Times antigos com o Caranguejo (não jogável) podem ficar vazios; usa a equipe padrão.
-      TEAM = valid.length ? valid : [5, 0, 1, 2].filter((i) => i < CHARS.length);
+    const indexById = (id) => CHARS.findIndex((c) => c.id === id);
+    const legacyIndex = (id) => LEGACY_CHAR_IDS.indexOf(id);
+    const normLevel = (v) => ({ lvl: Math.max(0, Math.floor(Number(v && v.lvl) || 0)), xp: Math.max(0, Math.floor(Number(v && v.xp) || 0)) });
+    if (data.levelsById && typeof data.levelsById === 'object') {
+      LEVELS = CHARS.map((c) => normLevel(data.levelsById[c.id]));
+    } else if (Array.isArray(data.levels)) {
+      // Save antigo: os níveis eram indexados pela ordem antiga dos personagens.
+      LEVELS = CHARS.map((c) => normLevel(data.levels[legacyIndex(c.id)]));
+    } else {
+      LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
     }
-    if (Number.isInteger(data.selected) && data.selected >= 0 && data.selected < CHARS.length) SELECTED = data.selected;
-    else if (TEAM.length) SELECTED = TEAM[0];
+    if (data.skillPointsById && typeof data.skillPointsById === 'object') {
+      SKILL_POINTS = CHARS.map((c) => {
+        const v = data.skillPointsById[c.id];
+        return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 1;
+      });
+    } else if (Array.isArray(data.skillPoints)) {
+      SKILL_POINTS = CHARS.map((c) => {
+        const v = data.skillPoints[legacyIndex(c.id)];
+        return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 1;
+      });
+    } else {
+      SKILL_POINTS = CHARS.map(() => 1);
+    }
+    SKILL_RANKS = data.skillRanks && typeof data.skillRanks === 'object' ? data.skillRanks : defaultSkills();
+    let teamIds = null;
+    if (Array.isArray(data.teamIds)) teamIds = data.teamIds;
+    else if (Array.isArray(data.team)) teamIds = data.team.map((i) => LEGACY_CHAR_IDS[i] || null);
+    const validTeam = (teamIds || []).map((id) => indexById(id)).filter((i) => i >= 0).slice(0, 4);
+    TEAM = validTeam.length ? validTeam : defaultTeam();
+    const selectedId = typeof data.selectedId === 'string'
+      ? data.selectedId
+      : (Number.isInteger(data.selected) ? LEGACY_CHAR_IDS[data.selected] : null);
+    const selectedIndex = selectedId ? indexById(selectedId) : -1;
+    SELECTED = selectedIndex >= 0 ? selectedIndex : (TEAM.length ? TEAM[0] : defaultSelected());
     if (data.options) OPTIONS = Object.assign(OPTIONS, data.options);
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
@@ -452,7 +485,20 @@ function loadSave() {
 
 function saveGame() {
   try {
-    const data = { version: 3, started: SAVE_STARTED, gold: GOLD, bag: BAG, equip: EQUIP, levels: LEVELS, skillPoints: SKILL_POINTS, skillRanks: SKILL_RANKS, team: TEAM, selected: SELECTED, options: OPTIONS };
+    const levelsById = {}, skillPointsById = {};
+    CHARS.forEach((c, i) => {
+      levelsById[c.id] = LEVELS[i] || { lvl: 0, xp: 0 };
+      skillPointsById[c.id] = SKILL_POINTS[i] || 0;
+    });
+    const data = {
+      version: 3, started: SAVE_STARTED, gold: GOLD, bag: BAG, equip: EQUIP,
+      levels: LEVELS, levelsById,
+      skillPoints: SKILL_POINTS, skillPointsById,
+      skillRanks: SKILL_RANKS,
+      team: TEAM, teamIds: TEAM.map((i) => CHARS[i] && CHARS[i].id).filter(Boolean),
+      selected: SELECTED, selectedId: CHARS[SELECTED] && CHARS[SELECTED].id,
+      options: OPTIONS
+    };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     SAVE_DIRTY = false;
   } catch (e) { /* sem localStorage */ }
@@ -477,8 +523,8 @@ function resetProgress() {
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   SKILL_POINTS = CHARS.map(() => 1);
   SKILL_RANKS = defaultSkills();
-  TEAM = [5, 0, 1, 2];
-  SELECTED = 5;
+  TEAM = defaultTeam();
+  SELECTED = defaultSelected();
   OPTIONS = { auto: false, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0 };
   applyEquipmentDefaults(true);
   saveGame();
@@ -496,8 +542,8 @@ function initItems() {
     LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
     SKILL_POINTS = CHARS.map(() => 1);
     SKILL_RANKS = defaultSkills();
-    TEAM = [5, 0, 1, 2];
-    SELECTED = 5;
+    TEAM = defaultTeam();
+    SELECTED = defaultSelected();
     applyEquipmentDefaults(true);
     saveGame();
   } else {

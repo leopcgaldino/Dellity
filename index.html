@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.1">
+<link rel="stylesheet" href="ui.css?v=2.2">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -132,7 +132,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.1 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.2 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -309,18 +309,9 @@ const GRAV = 0.33;
 // Animações que não existem usam o Idle.
 const CHARS = [
   {
-    id: 'cavaleiro', name: 'Cavaleiro', src: 'sheet.png', sul: 'sul_cavaleiro.png',
-    classe: 'TANQUE', cor: '#ffb347', papel: 'Bloqueio e combo pesado na linha de frente',
-    fw: 128, fh: 128, cols: 16, footX: 60, footY: 112, stepsPerFrame: 3, prev: 0.7,
-    tags: {
-      idle: [0, 7], run: [9, 16], dash: [18, 27], death: [94, 127],
-      atk1: [29, 46], atk2: [47, 67], atk3: [68, 93], atk4: [128, 197]
-    }
-  },
-  {
     // Black Assassin (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada pelo jogo.
     // Os 4 golpes usam a adaga; A arremesso, S magia, D Shadow Strike, F golpe ascendente (leste), J reação a dano.
-    id: 'assassino', name: 'Assassino', src: 'assassin.png', sul: 'sul_assassino.png',
+    id: 'assassino', name: 'Vex', src: 'assassin.png', sul: 'sul_assassino.png',
     classe: 'FURTIVO', cor: '#8de06a', papel: 'Dano à distância e pelas costas, muito ágil',
     fw: 97, fh: 84, cols: 16, footX: 43, footY: 81, stepsPerFrame: 4, ss: 2, prev: 0.8,
     tags: {
@@ -333,7 +324,7 @@ const CHARS = [
   {
     // Cyberpunk Sword Huntress (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada pelo jogo.
     // Os 4 golpes usam a lâmina de plasma; sem animação de reação a dano (J não tem efeito).
-    id: 'huntress', name: 'Caçadora', src: 'huntress.png', sul: 'sul_huntress.png',
+    id: 'huntress', name: 'Lyra', src: 'huntress.png', sul: 'sul_huntress.png',
     classe: 'DUELISTA', cor: '#8fb8ff', papel: 'Cortes de plasma em sequência e dash veloz',
     fw: 176, fh: 176, cols: 16, footX: 84, footY: 131, stepsPerFrame: 4, ss: 2, prev: 0.72,
     tags: {
@@ -345,7 +336,7 @@ const CHARS = [
   {
     // Cyberpunk Street Assassin (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada.
     // Combo no chão = Smokestrike_Jab; A/S/D/F = as 4 técnicas do pacote, cada uma com o seu VFX.
-    id: 'cyber', name: 'Cyberpunk', src: 'cyber.png', sul: 'sul_cyber.png',
+    id: 'cyber', name: 'Nova', src: 'cyber.png', sul: 'sul_cyber.png',
     classe: 'FURTIVO', cor: '#ff4d7a', papel: 'Combo de adaga e quatro técnicas com efeitos próprios',
     fw: 143, fh: 101, cols: 16, footX: 53, footY: 94, stepsPerFrame: 4, ss: 2, prev: 0.86,
     tags: {
@@ -356,7 +347,7 @@ const CHARS = [
   },
   {
     // Sanctuary Seraph (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada.
-    id: 'santuario', name: 'Serafim do Santuário', short: 'Santuário', src: 'santuario.png', sul: 'sul_santuario.png',
+    id: 'santuario', name: 'Aurelia', src: 'santuario.png', sul: 'sul_santuario.png',
     classe: 'SACERDOTE', cor: '#ffe27a', papel: 'Anjo de luz: cajado, asas e halos sagrados',
     fw: 98, fh: 105, cols: 16, footX: 40, footY: 97, stepsPerFrame: 4, ss: 2, prev: 0.83,
     tags: {
@@ -369,7 +360,7 @@ const CHARS = [
     // Young Swordswoman (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada.
     // A planilha tem uma linha por animação: Idle, Walk, Run, Jump, os três cortes, Recoil e Spell_Chant.
     // Recoil também serve de reação a dano e de morte; Spell_Chant é a bênção da equipe.
-    id: 'espadachim', name: 'Espadachim', src: 'swordswoman.png', sul: 'sul_swordswoman.png',
+    id: 'espadachim', name: 'Elara', src: 'swordswoman.png', sul: 'sul_swordswoman.png',
     classe: 'LÂMINA', cor: '#c77dff', papel: 'Cortes de lâmina e bênção que reforça a equipe',
     fw: 208, fh: 208, cols: 9, footX: 104, footY: 196, stepsPerFrame: 4, ss: 2, prev: 0.9,
     tags: {
@@ -382,7 +373,7 @@ const CHARS = [
   {
     // Ironclad Inquisitor (FREE, de elie automata). Direção leste, espelhada para oeste.
     // Usa as animações de ataque, o julgamento em área, o santuário defensivo e a bênção de zelote.
-    id: 'inquisidor', name: 'Inquisidor de Ferro', short: 'Inquisidor', src: 'inquisidor.png', sul: 'sul_inquisidor.png',
+    id: 'inquisidor', name: 'Malachar', src: 'inquisidor.png', sul: 'sul_inquisidor.png',
     classe: 'INQUISIDOR', cor: '#d9b45f', papel: 'Cruzado de ferro: pune em área e protege a equipe',
     fw: 128, fh: 128, cols: 17, footX: 62, footY: 95, stepsPerFrame: 3, ss: 1, prev: 0.86,
     tags: {
@@ -393,7 +384,7 @@ const CHARS = [
   },
   {
     // Lightning Academy Magister (FREE, de elie automata). Magia de raios, recarga e tempestade.
-    id: 'magister', name: 'Magister da Academia', short: 'Magister', src: 'magister.png', sul: 'sul_magister.png',
+    id: 'magister', name: 'Orin', src: 'magister.png', sul: 'sul_magister.png',
     classe: 'MAGO', cor: '#ffd86a', papel: 'Mago de tempestade: raios em cadeia e aceleração da equipe',
     fw: 128, fh: 128, cols: 24, footX: 57, footY: 95, stepsPerFrame: 3, ss: 1, prev: 0.9,
     tags: {
@@ -404,7 +395,7 @@ const CHARS = [
   },
   {
     // Abyssal Hierophant (FREE, de elie automata, pacote Arcane Duo). Conjurador do vazio.
-    id: 'hierofante', name: 'Hierofante Abissal', short: 'Hierofante', src: 'hierofante.png', sul: 'sul_hierofante.png',
+    id: 'hierofante', name: 'Nyxara', src: 'hierofante.png', sul: 'sul_hierofante.png',
     classe: 'OCULTISTA', cor: '#b47cff', papel: 'Conjurador do vazio: dreno, controle e pactos de essência',
     fw: 128, fh: 128, cols: 24, footX: 63, footY: 94, stepsPerFrame: 3, ss: 1, prev: 0.86,
     tags: {
@@ -415,7 +406,7 @@ const CHARS = [
   },
   {
     // Sanctuary Guardian (FREE, de elie automata). Sentinela de cristal, cura e barreiras.
-    id: 'guardiao', name: 'Guardião do Santuário', short: 'Guardião', src: 'guardiao.png', sul: 'sul_guardiao.png',
+    id: 'guardiao', name: 'Thalia', src: 'guardiao.png', sul: 'sul_guardiao.png',
     classe: 'GUARDIÃO', cor: '#8fe6ff', papel: 'Sentinela de cristal: cura, barreiras e feixes sagrados',
     fw: 128, fh: 128, cols: 17, footX: 59, footY: 95, stepsPerFrame: 3, ss: 1, prev: 0.88,
     tags: {
@@ -528,7 +519,7 @@ let menuSel = 0;
 
 // ===== Equipe: até 4 personagens, podendo repetir o mesmo personagem =====
 const TEAM_MAX = 4;
-let TEAM = [0, 1, 2];      // índices de CHARS na ordem das vagas
+let TEAM = [4, 0, 1, 2];      // índices de CHARS na ordem das vagas (Elara, Vex, Lyra, Nova)
 let PLAYER_SLOT = 0;       // vaga controlada pelo jogador
 let teamSel = 0;           // personagem em foco na aba EQUIPE
 let teamSlotSel = 0;       // vaga em foco quando o modo é remover
@@ -1503,7 +1494,6 @@ let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, z
 
 // ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
 const ATTR_BASE = {
-  cavaleiro: { for: 3, vit: 4, agi: 2 },   // Força, Vitalidade, Agilidade
   assassino: { for: 3, vit: 2, agi: 5 },
   huntress: { for: 4, vit: 3, agi: 4 },
   cyber: { for: 4, vit: 2, agi: 5 },
@@ -2406,7 +2396,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.1"></script>
-<script src="ui.js?v=2.1"></script>
+<script src="items.js?v=2.2"></script>
+<script src="ui.js?v=2.2"></script>
 </body>
 </html>
