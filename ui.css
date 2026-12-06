@@ -340,7 +340,7 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .stage-column { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .stage-frame {
   position: relative;
-  height: min(calc(100dvh - 218px), 82dvh);
+  height: min(calc(100dvh - 352px), 82dvh);
   max-height: 860px;
   aspect-ratio: 8 / 7;
   max-width: 100%;
@@ -381,6 +381,60 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .notice-card .notice-progress { height: 6px; margin-top: 12px; background: #190d0b; border: 1px solid #3a2018; }
 .notice-card .notice-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #d34a26, #ffb15c); box-shadow: 0 0 10px rgba(255, 106, 42, .4); }
 @keyframes notice-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ---------- registro de drops ---------- */
+.loot-chat {
+  position: relative;
+  z-index: 9;
+  flex: none;
+  width: 100%;
+  max-width: 980px;
+  height: 126px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(27, 19, 23, .95), rgba(10, 7, 10, .97));
+  border: 1px solid #4a352a;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .38), 0 8px 22px rgba(0, 0, 0, .32);
+  overflow: hidden;
+}
+body.mode-menu .loot-chat, body.panel-open .loot-chat { display: none !important; }
+.loot-chat-head { flex: none; min-height: 22px; display: flex; align-items: center; gap: 8px; padding: 4px 9px; border-bottom: 1px solid rgba(214, 173, 102, .15); background: rgba(0, 0, 0, .18); }
+.loot-chat-title { font: 700 9px/1 var(--font-title); letter-spacing: .12em; color: var(--gold-2); text-shadow: 0 1px 1px #000; }
+.loot-chat-count { margin-left: auto; font: 700 9px/1 var(--font-title); color: var(--bone-dim); }
+.loot-chat-body { position: relative; flex: 1; min-height: 0; display: flex; }
+.loot-chat-list { flex: 1; min-height: 0; overflow-y: auto; padding: 3px 6px; display: flex; flex-direction: column; gap: 2px; touch-action: pan-y; overscroll-behavior: contain; }
+.loot-chat-row { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 24px; padding: 2px 5px; border: 1px solid transparent; background: rgba(255, 255, 255, .012); color: inherit; text-align: left; cursor: pointer; }
+.loot-chat-row:hover, .loot-chat-row:focus-visible { border-color: #5a3f2e; background: rgba(214, 173, 102, .06); outline: none; }
+.loot-chat-row.rarity-magic { box-shadow: inset 2px 0 0 rgba(111, 155, 255, .55); }
+.loot-chat-row.rarity-rare { box-shadow: inset 2px 0 0 rgba(255, 215, 94, .6); }
+.loot-chat-row.rarity-legendary { box-shadow: inset 2px 0 0 rgba(255, 138, 60, .7); }
+.loot-chat-row.rarity-mythic { box-shadow: inset 2px 0 0 rgba(209, 140, 255, .75); }
+.loot-chat-row.fresh { animation: loot-row-in .42s ease-out; }
+@keyframes loot-row-in { from { opacity: 0; transform: translateY(-6px); background: rgba(214, 173, 102, .14); } to { opacity: 1; transform: none; } }
+.loot-chat-icon { width: 20px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center; }
+.loot-chat-icon img, .loot-chat-icon svg { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.loot-chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.loot-chat-name { font: 700 10px/1.1 var(--font-title); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loot-chat-sub { font: 9px/1.1 var(--font-title); color: var(--bone-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loot-chat-qty { flex: none; font: 700 9px/1 var(--font-title); color: var(--gold-2); }
+.loot-chat-empty { margin: auto; padding: 8px; text-align: center; color: var(--bone-dim); font: italic 12px/1.3 var(--font-body); }
+.loot-chat-detail { flex: 1; min-height: 0; overflow-y: auto; padding: 5px 9px 7px; touch-action: pan-y; overscroll-behavior: contain; }
+.loot-chat-detail-head { display: flex; align-items: center; gap: 7px; }
+.loot-chat-detail-head > span:not(.loot-chat-detail-icon) { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.loot-chat-detail-icon { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; }
+.loot-chat-detail-icon img, .loot-chat-detail-icon svg { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.loot-chat-detail-name { font: 700 11px/1.15 var(--font-title); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loot-chat-detail-sub { font: 9px/1.15 var(--font-title); color: var(--bone-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loot-chat-back { margin-left: auto; flex: none; width: 26px; height: 24px; border: 1px solid #5a3f2e; background: #100b0e; color: var(--gold-2); font: 700 12px/1 var(--font-title); cursor: pointer; }
+.loot-chat-detail-stats { margin-top: 5px; }
+.loot-chat-detail .item-stat-line { font-size: 12px; }
+.loot-chat-detail .item-stat-line b { font-size: 11px; }
+.loot-chat-detail-effect { margin-top: 4px; padding: 3px 0; border-top: 1px solid rgba(214, 173, 102, .14); border-bottom: 1px solid rgba(214, 173, 102, .14); font: 12px/1.3 var(--font-body); color: var(--gold-2); }
+.loot-chat-detail-flavor { margin-top: 4px; font: italic 12px/1.3 var(--font-body); color: var(--bone-dim); }
+.loot-chat-detail-status { margin-top: 4px; font: 700 9px/1.1 var(--font-title); color: var(--green); }
+.loot-chat-detail-status.full { color: var(--red); }
+.loot-chat-detail-value { margin-top: 2px; font: 700 9px/1 var(--font-title); color: var(--gold); }
+.loot-chat-detail-amount { margin-top: 6px; font: 700 16px/1 var(--font-title); color: var(--gold-2); }
 
 /* ---------- touch controls ---------- */
 .touch-controls { position: absolute; z-index: 7; inset: auto 0 8px; display: none; justify-content: space-between; align-items: flex-end; padding: 0 8px; pointer-events: none; }
@@ -480,16 +534,6 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .wave-box .big-count { font: 700 38px/1 var(--font-title); color: var(--bone); text-shadow: 0 0 18px rgba(255, 106, 42, .18); }
 .wave-progress { height: 5px; margin-top: 8px; background: #180c0a; border: 1px solid #3a2018; }
 .wave-progress > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8b1c18, #ff7a3a); box-shadow: 0 0 8px rgba(255, 106, 42, .35); transition: width .2s ease; }
-.loot-feed { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow: hidden; }
-.loot-item { display: flex; align-items: center; gap: 7px; padding: 4px 5px; background: rgba(10, 7, 8, .55); border-left: 2px solid var(--rarity-common); animation: loot-in .25s ease both; }
-.loot-item.rarity-magic { border-left-color: var(--rarity-magic); }
-.loot-item.rarity-rare { border-left-color: var(--rarity-rare); }
-.loot-item.rarity-legendary { border-left-color: var(--rarity-legendary); }
-.loot-item .loot-icon { width: 22px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; }
-.loot-item .loot-icon svg { width: 100%; height: 100%; }
-.loot-item .loot-name { min-width: 0; flex: 1; font: 700 11px/1.15 var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.loot-item .loot-qty { font: 10px/1 var(--font-title); color: var(--bone-dim); }
-@keyframes loot-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
 .quick-bag { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
 .quick-slot { position: relative; aspect-ratio: 1; border: 1px solid #33241d; background: rgba(3, 2, 4, .6); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .quick-slot svg { width: 80%; height: 80%; }
@@ -727,10 +771,8 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .detail-effect, .tt-effect { font: 12px/1.35 var(--font-body); color: var(--gold-2); border-top: 1px solid rgba(201, 163, 92, .12); border-bottom: 1px solid rgba(201, 163, 92, .12); padding: 5px 0; margin: 3px 0 5px; }
 .bag-slot.rarity-mythic { border-color: rgba(209, 140, 255, .8); box-shadow: inset 0 0 14px rgba(209, 140, 255, .16), 0 0 10px rgba(209, 140, 255, .16); }
 .equip-slot.rarity-mythic { border-color: rgba(209, 140, 255, .8); box-shadow: inset 0 0 14px rgba(209, 140, 255, .16), 0 0 12px rgba(209, 140, 255, .16); }
-.loot-item.rarity-mythic { border-left-color: #d18cff; }
-
 /* ---------- toasts ---------- */
-.toasts { position: fixed; z-index: 220; left: 18px; bottom: 118px; width: min(340px, calc(100vw - 30px)); display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+.toasts { position: fixed; z-index: 220; left: 0; right: 0; top: 78px; bottom: auto; margin-inline: auto; width: min(340px, calc(100vw - 30px)); display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
 .toast { position: relative; display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: linear-gradient(180deg, rgba(30, 19, 20, .96), rgba(9, 6, 7, .97)); border: 1px solid #5a3b26; box-shadow: 0 10px 26px rgba(0, 0, 0, .55); animation: toast-in .25s ease both; }
 .toast.leaving { animation: toast-out .3s ease both; }
 .toast .toast-icon { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; }
@@ -777,7 +819,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 @media (max-width: 1060px) {
   .game-layout { grid-template-columns: 1fr; padding: 10px 12px 0; }
   .side-panel { display: none; }
-  .stage-frame { height: min(calc(100dvh - 190px), 78dvh); }
+  .stage-frame { height: min(calc(100dvh - 320px), 72dvh); }
   .select-body { grid-template-columns: 280px minmax(0, 1fr); }
   #select-info { display: none; }
   .select-team { grid-column: 1 / -1; flex-direction: row; align-items: center; flex-wrap: wrap; }
@@ -817,6 +859,12 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .action-hints { display: none; }
   .xp-line { height: 9px; }
   .touch-controls { display: flex; position: fixed; z-index: 45; left: 0; right: 0; bottom: 92px; padding: 0 12px; }
+  .loot-chat { position: fixed; z-index: 35; left: 8px; right: 8px; bottom: 176px; width: auto; max-width: none; height: clamp(92px, 15dvh, 140px); }
+  .loot-chat-head { min-height: 20px; padding: 3px 8px; }
+  .loot-chat-title, .loot-chat-count { font-size: 8px; }
+  .loot-chat-row { min-height: 23px; }
+  .loot-chat-name { font-size: 9px; }
+  .loot-chat-sub, .loot-chat-qty { font-size: 8px; }
   .stage-top-overlay { top: 6px; left: 6px; right: 6px; }
   .boss-bar { padding: 4px 7px 5px; }
   .boss-name { font-size: 9px; }
@@ -881,7 +929,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .skill-node .rank-pips { flex: none; margin-left: auto; }
   .skill-detail { min-height: 0; }
   .tooltip { width: min(300px, calc(100vw - 20px)); }
-  .toasts { left: 8px; right: auto; top: 60px; bottom: auto; width: min(340px, calc(100vw - 16px)); }
+  .toasts { left: 8px; right: auto; top: 60px; bottom: auto; margin: 0; width: min(340px, calc(100vw - 16px)); }
 }
 @media (max-width: 560px) {
   /* Em telas estreitas o nome da marca empurrava a onda e os botões para fora da tela. */
@@ -915,7 +963,8 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .stage-frame { height: calc(100dvh - 96px); width: auto; max-width: 100vw; max-height: none; margin: 0 auto; }
   .hud-bar { min-height: 96px; height: 96px; }
   .touch-controls { display: flex; position: fixed; z-index: 46; top: 50%; bottom: auto; left: 0; right: 0; transform: translateY(-50%); padding: 0 10px; }
-  .toasts { top: 54px; bottom: auto; left: 10px; right: auto; width: min(300px, 50vw); }
+  .loot-chat { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(230px, 30vw); height: clamp(84px, 22dvh, 100px); }
+  .toasts { top: 54px; bottom: auto; left: auto; right: 10px; margin: 0; width: min(280px, 42vw); }
   .select-screen { padding: 8px; }
   .select-header { margin-bottom: 4px; }
   .select-header h1 { font-size: 20px; letter-spacing: .12em; }

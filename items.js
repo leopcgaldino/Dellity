@@ -200,6 +200,8 @@ let EQUIP = {};
 let SKILL_POINTS = CHARS.map(() => 1);
 let SKILL_RANKS = {};
 let LOOT = [];
+let LOOT_LOG = [];
+let LOOT_LOG_ID = 1;
 let BAG_NEW = false;
 let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
@@ -517,6 +519,9 @@ function hasSave() {
 function resetProgress() {
   clearSave();
   SAVE_STARTED = false;
+  LOOT = [];
+  LOOT_LOG = [];
+  LOOT_LOG_ID = 1;
   GOLD = 75;
   BAG = defaultBag();
   EQUIP = defaultEquip();
@@ -793,27 +798,78 @@ const MON_LOOT = {
   10: { tier: 3, bias: ['weapon', 'gloves', 'offhand'], itemChance: 0.25, consumable: 0.30, goldMul: 1.8 } // Goblin Smasher Brutal
 };
 
-function spawnGroundLoot(x, kind, payload, dx = 0) {
+function addLootLog(data) {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const last = LOOT_LOG[0];
+  // Pilhas iguais (materiais, poções) viram uma linha só em vez de inundar o registro.
+  if (last && data.kind === 'item' && last.kind === 'item' && last.status === data.status && now - last.at < 2500
+      && last.item && data.item && last.item.stackable && data.item.stackable && last.item.key === data.item.key) {
+    last.qty = (last.qty || 1) + 1;
+    last.at = now;
+    if (typeof noteLootChatEntry === 'function') noteLootChatEntry(last.id);
+    if (typeof renderLootChat === 'function') renderLootChat();
+    return last;
+  }
+  const entry = Object.assign({ id: LOOT_LOG_ID++, at: now }, data);
+  LOOT_LOG.unshift(entry);
+  if (LOOT_LOG.length > 60) LOOT_LOG.length = 60;
+  if (typeof noteLootChatEntry === 'function') noteLootChatEntry(entry.id);
+  if (typeof renderLootChat === 'function') renderLootChat();
+  return entry;
+}
+function logGold(amount) {
+  if (!(amount > 0)) return;
+  GOLD += amount;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const last = LOOT_LOG[0];
+  // Junta o ouro de abates próximos em uma única linha, em vez de inundar o registro.
+  if (last && last.kind === 'gold' && now - last.at < 3500) {
+    last.gold += amount;
+    last.at = now;
+    if (typeof noteLootChatEntry === 'function') noteLootChatEntry(last.id);
+    if (typeof renderLootChat === 'function') renderLootChat();
+  } else {
+    addLootLog({ kind: 'gold', name: 'Ouro', icon: 'coin', rarity: 'common', gold: amount, status: 'gold' });
+  }
+  markSave();
+}
+function spawnGroundLoot(x, kind, payload, dx = 0, opts = {}) {
   LOOT.push({
     id: LOOT_UID++,
     x: clamp(x + dx + randomInt(-5, 5), 20, W - 20),
     kind, item: payload && payload.item, gold: payload && payload.gold,
-    t: 0, ttl: 60 * 45, blockT: 0, bob: Math.random() * Math.PI * 2
+    t: 0, ttl: opts.ttl || 110, lost: !!opts.lost, logId: opts.logId || null,
+    bob: Math.random() * Math.PI * 2
   });
+}
+function awardLootItem(item, kind, x, dx = 0) {
+  if (!item) return null;
+  const got = addToBag(item, 1);
+  const entry = addLootLog({
+    kind: 'item', item, name: item.name, icon: item.icon,
+    rarity: item.rarity || 'common', qty: 1, status: got ? 'bag' : 'full'
+  });
+  if (got) {
+    if (item.type === 'equipment') BAG_NEW = true;
+    markSave();
+  } else {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - BAG_FULL_WARN_AT > 2500) {
+      BAG_FULL_WARN_AT = now;
+      if (typeof showToast === 'function') showToast('Bolsa cheia', item.name + ' foi perdido. Libere um espaço.', 'bag');
+    }
+  }
+  spawnGroundLoot(x, kind, { item }, dx, { ttl: 110, lost: !got, logId: entry.id });
+  return entry;
 }
 function randomFood(boss = false) {
   const pool = boss ? FOOD_DEFS.filter((f) => f.rarity !== 'common') : FOOD_DEFS.filter((f) => f.rarity !== 'rare');
   return makeFood(pick(pool.length ? pool : FOOD_DEFS).key);
 }
-function randomConsumable(boss = false, dx = 0, x = P.x) {
-  const isFood = Math.random() < (boss ? 0.55 : 0.62);
-  if (isFood) {
-    const food = randomFood(boss);
-    spawnGroundLoot(x, 'potion', { item: food }, dx);
-  } else {
-    const kind = Math.random() < 0.75 ? 'health' : (Math.random() < 0.7 ? 'essence' : 'elixir');
-    spawnGroundLoot(x, 'potion', { item: makePotion(kind) }, dx);
-  }
+function randomConsumableItem(boss = false) {
+  if (Math.random() < (boss ? 0.55 : 0.62)) return randomFood(boss);
+  const kind = Math.random() < 0.75 ? 'health' : (Math.random() < 0.7 ? 'essence' : 'elixir');
+  return makePotion(kind);
 }
 function dropLootFor(m) {
   const boss = !!m.boss;
@@ -823,87 +879,63 @@ function dropLootFor(m) {
   const exclude = new Set();
 
   if (boss) {
-    // ouro, poção e comida garantidos
-    spawnGroundLoot(m.x, 'gold', { gold: 120 + WAVE * 22 + (m.boss >= 2 ? 90 : 0) }, -26);
-    spawnGroundLoot(m.x, 'potion', { item: makePotion(Math.random() < 0.7 ? 'health' : 'elixir') }, -14);
-    spawnGroundLoot(m.x, 'potion', { item: randomFood(true) }, -2);
+    // Tesouro do chefe: entra direto na bolsa e no registro; fica 2 s no cenário como feedback.
+    logGold(120 + WAVE * 22 + (m.boss >= 2 ? 90 : 0));
+    awardLootItem(makePotion(Math.random() < 0.7 ? 'health' : 'elixir'), 'potion', m.x, -14);
+    awardLootItem(randomFood(true), 'potion', m.x, -2);
     const biasA = m.boss >= 2 ? ['accessory', 'weapon'] : ['weapon', 'armor', 'offhand'];
     const biasB = m.boss >= 2 ? ['accessory', 'armor'] : ['weapon', 'armor', 'accessory'];
     const first = makeLootItem(ci, level, biasA, { tier: baseInfo.tier, boss: true, minRarity: 'rare', exclude });
-    if (first) spawnGroundLoot(m.x, 'item', { item: first }, 10);
+    awardLootItem(first, 'item', m.x, 10);
     const second = makeLootItem(ci, level, biasB, { tier: baseInfo.tier, boss: true, minRarity: 'magic', exclude });
-    if (second) spawnGroundLoot(m.x, 'item', { item: second }, 22);
+    awardLootItem(second, 'item', m.x, 22);
     const thirdChance = m.boss >= 2 ? 0.75 : 0.5;
     if (Math.random() < thirdChance) {
       const third = makeLootItem(ci, level, ['weapon', 'armor', 'accessory', 'offhand'], { tier: baseInfo.tier, boss: true, minRarity: 'legendary', exclude });
-      if (third) spawnGroundLoot(m.x, 'item', { item: third }, 34);
+      awardLootItem(third, 'item', m.x, 34);
     }
-    if (!first && !second) spawnGroundLoot(m.x, 'potion', { item: randomFood(true) }, 46);
-    if (typeof pushLootFeed === 'function') pushLootFeed({ name: 'Tesouro do chefe', icon: 'icons/amulet_mythic.png', rarity: 'legendary' });
+    if (!first && !second) awardLootItem(randomFood(true), 'potion', m.x, 46);
     return;
   }
 
-  const gold = Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1));
-  spawnGroundLoot(m.x, 'gold', { gold }, -14);
-  if (Math.random() < baseInfo.consumable) randomConsumable(false, 0, m.x);
-  if (Math.random() < 0.08) {
-    const mat = makeMaterial(pick(['bone', 'gem', 'ore', 'herb', 'essence']));
-    spawnGroundLoot(m.x, 'potion', { item: mat }, 12);
-  }
-  const chance = Math.min(0.30, (baseInfo.itemChance || 0.14) + WAVE * 0.004);
-  if (Math.random() < chance) {
+  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
+  // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
+  const itemChance = Math.min(0.12, (baseInfo.itemChance || 0.14) * 0.55 + WAVE * 0.0015);
+  const materialChance = 0.025;
+  const consumableChance = Math.min(0.14, (baseInfo.consumable || 0.3) * 0.4);
+  const roll = Math.random();
+  if (roll < itemChance) {
     const item = makeLootItem(ci, level, baseInfo.bias, { tier: baseInfo.tier, boss: false, exclude });
-    if (item) spawnGroundLoot(m.x, 'item', { item }, 22);
-    else randomConsumable(false, 22, m.x);
+    if (item) awardLootItem(item, 'item', m.x, 22);
+    else awardLootItem(randomConsumableItem(false), 'potion', m.x, 22);
+  } else if (roll < itemChance + materialChance) {
+    awardLootItem(makeMaterial(pick(['bone', 'gem', 'ore', 'herb', 'essence'])), 'potion', m.x, 12);
+  } else if (roll < itemChance + materialChance + consumableChance) {
+    awardLootItem(randomConsumableItem(false), 'potion', m.x, 12);
   }
-}
-function pickupLoot(l) {
-  const warnFull = () => {
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (now - BAG_FULL_WARN_AT < 2500) return;
-    BAG_FULL_WARN_AT = now;
-    if (typeof showToast === 'function') showToast('Bolsa cheia', 'O loot ficou no chão. Libere um espaço.', 'bag');
-  };
-  if (l.kind === 'gold') {
-    GOLD += l.gold;
-    if (typeof showToast === 'function') showToast('+' + l.gold + ' ouro', 'Butim recolhido', 'coin');
-  } else if (l.kind === 'potion') {
-    if (!addToBag(l.item, 1)) { warnFull(); return false; }
-    if (typeof showToast === 'function') showToast(l.item.name, 'Adicionado à bolsa', l.item.icon, 'magic');
-    if (typeof pushLootFeed === 'function') pushLootFeed({ name: l.item.name, icon: l.item.icon, rarity: 'magic' });
-  } else if (l.kind === 'item') {
-    if (!addToBag(l.item, 1)) { warnFull(); return false; }
-    BAG_NEW = true;
-    if (typeof showToast === 'function') showToast(l.item.name, RARITY_LABEL[l.item.rarity] + ' · adicionado à bolsa', l.item.icon, l.item.rarity);
-    if (typeof pushLootFeed === 'function') pushLootFeed({ name: l.item.name, icon: l.item.icon, rarity: l.item.rarity });
-  }
-  markSave();
-  return true;
 }
 function updateLoot() {
   for (const l of LOOT) {
     l.t++;
-    if (l.t > l.ttl) { l.dead = true; continue; }
-    // Depois de falhar por bolsa cheia, espera 2 s antes de tentar de novo (evita spam).
-    if (l.blockT > 0) { l.blockT--; continue; }
-    if (l.t % 6 === 0 && Math.abs(l.x - P.x) < 24) {
-      if (pickupLoot(l)) l.dead = true;
-      else l.blockT = 120;
-    }
+    if (l.t >= l.ttl) l.dead = true;
   }
-  LOOT = LOOT.filter((l) => !l.dead);
+  if (LOOT.some((l) => l.dead)) LOOT = LOOT.filter((l) => !l.dead);
 }
 function drawLoot() {
   const colors = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
   for (const l of LOOT) {
+    // O loot já entra na bolsa na hora; o brilho no chão é só feedback e some em < 2 s.
+    const fade = Math.max(0, Math.min(1, (l.ttl - l.t) / 18));
+    if (fade <= 0) continue;
     const bob = Math.sin((l.t + l.bob * 10) / 18) * 2;
     const item = l.item;
     const rarity = item ? item.rarity : 'common';
-    const col = l.kind === 'gold' ? '#ffd75e' : colors[rarity] || '#cfc6b6';
+    const col = l.lost ? '#8a7f76' : (l.kind === 'gold' ? '#ffd75e' : colors[rarity] || '#cfc6b6');
     const x = Math.round(l.x);
     const baseY = GROUND - 2;
-    const topY = baseY - 50;
+    const topY = baseY - 44;
     ctx.save();
+    ctx.globalAlpha = fade;
     ctx.globalCompositeOperation = 'lighter';
     const gr = ctx.createLinearGradient(0, topY, 0, baseY);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
@@ -911,7 +943,7 @@ function drawLoot() {
     gr.addColorStop(0.88, col + '88');
     gr.addColorStop(1, col + 'cc');
     ctx.fillStyle = gr;
-    ctx.fillRect(x - 7, topY, 14, baseY - topY);
+    ctx.fillRect(x - 6, topY, 12, baseY - topY);
     ctx.beginPath();
     ctx.ellipse(x, baseY - 1, 8, 3, 0, 0, Math.PI * 2);
     ctx.fillStyle = col + '33';
@@ -922,29 +954,14 @@ function drawLoot() {
     const iy = baseY - 18 + bob;
     if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, x - 10, iy, 20, 20);
     else R(ctx, x - 6, iy + 3, 12, 12, col);
-    if (Math.abs(l.x - P.x) < 80) {
-      const label = l.kind === 'gold' ? l.gold + ' ouro' : item ? item.name : '';
-      if (label) {
-        const labelDy = (l.id % 4) * 8;
-        ctx.font = 'bold 6px monospace';
-        ctx.textAlign = 'center';
-        const w = ctx.measureText(label).width + 8;
-        R(ctx, x - w / 2, iy - 12 - labelDy, w, 9, 'rgba(6,4,6,0.82)');
-        borderPx(x - w / 2, iy - 12 - labelDy, w, 9, col);
-        ctx.fillStyle = col;
-        ctx.fillText(label, x, iy - 5 - labelDy);
-        ctx.textAlign = 'left';
-      }
-    }
     ctx.restore();
   }
 }
 function lootClick(worldX, worldY) {
   for (const l of LOOT) {
     if (Math.abs(l.x - worldX) < 13 && Math.abs((GROUND - 14) - worldY) < 22) {
-      if (pickupLoot(l)) l.dead = true;
-      LOOT = LOOT.filter((x) => !x.dead);
-      return true;
+      if (l.logId && typeof openLootLogEntry === 'function') return openLootLogEntry(l.logId);
+      return false;
     }
   }
   return false;
@@ -952,8 +969,10 @@ function lootClick(worldX, worldY) {
 
 /* ---------- progressão ---------- */
 function onWaveComplete(wave) {
-  GOLD += 25 + wave * 8;
-  const gotPotion = addToBag(makePotion('health'), 1);
+  logGold(25 + wave * 8);
+  const reward = makePotion('health');
+  const gotPotion = addToBag(reward, 1);
+  addLootLog({ kind: 'item', item: reward, name: reward.name, icon: reward.icon, rarity: reward.rarity, qty: 1, status: gotPotion ? 'bag' : 'full' });
   if (typeof showToast === 'function') showToast('Onda ' + wave + ' vencida', '+' + (25 + wave * 8) + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
   markSave();
 }

@@ -44,7 +44,8 @@ const els = {
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
-  bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), lootFeed: $('#loot-feed'), quickBag: $('#quick-bag'),
+  bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'),
+  lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
   menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
   selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
@@ -72,7 +73,9 @@ let BAG_FILTER = 'all';
 let BAG_SELECTED = -1;
 let CHAR_TAB = 'equipment';
 let SKILL_SELECTED = null;
-let LOOT_FEED = [];
+let LOOT_CHAT_SELECTED = null;
+let LOOT_CHAT_SCROLL = 0;
+let LOOT_CHAT_FRESH = 0;
 let DRAG = null;
 let LAST_TOAST_TIME = 0;
 let ESSENCE_WARN_AT = 0;
@@ -202,7 +205,7 @@ function startRun() {
   });
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   spawnT = 0; autoT = 0;
-  MONSTERS = []; LOOT = []; LOOT_FEED = []; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
+  MONSTERS = []; LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   applyOptions();
   RUN_ACTIVE = true;
@@ -214,7 +217,7 @@ function startRun() {
   renderActionBar();
   renderParty();
   renderQuickBag();
-  renderLootFeed();
+  renderLootChat();
   updateHUD(performance.now(), true);
   markSave();
   const teamLabel = TEAM.length > 1 ? 'campeões' : 'campeão';
@@ -243,7 +246,11 @@ function resetRuntime() {
   TEAM_AI = [];
   MONSTERS = [];
   LOOT = [];
-  LOOT_FEED = [];
+  LOOT_LOG = [];
+  LOOT_LOG_ID = 1;
+  LOOT_CHAT_SELECTED = null;
+  LOOT_CHAT_SCROLL = 0;
+  LOOT_CHAT_FRESH = 0;
   DMG_POPS = [];
   SHOCKS = []; SHAKE = 0;
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
@@ -832,16 +839,101 @@ function renderQuickBag() {
     return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(slot.item.name)}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}</span>` : ''}</div>`;
   }).join('');
 }
-function renderLootFeed() {
-  if (!LOOT_FEED.length) { els.lootFeed.innerHTML = '<div class="muted" style="font-size:12px">Nada além de cinzas…</div>'; return; }
-  els.lootFeed.innerHTML = LOOT_FEED.slice(0, 6).map((e) => `<div class="loot-item rarity-${e.rarity || 'common'}">
-    <span class="loot-icon">${iconMarkup(e.icon || 'rune')}</span><span class="loot-name rarity-${e.rarity || 'common'}">${esc(e.name)}</span>
-  </div>`).join('');
+function lootChatSub(entry) {
+  if (!entry || entry.kind === 'gold') return 'Ouro recolhido';
+  if (entry.status === 'full') return 'Bolsa cheia · item perdido';
+  const rarity = RARITY_LABEL[entry.rarity] || 'Comum';
+  const isEquip = entry.item && entry.item.type === 'equipment';
+  return `${rarity} · ${isEquip ? 'equipamento' : 'adicionado à bolsa'}`;
 }
-function pushLootFeed(entry) {
-  LOOT_FEED.unshift(entry);
-  LOOT_FEED = LOOT_FEED.slice(0, 6);
-  renderLootFeed();
+function lootChatRowHtml(entry) {
+  const rarity = entry.rarity || 'common';
+  const icon = entry.kind === 'gold' ? 'coin' : (entry.icon || 'rune');
+  const qty = entry.kind === 'gold' ? `+${entry.gold}` : (entry.qty > 1 ? `×${entry.qty}` : '');
+  const fresh = LOOT_CHAT_FRESH === entry.id ? ' fresh' : '';
+  return `<button type="button" class="loot-chat-row rarity-${rarity}${fresh}" data-loot-id="${entry.id}">
+    <span class="loot-chat-icon">${iconMarkup(icon)}</span>
+    <span class="loot-chat-main">
+      <span class="loot-chat-name rarity-${rarity}">${esc(entry.name)}</span>
+      <span class="loot-chat-sub">${esc(lootChatSub(entry))}</span>
+    </span>
+    ${qty ? `<span class="loot-chat-qty">${qty}</span>` : ''}
+  </button>`;
+}
+function lootChatDetailHtml(entry) {
+  if (!entry) return '';
+  if (entry.kind === 'gold') {
+    return `<div class="loot-chat-detail-head">
+      <span class="loot-chat-detail-icon">${iconMarkup('coin')}</span>
+      <span><span class="loot-chat-detail-name">Ouro</span><span class="loot-chat-detail-sub">Butim recolhido</span></span>
+      <button type="button" class="loot-chat-back" data-loot-back aria-label="Voltar">←</button>
+    </div>
+    <div class="loot-chat-detail-amount">+${entry.gold} ouro</div>
+    <div class="loot-chat-detail-flavor">Somado direto à bolsa. Nada aqui fica para trás.</div>`;
+  }
+  const item = entry.item;
+  if (!item) return '';
+  const rarity = item.rarity || 'common';
+  const status = entry.status === 'full'
+    ? '<div class="loot-chat-detail-status full">Bolsa cheia — o item foi perdido</div>'
+    : '<div class="loot-chat-detail-status">Adicionado à bolsa</div>';
+  return `<div class="loot-chat-detail-head">
+      <span class="loot-chat-detail-icon">${iconMarkup(item.icon)}</span>
+      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(item.name)}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</span></span>
+      <button type="button" class="loot-chat-back" data-loot-back aria-label="Voltar">←</button>
+    </div>
+    <div class="loot-chat-detail-stats">${itemStatsRows(item)}</div>
+    ${itemEffectText(item) ? `<div class="loot-chat-detail-effect">${esc(itemEffectText(item))}</div>` : ''}
+    ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(item.flavor)}</div>` : ''}
+    ${status}
+    <div class="loot-chat-detail-value">VALOR: ${item.value || 0} OURO</div>`;
+}
+function renderLootChat() {
+  if (!els.lootChatList) return;
+  const list = els.lootChatList;
+  const wasHidden = list.classList.contains('hidden');
+  const wasAtTop = list.scrollTop < 8;
+  let anchorId = null, anchorTop = 0;
+  if (!wasHidden) {
+    const listTop = list.getBoundingClientRect().top;
+    for (const row of list.querySelectorAll('.loot-chat-row')) {
+      const r = row.getBoundingClientRect();
+      if (r.bottom > listTop + 1) { anchorId = +row.dataset.lootId; anchorTop = r.top; break; }
+    }
+  }
+  if (LOOT_CHAT_SELECTED != null && !LOOT_LOG.some((e) => e.id === LOOT_CHAT_SELECTED)) LOOT_CHAT_SELECTED = null;
+  if (els.lootChatCount) els.lootChatCount.textContent = LOOT_LOG.length;
+  if (LOOT_CHAT_SELECTED != null) {
+    const entry = LOOT_LOG.find((e) => e.id === LOOT_CHAT_SELECTED);
+    list.classList.add('hidden');
+    els.lootChatDetail.classList.remove('hidden');
+    els.lootChatDetail.innerHTML = lootChatDetailHtml(entry);
+    return;
+  }
+  list.classList.remove('hidden');
+  els.lootChatDetail.classList.add('hidden');
+  els.lootChatDetail.innerHTML = '';
+  list.innerHTML = LOOT_LOG.length
+    ? LOOT_LOG.map(lootChatRowHtml).join('')
+    : '<div class="loot-chat-empty">Nada além de cinzas…</div>';
+  LOOT_CHAT_FRESH = 0;
+  if (wasHidden && LOOT_CHAT_SCROLL > 0) {
+    list.scrollTop = LOOT_CHAT_SCROLL;
+  } else if (!wasAtTop && anchorId != null) {
+    const anchor = list.querySelector(`[data-loot-id="${anchorId}"]`);
+    if (anchor) list.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+    else list.scrollTop = 0;
+  } else {
+    list.scrollTop = 0;
+  }
+}
+function noteLootChatEntry(id) { LOOT_CHAT_FRESH = id; }
+function openLootLogEntry(id) {
+  if (!LOOT_LOG.some((e) => e.id === id)) return false;
+  LOOT_CHAT_SCROLL = els.lootChatList.scrollTop;
+  LOOT_CHAT_SELECTED = id;
+  renderLootChat();
+  return true;
 }
 function showToast(title, sub, icon = 'rune', rarity = 'common') {
   const now = performance.now();
@@ -1009,6 +1101,16 @@ function bindEvents() {
   els.btnBag.addEventListener('click', () => openBag());
   els.btnSkills.addEventListener('click', () => openSkills(currentCi()));
   els.btnOpenBag.addEventListener('click', openBag);
+
+  els.lootChatList.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-loot-id]');
+    if (row) openLootLogEntry(+row.dataset.lootId);
+  });
+  els.lootChatDetail.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-loot-back]')) return;
+    LOOT_CHAT_SELECTED = null;
+    renderLootChat();
+  });
 
   els.selectBack.addEventListener('click', selectBack);
   els.selectStart.addEventListener('click', () => { if (TEAM.length) startRun(); });

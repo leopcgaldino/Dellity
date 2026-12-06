@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.4">
+<link rel="stylesheet" href="ui.css?v=2.5">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -67,6 +67,17 @@
         <div class="stage-notice" id="stage-notice"></div>
       </div>
 
+      <section id="loot-chat" class="loot-chat" aria-label="Registro de drops">
+        <div class="loot-chat-head">
+          <span class="loot-chat-title">REGISTRO DE DROPS</span>
+          <span id="loot-chat-count" class="loot-chat-count">0</span>
+        </div>
+        <div class="loot-chat-body">
+          <div id="loot-chat-list" class="loot-chat-list"></div>
+          <div id="loot-chat-detail" class="loot-chat-detail hidden"></div>
+        </div>
+      </section>
+
       <div class="hud-bar">
         <div class="globe-wrap life">
           <div class="globe"><div class="globe-liquid" id="life-liquid"></div><div class="globe-shine"></div><div class="globe-frame"></div></div>
@@ -91,10 +102,6 @@
         <div class="big-count" id="right-remaining">50</div>
         <div class="muted">inimigos restantes</div>
         <div class="wave-progress"><i id="wave-progress-fill"></i></div>
-      </div>
-      <div class="side-box">
-        <div class="box-title">Butim</div>
-        <div id="loot-feed" class="loot-feed"><div class="muted" style="font-size:12px">Nada além de cinzas…</div></div>
       </div>
       <div class="side-box quick-bag-box">
         <div class="box-title">Bolsa Rápida</div>
@@ -132,7 +139,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.4 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.5 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2396,7 +2403,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.4"></script>
-<script src="ui.js?v=2.4"></script>
+<script src="items.js?v=2.5"></script>
+<script src="ui.js?v=2.5"></script>
 </body>
 </html>
