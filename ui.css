@@ -533,19 +533,18 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .roster-card .r-class { font: 8px/1 var(--font-title); letter-spacing: .1em; color: var(--gold); }
 .roster-card .r-inteam { position: absolute; top: 3px; right: 4px; font: 700 9px/1 var(--font-title); color: var(--ember-2); }
 .select-team { display: flex; flex-direction: column; gap: 10px; }
-.team-slots { display: flex; flex-direction: column; gap: 7px; flex: 1; min-height: 0; }
-.team-slot { position: relative; display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 6px; border: 1px solid #33241d; background: rgba(9, 6, 8, .55); cursor: pointer; }
-.team-slot.empty { justify-content: center; color: #5b5046; font: 700 10px/1 var(--font-title); letter-spacing: .18em; border-style: dashed; }
+.team-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex: none; width: 100%; min-height: 0; }
+.team-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 0; padding: 5px 3px; border: 1px solid #33241d; background: rgba(9, 6, 8, .55); cursor: pointer; }
+.team-slot.empty { justify-content: center; gap: 2px; color: #5b5046; border-style: dashed; }
+.team-slot.empty .t-empty-plus { font: 700 16px/1 var(--font-title); color: #6b5a4b; }
+.team-slot.empty .t-empty-label { font: 700 7px/1 var(--font-title); letter-spacing: .14em; color: #5b5046; }
 .team-slot.active { border-color: #a34a2c; }
-.team-slot img { width: 42px; height: 50px; object-fit: cover; object-position: 50% 15%; border: 1px solid #4a3326; }
-.team-slot .t-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.team-slot .t-name, .team-slot .t-class, .team-slot .t-control, .team-slot .t-active-tag { display: block; }
-.team-slot .t-name { font: 700 11px/1.1 var(--font-title); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.team-slot .t-class { font: 8px/1.2 var(--font-title); letter-spacing: .12em; color: var(--gold); }
-.team-slot .t-remove { position: absolute; top: 3px; right: 4px; color: #8b5a4a; background: none; border: 0; padding: 1px 3px; font: 700 12px/1 var(--font-title); cursor: pointer; }
+.team-slot img { width: 42px; height: 50px; flex: none; object-fit: cover; object-position: 50% 15%; border: 1px solid #4a3326; }
+.team-slot .t-info { flex: none; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.team-slot .t-name { display: block; width: 100%; font: 700 9px/1.1 var(--font-title); color: var(--bone); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-slot .t-class, .team-slot .t-control, .team-slot .t-active-tag { display: none; }
+.team-slot .t-remove { position: absolute; top: 2px; right: 2px; color: #8b5a4a; background: none; border: 0; padding: 0 2px; font: 700 11px/1 var(--font-title); cursor: pointer; }
 .team-slot .t-remove:hover { color: var(--red); }
-.team-slot .t-control { font: 8px/1 var(--font-title); color: var(--ember-2); letter-spacing: .1em; }
-.team-slot .t-active-tag { font: 8px/1 var(--font-title); color: var(--green); letter-spacing: .1em; }
 
 /* ---------- panels ---------- */
 .panel-screen { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px; background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 8, .42), rgba(5, 4, 8, .9) 70%, rgba(2, 2, 4, .97)); backdrop-filter: blur(2px); }
@@ -780,8 +779,8 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .select-body { grid-template-columns: 280px minmax(0, 1fr); }
   #select-info { display: none; }
   .select-team { grid-column: 1 / -1; flex-direction: row; align-items: center; flex-wrap: wrap; }
-  .team-slots { flex-direction: row; flex: 1; min-width: 320px; }
-  .team-slot { flex: 1; min-width: 150px; }
+  .team-slots { flex: 1; width: auto; min-width: 0; }
+  .team-slot { min-width: 0; }
   .char-panel-body { grid-template-columns: 320px minmax(0, 1fr); }
   .char-right { grid-column: 1 / -1; }
   .char-bag-mini { max-height: 180px; }
@@ -834,7 +833,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; }
   .select-team { flex-direction: column; }
   .select-team .btn { width: 100%; }
-  .team-slots { flex-direction: column; min-width: 0; }
+  .team-slots { width: 100%; flex: none; min-width: 0; }
   .panel-screen { padding: 0; }
   .panel-window { width: 100vw; height: 100dvh; max-height: none; border-left: 0; border-right: 0; }
   .panel-bar { min-height: 50px; padding: 6px 40px 6px 48px; grid-template-columns: 1fr auto auto; }
@@ -845,12 +844,12 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .panel-tabs { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
   .panel-tab { padding: 3px 7px; font-size: 8px; }
   .close-btn { width: 28px; height: 28px; }
-  .char-panel-body { display: flex; flex-direction: column; padding: 8px; gap: 10px; overflow: auto; }
+  .char-panel-body { display: flex; flex-direction: column; align-items: center; padding: 8px; gap: 10px; overflow: auto; }
   .char-panel-body > * { flex-shrink: 0; }
-  .char-roster { order: -1; height: 54px; }
-  .char-left { order: 1; }
-  .char-summary { order: 2; }
-  .char-right { order: 3; min-height: 240px; }
+  .char-roster { order: -1; height: 54px; width: 100%; max-width: 560px; margin-inline: auto; }
+  .char-left { order: 1; width: 100%; max-width: 420px; margin-inline: auto; }
+  .char-summary { order: 2; width: 100%; max-width: 560px; margin-inline: auto; }
+  .char-right { order: 3; width: 100%; max-width: 560px; margin-inline: auto; min-height: 240px; }
   .doll-columns { grid-template-columns: 54px minmax(0, 1fr) 54px; }
   .equip-slot { width: 54px; height: 54px; }
   .equip-slot .slot-icon { width: 34px; height: 34px; }
@@ -927,7 +926,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .roster-card .r-class { font-size: 6px; }
   #select-info { display: none; }
   .select-team { padding: 8px; gap: 6px; grid-column: auto; }
-  .team-slots { flex-direction: column; gap: 4px; min-width: 0; }
+  .team-slots { gap: 4px; min-width: 0; }
   .team-slot { min-height: 40px; padding: 3px; gap: 5px; }
   .team-slot img { width: 28px; height: 34px; }
   .team-slot .t-name { font-size: 8px; }

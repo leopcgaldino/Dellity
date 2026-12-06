@@ -296,9 +296,9 @@ function renderSelect() {
   els.teamCount.textContent = `${TEAM.length}/4`;
   els.teamSlots.innerHTML = Array.from({ length: 4 }, (_, slot) => {
     const ci = TEAM[slot];
-    if (ci === undefined) return `<div class="team-slot empty" data-team-slot="${slot}">+ VAGA VAZIA</div>`;
+    if (ci === undefined) return `<div class="team-slot empty" data-team-slot="${slot}" title="Vaga vazia"><span class="t-empty-plus">+</span><span class="t-empty-label">VAGA</span></div>`;
     const ch = CHARS[ci];
-    return `<div class="team-slot ${slot === 0 ? 'active' : ''}" data-team-slot="${slot}" data-team-ci="${ci}">
+    return `<div class="team-slot ${slot === 0 ? 'active' : ''}" data-team-slot="${slot}" data-team-ci="${ci}" title="${esc(ch.name)} · ${slot === 0 ? 'Controlado' : 'Clique para ver'}">
       <img src="${portraitSrc(ch)}" alt="${esc(ch.name)}">
       <span class="t-info"><span class="t-name">${esc(ch.name)}</span><span class="t-class">${esc(ch.classe)}</span>${slot === 0 ? '<span class="t-active-tag">CONTROLADO</span>' : '<span class="t-control">CLIQUE PARA VER</span>'}</span>
       <button class="t-remove" data-team-remove="${slot}" aria-label="Remover">×</button>
