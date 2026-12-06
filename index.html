@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.18">
+<link rel="stylesheet" href="ui.css?v=2.19">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -142,7 +142,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.18 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.19 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1368,8 +1368,14 @@ let SPEED = 1;        // 1 = normal, 2 = dobro
 const BREAK_TICKS = 300;   // 5 s de intervalo entre ondas (em passos de 60 Hz)
 const breakLen = () => BREAK_TICKS * SPEED;
 let spawnT = 0;
-const FIGHT_MAX = 6;  // monstros vivos ao mesmo tempo
-const FIGHT_SPAWN = 90;   // quadros entre um spawn e outro (1,5 s)
+const FIGHT_MAX = 8;  // base de monstros vivos ao mesmo tempo
+const FIGHT_SPAWN = 90;   // quadros base entre um spawn e outro (1,5 s)
+// O surgimento acelera a cada duas ondas: 2x, 3x, 4x e no máximo 5x.
+function waveSpawnFactor(wave = WAVE) { return Math.min(5, 1 + Math.ceil(wave / 2)); }
+function waveSpawnInterval(wave = WAVE) { return Math.max(18, Math.round(FIGHT_SPAWN / waveSpawnFactor(wave))); }
+function waveMaxAlive(wave = WAVE) {
+  return Math.min(16, FIGHT_MAX + (waveSpawnFactor(wave) - 2) * 3);
+}
 
 function spawnRandom() {
   // O brutal é mais raro; o smasher comum entra na rotação normal.
@@ -1606,7 +1612,7 @@ function updateFight() {
     npcSay('Onda ' + WAVE + ' vencida. Não baixem a guarda.');
     return;
   }
-  if (waveSpawned < quota && spawnT >= FIGHT_SPAWN && alive < FIGHT_MAX) {
+  if (waveSpawned < quota && spawnT >= waveSpawnInterval(WAVE) && alive < waveMaxAlive(WAVE)) {
     spawnT = 0; spawnRandom(); waveSpawned++;
   }
 }
@@ -2436,7 +2442,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.18"></script>
-<script src="ui.js?v=2.18"></script>
+<script src="items.js?v=2.19"></script>
+<script src="ui.js?v=2.19"></script>
 </body>
 </html>
