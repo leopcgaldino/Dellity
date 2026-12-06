@@ -1,0 +1,1318 @@
+'use strict';
+
+/* =========================================================================
+   INTERFACE DOM, TELAS, HUD, HABILIDADES, LOOT E LOOP PRINCIPAL
+   ========================================================================= */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* utilidades de desenho que o código da cena ainda usa */
+function rectPx(x, y, w, h, col) {
+  ctx.fillStyle = col;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+function borderPx(x, y, w, h, col) {
+  rectPx(x, y, w, 1, col); rectPx(x, y + h - 1, w, 1, col);
+  rectPx(x, y, 1, h, col); rectPx(x + w - 1, y, 1, h, col);
+}
+function wrapText(text, maxW) {
+  const words = String(text).split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function releaseAll() { for (const k in keys) keys[k] = false; }
+function clearPressed() {
+  releaseAll();
+  for (const k in pressed) delete pressed[k];
+}
+
+/* ---------- elementos ---------- */
+const els = {
+  topbar: $('#topbar'), gameLayout: $('#game-layout'), screenMenu: $('#screen-menu'), screenSelect: $('#screen-select'),
+  hudWave: $('#hud-wave'), hudWaveSub: $('#hud-wave-sub'), hudGold: $('#hud-gold'), bagBadge: $('#bag-badge'),
+  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnSkills: $('#btn-skills'),
+  partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
+  lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
+  xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
+  rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
+  bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), lootFeed: $('#loot-feed'), quickBag: $('#quick-bag'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
+  selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
+  selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
+  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'),
+  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'),
+  charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
+  charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
+  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'),
+  charOpenSkills: $('#char-open-skills'), charOpenBag: $('#char-open-bag'), charBagGrid: $('#char-bag-grid'), charFullBag: $('#char-full-bag'),
+  bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
+  bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'), bagDestroy: $('#bag-destroy'), buyHealth: $('#buy-health'), buyEssence: $('#buy-essence'),
+  skillPoints: $('#skill-points'), skillRoster: $('#skill-roster'), skillTree: $('#skill-tree'), skillDetail: $('#skill-detail'),
+  optionsList: $('#options-list'), tooltip: $('#tooltip'), toasts: $('#toasts'), btnOpenBag: $('#btn-open-bag')
+};
+
+/* ---------- estado da interface ---------- */
+let UI_SCREEN = 'menu';       // menu | select | game
+let UI_PANEL = null;          // character | bag | skills | options | credits
+let PAUSE_RETURN = 'menu';
+let SELECT_RETURN = 'menu';
+let RUN_ACTIVE = false;
+let BAG_FILTER = 'all';
+let BAG_SELECTED = -1;
+let CHAR_TAB = 'equipment';
+let SKILL_SELECTED = null;
+let LOOT_FEED = [];
+let DRAG = null;
+let LAST_TOAST_TIME = 0;
+let ESSENCE_WARN_AT = 0;
+let actionBarChar = '';
+let lastPartyAt = 0, lastQuickAt = 0, lastBossAt = 0, lastHudAt = 0, lastNoticeAt = 0;
+let lastBossHtml = '', lastNoticeHtml = '';
+const previewBoxes = new Map();
+const TOASTS = [];
+const DESC = {
+  cavaleiro: 'Cavaleiro de armadura. Combo corpo a corpo e bloqueio na linha de frente.',
+  assassino: 'Assassino com adaga e magia. Ataques à distância e corpo a corpo.',
+  huntress: 'Caçadora ciborgue com lâmina de plasma. Cortes rápidos de energia.',
+  cyber: 'Cyberpunk das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
+  santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.',
+  espadachim: 'Jovem espadachim. Três cortes de lâmina e uma bênção para a equipe.',
+  inquisidor: 'Cruzado de armadura pesada. Julga em área, ergue um santuário de ferro e abençoa o zelo da equipe.',
+  magister: 'Mago da Academia de Raios. Descargas elétricas, atordoamento e um relé que acelera a recarga de todos.',
+  hierofante: 'Hierofante do vazio. Dardos abissais, tríades umbrais e portais que devolvem essência à equipe.',
+  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.',
+  caranguejo: 'Caranguejo de obsidiana. Pinças pesadas, carapaça blindada e uma fúria que vem das marés.'
+};
+
+/* ---------- inicialização visual ---------- */
+function buildEmbers() {
+  const host = $('#embers');
+  if (!host) return;
+  let html = '';
+  for (let i = 0; i < 26; i++) {
+    const left = Math.random() * 100;
+    const delay = (Math.random() * 14).toFixed(2);
+    const dur = (9 + Math.random() * 11).toFixed(2);
+    const size = (1 + Math.random() * 2).toFixed(1);
+    html += `<i class="ember" style="left:${left.toFixed(2)}%;animation-delay:-${delay}s;animation-duration:${dur}s;width:${size}px;height:${size}px"></i>`;
+  }
+  host.innerHTML = html;
+}
+
+function portraitSrc(c) {
+  return (c.sulImg && c.sulImg.src) ? c.sulImg.src : c.sul;
+}
+function charIndexById(id) { return CHARS.findIndex((c) => c.id === id); }
+function currentCi() { return Math.max(0, CHARS.indexOf(CUR)); }
+function slotLabel(slot) {
+  const map = { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', potion: 'Consumível', food: 'Comida', material: 'Material' };
+  return map[slot] || slot;
+}
+function abilityIcon(ab) { return ab.icon || ({ a: 'sword', s: 'bolt', d: 'shield', f: 'star' }[ab.key] || 'rune'); }
+function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
+
+/* ---------- telas ---------- */
+function hidePanels() {
+  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.modalOptions, els.modalCredits]) el.classList.add('hidden');
+  els.tooltip.classList.add('hidden');
+}
+function setScreen(name) {
+  UI_SCREEN = name;
+  UI_PANEL = null;
+  document.body.classList.remove('panel-open');
+  els.gameLayout.classList.remove('hidden');
+  els.screenMenu.classList.toggle('hidden', name !== 'menu');
+  els.screenSelect.classList.toggle('hidden', name !== 'select');
+  els.topbar.classList.toggle('hidden', name !== 'game');
+  document.body.classList.toggle('mode-menu', name !== 'game');
+  if (name !== 'game') hidePanels();
+  if (name === 'menu') { mode = 'menu'; renderMenu(); }
+  else if (name === 'select') { mode = 'menu'; renderSelect(); }
+  else if (name === 'game') { mode = 'game'; }
+}
+function renderMenu() {
+  const canContinue = RUN_ACTIVE || SAVE_EXISTED;
+  els.menuContinue.classList.toggle('hidden', !canContinue);
+  els.menuContinue.textContent = RUN_ACTIVE ? 'CONTINUAR' : 'CONTINUAR JORNADA';
+  els.menuPlay.textContent = (RUN_ACTIVE || SAVE_EXISTED) ? 'NOVO JOGO' : 'JOGAR';
+}
+function openMenu() {
+  clearPressed();
+  UI_PANEL = null;
+  hidePanels();
+  setScreen('menu');
+}
+function resumeGame() {
+  if (!RUN_ACTIVE) { startRun(); return; }
+  clearPressed();
+  UI_PANEL = null;
+  hidePanels();
+  setScreen('game');
+  updateHUD(performance.now(), true);
+}
+function openSelect() {
+  SELECT_RETURN = RUN_ACTIVE ? 'game' : 'menu';
+  if (RUN_ACTIVE) { clearPressed(); mode = 'menu'; }
+  UI_PANEL = null;
+  hidePanels();
+  setScreen('select');
+}
+function selectBack() {
+  if (SELECT_RETURN === 'game' && RUN_ACTIVE) resumeGame();
+  else openMenu();
+}
+function startRun() {
+  clearPressed();
+  if (!TEAM.length) TEAM = [SELECTED];
+  TEAM = TEAM.slice(0, 4);
+  SELECTED = TEAM[0];
+  PLAYER_SLOT = 0;
+  CUR = CHARS[TEAM[0]];
+  P = makePlayer();
+  P.ci = TEAM[0];
+  P.maxHp = P.hp = mhpOf(TEAM[0]);
+  P.essence = P.essenceMax = 100;
+  TEAM_AI = TEAM.slice(1).map((ci, k) => {
+    const f = makeFighter(ci, W - 60 - k * 36, k + 1);
+    f.essence = f.essenceMax = 100;
+    return f;
+  });
+  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  MONSTERS = []; LOOT = []; LOOT_FEED = []; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
+  BAG_SELECTED = -1; BAG_NEW = false;
+  applyOptions();
+  RUN_ACTIVE = true;
+  SAVE_EXISTED = true;
+  setScreen('game');
+  actionBarChar = '';
+  renderActionBar();
+  renderParty();
+  renderQuickBag();
+  renderLootFeed();
+  updateHUD(performance.now(), true);
+  markSave();
+  showToast('A jornada começa', `Onda 1 · ${TEAM.length} campeão${TEAM.length > 1 ? 'es' : ''}`, 'skull');
+}
+function continueGame() {
+  if (RUN_ACTIVE) resumeGame();
+  else if (TEAM.length) startRun();
+  else openSelect();
+}
+function newGame() {
+  if ((RUN_ACTIVE || SAVE_EXISTED) && !confirm('Começar um novo jogo apaga o progresso salvo (itens, ouro, níveis e habilidades). Continuar?')) return;
+  resetProgress();
+  SAVE_EXISTED = false;
+  RUN_ACTIVE = false;
+  resetRuntime();
+  SELECT_RETURN = 'menu';
+  setScreen('select');
+}
+function resetRuntime() {
+  RUN_ACTIVE = false;
+  UI_PANEL = null;
+  TEAM_AI = [];
+  MONSTERS = [];
+  LOOT = [];
+  LOOT_FEED = [];
+  DMG_POPS = [];
+  SHOCKS = []; SHAKE = 0;
+  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  PLAYER_SLOT = 0;
+  const first = TEAM[0] !== undefined ? TEAM[0] : 0;
+  CUR = CHARS[first];
+  P = makePlayer();
+  P.ci = first;
+  P.maxHp = P.hp = mhpOf(first);
+  P.essence = P.essenceMax = 100;
+  SELECTED = first;
+  BAG_SELECTED = -1; BAG_NEW = false;
+  hidePanels();
+}
+function resetToMenu() {
+  resetProgress();
+  SAVE_EXISTED = false;
+  resetRuntime();
+  setScreen('menu');
+  showToast('Progresso apagado', 'A escuridão começa de novo.', 'skull');
+}
+
+/* ---------- seleção ---------- */
+function renderSelect() {
+  SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
+  const c = selectedChar();
+  els.selectName.textContent = c.name;
+  els.selectClass.textContent = c.classe;
+  const t = statTotals(SELECTED);
+  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconSvg(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${Math.round((COOLDOWN[ab.tag] || 90) / 60)}s</span></span></div>`).join('');
+  els.selectInfo.innerHTML = `<div class="box-title">${esc(c.papel)}</div>
+    <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
+      <div class="stat-row"><span class="stat-label">Vida</span><span class="stat-value">${mhpOf(SELECTED)}</span></div>
+      <div class="stat-row"><span class="stat-label">Dano</span><span class="stat-value">+${forBonus(SELECTED) + t.atk} <small>${t.dmg ? '+' + t.dmg + '%' : ''}</small></span></div>
+      <div class="stat-row"><span class="stat-label">Defesa</span><span class="stat-value">${t.def}%</span></div>
+      <div class="stat-row"><span class="stat-label">Crítico</span><span class="stat-value">${t.crit}%</span></div>
+    </div>
+    <div class="char-abilities">${abilities}</div>`;
+  els.selectRoster.innerHTML = CHARS.map((ch, i) => {
+    const inTeam = TEAM.filter((x) => x === i).length;
+    return `<button class="roster-card ${i === SELECTED ? 'active' : ''}" data-select="${i}">
+      <img src="${portraitSrc(ch)}" alt="${esc(ch.name)}">
+      <span class="r-name">${esc(ch.short || ch.name)}</span>
+      <span class="r-class">${esc(ch.classe)}</span>
+      ${inTeam ? `<span class="r-inteam">×${inTeam}</span>` : ''}
+    </button>`;
+  }).join('');
+  els.teamCount.textContent = `${TEAM.length}/4`;
+  els.teamSlots.innerHTML = Array.from({ length: 4 }, (_, slot) => {
+    const ci = TEAM[slot];
+    if (ci === undefined) return `<div class="team-slot empty" data-team-slot="${slot}">+ VAGA VAZIA</div>`;
+    const ch = CHARS[ci];
+    return `<div class="team-slot ${slot === 0 ? 'active' : ''}" data-team-slot="${slot}" data-team-ci="${ci}">
+      <img src="${portraitSrc(ch)}" alt="${esc(ch.name)}">
+      <span class="t-info"><span class="t-name">${esc(ch.name)}</span><span class="t-class">${esc(ch.classe)}</span>${slot === 0 ? '<span class="t-active-tag">CONTROLADO</span>' : '<span class="t-control">CLIQUE PARA VER</span>'}</span>
+      <button class="t-remove" data-team-remove="${slot}" aria-label="Remover">×</button>
+    </div>`;
+  }).join('');
+  els.selectAdd.disabled = TEAM.length >= 4;
+  els.selectAdd.textContent = TEAM.length >= 4 ? 'EQUIPE CHEIA' : 'ADICIONAR À EQUIPE';
+  els.selectStart.disabled = TEAM.length === 0;
+  els.selectStart.textContent = TEAM.length ? `INICIAR JORNADA · ${TEAM.length}/4` : 'ESCOLHA AO MENOS UM';
+  drawCharPreview(els.selectCanvas, SELECTED, performance.now());
+}
+
+/* ---------- ficha ---------- */
+function renderCharRoster() {
+  els.charRoster.innerHTML = CHARS.map((c, i) => {
+    const inTeam = TEAM.includes(i);
+    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-char-roster="${i}" title="${esc(c.name)}">
+      <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
+      ${inTeam ? '<span class="cr-inteam">◆</span>' : ''}
+    </button>`;
+  }).join('');
+}
+function equipmentItem(slotKey) {
+  const eq = EQUIP[CHARS[SELECTED].id];
+  return eq ? eq[slotKey] : null;
+}
+function equipSlotHtml(slot) {
+  const item = equipmentItem(slot.key);
+  return `<div class="equip-slot ${item ? 'rarity-' + item.rarity : ''}" data-slot="${slot.key}" ${item ? `data-tip="equip:${slot.key}" draggable="true"` : ''}>
+    ${item ? `<span class="slot-icon">${iconMarkup(item.icon)}</span>` : `<span class="slot-icon" style="opacity:.22">${iconSvg(slot.icon)}</span>`}
+    <span class="slot-label">${esc(slot.label)}</span>
+  </div>`;
+}
+function renderCharacter() {
+  SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
+  const c = selectedChar();
+  const L = LEVELS[SELECTED];
+  const t = statTotals(SELECTED);
+  const need = xpNeed(L.lvl);
+  els.charPanelSub.textContent = 'Ficha completa · ' + c.name;
+  els.charName.textContent = c.name;
+  els.charClass.textContent = c.classe;
+  els.charLevel.innerHTML = `NÍVEL <b>${L.lvl}</b>`;
+  els.charXp.innerHTML = `XP <b>${Math.floor(Math.min(1, L.xp / need) * 100)}%</b>`;
+  renderCharRoster();
+  const left = EQUIP_SLOTS.filter((s) => s.side === 'left').map(equipSlotHtml).join('');
+  const right = EQUIP_SLOTS.filter((s) => s.side === 'right').map(equipSlotHtml).join('');
+  els.dollLeft.innerHTML = left;
+  els.dollRight.innerHTML = right;
+  els.charStats.innerHTML = `
+    <div class="stat-row"><span class="stat-label">Vida máxima</span><span class="stat-value">${mhpOf(SELECTED)}</span></div>
+    <div class="stat-row"><span class="stat-label">Dano</span><span class="stat-value">+${forBonus(SELECTED) + t.atk} <small>${t.dmg ? '+' + t.dmg + '%' : ''}</small></span></div>
+    <div class="stat-row"><span class="stat-label">Defesa</span><span class="stat-value">${t.def}%</span></div>
+    <div class="stat-row"><span class="stat-label">Agilidade</span><span class="stat-value">${attrOf(SELECTED, 'agi')} <small>${t.agi ? '+' + t.agi + '%' : ''}</small></span></div>
+    <div class="stat-row"><span class="stat-label">Crítico</span><span class="stat-value">${t.crit}%</span></div>
+    <div class="stat-row"><span class="stat-label">Recarga</span><span class="stat-value">-${t.cdr}%</span></div>
+    <div class="stat-row"><span class="stat-label">Roubo de vida</span><span class="stat-value">${t.leech}%</span></div>
+    <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
+  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconSvg(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span></span></div>`).join('');
+  els.charLore.innerHTML = `<b>${esc(c.classe)}</b><br>${esc(DESC[c.id] || c.papel)}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
+  const slot = TEAM.indexOf(SELECTED);
+  if (!RUN_ACTIVE) {
+    els.charControl.textContent = 'FORA DE JOGO';
+    els.charControl.disabled = true;
+  } else if (slot < 0) {
+    els.charControl.textContent = 'FORA DA EQUIPE';
+    els.charControl.disabled = true;
+  } else if (slot === PLAYER_SLOT) {
+    els.charControl.textContent = 'CONTROLANDO';
+    els.charControl.disabled = true;
+  } else {
+    els.charControl.textContent = 'CONTROLAR';
+    els.charControl.disabled = false;
+  }
+  els.charBagGrid.innerHTML = bagGridHtml(16, true);
+  drawCharPreview(els.charPreview, SELECTED, performance.now());
+}
+function controlSelected() {
+  if (!RUN_ACTIVE) return;
+  const slot = TEAM.indexOf(SELECTED);
+  if (slot < 0 || slot === PLAYER_SLOT) return;
+  switchTo(slot);
+  SELECTED = currentCi();
+  actionBarChar = '';
+  renderActionBar();
+  closePanel();
+  updateHUD(performance.now(), true);
+  showToast('Controle alterado', CHARS[SELECTED].name, 'user');
+}
+
+/* ---------- bolsa ---------- */
+function bagMatches(item) {
+  if (!item) return false;
+  if (BAG_FILTER === 'all') return true;
+  if (BAG_FILTER === 'equipment') return item.type === 'equipment';
+  if (BAG_FILTER === 'consumable') return item.type === 'potion' || item.type === 'food';
+  if (BAG_FILTER === 'potion') return item.type === 'potion';
+  if (BAG_FILTER === 'material') return item.type === 'material';
+  return true;
+}
+function bagGridHtml(limit = 0, mini = false) {
+  const entries = [];
+  BAG.forEach((slot, idx) => { if (slot && bagMatches(slot.item)) entries.push({ slot, idx }); });
+  const list = mini ? BAG.slice(0, limit).map((slot, idx) => slot ? { slot, idx } : null) : (limit ? entries.slice(0, limit) : entries.slice());
+  const total = mini ? limit : 48;
+  let html = '';
+  for (let i = 0; i < total; i++) {
+    const e = list[i];
+    if (!e) { html += `<div class="bag-slot empty"></div>`; continue; }
+    const item = e.slot.item;
+    html += `<div class="bag-slot rarity-${item.rarity} ${BAG_SELECTED === e.idx ? 'selected' : ''}" data-idx="${e.idx}" data-tip="bag:${e.idx}" draggable="true">
+      <span class="item-icon">${iconMarkup(item.icon)}</span>
+      ${e.slot.qty > 1 ? `<span class="stack">${e.slot.qty}</span>` : ''}
+      ${BAG_NEW ? '<span class="new-dot"></span>' : ''}
+    </div>`;
+  }
+  return html;
+}
+function statDiffHtml(item) {
+  if (item.type !== 'equipment') return `<div class="item-stat-line"><span>${item.type === 'potion' ? 'Consumível' : item.type === 'material' ? 'Material' : 'Item'}</span><b>—</b></div>`;
+  const eq = equippedFor(item);
+  if (!eq) return '<div class="item-stat-line"><span>Equipado</span><b>—</b></div>';
+  const keys = new Set([...Object.keys(item.stats || {}), ...Object.keys(eq.stats || {})]);
+  let html = '';
+  for (const k of keys) {
+    const a = (eq.stats && eq.stats[k]) || 0, b = (item.stats && item.stats[k]) || 0;
+    const d = b - a;
+    if (!d) continue;
+    const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'].includes(k);
+    const label = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' }[k] || k;
+    html += `<div class="item-stat-line"><span>vs. equipado (${label})</span><b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}${pct ? '%' : ''}</b></div>`;
+  }
+  return html || '<div class="item-stat-line"><span>vs. equipado</span><b>—</b></div>';
+}
+function equippedFor(item) {
+  const eq = EQUIP[CHARS[SELECTED].id];
+  if (!eq) return null;
+  if (item.slot === 'ring') return eq.ring1 || eq.ring2 || null;
+  return eq[item.slot] || null;
+}
+function itemStatsRows(item) {
+  const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'];
+  const labels = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
+  return Object.entries(item.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="item-stat-line"><span>${labels[k] || k}</span><b>+${v}${pct.includes(k) ? '%' : ''}</b></div>`).join('');
+}
+function itemEffectText(item) {
+  if (item.type === 'potion') {
+    if (item.potion === 'health') return 'Recupera 35% da vida máxima.';
+    if (item.potion === 'essence') return 'Recupera 55 de essência.';
+    return 'Recupera 50% da vida, 60 de essência e concede +20% de dano por 15s.';
+  }
+  if (item.type === 'food') {
+    const u = item.use || {}, parts = [];
+    if (u.heal) parts.push(`+${Math.round(u.heal * 100)}% de vida`);
+    if (u.essence) parts.push(`+${u.essence} de essência`);
+    if (u.fx) parts.push(u.fx.label || 'reforço temporário');
+    return parts.length ? parts.join(' · ') : 'Comida restauradora.';
+  }
+  return '';
+}
+function itemTooltipHtml(item) {
+  return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
+    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+    <div class="tt-rule"></div>
+    <div class="tt-stats">${itemStatsRows(item)}</div>
+    ${itemEffectText(item) ? `<div class="tt-effect">${esc(itemEffectText(item))}</div>` : ''}
+    <div class="tt-compare">${statDiffHtml(item)}</div>
+    <div class="tt-flavor">${esc(item.flavor || '')}</div>
+    <div class="tt-value">VALOR: ${item.value} OURO</div>`;
+}
+function showItemTooltip(item, target) {
+  if (!item || !target) return;
+  els.tooltip.innerHTML = itemTooltipHtml(item);
+  els.tooltip.classList.remove('hidden');
+  const r = target.getBoundingClientRect();
+  const tw = Math.min(330, window.innerWidth - 24);
+  let left = r.right + 10;
+  if (left + tw > window.innerWidth - 10) left = r.left - tw - 10;
+  left = clamp(left, 10, window.innerWidth - tw - 10);
+  let top = r.top;
+  const th = els.tooltip.offsetHeight || 260;
+  top = clamp(top, 10, window.innerHeight - th - 10);
+  els.tooltip.style.left = left + 'px';
+  els.tooltip.style.top = top + 'px';
+}
+function hideTooltip() { els.tooltip.classList.add('hidden'); }
+function itemFromTip(tip) {
+  if (!tip) return null;
+  const [kind, key] = tip.split(':');
+  if (kind === 'bag') return BAG[+key] ? BAG[+key].item : null;
+  if (kind === 'equip') return equipmentItem(key);
+  return null;
+}
+function renderBagDetail() {
+  if (BAG_SELECTED < 0 || !BAG[BAG_SELECTED]) {
+    els.bagDetail.className = 'bag-detail empty';
+    els.bagDetail.textContent = 'Selecione um item para ver os detalhes.';
+    els.bagDestroy.disabled = true;
+    return;
+  }
+  const item = BAG[BAG_SELECTED].item;
+  els.bagDetail.className = 'bag-detail';
+  const canEquip = item.type === 'equipment';
+  const canUse = item.type === 'potion' || item.type === 'food';
+  els.bagDetail.innerHTML = `<div class="detail-icon">${iconMarkup(item.icon)}</div>
+    <div class="detail-title rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
+    <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+    <div class="detail-stats">${itemStatsRows(item)}</div>
+    ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
+    <div class="detail-sub">COMPARAÇÃO</div>
+    <div class="detail-stats">${canEquip ? statDiffHtml(item) : '<div class="item-stat-line"><span>Consumível</span><b>—</b></div>'}</div>
+    <div class="detail-flavor">${esc(item.flavor || '')}</div>
+    <div class="bag-actions">
+      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">EQUIPAR EM ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
+      ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
+      <button class="btn small ghost" data-bag-action="destroy">DESCARTAR</button>
+    </div>`;
+  els.bagDestroy.disabled = false;
+}
+function renderBag() {
+  els.bagCap.textContent = `${bagUsed()} / ${BAG_SIZE}`;
+  els.bagGold.textContent = GOLD;
+  els.bagGold2.textContent = GOLD;
+  els.bagGrid.innerHTML = bagGridHtml();
+  $$('.filter-btn', els.bagFilters).forEach((b) => b.classList.toggle('active', b.dataset.filter === BAG_FILTER));
+  renderBagDetail();
+}
+function openBag() {
+  BAG_NEW = false;
+  openPanel('bag');
+}
+function openCharacter(ci) {
+  if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+  openPanel('character');
+}
+function openSkills(ci) {
+  if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+  openPanel('skills');
+}
+function sortBag() {
+  const entries = BAG.filter(Boolean);
+  const typeOrder = { equipment: 0, potion: 1, material: 2 };
+  entries.sort((a, b) => {
+    const ia = a.item, ib = b.item;
+    if ((typeOrder[ia.type] || 9) !== (typeOrder[ib.type] || 9)) return (typeOrder[ia.type] || 9) - (typeOrder[ib.type] || 9);
+    if (ia.type === 'equipment') {
+      const sa = EQUIP_SLOTS.findIndex((s) => s.type === ia.slot || (s.key === 'ring1' && ia.slot === 'ring'));
+      const sb = EQUIP_SLOTS.findIndex((s) => s.type === ib.slot || (s.key === 'ring1' && ib.slot === 'ring'));
+      if (sa !== sb) return sa - sb;
+      if (RARITY_ORDER[ia.rarity] !== RARITY_ORDER[ib.rarity]) return RARITY_ORDER[ib.rarity] - RARITY_ORDER[ia.rarity];
+    }
+    return String(ia.name).localeCompare(String(ib.name));
+  });
+  BAG = Array(BAG_SIZE).fill(null);
+  entries.forEach((s, i) => { if (i < BAG_SIZE) BAG[i] = s; });
+  BAG_SELECTED = -1;
+  markSave();
+  renderBag();
+}
+function buyPotion(kind, cost) {
+  if (GOLD < cost) { showToast('Ouro insuficiente', 'Derrote monstros para juntar mais.', 'coin'); return; }
+  if (!addToBag(makePotion(kind), 1)) { showToast('Bolsa cheia', 'Libere um espaço primeiro.', 'bag'); return; }
+  GOLD -= cost;
+  markSave();
+  renderBag();
+  updateHUD(performance.now(), true);
+  showToast('Compra concluída', makePotion(kind).name + ' adicionada à bolsa', kind === 'health' ? 'potionRed' : 'potionBlue', 'magic');
+}
+
+/* ---------- habilidades ---------- */
+function renderSkillRoster() {
+  els.skillRoster.innerHTML = CHARS.map((c, i) => `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-skill-roster="${i}">
+    <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
+    <span class="sr-info"><span class="sr-name">${esc(c.short || c.name)}</span><span class="sr-class">${esc(c.classe)}</span></span>
+  </button>`).join('');
+}
+function renderSkillTree() {
+  const c = selectedChar();
+  const abilities = abilityList(c);
+  const valid = SKILL_SELECTED && (
+    (SKILL_SELECTED.startsWith('active:') && abilities.some((a) => 'active:' + a.tag === SKILL_SELECTED)) ||
+    (SKILL_SELECTED.startsWith('passive:') && PASSIVES.some((p) => 'passive:' + p.key === SKILL_SELECTED))
+  );
+  if (!valid) SKILL_SELECTED = abilities.length ? 'active:' + abilities[0].tag : 'passive:' + PASSIVES[0].key;
+  const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178] };
+  const passivePos = { fury: [110, 380], vigor: [235, 452], precision: [465, 452], focus: [590, 380], swift: [215, 250], bloodthirst: [485, 250] };
+  const cx = 350, cy = 300;
+  let lines = '';
+  const line = (x, y, strong) => `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="url(#emberLine)" stroke-width="${strong ? 2.6 : 1.5}" opacity="${strong ? .9 : .55}" stroke-linecap="round"/>`;
+  abilities.forEach((ab) => { const p = activePos[ab.key]; if (p) lines += line(p[0], p[1], true); });
+  for (const p of PASSIVES) { const pos = passivePos[p.key]; if (pos) lines += line(pos[0], pos[1], false); }
+  let nodes = `<div class="skill-node center" style="left:${cx}px;top:${cy}px"><span class="node-frame">${iconSvg('skull')}</span><span class="node-name">${esc(c.classe)}</span></div>`;
+  abilities.forEach((ab) => {
+    const pos = activePos[ab.key] || [350, 110];
+    const sel = SKILL_SELECTED === 'active:' + ab.tag ? ' selected' : '';
+    nodes += `<button class="skill-node active${sel}" data-skill="active:${ab.tag}" style="left:${pos[0]}px;top:${pos[1]}px">
+      <span class="node-frame">${iconSvg(abilityIcon(ab))}</span><span class="node-name">${esc(ab.nome)}</span>
+      <span class="rank-pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>
+    </button>`;
+  });
+  const ranks = SKILL_RANKS[c.id] || {};
+  for (const p of PASSIVES) {
+    const pos = passivePos[p.key] || [350, 400];
+    const rank = ranks[p.key] || 0;
+    const cls = rank >= p.max ? 'maxed' : rank > 0 ? 'active' : '';
+    const sel = SKILL_SELECTED === 'passive:' + p.key ? ' selected' : '';
+    const pips = Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('');
+    nodes += `<button class="skill-node ${cls}${sel}" data-skill="passive:${p.key}" style="left:${pos[0]}px;top:${pos[1]}px">
+      <span class="node-frame">${iconSvg(p.icon)}</span><span class="node-name">${esc(p.name)}</span><span class="rank-pips">${pips}</span>
+    </button>`;
+  }
+  els.skillTree.innerHTML = `<svg class="tree-lines" viewBox="0 0 700 540" aria-hidden="true"><defs><linearGradient id="emberLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${lines}</svg>${nodes}`;
+}
+function renderSkillDetail() {
+  if (!SKILL_SELECTED) { els.skillDetail.innerHTML = 'Selecione um nó da árvore.'; return; }
+  const c = selectedChar();
+  const [kind, key] = SKILL_SELECTED.split(':');
+  if (kind === 'active') {
+    const ab = abilityList(c).find((a) => a.tag === key);
+    if (!ab) { els.skillDetail.innerHTML = 'Habilidade não encontrada.'; return; }
+    els.skillDetail.innerHTML = `<div class="sd-title">${esc(ab.nome)}</div><div class="sd-sub">habilidade ativa · tecla ${esc(ab.key.toUpperCase())}</div>
+      <div class="sd-desc">${esc(ab.info)}</div>
+      <div class="sd-effect">Custo: <b>${abilityCost(ab)} essência</b><br>Recarga: <b>${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</b></div>
+      <div class="skill-points">HABILIDADE DESBLOQUEADA</div>`;
+    return;
+  }
+  const p = PASSIVES.find((x) => x.key === key);
+  if (!p) { els.skillDetail.innerHTML = 'Nó não encontrado.'; return; }
+  const rank = (SKILL_RANKS[c.id] || {})[p.key] || 0;
+  const points = SKILL_POINTS[SELECTED] || 0;
+  const can = points > 0 && rank < p.max;
+  els.skillDetail.innerHTML = `<div class="sd-title">${esc(p.name)}</div><div class="sd-sub">passiva · rank ${rank}/${p.max}</div>
+    <div class="sd-desc">${esc(p.desc)}</div>
+    <div class="sd-effect">Atual: <b>${rank ? esc(p.effect(rank)) : '—'}</b><br>Próximo: <b>${rank < p.max ? esc(p.effect(rank + 1)) : 'máximo'}</b></div>
+    <button class="btn small ${can ? 'primary' : ''}" data-spend="${p.key}" ${can ? '' : 'disabled'}>${rank >= p.max ? 'RANK MÁXIMO' : points > 0 ? 'APRENDER · 1 PONTO' : 'SEM PONTOS'}</button>`;
+}
+function renderSkills() {
+  SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
+  renderSkillRoster();
+  renderSkillTree();
+  renderSkillDetail();
+  els.skillPoints.innerHTML = `PONTOS <b>${SKILL_POINTS[SELECTED] || 0}</b>`;
+}
+function spendSkillPoint(key) {
+  const c = selectedChar();
+  const p = PASSIVES.find((x) => x.key === key);
+  if (!p) return;
+  const ranks = SKILL_RANKS[c.id] || (SKILL_RANKS[c.id] = {});
+  const rank = ranks[key] || 0;
+  if (rank >= p.max) { showToast('Rank máximo', 'Este nó já está completo.', 'star'); return; }
+  if (!SKILL_POINTS[SELECTED]) { showToast('Sem pontos', 'Suba de nível para ganhar pontos.', 'star'); return; }
+  SKILL_POINTS[SELECTED]--;
+  ranks[key] = rank + 1;
+  refreshStats(SELECTED);
+  markSave();
+  renderSkills();
+  updateHUD(performance.now(), true);
+  showToast(p.name, p.effect(rank + 1), p.icon, 'rare');
+}
+
+/* ---------- opções ---------- */
+function applyOptions() {
+  FIGHT = !!OPTIONS.auto;
+  SPEED = OPTIONS.speed === 2 ? 2 : 1;
+  SCENE = OPTIONS.scene === 'lava' ? 'lava' : 'castle';
+  ANTI_LOCK = !!OPTIONS.antiLock;
+  DEBUG = !!OPTIONS.debug;
+  setAssassinSkin(OPTIONS.skin ? 1 : 0);
+}
+function renderOptions() {
+  const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
+  els.optionsList.innerHTML = row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
+    row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
+    row('Cenário', OPTIONS.scene === 'lava' ? 'LAVA' : 'CASTELO', 'scene', OPTIONS.scene === 'lava') +
+    row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +
+    row('Hitboxes (H)', OPTIONS.debug ? 'LIGADAS' : 'DESLIGADAS', 'debug', OPTIONS.debug) +
+    row('Traje do Assassino', OPTIONS.skin ? 'VERDE' : 'PADRÃO', 'skin', !!OPTIONS.skin) +
+    `<div class="opt-row"><span class="opt-label">Progresso salvo</span><div class="opt-value"><button class="btn small" data-opt="reset">ZERAR PROGRESSO</button></div></div>
+    <div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
+      <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
+      ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
+      A/S/D/F habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
+      R reinicia o personagem · B troca cenário · 1–9 monstros · , / . chefes
+    </div>`;
+}
+function toggleOption(key) {
+  if (key === 'reset') {
+    if (!confirm('Apagar todo o progresso salvo? Itens, ouro, níveis e habilidades serão perdidos.')) return;
+    resetToMenu();
+    return;
+  }
+  if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  else OPTIONS[key] = !OPTIONS[key];
+  applyOptions();
+  markSave();
+  renderOptions();
+  updateHUD(performance.now(), true);
+}
+
+/* ---------- painéis ---------- */
+function openPanel(name) {
+  if (UI_PANEL === name) { closePanel(); return; }
+  const returnTo = UI_PANEL ? PAUSE_RETURN : UI_SCREEN;
+  if (!UI_PANEL && RUN_ACTIVE) { mode = 'menu'; clearPressed(); }
+  PAUSE_RETURN = returnTo;
+  UI_PANEL = name;
+  document.body.classList.add('panel-open');
+  hidePanels();
+  if (returnTo !== 'game') {
+    els.screenMenu.classList.add('hidden');
+    els.screenSelect.classList.add('hidden');
+  }
+  if (name === 'character') { els.panelCharacter.classList.remove('hidden'); renderCharacter(); }
+  if (name === 'bag') {
+    els.panelBag.classList.remove('hidden');
+    BAG_NEW = false;
+    if (BAG_SELECTED < 0 || !BAG[BAG_SELECTED] || !bagMatches(BAG[BAG_SELECTED].item)) {
+      BAG_SELECTED = BAG.findIndex((s) => s && bagMatches(s.item));
+    }
+    renderBag();
+  }
+  if (name === 'skills') { els.panelSkills.classList.remove('hidden'); renderSkills(); }
+  if (name === 'options') { els.modalOptions.classList.remove('hidden'); renderOptions(); }
+  if (name === 'credits') { els.modalCredits.classList.remove('hidden'); }
+}
+function closePanel() {
+  const ret = PAUSE_RETURN || 'menu';
+  UI_PANEL = null;
+  document.body.classList.remove('panel-open');
+  hidePanels();
+  if (ret === 'game' && RUN_ACTIVE) { setScreen('game'); clearPressed(); }
+  else if (ret === 'select') { setScreen('select'); }
+  else { setScreen('menu'); }
+  PAUSE_RETURN = 'menu';
+}
+
+/* ---------- HUD ---------- */
+function renderActionBar() {
+  if (!RUN_ACTIVE) { els.actionBar.innerHTML = ''; return; }
+  actionBarChar = CUR.id;
+  const abilities = abilityList();
+  let html = '';
+  if (abilities.length) {
+    html = abilities.map((ab) => `<button class="action-slot" data-kind="ability" data-key="${esc(ab.key)}" data-tag="${esc(ab.tag)}" title="${esc(ab.nome)} · ${abilityCost(ab)} essência">
+      <span class="action-key">${esc(ab.key.toUpperCase())}</span>
+      <span class="action-icon">${iconSvg(abilityIcon(ab))}</span>
+      <span class="action-cost">${abilityCost(ab)}</span>
+      <span class="action-cd hidden"></span>
+    </button>`).join('');
+  } else {
+    // Cavaleiro e outros sem técnicas próprias: a barra mostra as ações básicas.
+    const base = [
+      { key: 'z', label: 'Z', name: 'Ataque', icon: 'sword', kind: 'base' },
+      { key: 'x', label: 'X', name: 'Bloquear', icon: 'shield', kind: 'base' },
+      { key: ' ', label: 'SPC', name: 'Pular', icon: 'wing', kind: 'base' },
+      { key: 'p', label: 'P', name: 'Ficha', icon: 'user', kind: 'sheet' }
+    ];
+    html = base.map((b) => `<button class="action-slot" data-kind="${b.kind}" data-key="${esc(b.key)}" title="${b.name}">
+      <span class="action-key">${b.label}</span><span class="action-icon">${iconSvg(b.icon)}</span>
+    </button>`).join('');
+  }
+  const potions = countPotion('health');
+  html += `<button class="action-slot" data-kind="potion" title="Poção de vida (Q)">
+    <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png')}</span>
+    <span class="action-cost" data-potion-count>${potions}</span><span class="action-cd hidden"></span>
+  </button>`;
+  html += `<button class="action-slot" data-kind="dash" title="Dash (C)">
+    <span class="action-key">C</span><span class="action-icon">${iconSvg('wing')}</span>
+    <span class="action-cost">DASH</span><span class="action-cd hidden"></span>
+  </button>`;
+  els.actionBar.innerHTML = html;
+  updateActionBar();
+}
+function updateActionBar() {
+  if (!RUN_ACTIVE) return;
+  for (const b of $$('.action-slot', els.actionBar)) {
+    const kind = b.dataset.kind;
+    if (kind === 'base' || kind === 'sheet') continue;
+    if (kind === 'dash') {
+      const cd = P.roll.cd || 0;
+      const cdEl = $('.action-cd', b);
+      if (cdEl) { cdEl.textContent = cd > 0 ? (cd / 60).toFixed(1) : ''; cdEl.classList.toggle('hidden', cd <= 0); }
+      b.classList.toggle('disabled', cd > 0);
+      continue;
+    }
+    if (kind === 'potion') {
+      const n = countPotion('health');
+      const countEl = $('[data-potion-count]', b);
+      if (countEl) countEl.textContent = n;
+      b.classList.toggle('disabled', n <= 0 || P.hp >= P.maxHp || P.dead);
+      continue;
+    }
+    const tag = b.dataset.tag;
+    const ab = abilityList().find((a) => a.tag === tag);
+    if (!ab) continue;
+    const cd = P.cool[tag] || 0;
+    const cost = abilityCost(ab);
+    const cdEl = $('.action-cd', b);
+    if (cdEl) { cdEl.textContent = cd > 0 ? (cd / 60).toFixed(1) : ''; cdEl.classList.toggle('hidden', cd <= 0); }
+    b.classList.toggle('disabled', cd > 0 || P.essence < cost);
+  }
+}
+function renderParty() {
+  if (!TEAM.length) { els.partyList.innerHTML = ''; return; }
+  els.partyList.innerHTML = TEAM.map((ci, slot) => {
+    const c = CHARS[ci];
+    const f = slot === 0 ? P : TEAM_AI.find((x) => x.slot === slot);
+    if (!f) return '';
+    const hpP = Math.max(0, Math.min(100, f.hp / f.maxHp * 100));
+    const esP = Math.max(0, Math.min(100, (f.essence || 0) / (f.essenceMax || 100) * 100));
+    const active = slot === PLAYER_SLOT;
+    return `<div class="party-card ${active ? 'active' : ''}" data-party-slot="${slot}" data-party-ci="${ci}">
+      ${active ? '<span class="party-active-tag">▶ ATIVO</span>' : ''}
+      <div class="party-portrait"><img src="${portraitSrc(c)}" alt="${esc(c.name)}"></div>
+      <div class="party-info">
+        <div class="party-name">${esc(c.short || c.name)}</div>
+        <div class="party-lv">Nv <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ess.</span></div>
+        <div class="party-bars"><div class="bar"><i style="width:${hpP}%"></i></div><div class="bar ess"><i style="width:${esP}%"></i></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderQuickBag() {
+  els.quickBag.innerHTML = BAG.slice(0, 8).map((slot) => {
+    if (!slot) return `<div class="quick-slot"></div>`;
+    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(slot.item.name)}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}</span>` : ''}</div>`;
+  }).join('');
+}
+function renderLootFeed() {
+  if (!LOOT_FEED.length) { els.lootFeed.innerHTML = '<div class="muted" style="font-size:12px">Nada além de cinzas…</div>'; return; }
+  els.lootFeed.innerHTML = LOOT_FEED.slice(0, 6).map((e) => `<div class="loot-item rarity-${e.rarity || 'common'}">
+    <span class="loot-icon">${iconMarkup(e.icon || 'rune')}</span><span class="loot-name rarity-${e.rarity || 'common'}">${esc(e.name)}</span>
+  </div>`).join('');
+}
+function pushLootFeed(entry) {
+  LOOT_FEED.unshift(entry);
+  LOOT_FEED = LOOT_FEED.slice(0, 6);
+  renderLootFeed();
+}
+function showToast(title, sub, icon = 'rune', rarity = 'common') {
+  const now = performance.now();
+  if (now - LAST_TOAST_TIME < 40) return;
+  LAST_TOAST_TIME = now;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="toast-icon rarity-${rarity}">${iconMarkup(icon)}</span><span class="toast-text"><span class="toast-title rarity-${rarity}">${esc(title)}</span><span class="toast-sub">${esc(sub)}</span></span>`;
+  els.toasts.prepend(el);
+  while (els.toasts.children.length > 4) els.toasts.lastElementChild.remove();
+  setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 350); }, 3800);
+}
+function essenceWarn() {
+  const now = performance.now();
+  if (now - ESSENCE_WARN_AT < 1300) return;
+  ESSENCE_WARN_AT = now;
+  showToast('Essência insuficiente', 'Ataques básicos recuperam essência.', 'essence', 'magic');
+}
+function useHealthPotion() {
+  if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
+  if (P.dead) return;
+  if (P.hp >= P.maxHp) { showToast('Vida cheia', 'Você não precisa de poção agora.', 'icons/potion_health.png'); return; }
+  const idx = BAG.findIndex((s) => s && s.item.key === 'potion_health');
+  if (idx < 0) { showToast('Sem poções de vida', 'Compre na bolsa ou derrote monstros.', 'icons/potion_health.png'); return; }
+  useItemFromBag(idx);
+  renderActionBar();
+  updateHUD(performance.now(), true);
+}
+function revivePlayer() {
+  P.dead = false; P.deathT = 0; P.hp = P.maxHp; P.essence = P.essenceMax;
+  P.hitT = 0; P.immuneT = 90; P.vy = 0; P.y = GROUND; P.onGround = true;
+  P.x = clamp(P.x, 30, W - 30);
+  showToast('Renascido', 'A escuridão ainda não terminou com você.', 'heart', 'rare');
+  updateHUD(performance.now(), true);
+}
+function updateHUD(now = performance.now(), force = false) {
+  if (!RUN_ACTIVE) return;
+  if (!force && now - lastHudAt < 90) return;
+  lastHudAt = now;
+  const hpP = Math.max(0, Math.min(100, P.hp / P.maxHp * 100));
+  const esP = Math.max(0, Math.min(100, P.essence / P.essenceMax * 100));
+  els.lifeLiquid.style.height = hpP + '%';
+  els.essenceLiquid.style.height = esP + '%';
+  els.lifeText.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
+  els.essenceText.textContent = `${Math.floor(P.essence)} / ${P.essenceMax}`;
+  const L = LEVELS[P.ci] || { lvl: 0, xp: 0 };
+  const need = xpNeed(L.lvl);
+  const xp = Math.min(1, L.xp / need);
+  els.xpFill.style.width = (xp * 100) + '%';
+  els.xpText.textContent = `Nv ${L.lvl} · ${Math.floor(xp * 100)}%`;
+  const quota = waveQuota(WAVE);
+  const remaining = Math.max(0, quota - waveKilled);
+  els.hudWave.textContent = WAVE;
+  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · faltam ${remaining}`;
+  els.sideGold.textContent = GOLD;
+  els.sideWave.textContent = WAVE;
+  els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
+  els.hudGold.textContent = GOLD;
+  els.rightWave.textContent = WAVE;
+  els.rightRemaining.textContent = remaining;
+  els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
+  els.bagBadge.classList.toggle('hidden', !BAG_NEW);
+  if (actionBarChar !== CUR.id) renderActionBar(); else updateActionBar();
+  if (force || now - lastPartyAt > 260) { lastPartyAt = now; renderParty(); }
+  if (force || now - lastQuickAt > 500) { lastQuickAt = now; renderQuickBag(); }
+  if (force || now - lastBossAt > 180) {
+    lastBossAt = now;
+    const bosses = MONSTERS.filter((m) => m.boss && !m.dead);
+    const html = bosses.map((m) => `<div class="boss-bar"><div class="boss-name">${esc(m.name)}</div><div class="boss-track"><i style="width:${Math.max(0, m.hp / m.maxHp * 100)}%"></i></div><div class="boss-hp">${Math.ceil(m.hp)} / ${m.maxHp}</div></div>`).join('');
+    if (html !== lastBossHtml) { lastBossHtml = html; els.bossBars.innerHTML = html; }
+    if (!bosses.length && lastBossHtml) { lastBossHtml = ''; els.bossBars.innerHTML = ''; }
+  }
+  if (force || now - lastNoticeAt > 140) {
+    lastNoticeAt = now;
+    let html = '';
+    if (P.dead) {
+      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊ CAIU</div><div class="notice-sub">A escuridão aguarda sua próxima decisão.</div><button class="btn small primary" data-revive>RENASCER</button></div>`;
+    } else if (waveEnding) {
+      const total = breakLen();
+      const left = Math.max(0, (total - waveWait) / (60 * SPEED));
+      const pct = Math.max(0, Math.min(1, (total - waveWait) / total));
+      html = `<div class="notice-card"><div class="notice-kicker">ONDA ${WAVE} COMPLETA</div><div class="notice-title">ONDA ${WAVE + 1}</div><div class="notice-sub">${waveQuota(WAVE + 1)} monstros · +25% de vida</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Começa em ${Math.ceil(left)} s</div></div>`;
+    }
+    if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
+  }
+}
+
+/* ---------- previews ---------- */
+function computeCharBox(c) {
+  if (c.cardBox) return c.cardBox;
+  try {
+    const t = c.tags.idle, fr = t[0], col = fr % c.cols, row = Math.floor(fr / c.cols);
+    const cv = document.createElement('canvas');
+    cv.width = c.fw; cv.height = c.fh;
+    const g = cv.getContext('2d');
+    g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, 0, 0, c.fw, c.fh);
+    const d = g.getImageData(0, 0, c.fw, c.fh).data;
+    let x0 = c.fw, y0 = c.fh, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.fh; y++) for (let x = 0; x < c.fw; x++) {
+      if (d[(y * c.fw + x) * 4 + 3] > 20) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    c.cardBox = x1 >= 0 ? { x0, y0, x1: x1 + 1, y1: y1 + 1 } : { x0: 0, y0: 0, x1: c.fw, y1: c.fh };
+  } catch (e) {
+    c.cardBox = { x0: 0, y0: 0, x1: c.fw, y1: c.fh };
+  }
+  return c.cardBox;
+}
+function drawCharPreview(cv, ci, time) {
+  if (!cv) return;
+  const c = CHARS[ci];
+  if (!c || !(c.img.complete && c.img.naturalWidth)) return;
+  const g = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  g.clearRect(0, 0, w, h);
+  const t = c.tags.idle, n = t[1] - t[0] + 1;
+  const fr = t[0] + (Math.floor(time / 150) % Math.max(1, n));
+  const col = fr % c.cols, row = Math.floor(fr / c.cols);
+  const b = computeCharBox(c);
+  const ss = c.ss || 1;
+  const sw = b.x1 - b.x0, sh = b.y1 - b.y0;
+  const padX = w * 0.08, padTop = h * 0.06, padBottom = h * 0.08;
+  const scale = Math.min((w - padX * 2) / sw, (h - padTop - padBottom) / sh);
+  const dw = sw * scale, dh = sh * scale;
+  const dx = (w - dw) / 2;
+  const dy = h - padBottom - dh;
+  const grd = g.createRadialGradient(w / 2, h * 0.55, 8, w / 2, h * 0.55, w * 0.5);
+  grd.addColorStop(0, 'rgba(130,64,40,0.18)');
+  grd.addColorStop(1, 'rgba(130,64,40,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, w, h);
+  g.save();
+  g.imageSmoothingEnabled = false;
+  g.beginPath();
+  g.ellipse(w / 2, dy + dh, dw * 0.32, Math.max(3, h * 0.012), 0, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(0,0,0,0.5)';
+  g.fill();
+  g.drawImage(c.img, col * c.fw + b.x0, row * c.fh + b.y0, sw, sh, dx, dy, dw, dh);
+  g.restore();
+}
+function drawPreviews(now) {
+  if (UI_SCREEN === 'select') drawCharPreview(els.selectCanvas, SELECTED, now);
+  if (UI_PANEL === 'character') drawCharPreview(els.charPreview, SELECTED, now);
+}
+
+/* ---------- input ---------- */
+function bindEvents() {
+  els.menuContinue.addEventListener('click', continueGame);
+  els.menuPlay.addEventListener('click', newGame);
+  els.menuSelect.addEventListener('click', openSelect);
+  els.menuOptions.addEventListener('click', () => openPanel('options'));
+  els.menuCredits.addEventListener('click', () => openPanel('credits'));
+
+  els.btnMenu.addEventListener('click', () => openMenu());
+  els.btnCharacter.addEventListener('click', () => openCharacter(currentCi()));
+  els.btnBag.addEventListener('click', () => openBag());
+  els.btnSkills.addEventListener('click', () => openSkills(currentCi()));
+  els.btnOpenBag.addEventListener('click', openBag);
+
+  els.selectBack.addEventListener('click', selectBack);
+  els.selectStart.addEventListener('click', () => { if (TEAM.length) startRun(); });
+  els.selectAdd.addEventListener('click', () => {
+    if (TEAM.length >= 4) return;
+    TEAM.push(SELECTED);
+    markSave();
+    renderSelect();
+  });
+  els.selectSheet.addEventListener('click', () => openPanel('character'));
+
+  els.selectRoster.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-select]');
+    if (!card) return;
+    SELECTED = +card.dataset.select;
+    markSave();
+    renderSelect();
+  });
+  els.teamSlots.addEventListener('click', (e) => {
+    const rem = e.target.closest('[data-team-remove]');
+    if (rem) {
+      const slot = +rem.dataset.teamRemove;
+      if (TEAM.length <= 1) { showToast('Equipe vazia', 'Mantenha ao menos um campeão.', 'user'); return; }
+      TEAM.splice(slot, 1);
+      markSave();
+      renderSelect();
+      return;
+    }
+    const slotEl = e.target.closest('[data-team-slot]');
+    if (!slotEl) return;
+    const slot = +slotEl.dataset.teamSlot;
+    if (slotEl.dataset.teamCi !== undefined) { SELECTED = +slotEl.dataset.teamCi; renderSelect(); }
+    else if (TEAM.length < 4) { TEAM.push(SELECTED); markSave(); renderSelect(); }
+  });
+
+  els.charRoster.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-char-roster]');
+    if (!card) return;
+    SELECTED = +card.dataset.charRoster;
+    markSave();
+    renderCharacter();
+  });
+  els.charControl.addEventListener('click', controlSelected);
+  els.charOpenSkills.addEventListener('click', () => openPanel('skills'));
+  els.charOpenBag.addEventListener('click', openBag);
+  els.charFullBag.addEventListener('click', openBag);
+  els.charBagGrid.addEventListener('click', (e) => { if (e.target.closest('.bag-slot[data-idx]')) openBag(); });
+  $('.panel-tabs', els.panelCharacter).addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-char-tab]');
+    if (!tab) return;
+    if (tab.dataset.charTab === 'skills') openPanel('skills');
+  });
+  els.dollLeft.addEventListener('click', (e) => {
+    const slot = e.target.closest('[data-slot]');
+    if (!slot) return;
+    if (equipmentItem(slot.dataset.slot)) {
+      unequip(slot.dataset.slot);
+      renderCharacter(); updateHUD(performance.now(), true);
+    } else {
+      BAG_FILTER = 'equipment'; openBag();
+    }
+  });
+  els.dollRight.addEventListener('click', (e) => {
+    const slot = e.target.closest('[data-slot]');
+    if (!slot) return;
+    if (equipmentItem(slot.dataset.slot)) {
+      unequip(slot.dataset.slot);
+      renderCharacter(); updateHUD(performance.now(), true);
+    } else {
+      BAG_FILTER = 'equipment'; openBag();
+    }
+  });
+  els.bagFilters.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return;
+    BAG_FILTER = b.dataset.filter;
+    if (BAG_SELECTED < 0 || !BAG[BAG_SELECTED] || !bagMatches(BAG[BAG_SELECTED].item)) {
+      BAG_SELECTED = BAG.findIndex((s) => s && bagMatches(s.item));
+    }
+    renderBag();
+  });
+  els.bagSort.addEventListener('click', sortBag);
+  els.bagGrid.addEventListener('click', (e) => {
+    const slot = e.target.closest('.bag-slot[data-idx]');
+    if (!slot) return;
+    BAG_SELECTED = +slot.dataset.idx;
+    renderBag();
+  });
+  els.bagGrid.addEventListener('dblclick', (e) => {
+    const slot = e.target.closest('.bag-slot[data-idx]');
+    if (!slot) return;
+    BAG_SELECTED = +slot.dataset.idx;
+    const item = BAG[BAG_SELECTED] && BAG[BAG_SELECTED].item;
+    if (!item) return;
+    if (item.type === 'potion') useItemFromBag(BAG_SELECTED);
+    else if (item.type === 'equipment') equipFromBag(BAG_SELECTED);
+    renderBag(); updateHUD(performance.now(), true);
+  });
+  els.bagDetail.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bag-action]');
+    if (!b || BAG_SELECTED < 0) return;
+    const action = b.dataset.bagAction;
+    if (action === 'equip') equipFromBag(BAG_SELECTED);
+    else if (action === 'use') useItemFromBag(BAG_SELECTED);
+    else if (action === 'destroy') {
+      if (!confirm('Descartar este item? Ele será perdido para sempre.')) return;
+      removeFromBag(BAG_SELECTED, 1);
+    }
+    if (!BAG[BAG_SELECTED]) BAG_SELECTED = -1;
+    renderBag(); updateHUD(performance.now(), true);
+  });
+  els.bagDestroy.addEventListener('click', () => {
+    if (BAG_SELECTED < 0 || !BAG[BAG_SELECTED]) return;
+    if (!confirm('Descartar este item? Ele será perdido para sempre.')) return;
+    removeFromBag(BAG_SELECTED, 1);
+    if (!BAG[BAG_SELECTED]) BAG_SELECTED = -1;
+    renderBag(); updateHUD(performance.now(), true);
+  });
+  els.buyHealth.addEventListener('click', () => buyPotion('health', 40));
+  els.buyEssence.addEventListener('click', () => buyPotion('essence', 60));
+
+  els.partyList.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-party-slot]');
+    if (!card) return;
+    openCharacter(+card.dataset.partyCi);
+  });
+  els.quickBag.addEventListener('click', openBag);
+
+  els.skillRoster.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-skill-roster]');
+    if (!card) return;
+    SELECTED = +card.dataset.skillRoster;
+    SKILL_SELECTED = null;
+    markSave();
+    renderSkills();
+  });
+  els.skillTree.addEventListener('click', (e) => {
+    const node = e.target.closest('[data-skill]');
+    if (!node) return;
+    SKILL_SELECTED = node.dataset.skill;
+    renderSkillTree(); renderSkillDetail();
+  });
+  els.skillDetail.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-spend]');
+    if (b) spendSkillPoint(b.dataset.spend);
+  });
+
+  els.optionsList.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-opt]');
+    if (b) toggleOption(b.dataset.opt);
+  });
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-close]');
+    if (c) closePanel();
+    const rev = e.target.closest('[data-revive]');
+    if (rev) revivePlayer();
+  });
+
+  els.actionBar.addEventListener('click', (e) => {
+    const b = e.target.closest('.action-slot');
+    if (!b || !RUN_ACTIVE || UI_PANEL) return;
+    if (b.classList.contains('disabled')) {
+      if (b.dataset.kind === 'ability') essenceWarn();
+      return;
+    }
+    const kind = b.dataset.kind;
+    if (kind === 'potion') useHealthPotion();
+    else if (kind === 'dash') { pressed.c = true; }
+    else if (kind === 'base') { pressed[b.dataset.key] = true; }
+    else if (kind === 'sheet') { openCharacter(currentCi()); }
+    else if (kind === 'ability') { pressed[b.dataset.key] = true; }
+  });
+
+  // controles de toque
+  for (const b of $$('.touch-btn')) {
+    const key = b.dataset.key;
+    const down = (e) => {
+      e.preventDefault();
+      if (!RUN_ACTIVE || UI_PANEL) return;
+      keys[key] = true; pressed[key] = true;
+      b.classList.add('pressed');
+      try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    };
+    const up = (e) => {
+      e.preventDefault();
+      keys[key] = false;
+      b.classList.remove('pressed');
+    };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('pointerleave', up);
+  }
+
+  // clique no cenário: coleta loot
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * 320;
+    const y = (e.clientY - r.top) / r.height * 280 + (-100);
+    if (lootClick(x, y)) { e.preventDefault(); return; }
+    // clicar no personagem controlado abre a ficha completa
+    if (!P.dead && Math.abs(x - P.x) < 17 && y > GROUND - 46 && y < GROUND + 6) {
+      e.preventDefault();
+      openCharacter(currentCi());
+    }
+  });
+
+  // atalhos
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === 'Escape') {
+      if (UI_PANEL) { e.preventDefault(); closePanel(); return; }
+      if (UI_SCREEN === 'select') { e.preventDefault(); selectBack(); return; }
+      if (UI_SCREEN === 'game') { e.preventDefault(); openMenu(); return; }
+      if (UI_SCREEN === 'menu' && RUN_ACTIVE) { e.preventDefault(); resumeGame(); }
+      return;
+    }
+    if (UI_PANEL) {
+      if (k === 'i') { e.preventDefault(); openPanel('bag'); }
+      else if (k === 'p') { e.preventDefault(); openPanel('character'); }
+      else if (k === 'k') { e.preventDefault(); openPanel('skills'); }
+      return;
+    }
+    if (UI_SCREEN === 'game' && mode === 'game') {
+      if (k === 'i') { e.preventDefault(); openBag(); }
+      else if (k === 'p') { e.preventDefault(); openCharacter(currentCi()); }
+      else if (k === 'k') { e.preventDefault(); openSkills(currentCi()); }
+      else if (k === 'q') { e.preventDefault(); useHealthPotion(); }
+    }
+  });
+
+  // tooltip
+  document.addEventListener('pointerover', (e) => {
+    const t = e.target.closest('[data-tip]');
+    if (!t) return;
+    const item = itemFromTip(t.dataset.tip);
+    if (item) showItemTooltip(item, t);
+  });
+  document.addEventListener('pointerout', (e) => {
+    const t = e.target.closest('[data-tip]');
+    if (t && !t.contains(e.relatedTarget)) hideTooltip();
+  });
+  document.addEventListener('scroll', hideTooltip, true);
+
+  // drag and drop
+  document.addEventListener('dragstart', (e) => {
+    const bag = e.target.closest('.bag-slot[data-idx]');
+    if (bag && BAG[+bag.dataset.idx]) {
+      DRAG = { type: 'bag', idx: +bag.dataset.idx };
+      e.dataTransfer.setData('text/plain', 'bag:' + bag.dataset.idx);
+      e.dataTransfer.effectAllowed = 'move';
+      return;
+    }
+    const eq = e.target.closest('.equip-slot[data-slot]');
+    if (eq && equipmentItem(eq.dataset.slot)) {
+      DRAG = { type: 'equip', slot: eq.dataset.slot };
+      e.dataTransfer.setData('text/plain', 'equip:' + eq.dataset.slot);
+      e.dataTransfer.effectAllowed = 'move';
+    }
+  });
+  document.addEventListener('dragover', (e) => {
+    if (e.target.closest('.equip-slot') || e.target.closest('.bag-grid')) e.preventDefault();
+  });
+  document.addEventListener('drop', (e) => {
+    const eq = e.target.closest('.equip-slot[data-slot]');
+    if (eq && DRAG && DRAG.type === 'bag') {
+      e.preventDefault();
+      equipFromBag(DRAG.idx, eq.dataset.slot);
+      DRAG = null;
+      if (UI_PANEL === 'character') renderCharacter();
+      if (UI_PANEL === 'bag') renderBag();
+      updateHUD(performance.now(), true);
+      return;
+    }
+    const grid = e.target.closest('.bag-grid');
+    if (grid && DRAG && DRAG.type === 'equip') {
+      e.preventDefault();
+      unequip(DRAG.slot);
+      DRAG = null;
+      if (UI_PANEL === 'character') renderCharacter();
+      if (UI_PANEL === 'bag') renderBag();
+      updateHUD(performance.now(), true);
+    }
+  });
+  document.addEventListener('dragend', () => { DRAG = null; });
+}
+
+/* ---------- loop ---------- */
+const STEP = 1000 / 60;
+let gameAcc = 0, gameLast = performance.now(), lastSaveFlush = 0;
+
+function loop(now) {
+  const dt = Math.min(now - gameLast, 100);
+  gameLast = now;
+  if (mode === 'game') {
+    gameAcc += dt;
+    while (gameAcc >= STEP) {
+      for (let k = 0; k < SPEED; k++) {
+        assignTeamTargets();
+        update(autoPilot(takeEdges()));
+        updateMonsters();
+        updateFight();
+        updateTeam();
+        updateLock();
+        updateFx();
+        updateLoot();
+      }
+      gameAcc -= STEP;
+    }
+    if (now - lastSaveFlush > 2500) { lastSaveFlush = now; flushSave(); }
+    if (RUN_ACTIVE && !MONSTERS.some((m) => m.boss && !m.dead) && els.bossBars.childElementCount) {
+      els.bossBars.innerHTML = '';
+      lastBossHtml = '';
+    }
+    updateHUD(now);
+  } else {
+    gameAcc = 0;
+  }
+  render(now);
+  drawPreviews(now);
+  if (RUN_ACTIVE) updateHUD(now);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- início ---------- */
+function initUI() {
+  applyOptions();
+  SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
+  CUR = CHARS[SELECTED];
+  P = makePlayer();
+  P.ci = SELECTED;
+  P.maxHp = P.hp = mhpOf(SELECTED);
+  P.essence = P.essenceMax = 100;
+  buildEmbers();
+  bindEvents();
+  renderMenu();
+  setScreen('menu');
+  updateHUD(performance.now(), true);
+  requestAnimationFrame(loop);
+}
+initUI();

@@ -1,0 +1,36 @@
+CASTELO SOMBRIO - CRÉDITOS DOS ASSETS
+=====================================
+
+Personagens, monstros e chefes
+------------------------------
+elie automata
+- Cavaleiro, Assassino, Caçadora, Cyberpunk, Serafim do Santuário e Espadachim
+- Inquisidor de Ferro (Ironclad Inquisitor)
+- Magister da Academia (Lightning Academy Magister)
+- Hierofante Abissal (Abyssal Hierophant, pacote Arcane Duo)
+- Guardião do Santuário (Sanctuary Guardian)
+- Monstros Fungal Horde e chefes
+Licença: uso comercial e pessoal em jogos, com crédito a elie automata.
+Não é permitido revender ou redistribuir os arquivos originais/modificados como pack de assets.
+Fonte: https://github.com/leopcgaldino/assets-games
+
+Caranguejo Obsidiano
+--------------------
+Obsidian Crab Pixel Art v1.0 - All Colors (pacote free).
+Uso pessoal e comercial permitido; não revender/redistribuir como asset.
+Crédito apreciado pelo autor original.
+
+Goblin Smasher
+--------------
+Sprites Hobgoblin (Hobgoblin.zip), fornecidos pelo usuário do projeto.
+Variações no-outline e outline usadas como inimigo comum e elite.
+
+Ícones
+------
+Raven Fantasy Icons (free pack) - Clockwork Raven Studios / Caio.
+https://www.patreon.com/clockworkravenstudios
+
+Interface
+---------
+Arte, CSS e ornamentos originais do projeto.
+Fontes: Cinzel & Cormorant Garamond.

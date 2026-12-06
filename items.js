@@ -1,0 +1,871 @@
+'use strict';
+
+/* =========================================================================
+   ITENS, BOLSA, EQUIPAMENTO, HABILIDADES E LOOT
+   ========================================================================= */
+
+const BAG_SIZE = 48;
+const SAVE_KEY = 'castelo_sombrio_save_v3';
+const RARITY_ORDER = { common: 0, magic: 1, rare: 2, legendary: 3, mythic: 4 };
+const RARITY_LABEL = { common: 'Comum', magic: 'Mágico', rare: 'Raro', legendary: 'Lendário', mythic: 'Mítico' };
+const RARITY_COLOR = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
+const RARITY_MULT = { common: 1, magic: 1.12, rare: 1.28, legendary: 1.5, mythic: 1.85 };
+const RARITY_AFFIXES = { common: 0, magic: [1, 2], rare: [2, 3], legendary: [3, 4], mythic: [4, 5] };
+
+/* ---------- ícones (SVG original, estilo pixel/gravura) ---------- */
+const ICONS = {
+  sword: `<path d="M18.6 2.4 21.6 5.4 9.2 17.8 6.2 14.8 18.6 2.4Z" fill="#d5d8de" stroke="#2b211a" stroke-width="1"/><path d="M18.6 2.4 21.6 5.4 20 7 17 4 18.6 2.4Z" fill="#fff4d6"/><path d="M6.2 14.8 9.2 17.8 6.6 20.4 3.6 17.4 6.2 14.8Z" fill="#8b5a2b" stroke="#2b211a" stroke-width="1"/><path d="M4.4 19.6 6.8 17.2M2.6 17.8 5 20.2" stroke="#d5d8de" stroke-width="1.2"/>`,
+  axe: `<path d="M9 21 15 4" stroke="#6b4428" stroke-width="2.2" stroke-linecap="round"/><path d="M12 3c3-1 7 1 9 5-3 1-6 1-9-1V3Z" fill="#c5c9d2" stroke="#2b211a" stroke-width="1"/><path d="M12 3c-2 1-4 4-4 8 3 0 5-2 6-5L12 3Z" fill="#9da3ad" stroke="#2b211a" stroke-width="1"/>`,
+  dagger: `<path d="M16.5 3.5 18.5 5.5 9 15 7 13 16.5 3.5Z" fill="#d5d8de" stroke="#2b211a" stroke-width="1"/><path d="M7 13 9 15 5 19 3 17 7 13Z" fill="#8b5a2b" stroke="#2b211a" stroke-width="1"/><path d="M4 16.5 7.5 20" stroke="#d5d8de" stroke-width="1.1"/>`,
+  staff: `<path d="M10 21 14 7" stroke="#6b4428" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="5" r="3.4" fill="#3a2a4a" stroke="#1a1118" stroke-width="1"/><path d="M16 2.2v5.6M13.2 5h5.6" stroke="#a79dff" stroke-width="1"/><path d="M15 5h2v2h-2z" fill="#ff6a2a"/>`,
+  shield: `<path d="M12 2.4 20 5v6c0 5.2-3.3 8.7-8 10.8C7.3 19.7 4 16.2 4 11V5l8-2.6Z" fill="#9da3ad" stroke="#2b211a" stroke-width="1.2"/><path d="M12 5.4 17 7v4c0 3.2-2 5.6-5 7-3-1.4-5-3.8-5-7V7l5-1.6Z" fill="#4a3326"/><path d="M12 7v7" stroke="#c9a35c" stroke-width="1.2"/>`,
+  tome: `<path d="M4 4h11c2 0 4 1 5 3v13c-1-2-3-3-5-3H4V4Z" fill="#5a2a24" stroke="#2b211a" stroke-width="1"/><path d="M4 4h11c2 0 4 1 5 3v13c-1-2-3-3-5-3H4V4Z" fill="none" stroke="#c9a35c" stroke-width="1"/><path d="M8 8h6M8 11h6M8 14h4" stroke="#e7dcc6" stroke-width="1"/>`,
+  helm: `<path d="M5 11c0-5 3-8 7-8s7 3 7 8v6l-3 4H8l-3-4v-6Z" fill="#9da3ad" stroke="#2b211a" stroke-width="1.2"/><path d="M5 10 1.6 5.4 4 3.6 8 8M19 10l3.4-4.6L20 3.6 16 8" fill="#b8a078" stroke="#2b211a" stroke-width="1"/><path d="M8 12h8v3H8z" fill="#171010"/><path d="M10 12v3M14 12v3" stroke="#6f756f" stroke-width=".8"/>`,
+  chest: `<path d="M6 5 9 3h6l3 2 2 5v9l-2 2H6l-2-2V10l2-5Z" fill="#8f959f" stroke="#2b211a" stroke-width="1.2"/><path d="M8 8h8v5H8z" fill="#4a3326"/><path d="M9 6 7 10v8M15 6l2 4v8" stroke="#c9a35c" stroke-width="1"/>`,
+  gloves: `<path d="M7 21v-6L5 9c-1-2 1-3 2-1l2 4V4c0-2 3-2 3 0v7-8c0-2 3-2 3 0v8-7c0-2 3-2 3 0v8-4c0-2 3-2 3 0v7c0 4-3 6-6 6H7Z" fill="#9da3ad" stroke="#2b211a" stroke-width="1.1"/><path d="M8 16h9" stroke="#c9a35c" stroke-width="1"/>`,
+  boots: `<path d="M7 3h6v8l5 3c2 1 3 3 3 5v2H5v-6l2-2V3Z" fill="#6b4428" stroke="#2b211a" stroke-width="1.2"/><path d="M5 19h16" stroke="#c9a35c" stroke-width="1.2"/><path d="M8 7h4M8 10h4" stroke="#c9a35c" stroke-width=".8"/>`,
+  ring: `<circle cx="12" cy="14" r="6" fill="none" stroke="#c9a35c" stroke-width="2"/><path d="M12 8 8 4l4-2 4 2-4 4Z" fill="#6f9bff" stroke="#2b211a" stroke-width="1"/><path d="M10 4h4" stroke="#fff3d0" stroke-width="1"/>`,
+  amulet: `<path d="M5 4c2 6 5 8 7 8s5-2 7-8" fill="none" stroke="#c9a35c" stroke-width="1.4"/><path d="M12 11 8 15l4 6 4-6-4-4Z" fill="#b8261f" stroke="#2b211a" stroke-width="1"/><path d="M12 13v5" stroke="#ff8a8a" stroke-width="1"/>`,
+  potionRed: `<path d="M9 2h6M10 2v5l-4 6a4 4 0 0 0 3.4 6h5.2A4 4 0 0 0 18 13l-4-6V2" fill="#3a2528" stroke="#2b211a" stroke-width="1.2"/><path d="M7.5 14h9l-1.5 2.5a3 3 0 0 1-2.5 1.5h-1a3 3 0 0 1-2.5-1.5L7.5 14Z" fill="#b8261f"/><path d="M10 3h4v3h-4z" fill="#c9a35c"/>`,
+  potionBlue: `<path d="M9 2h6M10 2v5l-4 6a4 4 0 0 0 3.4 6h5.2A4 4 0 0 0 18 13l-4-6V2" fill="#20203a" stroke="#2b211a" stroke-width="1.2"/><path d="M7.5 14h9l-1.5 2.5a3 3 0 0 1-2.5 1.5h-1a3 3 0 0 1-2.5-1.5L7.5 14Z" fill="#5d55d6"/><path d="M10 3h4v3h-4z" fill="#c9a35c"/>`,
+  gem: `<path d="M12 2 20 8 12 22 4 8l8-6Z" fill="#b8261f" stroke="#2b211a" stroke-width="1.1"/><path d="M12 2v20M4 8h16" stroke="#ff9a8a" stroke-width=".8"/><path d="M12 2 8 8l4 4 4-4-4-6Z" fill="#e04432"/>`,
+  scroll: `<path d="M6 4h11c2 0 3 1 3 3v13H8c-2 0-3-1-3-3V6c0-1 .4-2 1-2Z" fill="#d8c9a8" stroke="#2b211a" stroke-width="1"/><path d="M7 7h9M7 10h9M7 13h7M7 16h5" stroke="#5a3b26" stroke-width=".9"/><path d="M5 6c-1 0-2 1-2 2v11c0 1 1 2 2 2h3V6H5Z" fill="#b8a078" stroke="#2b211a" stroke-width="1"/>`,
+  key: `<circle cx="8" cy="8" r="4" fill="none" stroke="#c9a35c" stroke-width="2"/><path d="M11 11 21 21M17 17l2-2M14 14l2-2" stroke="#c9a35c" stroke-width="2" stroke-linecap="round"/><path d="M6 6h4v4H6z" fill="#2b211a"/>`,
+  skull: `<path d="M6 10c0-4 2.7-6 6-6s6 2 6 6c0 2-1 3-1 5l-1 3H8l-1-3c0-2-1-3-1-5Z" fill="#d8c9b0" stroke="#2b211a" stroke-width="1"/><path d="M9 9h2v2H9zM13 9h2v2h-2zM11 12h2v2h-2z" fill="#171010"/><path d="M9 17v3M12 17v3M15 17v3" stroke="#171010" stroke-width="1"/>`,
+  coin: `<circle cx="12" cy="12" r="8" fill="#c9a35c" stroke="#2b211a" stroke-width="1.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#6d4b1e" stroke-width="1"/><path d="M9 9h6v2.5c0 2-1.3 3.5-3 3.5s-3-1.5-3-3.5V9Zm3 6v3" stroke="#6d4b1e" stroke-width="1"/>`,
+  bone: `<path d="M5 4c-1 1-1 3 0 4l7 7 2-2-7-7c1-1 1-3 0-4-1-1-2-1-2 2ZM19 20c1-1 1-3 0-4l-7-7-2 2 7 7c-1 1-1 3 0 4 1 1 2 1 2-2Z" fill="#d8c9b0" stroke="#2b211a" stroke-width="1"/>`,
+  rune: `<path d="M12 2 21 9l-3 12H6L3 9l9-7Z" fill="#3a2a4a" stroke="#2b211a" stroke-width="1"/><path d="M12 6v12M8 10h8M8 15h8" stroke="#a79dff" stroke-width="1.2"/>`,
+  essence: `<circle cx="12" cy="12" r="7" fill="#5d55d6" stroke="#2b211a" stroke-width="1"/><circle cx="9.5" cy="9.5" r="2.5" fill="#cfcaff" opacity=".8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3" stroke="#a79dff" stroke-width="1"/>`,
+  flame: `<path d="M12 2c1 5-4 6-4 11a4 4 0 0 0 8 0c0-3-2-4-2-7 3 2 5 5 5 9a7 7 0 1 1-14 0c0-6 5-9 7-13Z" fill="#ff6a2a" stroke="#2b211a" stroke-width=".8"/><path d="M12 12c1 2-1 3-1 5a2 2 0 0 0 4 0c0-2-2-3-3-5Z" fill="#ffd75e"/>`,
+  heart: `<path d="M12 21C6 16 3 12 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 4-3 8-9 13Z" fill="#b8261f" stroke="#2b211a" stroke-width="1"/><path d="M12 7v8M8 10h8" stroke="#ffb0a0" stroke-width="1.2"/>`,
+  wing: `<path d="M3 18C8 9 14 5 21 4c-1 8-5 13-12 15l-2 2-4-3Z" fill="#9da3ad" stroke="#2b211a" stroke-width="1"/><path d="M6 17c4-4 7-6 11-8" stroke="#fff3d0" stroke-width=".9"/>`,
+  target: `<circle cx="12" cy="12" r="8" fill="none" stroke="#c9a35c" stroke-width="1.4"/><circle cx="12" cy="12" r="4" fill="none" stroke="#b8261f" stroke-width="1.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#c9a35c" stroke-width="1.2"/><circle cx="12" cy="12" r="1.4" fill="#ff6a2a"/>`,
+  hourglass: `<path d="M6 3h12v4l-4 5 4 5v4H6v-4l4-5-4-5V3Z" fill="#c9a35c" stroke="#2b211a" stroke-width="1"/><path d="M8 5h8v2l-4 4-4-4V5Zm0 14h8v-2l-4-4-4 4v2Z" fill="#3a2a4a"/>`,
+  drop: `<path d="M12 2C8 8 5 12 5 15a7 7 0 0 0 14 0c0-3-3-7-7-13Z" fill="#b8261f" stroke="#2b211a" stroke-width="1"/><path d="M9 15a3 3 0 0 0 3 3" stroke="#ffb0a0" stroke-width="1.2" fill="none"/>`,
+  bolt: `<path d="M13 2 5 14h6l-2 8 10-13h-6l0-7Z" fill="#6f9bff" stroke="#2b211a" stroke-width="1"/><path d="M12 4 8 12h3l-1 5 4-7h-3l1-6Z" fill="#cfd8ff"/>`,
+  star: `<path d="M12 2 14.4 8.6 21.5 9l-5.5 4.4 2 6.8-6-4-6 4 2-6.8L2.5 9l7.1-.4L12 2Z" fill="#ffd75e" stroke="#2b211a" stroke-width="1"/><path d="M12 6v8" stroke="#fff3d0" stroke-width="1"/>`,
+  helm2: `<path d="M6 12a6 6 0 0 1 12 0v5l-2 4H8l-2-4v-5Z" fill="#9da3ad" stroke="#2b211a" stroke-width="1"/><path d="M8 11h8v3H8z" fill="#171010"/><path d="M6 9 3 5M18 9l3-4" stroke="#c9a35c" stroke-width="1.2"/>`,
+  earring: `<path d="M12 2v4" stroke="#c9a35c" stroke-width="1.2"/><circle cx="12" cy="8.5" r="2.2" fill="none" stroke="#c9a35c" stroke-width="1.2"/><path d="M12 11 8.5 16l3.5 6 3.5-6L12 11Z" fill="#6f9bff" stroke="#2b211a" stroke-width="1"/><path d="M12 13v6" stroke="#fff3d0" stroke-width=".8"/>`,
+  bracelet: `<circle cx="12" cy="12" r="7" fill="none" stroke="#c9a35c" stroke-width="2"/><circle cx="12" cy="5" r="1.3" fill="#6f9bff" stroke="#2b211a" stroke-width=".6"/><circle cx="17" cy="9" r="1.1" fill="#b8261f" stroke="#2b211a" stroke-width=".6"/><circle cx="16" cy="16" r="1.1" fill="#6fd68a" stroke="#2b211a" stroke-width=".6"/><circle cx="7" cy="16" r="1.1" fill="#ffd75e" stroke="#2b211a" stroke-width=".6"/>`
+};
+
+function iconSvg(name) {
+  const inner = ICONS[name] || ICONS.rune;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${inner}</svg>`;
+}
+const ICON_IMGS = new Map();
+function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe?g)(\?|$)/i.test(name); }
+function iconMarkup(name, cls = '') {
+  if (isImageIcon(name)) return `<img class="icon-img ${cls}" src="${name}" alt="" draggable="false">`;
+  return iconSvg(name);
+}
+function iconImage(name) {
+  if (!ICON_IMGS.has(name)) {
+    const im = new Image();
+    im.src = isImageIcon(name) ? name : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name));
+    ICON_IMGS.set(name, im);
+  }
+  return ICON_IMGS.get(name);
+}
+
+/* ---------- bases e afixos ---------- */
+const BASES = [
+  // armas
+  { key: 'espada', name: 'Espada Longa', slot: 'weapon', icon: 'icons/weapon_sword.png', stats: { atk: 3 }, legendary: 'Lâmina do Fim', mythic: 'Lâmina do Fim', mythicIcon: 'icons/weapon_sword_mythic.png', flavor: 'O aço guarda o último suspiro de quem o forjou.' },
+  { key: 'espada_runa', name: 'Espada Rúnica', slot: 'weapon', icon: 'icons/weapon_sword_rune.png', stats: { atk: 4, crit: 1 }, legendary: 'Lâmina do Eclipse', mythic: 'Lâmina do Eclipse Eterno', flavor: 'As runas bebem a luz antes de cada corte.' },
+  { key: 'machado', name: 'Machado de Guerra', slot: 'weapon', icon: 'icons/weapon_axe.png', stats: { atk: 4 }, legendary: 'Carrasco do Abismo', mythic: 'Carrasco do Fim', mythicIcon: 'icons/weapon_axe_mythic.png', flavor: 'Cada golpe abre uma nova boca na noite.' },
+  { key: 'machado_runa', name: 'Machado Rúnico', slot: 'weapon', icon: 'icons/weapon_axe_rune.png', stats: { atk: 5, def: 1 }, legendary: 'Machado do Fim', mythic: 'Machado do Último Inverno', flavor: 'O metal é frio até quando sangra.' },
+  { key: 'adaga', name: 'Adaga Sombria', slot: 'weapon', icon: 'icons/weapon_dagger.png', stats: { atk: 2, crit: 2 }, legendary: 'Sussurro da Traição', mythic: 'Sussurro da Eternidade', flavor: 'Ela encontra o espaço entre as costelas.' },
+  { key: 'adaga_runa', name: 'Adaga Rúnica', slot: 'weapon', icon: 'icons/weapon_dagger_rune.png', stats: { atk: 3, crit: 3 }, legendary: 'Presa da Noite', mythic: 'Presa do Vazio', flavor: 'A lâmina lembra de cada nome que silenciou.' },
+  { key: 'cajado', name: 'Cajado Ossuário', slot: 'weapon', icon: 'icons/weapon_staff.png', stats: { atk: 2, cdr: 3 }, legendary: 'Cetro do Osso Rei', mythic: 'Cetro do Osso Rei', mythicIcon: 'icons/weapon_staff_mythic.png', flavor: 'Os mortos cantam quando a ponta toca o chão.' },
+  { key: 'cajado_runa', name: 'Cajado Rúnico', slot: 'weapon', icon: 'icons/weapon_staff_rune.png', stats: { atk: 3, dmg: 3 }, legendary: 'Cajado do Vazio', mythic: 'Cajado do Olho Cego', flavor: 'O cristal no topo sonha com mundos que nunca existiram.' },
+  { key: 'maca', name: 'Maça do Carrasco', slot: 'weapon', icon: 'icons/weapon_mace.png', stats: { atk: 3, def: 1 }, legendary: 'Marte do Juízo', mythic: 'Marte do Juízo Final', flavor: 'Não é uma arma para duelos. É uma arma para sentenças.' },
+  { key: 'maca_runa', name: 'Maça Rúnica', slot: 'weapon', icon: 'icons/weapon_mace_rune.png', stats: { atk: 4, def: 2 }, legendary: 'Quebra-Coroas', mythic: 'Quebra-Mundos', flavor: 'O peso dela é medido em reinos caídos.' },
+  { key: 'lanca', name: 'Lança do Crepúsculo', slot: 'weapon', icon: 'icons/weapon_spear.png', stats: { atk: 3, agi: 2 }, legendary: 'Lança do Crepúsculo Eterno', mythic: 'Lança da Última Aurora', flavor: 'Alcança o inimigo antes que a noite termine.' },
+  { key: 'lanca_runa', name: 'Lança Rúnica', slot: 'weapon', icon: 'icons/weapon_spear_rune.png', stats: { atk: 4, crit: 2 }, legendary: 'Fio do Destino', mythic: 'Fio do Fim', flavor: 'A ponta risca o nome do alvo no ar.' },
+  { key: 'arco', name: 'Arco da Noite', slot: 'weapon', icon: 'icons/weapon_bow.png', stats: { atk: 3, crit: 2 }, legendary: 'Arco da Última Noite', mythic: 'Arco do Silêncio Eterno', flavor: 'A corda é feita de um sussurro que nunca termina.' },
+  { key: 'arco_runa', name: 'Arco Rúnico', slot: 'weapon', icon: 'icons/weapon_bow_rune.png', stats: { atk: 3, cdr: 3 }, legendary: 'Chuva de Ossos', mythic: 'Chuva de Estrelas Mortas', flavor: 'Cada flecha carrega uma pequena maldição.' },
+  // mão secundária
+  { key: 'escudo', name: 'Escudo de Ferro Negro', slot: 'offhand', icon: 'icons/offhand_shield.png', stats: { def: 3, hp: 6 }, legendary: 'Muralha do Silêncio', mythic: 'Muralha do Silêncio', mythicIcon: 'icons/offhand_shield_mythic.png', flavor: 'Nenhum grito atravessa o ferro amaldiçoado.' },
+  { key: 'escudo_runa', name: 'Escudo Rúnico', slot: 'offhand', icon: 'icons/offhand_shield_rune.png', stats: { def: 4, hp: 10 }, legendary: 'Baluarte do Abismo', mythic: 'Baluarte da Última Chama', flavor: 'As runas acendem quando o perigo se aproxima.' },
+  { key: 'grimorio', name: 'Grimório das Brasas', slot: 'offhand', icon: 'icons/offhand_tome.png', stats: { dmg: 3, cdr: 2 }, legendary: 'Códice do Fogo Eterno', mythic: 'Códice do Fogo Eterno', flavor: 'As páginas queimam, mas nunca viram cinzas.' },
+  { key: 'orbe', name: 'Orbe do Vazio', slot: 'offhand', icon: 'icons/offhand_orb.png', stats: { dmg: 2, cdr: 4 }, legendary: 'Olho do Vazio', mythic: 'Olho do Vazio', flavor: 'Há uma pupila dentro da pedra. Ela pisca.' },
+  // elmos
+  { key: 'elmo', name: 'Elmo do Carrasco', slot: 'helm', icon: 'icons/helm_iron.png', stats: { def: 2, hp: 8 }, legendary: 'Elmo do Rei Caído', mythic: 'Elmo do Rei Caído', flavor: 'A coroa pesa mais quando o reino já caiu.' },
+  { key: 'elmo_runa', name: 'Elmo Rúnico', slot: 'helm', icon: 'icons/helm_rune.png', stats: { def: 3, crit: 2 }, legendary: 'Coroa do Último Rei', mythic: 'Coroa das Estrelas Mortas', mythicIcon: 'icons/helm_mythic.png', flavor: 'Cada runa guarda o nome de um rei esquecido.' },
+  { key: 'capuz', name: 'Capuz Sombrio', slot: 'helm', icon: 'icons/helm_hood.png', stats: { def: 1, agi: 3 }, legendary: 'Véu da Noite Eterna', mythic: 'Véu da Noite Eterna', flavor: 'A sombra do capuz esconde mais do que o rosto.' },
+  { key: 'capuz_runa', name: 'Capuz Rúnico', slot: 'helm', icon: 'icons/helm_hood2.png', stats: { def: 2, cdr: 2 }, legendary: 'Manto do Eclipse', mythic: 'Manto do Eclipse Perpétuo', flavor: 'Os olhos de quem o veste brilham no escuro.' },
+  // peitorais
+  { key: 'peitoral', name: 'Peitoral do Cavaleiro Caído', slot: 'chest', icon: 'icons/chest_iron.png', stats: { def: 4, hp: 12 }, legendary: 'Armadura da Vigília Eterna', mythic: 'Armadura da Vigília Eterna', mythicIcon: 'icons/chest_mythic.png', flavor: 'O cavaleiro morreu, mas a armadura continua de pé.' },
+  { key: 'peitoral_runa', name: 'Peitoral Rúnico', slot: 'chest', icon: 'icons/chest_rune.png', stats: { def: 5, hp: 16 }, legendary: 'Coraça do Abismo', mythic: 'Coraça do Abismo', flavor: 'As placas são presas com ossos, não com rebites.' },
+  { key: 'manto', name: 'Manto das Chamas', slot: 'chest', icon: 'icons/chest_robe.png', stats: { def: 2, dmg: 2 }, legendary: 'Veste da Pira', mythic: 'Veste da Pira', flavor: 'O tecido queima sem consumir o corpo.' },
+  { key: 'manto_runa', name: 'Manto Rúnico', slot: 'chest', icon: 'icons/chest_mythic2.png', stats: { def: 3, cdr: 3 }, legendary: 'Túnica do Culto Esquecido', mythic: 'Túnica do Culto Esquecido', flavor: 'O tecido foi tingido com tinta feita de cinzas.' },
+  { key: 'cota', name: 'Cota do Abismo', slot: 'chest', icon: 'icons/chest_mythic.png', stats: { def: 6, hp: 20 }, legendary: 'Coraça do Último Guardião', mythic: 'Coraça do Último Guardião', flavor: 'Nenhuma lâmina encontrou uma fresta.' },
+  // luvas
+  { key: 'manoplas', name: 'Manoplas do Inferno', slot: 'gloves', icon: 'icons/gloves.png', stats: { atk: 1, crit: 2 }, legendary: 'Garras de Brasa', mythic: 'Garras de Brasa', flavor: 'O couro foi curtido em lava.' },
+  { key: 'bracadeiras', name: 'Braçadeiras Rúnicas', slot: 'gloves', icon: 'icons/gloves_rune.png', stats: { def: 2, cdr: 2 }, legendary: 'Punhos do Titã', mythic: 'Punhos do Titã', flavor: 'Quem as usa não solta a arma nem depois de morto.' },
+  // botas
+  { key: 'botas', name: 'Botas do Abismo', slot: 'boots', icon: 'icons/boots.png', stats: { agi: 4, def: 1 }, legendary: 'Passos do Vazio', mythic: 'Passos do Vazio', flavor: 'Elas não fazem som algum no chão de pedra.' },
+  { key: 'grevas', name: 'Grevas do Vazio', slot: 'boots', icon: 'icons/boots_rune.png', stats: { def: 3, agi: 2 }, legendary: 'Grevas do Colosso', mythic: 'Grevas do Colosso', flavor: 'Cada passo deixa uma marca que não deveria existir.' },
+  // anéis
+  { key: 'anel_sangue', name: 'Anel do Sangue Eterno', slot: 'ring', icon: 'icons/ring_blood.png', stats: { leech: 3, atk: 1 }, legendary: 'Aliança da Fome', mythic: 'Aliança da Fome', flavor: 'O rubi pulsa como um coração roubado.' },
+  { key: 'anel_alma', name: 'Selo da Alma', slot: 'ring', icon: 'icons/ring_soul.png', stats: { cdr: 4, hp: 5 }, legendary: 'Anel do Estrangulador', mythic: 'Anel do Estrangulador', flavor: 'Uma alma por cada promessa quebrada.' },
+  { key: 'anel_ferro', name: 'Anel de Ferro', slot: 'ring', icon: 'icons/ring_iron.png', stats: { def: 2, hp: 8 }, legendary: 'Selo do Muro', mythic: 'Selo do Muro Eterno', flavor: 'Simples, pesado e impossível de quebrar.' },
+  { key: 'anel_runa', name: 'Anel Rúnico', slot: 'ring', icon: 'icons/ring_rune.png', stats: { crit: 3, dmg: 2 }, legendary: 'Círculo do Eclipse', mythic: 'Círculo do Eclipse', flavor: 'A pedra gira sozinha quando você não olha.' },
+  { key: 'anel_vazio', name: 'Anel do Vazio', slot: 'ring', icon: 'icons/ring_mythic.png', stats: { dmg: 4, crit: 3, cdr: 3 }, legendary: 'Anel do Fim', mythic: 'Anel do Fim', flavor: 'O centro do anel não reflete nada. Nem a luz.' },
+  // amuletos
+  { key: 'amuleto_olho', name: 'Amuleto do Olho Vermelho', slot: 'amulet', icon: 'icons/amulet_eye.png', stats: { dmg: 4, crit: 2 }, legendary: 'Olho que Nunca Dorme', mythic: 'Olho que Nunca Dorme', flavor: 'Ele pisca quando você não está olhando.' },
+  { key: 'amuleto_ossos', name: 'Amuleto de Ossos', slot: 'amulet', icon: 'icons/amulet_bone.png', stats: { hp: 15, def: 2 }, legendary: 'Colar do Ossuário', mythic: 'Colar do Ossuário', flavor: 'Os dentes ainda sussurram nomes antigos.' },
+  { key: 'amuleto_estrela', name: 'Amuleto da Estrela Caída', slot: 'amulet', icon: 'icons/amulet_star.png', stats: { dmg: 3, cdr: 3, agi: 3 }, legendary: 'Estrela Morta', mythic: 'Estrela Morta', flavor: 'A pedra ainda está morna. Ninguém sabe de onde veio.' },
+  { key: 'amuleto_vazio', name: 'Colar do Vazio', slot: 'amulet', icon: 'icons/amulet_mythic.png', stats: { crit: 4, leech: 3 }, legendary: 'Colar do Vazio', mythic: 'Colar do Vazio', flavor: 'O pingente parece olhar de volta.' },
+  // brincos
+  { key: 'brinco_sombra', name: 'Brinco da Sombra', slot: 'earring', icon: 'icons/earring_shadow.png', stats: { crit: 2, agi: 2 }, legendary: 'Brinco da Eterna Vigília', mythic: 'Brinco da Eterna Vigília', flavor: 'Um pequeno olho de metal que nunca fecha.' },
+  { key: 'brinco_runa', name: 'Brinco Rúnico', slot: 'earring', icon: 'icons/earring_rune.png', stats: { cdr: 3, dmg: 2 }, legendary: 'Brinco do Eclipse', mythic: 'Brinco do Eclipse', flavor: 'A pedra sussurra segredos para quem sabe ouvir.' },
+  // braceletes
+  { key: 'bracelete_ferro', name: 'Bracelete de Ferro', slot: 'bracelet', icon: 'icons/bracelet_iron.png', stats: { def: 2, hp: 6 }, legendary: 'Bracelete do Carrasco', mythic: 'Bracelete do Carrasco', flavor: 'Marcas de dedos ficaram gravadas no metal.' },
+  { key: 'bracelete_ouro', name: 'Bracelete Dourado', slot: 'bracelet', icon: 'icons/bracelet_gold.png', stats: { def: 3, cdr: 2 }, legendary: 'Bracelete do Rei', mythic: 'Bracelete do Rei', flavor: 'O ouro escureceu com o sangue dos juramentos.' }
+];
+
+function baseGroup(base) {
+  if (['ring', 'amulet', 'earring', 'bracelet'].includes(base.slot)) return 'accessory';
+  if (base.slot === 'offhand') return 'offhand';
+  if (base.slot === 'weapon') return 'weapon';
+  return 'armor';
+}
+const AFFIXES = [
+  { key: 'atk', label: 'Ataque', suffix: 'do Carniceiro', min: 1, max: 3, pct: false },
+  { key: 'dmg', label: 'Dano', suffix: 'das Brasas', min: 4, max: 10, pct: true },
+  { key: 'def', label: 'Defesa', suffix: 'do Muro', min: 3, max: 8, pct: true },
+  { key: 'hp', label: 'Vida', suffix: 'do Vigor', min: 6, max: 18, pct: false },
+  { key: 'agi', label: 'Agilidade', suffix: 'do Vento', min: 3, max: 7, pct: true },
+  { key: 'crit', label: 'Crítico', suffix: 'do Olho', min: 2, max: 6, pct: true },
+  { key: 'cdr', label: 'Recarga', suffix: 'do Ritual', min: 3, max: 7, pct: true },
+  { key: 'leech', label: 'Roubo de Vida', suffix: 'do Sangue', min: 1, max: 4, pct: true }
+];
+const PREFIXES = ['Sombria', 'Infernal', 'Ossuária', 'Sangrenta', 'Profana', 'Gélida', 'Rúnica', 'Amaldiçoada'];
+const SUFFIXES = ['do Crepúsculo', 'das Brasas', 'do Abismo', 'da Caveira', 'do Carrasco', 'da Noite Eterna'];
+
+// Comida: cura essência e/ou concede reforços temporários.
+const FOOD_DEFS = [
+  { key: 'pao', name: 'Pão de Centeio', icon: 'icons/food_bread.png', rarity: 'common', heal: 0.12, value: 10, flavor: 'Duro por fora, ainda quente por dentro.' },
+  { key: 'carne', name: 'Carne Assada', icon: 'icons/food_meat.png', rarity: 'common', heal: 0.18, fx: { kind: 'dmg', mul: 1.12, ticks: 600, label: 'DANO +12%' }, value: 18, flavor: 'Mal passada, como os caçadores gostam.' },
+  { key: 'queijo', name: 'Queijo Curado', icon: 'icons/food_cheese.png', rarity: 'common', heal: 0.1, fx: { kind: 'def', mul: 0.9, ticks: 600, label: 'DEFESA +10%' }, value: 14, flavor: 'O sabor melhora quanto mais perto da morte.' },
+  { key: 'peixe', name: 'Peixe Grelhado', icon: 'icons/food_fish.png', rarity: 'common', heal: 0.12, essence: 18, value: 16, flavor: 'Apanhado no rio que corre atrás do castelo.' },
+  { key: 'fruta', name: 'Fruta Silvestre', icon: 'icons/food_fruit.png', rarity: 'common', heal: 0.08, essence: 12, value: 8, flavor: 'Doce, mas com um fundo amargo de lembrança.' },
+  { key: 'torta', name: 'Torta da Vovó', icon: 'icons/food_pie.png', rarity: 'common', heal: 0.25, value: 22, flavor: 'A receita foi encontrada num livro que não deveria ser aberto.' },
+  { key: 'bolo', name: 'Bolo de Mel', icon: 'icons/food_cake.png', rarity: 'magic', heal: 0.3, essence: 15, value: 30, flavor: 'Coberto com uma calda que brilha no escuro.' },
+  { key: 'vinho', name: 'Vinho Élfico', icon: 'icons/food_wine.png', rarity: 'magic', essence: 35, fx: { kind: 'dmg', mul: 1.1, ticks: 600, label: 'DANO +10%' }, value: 28, flavor: 'Uma taça custa mais que uma armadura.' },
+  { key: 'sushi', name: 'Sushi do Abismo', icon: 'icons/food_sushi.png', rarity: 'magic', heal: 0.1, essence: 25, fx: { kind: 'agi', mul: 1.12, ticks: 600, label: 'AGI +12%' }, value: 26, flavor: 'O peixe ainda se mexe. É melhor não perguntar.' },
+  { key: 'banquete', name: 'Banquete do Rei Caído', icon: 'icons/food_pizza.png', rarity: 'rare', heal: 0.5, essence: 50, fx: { kind: 'dmg', mul: 1.2, ticks: 900, label: 'DANO +20%' }, value: 80, flavor: 'Servido pela última vez na noite em que o reino caiu.' }
+];
+
+const PASSIVES = [
+  { key: 'fury', name: 'Fúria', icon: 'flame', max: 3, desc: 'Aumenta todo o dano causado.', effect: (v) => `+${v * 6}% de dano`, apply: (v) => ({ dmg: v * 6 }) },
+  { key: 'vigor', name: 'Vigor', icon: 'heart', max: 3, desc: 'Aumenta a vida máxima.', effect: (v) => `+${v * 15} de vida`, apply: (v) => ({ hp: v * 15 }) },
+  { key: 'swift', name: 'Presteza', icon: 'wing', max: 3, desc: 'Aumenta a velocidade de movimento.', effect: (v) => `+${v * 4}% de agilidade`, apply: (v) => ({ agi: v * 4 }) },
+  { key: 'precision', name: 'Precisão', icon: 'target', max: 3, desc: 'Chance de acerto crítico.', effect: (v) => `+${v * 3}% de crítico`, apply: (v) => ({ crit: v * 3 }) },
+  { key: 'focus', name: 'Foco', icon: 'hourglass', max: 3, desc: 'Reduz a recarga das habilidades.', effect: (v) => `-${v * 4}% de recarga`, apply: (v) => ({ cdr: v * 4 }) },
+  { key: 'bloodthirst', name: 'Sede', icon: 'drop', max: 3, desc: 'Recupera vida ao causar dano.', effect: (v) => `+${v * 2}% de roubo de vida`, apply: (v) => ({ leech: v * 2 }) }
+];
+
+const EQUIP_SLOTS = [
+  { key: 'helm', label: 'Elmo', type: 'helm', icon: 'helm', side: 'left' },
+  { key: 'weapon', label: 'Arma', type: 'weapon', icon: 'sword', side: 'left' },
+  { key: 'ring1', label: 'Anel I', type: 'ring', icon: 'ring', side: 'left' },
+  { key: 'chest', label: 'Peitoral', type: 'chest', icon: 'chest', side: 'left' },
+  { key: 'bracelet', label: 'Bracelete', type: 'bracelet', icon: 'bracelet', side: 'left' },
+  { key: 'offhand', label: 'Mão secundária', type: 'offhand', icon: 'shield', side: 'right' },
+  { key: 'gloves', label: 'Luvas', type: 'gloves', icon: 'gloves', side: 'right' },
+  { key: 'ring2', label: 'Anel II', type: 'ring', icon: 'ring', side: 'right' },
+  { key: 'amulet', label: 'Amuleto', type: 'amulet', icon: 'amulet', side: 'right' },
+  { key: 'earring', label: 'Brinco', type: 'earring', icon: 'earring', side: 'right' },
+  { key: 'boots', label: 'Botas', type: 'boots', icon: 'boots', side: 'right' }
+];
+
+/* ---------- estado ---------- */
+let GOLD = 0;
+let SELECTED = 5;
+let BAG = Array(BAG_SIZE).fill(null);
+let EQUIP = {};
+let SKILL_POINTS = CHARS.map(() => 1);
+let SKILL_RANKS = {};
+let LOOT = [];
+let BAG_NEW = false;
+let SAVE_DIRTY = false;
+let SAVE_EXISTED = false;
+let OPTIONS = { auto: false, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0 };
+let LOOT_UID = 1;
+let ITEM_UID = 1;
+
+const makePotion = (kind = 'health') => {
+  const defs = {
+    health: { name: 'Poção de Vida', icon: 'icons/potion_health.png', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
+    essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
+    elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' }
+  };
+  const d = defs[kind] || defs.health;
+  return {
+    uid: 'potion_' + kind, key: 'potion_' + kind, name: d.name,
+    type: 'potion', potion: kind, icon: d.icon, rarity: kind === 'elixir' ? 'rare' : 'common',
+    stackable: true, maxStack: 99, value: d.value, flavor: d.flavor
+  };
+};
+const makeMaterial = (kind = 'bone') => {
+  const defs = {
+    bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png', value: 8, flavor: 'Material de artesanato. Ainda não há um ferreiro para usá-lo.' },
+    gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
+    ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
+    herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
+    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' }
+  };
+  const d = defs[kind] || defs.bone;
+  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 99, value: d.value, flavor: d.flavor };
+};
+function makeFood(key) {
+  const d = FOOD_DEFS.find((f) => f.key === key) || FOOD_DEFS[0];
+  return {
+    uid: 'food_' + d.key, key: 'food_' + d.key, name: d.name, type: 'food', food: d.key,
+    icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 20, value: d.value || 10,
+    flavor: d.flavor, use: { heal: d.heal, essence: d.essence, fx: d.fx }
+  };
+}
+
+function randomInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function uidItem(prefix) { return prefix + '_' + (ITEM_UID++); }
+function slotIsRing(slot) { return slot === 'ring' || slot === 'ring1' || slot === 'ring2'; }
+
+function itemStatLabel(key, val) {
+  const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'].includes(key);
+  const labels = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
+  return `+${val}${pct ? '%' : ''} ${labels[key] || key}`;
+}
+function itemStatsHtml(item) {
+  return Object.entries(item.stats || {})
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<div class="item-stat-line"><span>${itemStatLabel(k, v)}</span><b>${['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'].includes(k) ? '%' : ''}</b></div>`)
+    .join('');
+}
+
+function rarityProfile(tier = 1, wave = 1, boss = false) {
+  if (boss) {
+    return tier >= 5
+      ? { magic: 8, rare: 30, legendary: 42, mythic: 20 }
+      : { magic: 18, rare: 42, legendary: 32, mythic: 8 };
+  }
+  const luck = Math.min(25, Math.floor(wave * 1.5));
+  const base = tier >= 3
+    ? { common: 24, magic: 37, rare: 26, legendary: 10, mythic: 3 }
+    : tier === 2
+      ? { common: 42, magic: 36, rare: 17, legendary: 4, mythic: 1 }
+      : { common: 60, magic: 29, rare: 9, legendary: 1.8, mythic: 0.2 };
+  const common = Math.max(15, base.common - luck);
+  const shift = base.common - common;
+  return {
+    common,
+    magic: base.magic,
+    rare: base.rare + shift * 0.5,
+    legendary: base.legendary + shift * 0.35,
+    mythic: base.mythic + shift * 0.15
+  };
+}
+function rollRarityFor(tier = 1, wave = 1, boss = false) {
+  const weights = rarityProfile(tier, wave, boss);
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (const rarity of ['common', 'magic', 'rare', 'legendary', 'mythic']) {
+    r -= weights[rarity] || 0;
+    if (r <= 0) return rarity;
+  }
+  return 'common';
+}
+
+function makeItem(base, rarity, level = 1, opts = {}) {
+  const item = {
+    uid: uidItem('item'),
+    key: base.key,
+    baseKey: base.key,
+    name: base.name,
+    baseName: base.name,
+    slot: base.slot,
+    group: baseGroup(base),
+    type: 'equipment',
+    icon: base.icon,
+    rarity,
+    ilvl: Math.max(1, Math.round(level)),
+    stats: {},
+    flavor: base.flavor || '',
+    value: 8 + level * 3 + RARITY_ORDER[rarity] * 25
+  };
+  const mult = (RARITY_MULT[rarity] || 1) * (1 + (level - 1) * 0.12);
+  for (const [k, v] of Object.entries(base.stats || {})) item.stats[k] = Math.max(1, Math.round(v * mult));
+  const affixRange = RARITY_AFFIXES[rarity] || [0, 0];
+  const affixCount = Array.isArray(affixRange) ? randomInt(affixRange[0], affixRange[1]) : 0;
+  const used = new Set(Object.keys(item.stats));
+  for (let i = 0; i < affixCount; i++) {
+    const pool = AFFIXES.filter((a) => !used.has(a.key));
+    if (!pool.length) break;
+    const a = pick(pool);
+    used.add(a.key);
+    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (level - 1) * 0.1)));
+  }
+  if (rarity === 'common') item.name = base.name;
+  else if (rarity === 'magic') item.name = base.name + ' ' + pick(AFFIXES).suffix;
+  else if (rarity === 'rare') item.name = base.name + ' ' + pick(SUFFIXES);
+  else if (rarity === 'legendary') item.name = base.legendary || ('Lendário: ' + base.name);
+  else {
+    let name = base.mythic || base.legendary || ('Mítico: ' + base.name);
+    if (name === base.legendary) name += ' Eterno';
+    item.name = name;
+    item.icon = base.mythicIcon || base.icon;
+  }
+  return item;
+}
+
+function itemSignature(item) {
+  // Dois itens com o mesmo nome são o mesmo item para efeito de drop/equipamento.
+  return item ? String(item.name) : '';
+}
+function bagHasSignature(sig) {
+  return BAG.some((s) => s && s.item.type === 'equipment' && itemSignature(s.item) === sig);
+}
+function lootHasSignature(sig) {
+  return LOOT.some((l) => l.item && l.item.type === 'equipment' && itemSignature(l.item) === sig);
+}
+function charHasSignature(ci, sig) {
+  const eq = EQUIP[CHARS[ci].id];
+  if (!eq) return false;
+  return Object.values(eq).some((it) => it && itemSignature(it) === sig);
+}
+function anyEquippedHasSignature(sig) {
+  return CHARS.some((c) => {
+    const eq = EQUIP[c.id];
+    return eq && Object.values(eq).some((it) => it && itemSignature(it) === sig);
+  });
+}
+function pickBaseForBias(bias) {
+  const list = Array.isArray(bias) && bias.length ? bias : null;
+  let pool = BASES.filter((base) => !list || list.some((b) => b === base.slot || b === baseGroup(base)));
+  if (!pool.length) pool = BASES;
+  return pick(pool);
+}
+function makeLootItem(ci, level, bias, opts = {}) {
+  const { tier = 1, boss = false, minRarity = null, exclude = new Set() } = opts;
+  for (let tries = 0; tries < 22; tries++) {
+    const base = pickBaseForBias(bias);
+    const rarity = rollRarityFor(tier, WAVE, boss);
+    if (minRarity && RARITY_ORDER[rarity] < RARITY_ORDER[minRarity]) continue;
+    const item = makeItem(base, rarity, level);
+    const sig = itemSignature(item);
+    if (exclude.has(sig) || bagHasSignature(sig) || charHasSignature(ci, sig) || anyEquippedHasSignature(sig) || lootHasSignature(sig)) continue;
+    exclude.add(sig);
+    return item;
+  }
+  return null;
+}
+
+function makeStarterWeapon(ci) {
+  const id = CHARS[ci].id;
+  const keys = { cavaleiro: 'espada', assassino: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', espadachim: 'espada', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', caranguejo: 'maca' };
+  const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
+  const it = makeItem(base, 'common', 1);
+  it.name = id === 'caranguejo' ? 'Pinça de Treino' : base.name + ' de Treino';
+  it.stats = { atk: 1 };
+  it.value = 6;
+  return it;
+}
+
+function defaultEquip() {
+  const e = {};
+  for (const c of CHARS) e[c.id] = { helm: null, weapon: null, ring1: null, chest: null, bracelet: null, offhand: null, gloves: null, ring2: null, amulet: null, earring: null, boots: null };
+  return e;
+}
+function defaultSkills() {
+  const s = {};
+  for (const c of CHARS) { s[c.id] = {}; for (const p of PASSIVES) s[c.id][p.key] = 0; }
+  return s;
+}
+
+function defaultBag() {
+  const bag = Array(BAG_SIZE).fill(null);
+  bag[0] = { item: makePotion('health'), qty: 3 };
+  bag[1] = { item: makePotion('essence'), qty: 1 };
+  bag[2] = { item: makeFood('pao'), qty: 2 };
+  bag[3] = { item: makeFood('carne'), qty: 1 };
+  bag[4] = { item: makeMaterial('bone'), qty: 2 };
+  bag[5] = { item: makeMaterial('gem'), qty: 1 };
+  bag[6] = { item: makeItem(BASES.find((b) => b.key === 'anel_sangue'), 'magic', 1), qty: 1 };
+  return bag;
+}
+
+function applyEquipmentDefaults(giveStarter = false) {
+  for (const [ci, c] of CHARS.entries()) {
+    if (!EQUIP[c.id]) EQUIP[c.id] = defaultEquip()[c.id];
+    const base = defaultEquip()[c.id];
+    for (const key of Object.keys(base)) if (!(key in EQUIP[c.id])) EQUIP[c.id][key] = null;
+    if (giveStarter && !EQUIP[c.id].weapon) EQUIP[c.id].weapon = makeStarterWeapon(ci);
+  }
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 3) return false;
+    GOLD = Number(data.gold) || 0;
+    BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
+    while (BAG.length < BAG_SIZE) BAG.push(null);
+    BAG.length = BAG_SIZE;
+    EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
+    SKILL_POINTS = Array.isArray(data.skillPoints) ? data.skillPoints.slice(0, CHARS.length) : CHARS.map(() => 1);
+    while (SKILL_POINTS.length < CHARS.length) SKILL_POINTS.push(1);
+    SKILL_RANKS = data.skillRanks && typeof data.skillRanks === 'object' ? data.skillRanks : defaultSkills();
+    if (Array.isArray(data.levels)) LEVELS = data.levels.slice(0, CHARS.length);
+    while (LEVELS.length < CHARS.length) LEVELS.push({ lvl: 0, xp: 0 });
+    if (Array.isArray(data.team) && data.team.length) TEAM = data.team.filter((i) => Number.isInteger(i) && i >= 0 && i < CHARS.length).slice(0, 4);
+    if (Number.isInteger(data.selected)) SELECTED = clamp(data.selected, 0, CHARS.length - 1);
+    if (data.options) OPTIONS = Object.assign(OPTIONS, data.options);
+    for (const c of CHARS) {
+      // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
+      if (!EQUIP[c.id]) {
+        EQUIP[c.id] = defaultEquip()[c.id];
+        EQUIP[c.id].weapon = makeStarterWeapon(CHARS.indexOf(c));
+      }
+      if (!SKILL_RANKS[c.id]) SKILL_RANKS[c.id] = defaultSkills()[c.id];
+    }
+    return true;
+  } catch (e) {
+    console.warn('Falha ao carregar o save:', e);
+    return false;
+  }
+}
+
+function saveGame() {
+  try {
+    const data = { version: 3, gold: GOLD, bag: BAG, equip: EQUIP, levels: LEVELS, skillPoints: SKILL_POINTS, skillRanks: SKILL_RANKS, team: TEAM, selected: SELECTED, options: OPTIONS };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    SAVE_DIRTY = false;
+  } catch (e) { /* sem localStorage */ }
+}
+function markSave() { SAVE_DIRTY = true; }
+function flushSave() { if (SAVE_DIRTY) saveGame(); }
+window.addEventListener('beforeunload', saveGame);
+
+function clearSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+}
+function hasSave() {
+  try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+}
+
+function resetProgress() {
+  clearSave();
+  GOLD = 75;
+  BAG = defaultBag();
+  EQUIP = defaultEquip();
+  LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
+  SKILL_POINTS = CHARS.map(() => 1);
+  SKILL_RANKS = defaultSkills();
+  TEAM = [5, 0, 1, 2];
+  SELECTED = 5;
+  OPTIONS = { auto: false, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0 };
+  applyEquipmentDefaults(true);
+  saveGame();
+}
+
+function initItems() {
+  const loaded = loadSave();
+  SAVE_EXISTED = loaded;
+  if (!loaded) {
+    GOLD = 75;
+    BAG = defaultBag();
+    EQUIP = defaultEquip();
+    LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
+    SKILL_POINTS = CHARS.map(() => 1);
+    SKILL_RANKS = defaultSkills();
+    TEAM = [5, 0, 1, 2];
+    SELECTED = 5;
+    applyEquipmentDefaults(true);
+    saveGame();
+  } else {
+    applyEquipmentDefaults(false);
+  }
+}
+
+/* ---------- bolsa / equipamento ---------- */
+function bagUsed() { return BAG.filter(Boolean).length; }
+function firstEmptyBagSlot() { return BAG.findIndex((s) => !s); }
+function addToBag(item, qty = 1) {
+  if (item.stackable) {
+    for (const slot of BAG) {
+      if (slot && slot.item.key === item.key && slot.qty < (item.maxStack || 99)) {
+        const can = Math.min(qty, (item.maxStack || 99) - slot.qty);
+        slot.qty += can;
+        qty -= can;
+        if (qty <= 0) { markSave(); return true; }
+      }
+    }
+  }
+  while (qty > 0) {
+    const idx = firstEmptyBagSlot();
+    if (idx < 0) return false;
+    const stack = item.stackable ? Math.min(qty, item.maxStack || 99) : 1;
+    BAG[idx] = { item: item.stackable ? item : Object.assign({}, item), qty: stack };
+    qty -= stack;
+  }
+  markSave();
+  return true;
+}
+function removeFromBag(idx, qty = 1) {
+  const slot = BAG[idx];
+  if (!slot) return false;
+  slot.qty -= qty;
+  if (slot.qty <= 0) BAG[idx] = null;
+  markSave();
+  return true;
+}
+function bagFindItem(key) {
+  return BAG.findIndex((s) => s && s.item.key === key);
+}
+function countPotion(kind) {
+  return BAG.reduce((n, s) => n + (s && s.item.key === 'potion_' + kind ? s.qty : 0), 0);
+}
+function consumePotion(kind) {
+  const idx = BAG.findIndex((s) => s && s.item.key === 'potion_' + kind);
+  if (idx < 0) return false;
+  removeFromBag(idx, 1);
+  return true;
+}
+
+function equipmentStats(ci) {
+  const out = { atk: 0, dmg: 0, def: 0, hp: 0, agi: 0, crit: 0, cdr: 0, leech: 0 };
+  const eq = EQUIP[CHARS[ci].id];
+  if (!eq) return out;
+  for (const slot of Object.values(eq)) {
+    if (!slot || !slot.stats) continue;
+    for (const [k, v] of Object.entries(slot.stats)) out[k] = (out[k] || 0) + (Number(v) || 0);
+  }
+  return out;
+}
+function skillStats(ci) {
+  const out = { atk: 0, dmg: 0, def: 0, hp: 0, agi: 0, crit: 0, cdr: 0, leech: 0 };
+  const ranks = SKILL_RANKS[CHARS[ci].id];
+  if (!ranks) return out;
+  for (const p of PASSIVES) {
+    const v = ranks[p.key] || 0;
+    if (!v) continue;
+    const add = p.apply(v);
+    for (const [k, n] of Object.entries(add)) out[k] = (out[k] || 0) + n;
+  }
+  return out;
+}
+function statTotals(ci) {
+  const a = equipmentStats(ci), b = skillStats(ci), out = {};
+  for (const k of ['atk', 'dmg', 'def', 'hp', 'agi', 'crit', 'cdr', 'leech']) out[k] = (a[k] || 0) + (b[k] || 0);
+  // limites efetivos: itens míticos são fortes, mas não quebram os atributos
+  out.def = Math.min(75, out.def);
+  out.crit = Math.min(60, out.crit);
+  out.cdr = Math.min(60, out.cdr);
+  out.leech = Math.min(30, out.leech);
+  out.agi = Math.min(100, out.agi);
+  return out;
+}
+function totalMaxHp(ci) {
+  return 80 + 5 * attrOf(ci, 'vit') + 10 * LEVELS[ci].lvl + statTotals(ci).hp;
+}
+function rollHit(f, n, sides) {
+  const ci = f.ci !== undefined ? f.ci : CHARS.indexOf(CUR);
+  const t = statTotals(ci);
+  let roll = rollDice(n, sides) + forBonus(ci) + (t.atk || 0);
+  roll *= fxMul(f, 'dmg');
+  const crit = Math.random() * 100 < (t.crit || 0);
+  if (crit) roll *= 1.75;
+  return { roll: Math.max(1, Math.round(roll)), crit };
+}
+function abilityCost(ab) {
+  const base = { a: 18, s: 22, d: 30, f: 40 }[ab.key] || 20;
+  return ab.cost || base;
+}
+function cooldownOf(ci, tag) {
+  const base = COOLDOWN[tag] || 90;
+  const cdr = Math.min(60, statTotals(ci).cdr || 0);
+  return Math.max(20, Math.round(base * (1 - cdr / 100)));
+}
+function refreshStats(ci) {
+  const mx = totalMaxHp(ci);
+  if (P.ci === ci) {
+    P.maxHp = mx;
+    P.hp = Math.min(mx, P.hp);
+  }
+  for (const f of TEAM_AI) {
+    if (f.ci === ci) {
+      f.maxHp = mx;
+      f.hp = Math.min(mx, f.hp);
+    }
+  }
+  markSave();
+}
+function equipFromBag(bagIdx, slotKey) {
+  const slot = BAG[bagIdx];
+  if (!slot || !slot.item || slot.item.type !== 'equipment') return false;
+  const item = slot.item;
+  const target = EQUIP[CHARS[SELECTED].id];
+  if (!target) return false;
+  let key = slotKey;
+  if (!key) {
+    if (item.slot === 'ring') key = !target.ring1 ? 'ring1' : !target.ring2 ? 'ring2' : 'ring1';
+    else key = item.slot;
+  }
+  const compatible = item.slot === 'ring' ? slotIsRing(key) : item.slot === key;
+  if (!compatible) return false;
+  const sig = itemSignature(item);
+  for (const [k, it] of Object.entries(target)) {
+    if (k !== key && it && itemSignature(it) === sig) {
+      if (typeof showToast === 'function') showToast('Item duplicado', `${CHARS[SELECTED].name} já possui este item equipado.`, item.icon, item.rarity);
+      return false;
+    }
+  }
+  const old = target[key];
+  target[key] = item;
+  BAG[bagIdx] = old ? { item: old, qty: 1 } : null;
+  refreshStats(SELECTED);
+  markSave();
+  if (typeof showToast === 'function') showToast(item.name, 'Equipado por ' + CHARS[SELECTED].name, item.icon, item.rarity);
+  return true;
+}
+function unequip(slotKey) {
+  const target = EQUIP[CHARS[SELECTED].id];
+  if (!target || !target[slotKey]) return false;
+  const idx = firstEmptyBagSlot();
+  if (idx < 0) { if (typeof showToast === 'function') showToast('Bolsa cheia', 'Não há espaço para desequipar.', 'bag'); return false; }
+  BAG[idx] = { item: target[slotKey], qty: 1 };
+  target[slotKey] = null;
+  refreshStats(SELECTED);
+  markSave();
+  return true;
+}
+function useItemFromBag(idx) {
+  const slot = BAG[idx];
+  if (!slot) return false;
+  const item = slot.item;
+  if (item.type === 'potion') {
+    if (item.potion === 'health') {
+      const heal = Math.round(P.maxHp * 0.35);
+      P.hp = Math.min(P.maxHp, P.hp + heal);
+      DMG_POPS.push({ x: P.x, t: 0, text: '+' + heal, dice: 'poção', col: '#7ee08a' });
+    } else if (item.potion === 'essence') {
+      P.essence = Math.min(P.essenceMax, P.essence + 55);
+      DMG_POPS.push({ x: P.x, t: 0, text: '+55', dice: 'essência', col: '#a79dff' });
+    } else {
+      const heal = Math.round(P.maxHp * 0.5);
+      P.hp = Math.min(P.maxHp, P.hp + heal);
+      P.essence = Math.min(P.essenceMax, P.essence + 60);
+      giveFx(P, 'dmg', 1.2, 900);
+      DMG_POPS.push({ x: P.x, t: 0, text: `+${heal} · +60`, dice: 'elixir', col: '#ffd75e' });
+    }
+    removeFromBag(idx, 1);
+    if (typeof showToast === 'function') showToast(item.name, 'Usado', item.icon, item.rarity || 'magic');
+    return true;
+  }
+  if (item.type === 'food') {
+    const u = item.use || {};
+    if (u.heal) {
+      const heal = Math.round(P.maxHp * u.heal);
+      P.hp = Math.min(P.maxHp, P.hp + heal);
+      DMG_POPS.push({ x: P.x, t: 0, text: '+' + heal, dice: 'comida', col: '#7ee08a' });
+    }
+    if (u.essence) {
+      P.essence = Math.min(P.essenceMax, P.essence + u.essence);
+      DMG_POPS.push({ x: P.x, t: 0, text: '+' + u.essence, dice: 'essência', col: '#a79dff' });
+    }
+    if (u.fx) {
+      giveFx(P, u.fx.kind, u.fx.mul, u.fx.ticks);
+      DMG_POPS.push({ x: P.x, t: 0, text: u.fx.label || 'BUFF', dice: 'comida', col: '#ffd75e' });
+    }
+    removeFromBag(idx, 1);
+    if (typeof showToast === 'function') showToast(item.name, 'Consumido', item.icon, item.rarity || 'common');
+    return true;
+  }
+  return false;
+}
+
+/* ---------- loot ---------- */
+// Tabela de butim por monstro. Cada linha tem um viés de item e uma chance de
+// consumível, além de um nível de raridade (1 = comum, 3 = elite).
+const MON_LOOT = {
+  0: { tier: 1, bias: ['weapon', 'helm'], itemChance: 0.14, consumable: 0.30 },       // Mawcap
+  1: { tier: 2, bias: ['weapon', 'gloves'], itemChance: 0.17, consumable: 0.30 },     // Bloodstalker
+  2: { tier: 2, bias: ['helm', 'chest'], itemChance: 0.17, consumable: 0.28 },        // Deathcap
+  3: { tier: 1, bias: ['accessory'], itemChance: 0.05, consumable: 0.65 },            // Lanterncap
+  4: { tier: 3, bias: ['offhand', 'armor'], itemChance: 0.23, consumable: 0.30 },     // Ironcap
+  5: { tier: 1, bias: ['accessory'], itemChance: 0.12, consumable: 0.45 },            // Blightbloat
+  6: { tier: 3, bias: ['weapon', 'chest'], itemChance: 0.23, consumable: 0.26 },      // Thorncap
+  7: { tier: 2, bias: ['accessory'], itemChance: 0.19, consumable: 0.25 },            // Ghostcap
+  8: { tier: 2, bias: ['weapon', 'accessory'], itemChance: 0.19, consumable: 0.30 },  // Sporeshaman
+  9: { tier: 2, bias: ['weapon', 'chest'], itemChance: 0.18, consumable: 0.28, goldMul: 1.2 },   // Goblin Smasher
+  10: { tier: 3, bias: ['weapon', 'gloves', 'offhand'], itemChance: 0.25, consumable: 0.30, goldMul: 1.8 } // Goblin Smasher Brutal
+};
+
+function spawnGroundLoot(x, kind, payload, dx = 0) {
+  LOOT.push({
+    id: LOOT_UID++,
+    x: clamp(x + dx + randomInt(-5, 5), 20, W - 20),
+    kind, item: payload && payload.item, gold: payload && payload.gold,
+    t: 0, ttl: 60 * 45, bob: Math.random() * Math.PI * 2
+  });
+}
+function randomFood(boss = false) {
+  const pool = boss ? FOOD_DEFS.filter((f) => f.rarity !== 'common') : FOOD_DEFS.filter((f) => f.rarity !== 'rare');
+  return makeFood(pick(pool.length ? pool : FOOD_DEFS).key);
+}
+function randomConsumable(boss = false, dx = 0, x = P.x) {
+  const isFood = Math.random() < (boss ? 0.55 : 0.62);
+  if (isFood) {
+    const food = randomFood(boss);
+    spawnGroundLoot(x, 'potion', { item: food }, dx);
+  } else {
+    const kind = Math.random() < 0.75 ? 'health' : (Math.random() < 0.7 ? 'essence' : 'elixir');
+    spawnGroundLoot(x, 'potion', { item: makePotion(kind) }, dx);
+  }
+}
+function dropLootFor(m) {
+  const boss = !!m.boss;
+  const ci = Number.isInteger(m.killer) ? m.killer : (P.ci !== undefined ? P.ci : CHARS.indexOf(CUR));
+  const baseInfo = boss ? { tier: m.boss === 2 ? 5 : 4 } : (MON_LOOT[m.row] || { tier: 1, bias: ['weapon', 'armor'], itemChance: 0.14, consumable: 0.3 });
+  const level = Math.max(1, WAVE + (boss ? 4 : (baseInfo.tier - 1) * 2));
+  const exclude = new Set();
+
+  if (boss) {
+    // ouro, poção e comida garantidos
+    spawnGroundLoot(m.x, 'gold', { gold: 120 + WAVE * 22 + (m.boss === 2 ? 90 : 0) }, -26);
+    spawnGroundLoot(m.x, 'potion', { item: makePotion(Math.random() < 0.7 ? 'health' : 'elixir') }, -14);
+    spawnGroundLoot(m.x, 'potion', { item: randomFood(true) }, -2);
+    const biasA = m.boss === 2 ? ['accessory', 'weapon'] : ['weapon', 'armor', 'offhand'];
+    const biasB = m.boss === 2 ? ['accessory', 'armor'] : ['weapon', 'armor', 'accessory'];
+    const first = makeLootItem(ci, level, biasA, { tier: baseInfo.tier, boss: true, minRarity: 'rare', exclude });
+    if (first) spawnGroundLoot(m.x, 'item', { item: first }, 10);
+    const second = makeLootItem(ci, level, biasB, { tier: baseInfo.tier, boss: true, minRarity: 'magic', exclude });
+    if (second) spawnGroundLoot(m.x, 'item', { item: second }, 22);
+    const thirdChance = m.boss === 2 ? 0.75 : 0.5;
+    if (Math.random() < thirdChance) {
+      const third = makeLootItem(ci, level, ['weapon', 'armor', 'accessory', 'offhand'], { tier: baseInfo.tier, boss: true, minRarity: 'legendary', exclude });
+      if (third) spawnGroundLoot(m.x, 'item', { item: third }, 34);
+    }
+    if (!first && !second) spawnGroundLoot(m.x, 'potion', { item: randomFood(true) }, 46);
+    if (typeof pushLootFeed === 'function') pushLootFeed({ name: 'Tesouro do chefe', icon: 'icons/amulet_mythic.png', rarity: 'legendary' });
+    return;
+  }
+
+  const gold = Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1));
+  spawnGroundLoot(m.x, 'gold', { gold }, -14);
+  if (Math.random() < baseInfo.consumable) randomConsumable(false, 0, m.x);
+  if (Math.random() < 0.08) {
+    const mat = makeMaterial(pick(['bone', 'gem', 'ore', 'herb', 'essence']));
+    spawnGroundLoot(m.x, 'potion', { item: mat }, 12);
+  }
+  const chance = Math.min(0.30, (baseInfo.itemChance || 0.14) + WAVE * 0.004);
+  if (Math.random() < chance) {
+    const item = makeLootItem(ci, level, baseInfo.bias, { tier: baseInfo.tier, boss: false, exclude });
+    if (item) spawnGroundLoot(m.x, 'item', { item }, 22);
+    else randomConsumable(false, 22, m.x);
+  }
+}
+function pickupLoot(l) {
+  if (l.kind === 'gold') {
+    GOLD += l.gold;
+    if (typeof showToast === 'function') showToast('+' + l.gold + ' ouro', 'Butim recolhido', 'coin');
+  } else if (l.kind === 'potion') {
+    if (!addToBag(l.item, 1)) { if (typeof showToast === 'function') showToast('Bolsa cheia', 'A poção ficou no chão.', 'bag'); return false; }
+    if (typeof showToast === 'function') showToast(l.item.name, 'Adicionado à bolsa', l.item.icon, 'magic');
+    if (typeof pushLootFeed === 'function') pushLootFeed({ name: l.item.name, icon: l.item.icon, rarity: 'magic' });
+  } else if (l.kind === 'item') {
+    if (!addToBag(l.item, 1)) { if (typeof showToast === 'function') showToast('Bolsa cheia', 'O item ficou no chão.', 'bag'); return false; }
+    BAG_NEW = true;
+    if (typeof showToast === 'function') showToast(l.item.name, RARITY_LABEL[l.item.rarity] + ' · adicionado à bolsa', l.item.icon, l.item.rarity);
+    if (typeof pushLootFeed === 'function') pushLootFeed({ name: l.item.name, icon: l.item.icon, rarity: l.item.rarity });
+  }
+  markSave();
+  return true;
+}
+function updateLoot() {
+  for (const l of LOOT) {
+    l.t++;
+    if (l.t > l.ttl) l.dead = true;
+    if (l.t % 6 === 0 && Math.abs(l.x - P.x) < 24) {
+      if (pickupLoot(l)) l.dead = true;
+    }
+  }
+  LOOT = LOOT.filter((l) => !l.dead);
+}
+function drawLoot() {
+  const colors = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
+  for (const l of LOOT) {
+    const bob = Math.sin((l.t + l.bob * 10) / 18) * 2;
+    const item = l.item;
+    const rarity = item ? item.rarity : 'common';
+    const col = l.kind === 'gold' ? '#ffd75e' : colors[rarity] || '#cfc6b6';
+    const x = Math.round(l.x);
+    const baseY = GROUND - 2;
+    const topY = baseY - 50;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createLinearGradient(0, topY, 0, baseY);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.62, col + '33');
+    gr.addColorStop(0.88, col + '88');
+    gr.addColorStop(1, col + 'cc');
+    ctx.fillStyle = gr;
+    ctx.fillRect(x - 7, topY, 14, baseY - topY);
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - 1, 8, 3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = col + '33';
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    R(ctx, x - 6, baseY, 12, 1, 'rgba(0,0,0,0.4)');
+    const icon = l.kind === 'gold' ? iconImage('coin') : (item ? iconImage(item.icon) : iconImage('rune'));
+    const iy = baseY - 18 + bob;
+    if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, x - 10, iy, 20, 20);
+    else R(ctx, x - 6, iy + 3, 12, 12, col);
+    if (Math.abs(l.x - P.x) < 80) {
+      const label = l.kind === 'gold' ? l.gold + ' ouro' : item ? item.name : '';
+      if (label) {
+        const labelDy = (l.id % 4) * 8;
+        ctx.font = 'bold 6px monospace';
+        ctx.textAlign = 'center';
+        const w = ctx.measureText(label).width + 8;
+        R(ctx, x - w / 2, iy - 12 - labelDy, w, 9, 'rgba(6,4,6,0.82)');
+        borderPx(x - w / 2, iy - 12 - labelDy, w, 9, col);
+        ctx.fillStyle = col;
+        ctx.fillText(label, x, iy - 5 - labelDy);
+        ctx.textAlign = 'left';
+      }
+    }
+    ctx.restore();
+  }
+}
+function lootClick(worldX, worldY) {
+  for (const l of LOOT) {
+    if (Math.abs(l.x - worldX) < 13 && Math.abs((GROUND - 14) - worldY) < 22) {
+      if (pickupLoot(l)) l.dead = true;
+      LOOT = LOOT.filter((x) => !x.dead);
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- progressão ---------- */
+function onWaveComplete(wave) {
+  GOLD += 25 + wave * 8;
+  addToBag(makePotion('health'), 1);
+  if (typeof showToast === 'function') showToast('Onda ' + wave + ' vencida', '+' + (25 + wave * 8) + ' ouro · poção de vida', 'coin');
+  markSave();
+}
+function onLevelUp(ci) {
+  markSave();
+  if (typeof showToast === 'function') showToast('Nível ' + LEVELS[ci].lvl + ' alcançado', CHARS[ci].name + ' · +1 ponto de habilidade', 'star');
+}
+
+/* ---------- inicialização dos itens ---------- */
+initItems();

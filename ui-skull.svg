@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2e8d4"/>
+      <stop offset=".45" stop-color="#c9b89d"/>
+      <stop offset="1" stop-color="#7d6a52"/>
+    </linearGradient>
+    <linearGradient id="horn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9a17b"/>
+      <stop offset="1" stop-color="#4b3627"/>
+    </linearGradient>
+  </defs>
+  <path d="M10 20C4 14 2 8 5 3c5 1 9 5 12 10M54 20c6-6 8-12 5-17-5 1-9 5-12 10" fill="url(#horn)" stroke="#231710" stroke-width="1.4"/>
+  <path d="M14 14C6 19 4 30 8 38c2 4 4 4 6 8l1 9c1 4 5 6 9 4l2-5h12l2 5c4 2 8 0 9-4l1-9c2-4 4-4 6-8 4-8 2-19-6-24C42 7 22 7 14 14Z" fill="url(#bone)" stroke="#231710" stroke-width="2"/>
+  <path d="M18 26c0-6 5-9 14-9s14 3 14 9l-3 7H21l-3-7Z" fill="#171010"/>
+  <path d="M24 27c2-2 4-2 6 0-1 2-4 2-6 0Zm10 0c2-2 4-2 6 0-1 2-4 2-6 0Z" fill="#ff6a2a"/>
+  <path d="M29 33l3 4 3-4-3-2-3 2Z" fill="#231710"/>
+  <path d="M23 42h18v4c0 3-2 5-5 5h-8c-3 0-5-2-5-5v-4Z" fill="#d8c9b0" stroke="#231710" stroke-width="1.4"/>
+  <path d="M26 43v7M31 43v8M36 43v7" stroke="#2a1c13" stroke-width="1.2"/>
+</svg>
