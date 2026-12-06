@@ -610,6 +610,9 @@ function buyPotion(kind, cost) {
 }
 
 /* ---------- habilidades ---------- */
+const SKILL_MAX_RANK = 10;
+// Custo do próximo rank: 1, 2, 4, 8... 512.
+function skillUpgradeCost(rank) { return Math.pow(2, Math.max(0, rank)); }
 function renderSkillRoster() {
   els.skillRoster.innerHTML = CHARS.map((c, i) => `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-skill-roster="${i}">
     <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
@@ -635,9 +638,10 @@ function renderSkillTree() {
   abilities.forEach((ab) => {
     const pos = activePos[ab.key] || [350, 110];
     const sel = SKILL_SELECTED === 'active:' + ab.tag ? ' selected' : '';
+    const activePips = Array.from({ length: SKILL_MAX_RANK }, () => '<i class="on"></i>').join('');
     nodes += `<button class="skill-node active${sel}" data-skill="active:${ab.tag}" style="left:${pos[0]}px;top:${pos[1]}px">
       <span class="node-frame">${iconSvg(abilityIcon(ab))}</span><span class="node-name">${esc(ab.nome)}</span>
-      <span class="rank-pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>
+      <span class="rank-pips">${activePips}</span>
     </button>`;
   });
   const ranks = SKILL_RANKS[c.id] || {};
@@ -670,11 +674,17 @@ function renderSkillDetail() {
   if (!p) { els.skillDetail.innerHTML = 'Nó não encontrado.'; return; }
   const rank = (SKILL_RANKS[c.id] || {})[p.key] || 0;
   const points = SKILL_POINTS[SELECTED] || 0;
-  const can = points > 0 && rank < p.max;
+  const cost = skillUpgradeCost(rank);
+  const can = rank < p.max && points >= cost;
+  const invested = rank > 0 ? Math.pow(2, rank) - 1 : 0;
+  const costLine = rank < p.max ? `<br>Custo do próximo: <b>${cost} ponto${cost > 1 ? 's' : ''}</b>` : '';
+  const buttonText = rank >= p.max
+    ? 'RANK MÁXIMO'
+    : can ? `APRIMORAR · ${cost} PONTO${cost > 1 ? 'S' : ''}` : `FALTAM ${cost - points} PONTO${cost - points > 1 ? 'S' : ''}`;
   els.skillDetail.innerHTML = `<div class="sd-title">${esc(p.name)}</div><div class="sd-sub">passiva · rank ${rank}/${p.max}</div>
     <div class="sd-desc">${esc(p.desc)}</div>
-    <div class="sd-effect">Atual: <b>${rank ? esc(p.effect(rank)) : '—'}</b><br>Próximo: <b>${rank < p.max ? esc(p.effect(rank + 1)) : 'máximo'}</b></div>
-    <button class="btn small ${can ? 'primary' : ''}" data-spend="${p.key}" ${can ? '' : 'disabled'}>${rank >= p.max ? 'RANK MÁXIMO' : points > 0 ? 'APRENDER · 1 PONTO' : 'SEM PONTOS'}</button>`;
+    <div class="sd-effect">Atual: <b>${rank ? esc(p.effect(rank)) : '—'}</b><br>Próximo: <b>${rank < p.max ? esc(p.effect(rank + 1)) : 'máximo'}</b>${costLine}<br>Total investido: <b>${invested} ponto${invested === 1 ? '' : 's'}</b></div>
+    <button class="btn small ${can ? 'primary' : ''}" data-spend="${p.key}" ${can ? '' : 'disabled'}>${buttonText}</button>`;
 }
 function renderSkills() {
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
@@ -690,14 +700,19 @@ function spendSkillPoint(key) {
   const ranks = SKILL_RANKS[c.id] || (SKILL_RANKS[c.id] = {});
   const rank = ranks[key] || 0;
   if (rank >= p.max) { showToast('Rank máximo', 'Este nó já está completo.', 'star'); return; }
-  if (!SKILL_POINTS[SELECTED]) { showToast('Sem pontos', 'Suba de nível para ganhar pontos.', 'star'); return; }
-  SKILL_POINTS[SELECTED]--;
+  const cost = skillUpgradeCost(rank);
+  const points = SKILL_POINTS[SELECTED] || 0;
+  if (points < cost) {
+    showToast('Pontos insuficientes', `Precisa de ${cost} pontos; você tem ${points}.`, 'star');
+    return;
+  }
+  SKILL_POINTS[SELECTED] = points - cost;
   ranks[key] = rank + 1;
   refreshStats(SELECTED);
   markSave();
   renderSkills();
   updateHUD(performance.now(), true);
-  showToast(p.name, p.effect(rank + 1), p.icon, 'rare');
+  showToast(p.name, `${p.effect(rank + 1)} · -${cost} ponto${cost > 1 ? 's' : ''}`, p.icon, 'rare');
 }
 
 /* ---------- opções ---------- */

@@ -170,13 +170,14 @@ const FOOD_DEFS = [
   { key: 'banquete', name: 'Banquete do Rei Caído', icon: 'icons/food_pizza.png', rarity: 'rare', heal: 0.5, essence: 50, fx: { kind: 'dmg', mul: 1.2, label: 'DANO +20%' }, value: 80, flavor: 'Servido pela última vez na noite em que o reino caiu.' }
 ];
 
+// Cada passiva tem 10 ranks. O custo do próximo rank dobra: 1, 2, 4, 8... 512.
 const PASSIVES = [
-  { key: 'fury', name: 'Fúria', icon: 'flame', max: 3, desc: 'Aumenta todo o dano causado.', effect: (v) => `+${v * 6}% de dano`, apply: (v) => ({ dmg: v * 6 }) },
-  { key: 'vigor', name: 'Vigor', icon: 'heart', max: 3, desc: 'Aumenta a vida máxima.', effect: (v) => `+${v * 15} de vida`, apply: (v) => ({ hp: v * 15 }) },
-  { key: 'swift', name: 'Presteza', icon: 'wing', max: 3, desc: 'Aumenta a velocidade de movimento.', effect: (v) => `+${v * 4}% de agilidade`, apply: (v) => ({ agi: v * 4 }) },
-  { key: 'precision', name: 'Precisão', icon: 'target', max: 3, desc: 'Chance de acerto crítico.', effect: (v) => `+${v * 3}% de crítico`, apply: (v) => ({ crit: v * 3 }) },
-  { key: 'focus', name: 'Foco', icon: 'hourglass', max: 3, desc: 'Reduz a recarga das habilidades.', effect: (v) => `-${v * 4}% de recarga`, apply: (v) => ({ cdr: v * 4 }) },
-  { key: 'bloodthirst', name: 'Sede', icon: 'drop', max: 3, desc: 'Recupera vida ao causar dano.', effect: (v) => `+${v * 2}% de roubo de vida`, apply: (v) => ({ leech: v * 2 }) }
+  { key: 'fury', name: 'Fúria', icon: 'flame', max: 10, desc: 'Aumenta todo o dano causado.', effect: (v) => `+${v * 6}% de dano`, apply: (v) => ({ dmg: v * 6 }) },
+  { key: 'vigor', name: 'Vigor', icon: 'heart', max: 10, desc: 'Aumenta a vida máxima.', effect: (v) => `+${v * 15} de vida`, apply: (v) => ({ hp: v * 15 }) },
+  { key: 'swift', name: 'Presteza', icon: 'wing', max: 10, desc: 'Aumenta a velocidade de movimento.', effect: (v) => `+${v * 4}% de agilidade`, apply: (v) => ({ agi: v * 4 }) },
+  { key: 'precision', name: 'Precisão', icon: 'target', max: 10, desc: 'Chance de acerto crítico.', effect: (v) => `+${v * 3}% de crítico`, apply: (v) => ({ crit: v * 3 }) },
+  { key: 'focus', name: 'Foco', icon: 'hourglass', max: 10, desc: 'Reduz a recarga das habilidades.', effect: (v) => `-${v * 4}% de recarga`, apply: (v) => ({ cdr: v * 4 }) },
+  { key: 'bloodthirst', name: 'Sede', icon: 'drop', max: 10, desc: 'Recupera vida ao causar dano.', effect: (v) => `+${v * 2}% de roubo de vida`, apply: (v) => ({ leech: v * 2 }) }
 ];
 
 const EQUIP_SLOTS = [
