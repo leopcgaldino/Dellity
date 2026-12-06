@@ -5,6 +5,7 @@
    ========================================================================= */
 
 const BAG_SIZE = 48;
+const BAG_STACK_MAX = 999;
 const SAVE_KEY = 'castelo_sombrio_save_v3';
 // Ordem dos personagens nas versões anteriores, para migrar saves por índice.
 const LEGACY_CHAR_IDS = ['cavaleiro', 'assassino', 'huntress', 'cyber', 'santuario', 'espadachim', 'inquisidor', 'magister', 'hierofante', 'guardiao', 'caranguejo'];
@@ -223,7 +224,7 @@ const makePotion = (kind = 'health') => {
   return {
     uid: 'potion_' + kind, key: 'potion_' + kind, name: d.name,
     type: 'potion', potion: kind, icon: d.icon, rarity: kind === 'elixir' ? 'rare' : 'common',
-    stackable: true, maxStack: 99, value: d.value, flavor: d.flavor
+    stackable: true, maxStack: 999, value: d.value, flavor: d.flavor
   };
 };
 const makeMaterial = (kind = 'bone') => {
@@ -235,13 +236,13 @@ const makeMaterial = (kind = 'bone') => {
     essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' }
   };
   const d = defs[kind] || defs.bone;
-  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 99, value: d.value, flavor: d.flavor };
+  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
 };
 function makeFood(key) {
   const d = FOOD_DEFS.find((f) => f.key === key) || FOOD_DEFS[0];
   return {
     uid: 'food_' + d.key, key: 'food_' + d.key, name: d.name, type: 'food', food: d.key,
-    icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 20, value: d.value || 10,
+    icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 999, value: d.value || 10,
     flavor: d.flavor, use: { heal: d.heal, essence: d.essence, fx: d.fx }
   };
 }
@@ -339,25 +340,15 @@ function makeItem(base, rarity, level = 1, opts = {}) {
 }
 
 function itemSignature(item) {
-  // Dois itens com o mesmo nome são o mesmo item para efeito de drop/equipamento.
+  // Dois itens com o mesmo nome são o mesmo item para efeito de equipamento.
   return item ? String(item.name) : '';
 }
-function bagHasSignature(sig) {
-  return BAG.some((s) => s && s.item.type === 'equipment' && itemSignature(s.item) === sig);
-}
-function lootHasSignature(sig) {
-  return LOOT.some((l) => l.item && l.item.type === 'equipment' && itemSignature(l.item) === sig);
-}
-function charHasSignature(ci, sig) {
-  const eq = EQUIP[CHARS[ci].id];
-  if (!eq) return false;
-  return Object.values(eq).some((it) => it && itemSignature(it) === sig);
-}
-function anyEquippedHasSignature(sig) {
-  return CHARS.some((c) => {
-    const eq = EQUIP[c.id];
-    return eq && Object.values(eq).some((it) => it && itemSignature(it) === sig);
-  });
+// Equipamentos iguais (mesmo nome, raridade, nível e atributos) também empilham.
+function bagStackKey(item) {
+  if (!item) return '';
+  if (item.type !== 'equipment') return 'item:' + item.key;
+  const stats = Object.keys(item.stats || {}).sort().map((k) => k + '=' + item.stats[k]).join(';');
+  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.ilvl || 1) + ':' + (item.slot || '') + ':' + stats;
 }
 function pickBaseForBias(bias) {
   const list = Array.isArray(bias) && bias.length ? bias : null;
@@ -373,7 +364,7 @@ function makeLootItem(ci, level, bias, opts = {}) {
     if (minRarity && RARITY_ORDER[rarity] < RARITY_ORDER[minRarity]) continue;
     const item = makeItem(base, rarity, level);
     const sig = itemSignature(item);
-    if (exclude.has(sig) || bagHasSignature(sig) || charHasSignature(ci, sig) || anyEquippedHasSignature(sig) || lootHasSignature(sig)) continue;
+    if (exclude.has(sig)) continue;
     exclude.add(sig);
     return item;
   }
@@ -435,6 +426,7 @@ function loadSave() {
     BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
     while (BAG.length < BAG_SIZE) BAG.push(null);
     BAG.length = BAG_SIZE;
+    compactBag();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
     const indexById = (id) => CHARS.findIndex((c) => c.id === id);
     const legacyIndex = (id) => LEGACY_CHAR_IDS.indexOf(id);
@@ -562,25 +554,54 @@ function initItems() {
 function bagUsed() { return BAG.filter(Boolean).length; }
 function firstEmptyBagSlot() { return BAG.findIndex((s) => !s); }
 function addToBag(item, qty = 1) {
-  if (item.stackable) {
-    for (const slot of BAG) {
-      if (slot && slot.item.key === item.key && slot.qty < (item.maxStack || 99)) {
-        const can = Math.min(qty, (item.maxStack || 99) - slot.qty);
-        slot.qty += can;
-        qty -= can;
-        if (qty <= 0) { markSave(); return true; }
-      }
+  if (!item || !(qty > 0)) return false;
+  const key = bagStackKey(item);
+  for (const slot of BAG) {
+    if (!slot) continue;
+    const have = Math.max(1, Math.floor(Number(slot.qty) || 1));
+    if (bagStackKey(slot.item) === key && have < BAG_STACK_MAX) {
+      slot.qty = have;
+      const can = Math.min(qty, BAG_STACK_MAX - have);
+      slot.qty += can;
+      qty -= can;
+      if (qty <= 0) { markSave(); return true; }
     }
   }
   while (qty > 0) {
     const idx = firstEmptyBagSlot();
     if (idx < 0) return false;
-    const stack = item.stackable ? Math.min(qty, item.maxStack || 99) : 1;
-    BAG[idx] = { item: item.stackable ? item : Object.assign({}, item), qty: stack };
+    const stack = Math.min(qty, BAG_STACK_MAX);
+    BAG[idx] = { item, qty: stack };
     qty -= stack;
   }
   markSave();
   return true;
+}
+// Consolida pilhas antigas do save sem perder quantidades.
+function compactBag() {
+  const source = BAG.filter((slot) => slot && slot.item).map((slot) => ({
+    item: slot.item,
+    qty: Math.max(1, Math.floor(Number(slot.qty) || 1))
+  }));
+  const compacted = [];
+  for (const slot of source) {
+    let qty = slot.qty;
+    const key = bagStackKey(slot.item);
+    for (const out of compacted) {
+      if (qty <= 0) break;
+      if (bagStackKey(out.item) !== key || out.qty >= BAG_STACK_MAX) continue;
+      const can = Math.min(qty, BAG_STACK_MAX - out.qty);
+      out.qty += can;
+      qty -= can;
+    }
+    while (qty > 0) {
+      const stack = Math.min(qty, BAG_STACK_MAX);
+      compacted.push({ item: slot.item, qty: stack });
+      qty -= stack;
+    }
+  }
+  BAG = compacted.slice(0, BAG_SIZE);
+  while (BAG.length < BAG_SIZE) BAG.push(null);
 }
 function removeFromBag(idx, qty = 1) {
   const slot = BAG[idx];
@@ -691,20 +712,38 @@ function equipFromBag(bagIdx, slotKey) {
       return false;
     }
   }
-  const old = target[key];
-  target[key] = item;
-  BAG[bagIdx] = old ? { item: old, qty: 1 } : null;
+  if (!equipBagItemFor(SELECTED, bagIdx, key)) {
+    if (typeof showToast === 'function') showToast('Bolsa cheia', 'Não há espaço para guardar o item substituído.', 'bag');
+    return false;
+  }
   refreshStats(SELECTED);
   markSave();
   if (typeof showToast === 'function') showToast(item.name, 'Equipado por ' + CHARS[SELECTED].name, item.icon, item.rarity);
   return true;
 }
+// Remove uma unidade da bolsa e devolve o item substituído, respeitando pilhas.
+function equipBagItemFor(ci, bagIdx, slotKey) {
+  const target = EQUIP[CHARS[ci].id];
+  const slot = BAG[bagIdx];
+  if (!target || !slot || !slot.item) return false;
+  const old = target[slotKey];
+  if (slot.qty > 1) {
+    if (old && !addToBag(old, 1)) return false;
+    slot.qty -= 1;
+  } else {
+    BAG[bagIdx] = null;
+    if (old && !addToBag(old, 1)) { BAG[bagIdx] = slot; return false; }
+  }
+  target[slotKey] = slot.item;
+  return true;
+}
 function unequip(slotKey) {
   const target = EQUIP[CHARS[SELECTED].id];
   if (!target || !target[slotKey]) return false;
-  const idx = firstEmptyBagSlot();
-  if (idx < 0) { if (typeof showToast === 'function') showToast('Bolsa cheia', 'Não há espaço para desequipar.', 'bag'); return false; }
-  BAG[idx] = { item: target[slotKey], qty: 1 };
+  if (!addToBag(target[slotKey], 1)) {
+    if (typeof showToast === 'function') showToast('Bolsa cheia', 'Não há espaço para desequipar.', 'bag');
+    return false;
+  }
   target[slotKey] = null;
   refreshStats(SELECTED);
   markSave();
@@ -751,10 +790,7 @@ function autoEquipSlot(ci, target, slotKey, slotType) {
     if (score > bestScore + 0.001) { best = { idx, item: slot.item }; bestScore = score; }
   });
   if (!best) return 0;
-  const old = target[slotKey];
-  target[slotKey] = best.item;
-  BAG[best.idx] = old ? { item: old, qty: 1 } : null;
-  return 1;
+  return equipBagItemFor(ci, best.idx, slotKey) ? 1 : 0;
 }
 function autoEquipRings(ci, target) {
   const keys = ['ring1', 'ring2'];
@@ -785,12 +821,18 @@ function autoEquipRings(ci, target) {
   if (currentSig === nextSig) return 0;
   const chosen = best.filter((entry) => entry.item);
   const chosenSigs = new Set(chosen.map((entry) => itemSignature(entry.item)));
-  // Libera os anéis escolhidos da bolsa antes de devolver os anéis substituídos.
-  for (const entry of best) if (entry.source === 'bag') BAG[entry.idx] = null;
+  const bagBackup = BAG.map((slot) => slot ? { item: slot.item, qty: slot.qty } : null);
+  // Retira uma unidade de cada anel escolhido e devolve os anéis substituídos.
+  for (const entry of best) {
+    if (entry.source !== 'bag') continue;
+    const slot = BAG[entry.idx];
+    if (!slot) continue;
+    slot.qty -= 1;
+    if (slot.qty <= 0) BAG[entry.idx] = null;
+  }
   for (const item of current) {
     if (!item || chosenSigs.has(itemSignature(item))) continue;
-    const idx = firstEmptyBagSlot();
-    if (idx >= 0) BAG[idx] = { item, qty: 1 };
+    if (!addToBag(item, 1)) { BAG = bagBackup; return 0; }
   }
   target.ring1 = chosen[0] ? chosen[0].item : null;
   target.ring2 = chosen[1] ? chosen[1].item : null;
