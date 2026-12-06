@@ -184,7 +184,7 @@ const EQUIP_SLOTS = [
   { key: 'ring1', label: 'Anel I', type: 'ring', icon: 'ring', side: 'left' },
   { key: 'chest', label: 'Peitoral', type: 'chest', icon: 'chest', side: 'left' },
   { key: 'bracelet', label: 'Bracelete', type: 'bracelet', icon: 'bracelet', side: 'left' },
-  { key: 'offhand', label: 'Mão secundária', type: 'offhand', icon: 'shield', side: 'right' },
+  { key: 'offhand', label: 'Mão sec.', type: 'offhand', icon: 'shield', side: 'right' },
   { key: 'gloves', label: 'Luvas', type: 'gloves', icon: 'gloves', side: 'right' },
   { key: 'ring2', label: 'Anel II', type: 'ring', icon: 'ring', side: 'right' },
   { key: 'amulet', label: 'Amuleto', type: 'amulet', icon: 'amulet', side: 'right' },
