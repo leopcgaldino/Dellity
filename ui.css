@@ -663,6 +663,7 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .ability-row .ability-name, .ability-row .ability-meta { display: block; }
 .ability-row .ability-name { font: 700 12px/1.1 var(--font-title); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ability-row .ability-meta { font: 10px/1.25 var(--font-title); color: var(--bone-dim); letter-spacing: .04em; text-shadow: 0 1px 1px #000; }
+.ability-row .ability-desc { display: block; margin-top: 2px; font: 12px/1.35 var(--font-body); color: var(--bone-dim); }
 .ability-row .ability-key { font: 700 10px/1 var(--font-title); color: var(--gold); }
 .char-right { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .char-bag-mini { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; padding: 9px; background: rgba(14, 11, 14, .56); border: 1px solid #3e2d24; }

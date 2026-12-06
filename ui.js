@@ -122,6 +122,48 @@ function slotLabel(slot) {
   return map[slot] || slot;
 }
 function abilityIcon(ab) { return ab.icon || ({ a: 'sword', s: 'bolt', d: 'shield', f: 'star' }[ab.key] || 'rune'); }
+function abilitySeconds(ticks) { return String(Math.round((ticks || 0) / 6) / 10).replace('.', ','); }
+function abilityPercent(frac) { return String(Math.round((frac || 0) * 1000) / 10).replace('.', ','); }
+// Traduz os números da habilidade em uma frase simples para a ficha do personagem.
+function abilityDescription(ab) {
+  if (!ab) return '';
+  const eff = ab.eff || {};
+  const team = eff.who === 'team';
+  const parts = [];
+  if (ab.dice) parts.push(`causa ${ab.dice[0]}d${ab.dice[1]} de dano`);
+  if (ab.stun) parts.push(`atordoa por ${abilitySeconds(ab.stun)}s`);
+  if (eff.heal) parts.push(team ? `cura ${abilityPercent(eff.heal)}% da vida da equipe` : `cura ${abilityPercent(eff.heal)}% da sua vida`);
+  if (eff.regen) {
+    const dur = eff.ticks ? ` durante ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team
+      ? `regenera ${abilityPercent(eff.regen)}% da vida da equipe por segundo${dur}`
+      : `regenera ${abilityPercent(eff.regen)}% da sua vida por segundo${dur}`);
+  }
+  if (eff.dmg) {
+    const dur = eff.ticks ? ` por ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team
+      ? `aumenta o dano da equipe em ${abilityPercent(eff.dmg - 1)}%${dur}`
+      : `aumenta seu dano em ${abilityPercent(eff.dmg - 1)}%${dur}`);
+  }
+  if (eff.def) {
+    const dur = eff.ticks ? ` por ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team
+      ? `reduz o dano recebido pela equipe em ${abilityPercent(1 - eff.def)}%${dur}`
+      : `reduz o dano que você recebe em ${abilityPercent(1 - eff.def)}%${dur}`);
+  }
+  if (eff.agi) {
+    const dur = eff.ticks ? ` por ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team
+      ? `aumenta a agilidade da equipe em ${abilityPercent(eff.agi - 1)}%${dur}`
+      : `aumenta sua agilidade em ${abilityPercent(eff.agi - 1)}%${dur}`);
+  }
+  if (eff.essence) parts.push(team ? `restaura ${eff.essence} de essência para a equipe` : `restaura ${eff.essence} de essência`);
+  if (eff.cdCut) parts.push(team ? `reduz as recargas da equipe em ${abilitySeconds(eff.cdCut)}s` : `reduz suas recargas em ${abilitySeconds(eff.cdCut)}s`);
+  if (!parts.length) return ab.info || '';
+  let text = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+  for (let i = 1; i < parts.length; i++) text += (i === parts.length - 1 ? ' e ' : ', ') + parts[i];
+  return text + '.';
+}
 function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
@@ -365,7 +407,7 @@ function renderCharacter() {
     <div class="stat-row"><span class="stat-label">Recarga</span><span class="stat-value">-${t.cdr}%</span></div>
     <div class="stat-row"><span class="stat-label">Roubo de vida</span><span class="stat-value">${t.leech}%</span></div>
     <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
-  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconSvg(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span></span></div>`).join('');
+  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconSvg(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
   els.charLore.innerHTML = `<b>${esc(c.classe)}</b><br>${esc(DESC[c.id] || c.papel)}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
   const slot = TEAM.indexOf(SELECTED);
   if (!RUN_ACTIVE) {
