@@ -1252,6 +1252,11 @@ function bindEvents() {
     if (!tab) return;
     if (tab.dataset.charTab === 'skills') openPanel('skills');
   });
+  $('#skills-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-skills-tab]');
+    if (!tab) return;
+    if (tab.dataset.skillsTab === 'equipment') openPanel('character');
+  });
   els.dollLeft.addEventListener('click', (e) => {
     const slot = e.target.closest('[data-slot]');
     if (!slot) return;
