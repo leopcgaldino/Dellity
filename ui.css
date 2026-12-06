@@ -998,6 +998,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .game-layout { height: 100%; }
   .stage-column { justify-content: flex-start; padding-top: 0; }
   .stage-frame { height: auto; width: 100vw; max-height: none; }
+  .loot-chat { height: clamp(92px, calc(100dvh - 176px - 52px - 8px - 87.5vw), 360px); }
   .hud-bar { min-height: 108px; grid-template-columns: 64px minmax(0, 1fr) 64px; }
   .globe { width: 54px; height: 54px; }
   .touch-controls { display: flex; bottom: 116px; }
