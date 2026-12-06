@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.11">
+<link rel="stylesheet" href="ui.css?v=2.12">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -139,7 +139,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.11 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.12 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -177,7 +177,7 @@
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <div class="panel-bar">
         <div><div class="panel-title">Personagem</div><div class="panel-sub" id="char-panel-sub">Ficha completa</div></div>
-        <div class="panel-tabs"><button class="panel-tab active" data-char-tab="equipment">EQUIPAMENTO</button><button class="panel-tab" data-char-tab="skills">HABILIDADES</button></div>
+        <div class="panel-tabs"><button class="panel-tab active" data-char-tab="equipment">EQUIPAMENTO</button><button class="panel-tab" data-char-tab="skills">HABILIDADES</button><button class="panel-tab" data-char-tab="bag">BOLSA</button></div>
         <button class="close-btn" data-close="character" aria-label="Fechar">×</button>
       </div>
       <div class="char-panel-body">
@@ -203,8 +203,6 @@
           <div class="char-lore" id="char-lore"></div>
           <div class="bag-actions">
             <button class="btn small primary" id="char-control">CONTROLAR</button>
-            <button class="btn small" id="char-open-skills">HABILIDADES</button>
-            <button class="btn small" id="char-open-bag">BOLSA</button>
           </div>
         </div>
         <div class="char-right">
@@ -215,7 +213,6 @@
               <button class="btn small" id="char-auto-equip-all" title="Equipa os melhores itens da bolsa em todos os personagens">AUTO-EQUIPAR TODOS</button>
             </div>
             <div id="char-bag-grid" class="bag-grid mini"></div>
-            <button class="btn small" id="char-full-bag">ABRIR BOLSA COMPLETA</button>
           </div>
         </div>
       </div>
@@ -226,8 +223,13 @@
   <section id="panel-bag" class="panel-screen hidden">
     <div class="panel-window">
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <div class="panel-bar">
+      <div class="panel-bar bag-bar">
         <div><div class="panel-title">Bolsa Compartilhada</div><div class="panel-sub">Todos os campeões usam o mesmo baú</div></div>
+        <div class="panel-tabs" id="bag-tabs">
+          <button class="panel-tab" data-bag-tab="equipment">EQUIPAMENTO</button>
+          <button class="panel-tab" data-bag-tab="skills">HABILIDADES</button>
+          <button class="panel-tab active" data-bag-tab="bag">BOLSA</button>
+        </div>
         <div class="bag-capacity" id="bag-cap">0 / 48</div>
         <button class="close-btn" data-close="bag" aria-label="Fechar">×</button>
       </div>
@@ -265,6 +267,7 @@
         <div class="panel-tabs" id="skills-tabs">
           <button class="panel-tab" data-skills-tab="equipment">EQUIPAMENTO</button>
           <button class="panel-tab active" data-skills-tab="skills">HABILIDADES</button>
+          <button class="panel-tab" data-skills-tab="bag">BOLSA</button>
         </div>
         <div class="skill-points" id="skill-points">PONTOS <b>0</b></div>
         <button class="close-btn" data-close="skills" aria-label="Fechar">×</button>
@@ -2430,7 +2433,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.11"></script>
-<script src="ui.js?v=2.11"></script>
+<script src="items.js?v=2.12"></script>
+<script src="ui.js?v=2.12"></script>
 </body>
 </html>

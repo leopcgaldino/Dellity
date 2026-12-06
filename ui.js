@@ -55,7 +55,7 @@ const els = {
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
   charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'),
-  charOpenSkills: $('#char-open-skills'), charOpenBag: $('#char-open-bag'), charBagGrid: $('#char-bag-grid'), charFullBag: $('#char-full-bag'),
+  charBagGrid: $('#char-bag-grid'),
   charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
   bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'), bagDestroy: $('#bag-destroy'), buyHealth: $('#buy-health'), buyEssence: $('#buy-essence'),
@@ -1241,21 +1241,26 @@ function bindEvents() {
     renderCharacter();
   });
   els.charControl.addEventListener('click', controlSelected);
-  els.charOpenSkills.addEventListener('click', () => openPanel('skills'));
-  els.charOpenBag.addEventListener('click', openBag);
   els.charAutoEquip.addEventListener('click', autoEquipCurrentUi);
   els.charAutoEquipAll.addEventListener('click', autoEquipAllUi);
-  els.charFullBag.addEventListener('click', openBag);
   els.charBagGrid.addEventListener('click', (e) => { if (e.target.closest('.bag-slot[data-idx]')) openBag(); });
   $('.panel-tabs', els.panelCharacter).addEventListener('click', (e) => {
     const tab = e.target.closest('[data-char-tab]');
     if (!tab) return;
     if (tab.dataset.charTab === 'skills') openPanel('skills');
+    else if (tab.dataset.charTab === 'bag') openBag();
   });
   $('#skills-tabs').addEventListener('click', (e) => {
     const tab = e.target.closest('[data-skills-tab]');
     if (!tab) return;
     if (tab.dataset.skillsTab === 'equipment') openPanel('character');
+    else if (tab.dataset.skillsTab === 'bag') openBag();
+  });
+  $('#bag-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-bag-tab]');
+    if (!tab) return;
+    if (tab.dataset.bagTab === 'equipment') openPanel('character');
+    else if (tab.dataset.bagTab === 'skills') openPanel('skills');
   });
   els.dollLeft.addEventListener('click', (e) => {
     const slot = e.target.closest('[data-slot]');
