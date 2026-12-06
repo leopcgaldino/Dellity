@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=2.1">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -129,7 +132,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.0 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.1 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -275,7 +278,7 @@
       <h2>CRÉDITOS</h2>
       <div class="credits-line"><span>Personagens e casas</span><b>elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
-      <div class="credits-line"><span>Caranguejo Obsidiano</span><b>Obsidian Crab · pacote free</b></div>
+      <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Goblin Smasher</span><b>Hobgoblin · asset enviado pelo usuário</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
@@ -369,9 +372,6 @@ const CHARS = [
     id: 'espadachim', name: 'Espadachim', src: 'swordswoman.png', sul: 'sul_swordswoman.png',
     classe: 'LÂMINA', cor: '#c77dff', papel: 'Cortes de lâmina e bênção que reforça a equipe',
     fw: 208, fh: 208, cols: 9, footX: 104, footY: 196, stepsPerFrame: 4, ss: 2, prev: 0.9,
-    // Idle já medido (corpo em 115–197). A folga acima aumenta o recorte e deixa
-    // a prévia dos menus no mesmo tamanho visual dos outros personagens.
-    cardBox: { x0: 75, y0: 95, x1: 123, y1: 197 },
     tags: {
       idle: [0, 8], walk: [9, 16], run: [18, 24], jump: [27, 35],
       atk1: [36, 44], atk2: [45, 53], atk3: [54, 62], atk4: [45, 53],
@@ -423,17 +423,6 @@ const CHARS = [
       atk1: [102, 117], atk2: [119, 134], atk3: [136, 150], atk4: [102, 117],
       gd_mend: [153, 169], gd_nova: [136, 150], gd_ward: [170, 183], gd_bless: [187, 203]
     }
-  },
-  {
-    // Obsidian Crab (free pixel art). Fera jogável; as cores das pinças viram golpes diferentes.
-    id: 'caranguejo', name: 'Caranguejo Obsidiano', short: 'Caranguejo', src: 'caranguejo.png', sul: 'sul_caranguejo.png',
-    classe: 'ABERRAÇÃO', cor: '#ff8a4a', papel: 'Fera blindada: pinças pesadas, carapaça e fúria das marés',
-    fw: 96, fh: 96, cols: 9, footX: 50, footY: 77, stepsPerFrame: 4, ss: 1, prev: 0.9,
-    tags: {
-      idle: [0, 7], walk: [9, 17], run: [9, 17], dash: [9, 17], death: [18, 26],
-      atk1: [27, 35], atk2: [36, 44], atk3: [45, 53], atk4: [54, 62],
-      cr_pincer: [27, 35], cr_shell: [36, 44], cr_tide: [45, 53], cr_fury: [54, 62]
-    }
   }
 ];
 CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
@@ -474,7 +463,6 @@ function setAssassinSkin(v) {
   c.img = SKIN_IMGS[v];
   c.sulImg = sulImg(ASSASSIN_SUL[v]);   // retrato do cartão acompanha o traje
   c.sulBox = null;    // recalcula o recorte do retrato
-  c.cardBox = null;   // recalcula o recorte das prévias nos menus
 }
 let CUR = CHARS[0];
 const tagOf = (name) => CUR.tags[name] || CUR.tags.idle;
@@ -564,6 +552,7 @@ window.addEventListener('keydown', (e) => {
   if (k === '0') MONSTERS = [];                                      // 0: remove todos
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
+  if (k === ';' || k === ':') spawnBoss(2);                          // ; ou Shift+;: invoca o BOSS III
   if (k === 'h') DEBUG = !DEBUG;
   if (k === 'r') { P = makePlayer(); P.hp = P.maxHp = mhpOf(P.ci); P.essence = P.essenceMax; }
   if (k === 'b') SCENE = SCENE === 'castle' ? 'lava' : 'castle';
@@ -1130,13 +1119,6 @@ const ABIL = {
     { key: 's', tag: 'gd_nova', nome: 'Nova de Cristal', sub: 'nova', info: '2d8 · atordoa 0,7s', dur: 50, cd: 135, cost: 24, box: [-18, -50, 72, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 42, icon: 'target', eff: { who: 'self', def: 0.85, ticks: 240, label: 'DEFESA +15%' } },
     { key: 'd', tag: 'gd_ward', nome: 'Barreira Hexagonal', sub: 'barreira', info: 'equipe -45% dano · regen 0,8%/s', dur: 55, cd: 215, cost: 30, box: [-18, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 4], icon: 'shield', eff: { who: 'team', def: 0.55, regen: 0.008, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
     { key: 'f', tag: 'gd_bless', nome: 'Bênção do Santuário', sub: 'bênção', info: 'cura 15% · equipe +20% dano', dur: 62, cd: 280, cost: 46, box: [-18, -52, 66, -2], from: 0.35, to: 0.78, dice: [2, 6], icon: 'star', eff: { who: 'team', heal: 0.15, dmg: 1.2, ticks: 420, essence: 20, label: 'EQUIPE RENASCIDA' } }
-  ],
-  // Caranguejo: fera resistente. As quatro cores de pinça são quatro golpes.
-  caranguejo: [
-    { key: 'a', tag: 'cr_pincer', nome: 'Pinça Esmagadora', sub: 'pinça', info: '2d8 · atordoa 0,8s', dur: 42, cd: 115, cost: 18, box: [0, -28, 44, -4], from: 0.25, to: 0.8, dice: [2, 8], melee: true, stun: 48, icon: 'target', eff: { who: 'self', def: 0.85, ticks: 240, label: 'CARAPAÇA +15%' } },
-    { key: 's', tag: 'cr_shell', nome: 'Carapaça de Obsidiana', sub: 'carapaça', info: '-50% dano · regen 2%/s', dur: 46, cd: 190, cost: 24, box: [0, -28, 26, -4], from: 0.3, to: 0.7, dice: [1, 6], melee: true, icon: 'shield', eff: { who: 'self', def: 0.5, regen: 0.02, ticks: 480, label: 'CARAPAÇA +50%' } },
-    { key: 'd', tag: 'cr_tide', nome: 'Maré de Pinças', sub: 'maré', info: '3d6 · atordoa 0,5s', dur: 50, cd: 160, cost: 28, box: [-30, -30, 52, -2], from: 0.3, to: 0.8, dice: [3, 6], stun: 30, icon: 'wing', eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
-    { key: 'f', tag: 'cr_fury', nome: 'Fúria do Fundo', sub: 'fúria', info: '4d8 · +50% dano', dur: 55, cd: 280, cost: 46, box: [-18, -32, 58, -2], from: 0.3, to: 0.82, dice: [4, 8], icon: 'flame', eff: { who: 'self', dmg: 1.5, agi: 1.3, ticks: 360, label: 'FÚRIA +50%' } }
   ]
 };
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
@@ -1372,7 +1354,7 @@ function spawnRandom() {
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
-// Planilhas do pacote "boss 1": 16 colunas por linha, uma linha por animação (Idle, Move, Ataque, Morte).
+// Planilhas dos chefes: as duas primeiras usam 16 colunas por linha; o caranguejo usa a planilha 9×7.
 // A arte original só tem a direção leste; a oeste é espelhada na hora de desenhar.
 const BOSS_SHEETS = [
   {
@@ -1382,12 +1364,18 @@ const BOSS_SHEETS = [
   {
     src: 'boss_eldritch.png', cols: 16, cw: 177, ch: 173, footX: 84, footY: 123, bwL: 53, bwR: 43,
     tags: { idle: [0, 18], move: [19, 33], attack: [34, 49], death: [50, 73] }
+  },
+  {
+    // Obsidian Crab: planilha 9x7 do personagem removido; o corpo é mais baixo, então usa escala maior.
+    src: 'caranguejo.png', cols: 9, cw: 96, ch: 96, footX: 50, footY: 77, bwL: 30, bwR: 30, smooth: false,
+    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
   }
 ];
 for (const b of BOSS_SHEETS) { b.img = new Image(); b.img.src = b.src; }
 const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 1400, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
-  { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' }
+  { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
+  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' }
 ];
 let SHOCKS = [];   // ondas de choque dos golpes dos chefes
 let SHAKE = 0;     // tremor dos personagens enquanto o impacto dura
@@ -1407,7 +1395,8 @@ function spawnBoss(i) {
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0
   });
-  npcSay(i === 0 ? 'O gigante abissal despertou!' : 'O vazio olhou de volta…');
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!'];
+  npcSay(frases[i] || frases[0]);
 }
 
 // Ritmo do golpe do chefe. O ciclo original era 110/34/24/40 passos (≈3,5 s);
@@ -1523,8 +1512,7 @@ const ATTR_BASE = {
   inquisidor: { for: 4, vit: 5, agi: 2 },
   magister: { for: 3, vit: 2, agi: 4 },
   hierofante: { for: 3, vit: 3, agi: 3 },
-  guardiao: { for: 3, vit: 5, agi: 2 },
-  caranguejo: { for: 5, vit: 5, agi: 1 }
+  guardiao: { for: 3, vit: 5, agi: 2 }
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -1575,13 +1563,17 @@ function updateFight() {
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
+      // A cada cinco ondas, o Caranguejo Obsidiano surge como chefe da onda.
+      if (WAVE % 5 === 0 && !MONSTERS.some((m) => m.boss === 3 && !m.dead)) spawnBoss(2);
     }
     return;
   }
   spawnT++;
   const quota = waveQuota(WAVE);
   const alive = MONSTERS.filter((m) => !m.dead).length;
-  if (waveKilled >= quota || (waveSpawned >= quota && alive === 0)) {
+  // O chefe da onda (Caranguejo) precisa cair antes da onda terminar.
+  const waveBossAlive = MONSTERS.some((m) => m.boss === 3 && !m.dead);
+  if (!waveBossAlive && (waveKilled >= quota || (waveSpawned >= quota && alive === 0))) {
     waveEnding = true; waveWait = 0;
     grantWaveXP();
     npcSay('Onda ' + WAVE + ' vencida. Não baixem a guarda.');
@@ -2105,10 +2097,10 @@ function drawBoss(m) {
   }
   // âncora dos pés: no quadro espelhado o eixo anda para o outro lado da célula
   const ax = m.facing < 0 ? c.cw - c.footX : c.footX;
-  // O chefe é gigante: suaviza o aumento para o sprite não ficar serrilhado
+  // O chefe é gigante: os bosses grandes usam suavização, mas o pixel art do caranguejo fica nítido.
   const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = c.smooth !== false;
+  ctx.imageSmoothingQuality = c.smooth === false ? 'low' : 'high';
   ctx.drawImage(BOSS_TMP, 0, 0, c.cw, c.ch,
                 px - ax * k, py - c.footY * k * sac, c.cw * k, c.ch * k * sac);
   ctx.imageSmoothingEnabled = suave;
@@ -2414,7 +2406,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js"></script>
-<script src="ui.js"></script>
+<script src="items.js?v=2.1"></script>
+<script src="ui.js?v=2.1"></script>
 </body>
 </html>

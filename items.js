@@ -368,10 +368,10 @@ function makeLootItem(ci, level, bias, opts = {}) {
 
 function makeStarterWeapon(ci) {
   const id = CHARS[ci].id;
-  const keys = { cavaleiro: 'espada', assassino: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', espadachim: 'espada', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', caranguejo: 'maca' };
+  const keys = { cavaleiro: 'espada', assassino: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', espadachim: 'espada', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca' };
   const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
   const it = makeItem(base, 'common', 1);
-  it.name = id === 'caranguejo' ? 'Pinça de Treino' : base.name + ' de Treino';
+  it.name = base.name + ' de Treino';
   it.stats = { atk: 1 };
   it.value = 6;
   return it;
@@ -427,8 +427,13 @@ function loadSave() {
     SKILL_RANKS = data.skillRanks && typeof data.skillRanks === 'object' ? data.skillRanks : defaultSkills();
     if (Array.isArray(data.levels)) LEVELS = data.levels.slice(0, CHARS.length);
     while (LEVELS.length < CHARS.length) LEVELS.push({ lvl: 0, xp: 0 });
-    if (Array.isArray(data.team) && data.team.length) TEAM = data.team.filter((i) => Number.isInteger(i) && i >= 0 && i < CHARS.length).slice(0, 4);
-    if (Number.isInteger(data.selected)) SELECTED = clamp(data.selected, 0, CHARS.length - 1);
+    if (Array.isArray(data.team) && data.team.length) {
+      const valid = data.team.filter((i) => Number.isInteger(i) && i >= 0 && i < CHARS.length).slice(0, 4);
+      // Times antigos com o Caranguejo (não jogável) podem ficar vazios; usa a equipe padrão.
+      TEAM = valid.length ? valid : [5, 0, 1, 2].filter((i) => i < CHARS.length);
+    }
+    if (Number.isInteger(data.selected) && data.selected >= 0 && data.selected < CHARS.length) SELECTED = data.selected;
+    else if (TEAM.length) SELECTED = TEAM[0];
     if (data.options) OPTIONS = Object.assign(OPTIONS, data.options);
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
@@ -767,22 +772,22 @@ function randomConsumable(boss = false, dx = 0, x = P.x) {
 function dropLootFor(m) {
   const boss = !!m.boss;
   const ci = Number.isInteger(m.killer) ? m.killer : (P.ci !== undefined ? P.ci : CHARS.indexOf(CUR));
-  const baseInfo = boss ? { tier: m.boss === 2 ? 5 : 4 } : (MON_LOOT[m.row] || { tier: 1, bias: ['weapon', 'armor'], itemChance: 0.14, consumable: 0.3 });
+  const baseInfo = boss ? { tier: m.boss >= 2 ? 5 : 4 } : (MON_LOOT[m.row] || { tier: 1, bias: ['weapon', 'armor'], itemChance: 0.14, consumable: 0.3 });
   const level = Math.max(1, WAVE + (boss ? 4 : (baseInfo.tier - 1) * 2));
   const exclude = new Set();
 
   if (boss) {
     // ouro, poção e comida garantidos
-    spawnGroundLoot(m.x, 'gold', { gold: 120 + WAVE * 22 + (m.boss === 2 ? 90 : 0) }, -26);
+    spawnGroundLoot(m.x, 'gold', { gold: 120 + WAVE * 22 + (m.boss >= 2 ? 90 : 0) }, -26);
     spawnGroundLoot(m.x, 'potion', { item: makePotion(Math.random() < 0.7 ? 'health' : 'elixir') }, -14);
     spawnGroundLoot(m.x, 'potion', { item: randomFood(true) }, -2);
-    const biasA = m.boss === 2 ? ['accessory', 'weapon'] : ['weapon', 'armor', 'offhand'];
-    const biasB = m.boss === 2 ? ['accessory', 'armor'] : ['weapon', 'armor', 'accessory'];
+    const biasA = m.boss >= 2 ? ['accessory', 'weapon'] : ['weapon', 'armor', 'offhand'];
+    const biasB = m.boss >= 2 ? ['accessory', 'armor'] : ['weapon', 'armor', 'accessory'];
     const first = makeLootItem(ci, level, biasA, { tier: baseInfo.tier, boss: true, minRarity: 'rare', exclude });
     if (first) spawnGroundLoot(m.x, 'item', { item: first }, 10);
     const second = makeLootItem(ci, level, biasB, { tier: baseInfo.tier, boss: true, minRarity: 'magic', exclude });
     if (second) spawnGroundLoot(m.x, 'item', { item: second }, 22);
-    const thirdChance = m.boss === 2 ? 0.75 : 0.5;
+    const thirdChance = m.boss >= 2 ? 0.75 : 0.5;
     if (Math.random() < thirdChance) {
       const third = makeLootItem(ci, level, ['weapon', 'armor', 'accessory', 'offhand'], { tier: baseInfo.tier, boss: true, minRarity: 'legendary', exclude });
       if (third) spawnGroundLoot(m.x, 'item', { item: third }, 34);

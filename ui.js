@@ -91,8 +91,7 @@ const DESC = {
   inquisidor: 'Cruzado de armadura pesada. Julga em área, ergue um santuário de ferro e abençoa o zelo da equipe.',
   magister: 'Mago da Academia de Raios. Descargas elétricas, atordoamento e um relé que acelera a recarga de todos.',
   hierofante: 'Hierofante do vazio. Dardos abissais, tríades umbrais e portais que devolvem essência à equipe.',
-  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.',
-  caranguejo: 'Caranguejo de obsidiana. Pinças pesadas, carapaça blindada e uma fúria que vem das marés.'
+  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.'
 };
 
 /* ---------- inicialização visual ---------- */
@@ -687,7 +686,7 @@ function renderOptions() {
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
       A/S/D/F habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
-      R reinicia o personagem · B troca cenário · 1–9 monstros · , / . chefes
+      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ; chefes
     </div>`;
 }
 function toggleOption(key) {
@@ -932,57 +931,65 @@ function updateHUD(now = performance.now(), force = false) {
 }
 
 /* ---------- previews ---------- */
-function computeCharBox(c) {
-  if (c.cardBox) return c.cardBox;
+function computeSulBox(c) {
+  if (c.sulBox) return c.sulBox;
+  const img = c.sulImg;
+  if (!img || !img.complete || !img.naturalWidth) return null;
   try {
-    const t = c.tags.idle, fr = t[0], col = fr % c.cols, row = Math.floor(fr / c.cols);
+    const iw = img.naturalWidth, ih = img.naturalHeight;
     const cv = document.createElement('canvas');
-    cv.width = c.fw; cv.height = c.fh;
+    cv.width = iw; cv.height = ih;
     const g = cv.getContext('2d');
-    g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, 0, 0, c.fw, c.fh);
-    const d = g.getImageData(0, 0, c.fw, c.fh).data;
-    let x0 = c.fw, y0 = c.fh, x1 = -1, y1 = -1;
-    for (let y = 0; y < c.fh; y++) for (let x = 0; x < c.fw; x++) {
-      if (d[(y * c.fw + x) * 4 + 3] > 20) {
-        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, iw, ih).data;
+    let x0 = iw, y0 = ih, x1 = -1, y1 = -1;
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      if (d[(y * iw + x) * 4 + 3] > 20) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
       }
     }
-    c.cardBox = x1 >= 0 ? { x0, y0, x1: x1 + 1, y1: y1 + 1 } : { x0: 0, y0: 0, x1: c.fw, y1: c.fh };
+    c.sulBox = x1 >= 0 ? { x0, y0, x1: x1 + 1, y1: y1 + 1 } : { x0: 0, y0: 0, x1: iw, y1: ih };
   } catch (e) {
-    c.cardBox = { x0: 0, y0: 0, x1: c.fw, y1: c.fh };
+    c.sulBox = { x0: 0, y0: 0, x1: img.naturalWidth || 1, y1: img.naturalHeight || 1 };
   }
-  return c.cardBox;
+  return c.sulBox;
 }
 function drawCharPreview(cv, ci, time) {
   if (!cv) return;
   const c = CHARS[ci];
-  if (!c || !(c.img.complete && c.img.naturalWidth)) return;
+  if (!c) return;
   const g = cv.getContext('2d');
   const w = cv.width, h = cv.height;
   g.clearRect(0, 0, w, h);
-  const t = c.tags.idle, n = t[1] - t[0] + 1;
-  const fr = t[0] + (Math.floor(time / 150) % Math.max(1, n));
-  const col = fr % c.cols, row = Math.floor(fr / c.cols);
-  const b = computeCharBox(c);
-  const ss = c.ss || 1;
-  const sw = b.x1 - b.x0, sh = b.y1 - b.y0;
-  const padX = w * 0.08, padTop = h * 0.06, padBottom = h * 0.08;
-  const scale = Math.min((w - padX * 2) / sw, (h - padTop - padBottom) / sh);
-  const dw = sw * scale, dh = sh * scale;
-  const dx = (w - dw) / 2;
-  const dy = h - padBottom - dh;
-  const grd = g.createRadialGradient(w / 2, h * 0.55, 8, w / 2, h * 0.55, w * 0.5);
-  grd.addColorStop(0, 'rgba(130,64,40,0.18)');
+  // Clarão de fundo, como nas fichas de personagem.
+  const grd = g.createRadialGradient(w / 2, h * 0.5, 8, w / 2, h * 0.5, w * 0.55);
+  grd.addColorStop(0, 'rgba(130,64,40,0.22)');
   grd.addColorStop(1, 'rgba(130,64,40,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, w, h);
+  // A prévia usa o retrato frontal (SUL); o sprite lateral fica só para a batalha.
+  const img = c.sulImg;
+  if (!(img && img.complete && img.naturalWidth)) return;
+  const b = computeSulBox(c);
+  if (!b) return;
+  const sw = b.x1 - b.x0, sh = b.y1 - b.y0;
+  if (sw <= 0 || sh <= 0) return;
+  const padX = w * 0.08, padTop = h * 0.05, padBottom = h * 0.08;
+  const scale = Math.min((w - padX * 2) / sw, (h - padTop - padBottom) / sh);
+  const dw = sw * scale, dh = sh * scale;
+  const bob = Math.sin((time || 0) / 650) * h * 0.008;
+  const dx = (w - dw) / 2;
+  const dy = h - padBottom - dh + bob;
   g.save();
   g.imageSmoothingEnabled = false;
   g.beginPath();
-  g.ellipse(w / 2, dy + dh, dw * 0.32, Math.max(3, h * 0.012), 0, 0, Math.PI * 2);
+  g.ellipse(w / 2, h - padBottom + 1, Math.min(w * 0.28, Math.max(dw * 0.32, 8)), Math.max(3, h * 0.012), 0, 0, Math.PI * 2);
   g.fillStyle = 'rgba(0,0,0,0.5)';
   g.fill();
-  g.drawImage(c.img, col * c.fw + b.x0, row * c.fh + b.y0, sw, sh, dx, dy, dw, dh);
+  g.drawImage(img, b.x0, b.y0, sw, sh, dx, dy, dw, dh);
   g.restore();
 }
 function drawPreviews(now) {
