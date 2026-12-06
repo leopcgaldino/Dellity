@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.6">
+<link rel="stylesheet" href="ui.css?v=2.7">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -139,7 +139,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.6 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.7 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -210,6 +210,10 @@
         <div class="char-right">
           <div class="char-bag-mini">
             <div class="box-title">Bolsa Compartilhada</div>
+            <div class="bag-actions char-bag-actions">
+              <button class="btn small primary" id="char-auto-equip" title="Equipa automaticamente os melhores itens da bolsa neste personagem">AUTO-EQUIPAR</button>
+              <button class="btn small" id="char-auto-equip-all" title="Equipa os melhores itens da bolsa em todos os personagens">AUTO-EQUIPAR TODOS</button>
+            </div>
             <div id="char-bag-grid" class="bag-grid mini"></div>
             <button class="btn small" id="char-full-bag">ABRIR BOLSA COMPLETA</button>
           </div>
@@ -2422,7 +2426,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.6"></script>
-<script src="ui.js?v=2.6"></script>
+<script src="items.js?v=2.7"></script>
+<script src="ui.js?v=2.7"></script>
 </body>
 </html>

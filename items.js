@@ -709,6 +709,120 @@ function unequip(slotKey) {
   markSave();
   return true;
 }
+
+/* ---------- auto-equipar ---------- */
+// Pesos por atributo: personagens com FOR alta valorizam ataque; VIT defesa/vida;
+// AGI crítica/agilidade. Assim o "melhor item" muda de acordo com o boneco.
+function autoEquipWeights(ci) {
+  const a = (typeof ATTR_BASE !== 'undefined' && ATTR_BASE[CHARS[ci].id]) || { for: 3, vit: 3, agi: 3 };
+  return {
+    atk: 2.6 + (a.for || 0) * 0.28,
+    dmg: 2.3,
+    crit: 1.15 + (a.agi || 0) * 0.1,
+    cdr: 1.25,
+    agi: 0.65 + (a.agi || 0) * 0.09,
+    hp: 0.14 + (a.vit || 0) * 0.025,
+    def: 0.85 + (a.vit || 0) * 0.11,
+    leech: 0.75
+  };
+}
+function autoEquipScore(item, ci) {
+  if (!item || item.type !== 'equipment') return 0;
+  const w = autoEquipWeights(ci), stats = item.stats || {};
+  let score = 0;
+  for (const key in w) score += (Number(stats[key]) || 0) * w[key];
+  return score;
+}
+function autoEquipHasSignature(target, sig, ignoreKey) {
+  for (const [key, item] of Object.entries(target)) {
+    if (key !== ignoreKey && item && itemSignature(item) === sig) return true;
+  }
+  return false;
+}
+function autoEquipSlot(ci, target, slotKey, slotType) {
+  const current = target[slotKey];
+  let best = null;
+  let bestScore = current ? autoEquipScore(current, ci) : 0;
+  BAG.forEach((slot, idx) => {
+    if (!slot || !slot.item || slot.item.type !== 'equipment' || slot.item.slot !== slotType) return;
+    if (autoEquipHasSignature(target, itemSignature(slot.item), slotKey)) return;
+    const score = autoEquipScore(slot.item, ci);
+    if (score > bestScore + 0.001) { best = { idx, item: slot.item }; bestScore = score; }
+  });
+  if (!best) return 0;
+  const old = target[slotKey];
+  target[slotKey] = best.item;
+  BAG[best.idx] = old ? { item: old, qty: 1 } : null;
+  return 1;
+}
+function autoEquipRings(ci, target) {
+  const keys = ['ring1', 'ring2'];
+  const current = keys.map((key) => target[key] || null);
+  const currentSigs = new Set(current.filter(Boolean).map(itemSignature));
+  const pool = [];
+  current.forEach((item) => { if (item) pool.push({ item, score: autoEquipScore(item, ci), source: 'equipped' }); });
+  BAG.forEach((slot, idx) => {
+    if (!slot || !slot.item || slot.item.type !== 'equipment' || slot.item.slot !== 'ring') return;
+    const sig = itemSignature(slot.item);
+    if (currentSigs.has(sig) || autoEquipHasSignature(target, sig, 'ring1')) return;
+    pool.push({ idx, item: slot.item, score: autoEquipScore(slot.item, ci), source: 'bag' });
+  });
+  pool.push({ item: null, score: 0, source: 'empty' });
+  let best = null, bestScore = -Infinity;
+  for (let i = 0; i < pool.length; i++) {
+    for (let j = i + 1; j < pool.length; j++) {
+      const a = pool[i], b = pool[j];
+      if (!a.item && !b.item) continue;
+      if (a.item && b.item && itemSignature(a.item) === itemSignature(b.item)) continue;
+      const score = a.score + b.score;
+      if (score > bestScore + 0.001) { bestScore = score; best = [a, b]; }
+    }
+  }
+  if (!best) return 0;
+  const currentSig = current.filter(Boolean).map(itemSignature).sort().join('|');
+  const nextSig = best.filter((entry) => entry.item).map((entry) => itemSignature(entry.item)).sort().join('|');
+  if (currentSig === nextSig) return 0;
+  const chosen = best.filter((entry) => entry.item);
+  const chosenSigs = new Set(chosen.map((entry) => itemSignature(entry.item)));
+  // Libera os anéis escolhidos da bolsa antes de devolver os anéis substituídos.
+  for (const entry of best) if (entry.source === 'bag') BAG[entry.idx] = null;
+  for (const item of current) {
+    if (!item || chosenSigs.has(itemSignature(item))) continue;
+    const idx = firstEmptyBagSlot();
+    if (idx >= 0) BAG[idx] = { item, qty: 1 };
+  }
+  target.ring1 = chosen[0] ? chosen[0].item : null;
+  target.ring2 = chosen[1] ? chosen[1].item : null;
+  return chosen.filter((entry) => entry.source === 'bag').length;
+}
+function autoEquipCharacter(ci) {
+  const ch = CHARS[ci];
+  if (!ch) return { equipped: 0, ci, name: '' };
+  const target = EQUIP[ch.id];
+  if (!target) return { equipped: 0, ci, name: ch.name };
+  let equipped = 0;
+  for (const slot of EQUIP_SLOTS) {
+    if (slot.type === 'ring') continue;
+    equipped += autoEquipSlot(ci, target, slot.key, slot.type);
+  }
+  equipped += autoEquipRings(ci, target);
+  if (equipped) { refreshStats(ci); markSave(); }
+  return { equipped, ci, name: ch.name };
+}
+function autoEquipAllCharacters() {
+  const order = [];
+  const add = (ci) => { if (Number.isInteger(ci) && ci >= 0 && ci < CHARS.length && !order.includes(ci)) order.push(ci); };
+  add(SELECTED);
+  if (typeof TEAM !== 'undefined') TEAM.forEach(add);
+  CHARS.forEach((_, ci) => add(ci));
+  let equipped = 0, characters = 0;
+  for (const ci of order) {
+    const result = autoEquipCharacter(ci);
+    equipped += result.equipped;
+    if (result.equipped) characters++;
+  }
+  return { equipped, characters };
+}
 function useItemFromBag(idx) {
   const slot = BAG[idx];
   if (!slot) return false;

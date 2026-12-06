@@ -56,6 +56,7 @@ const els = {
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
   charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'),
   charOpenSkills: $('#char-open-skills'), charOpenBag: $('#char-open-bag'), charBagGrid: $('#char-bag-grid'), charFullBag: $('#char-full-bag'),
+  charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
   bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'), bagDestroy: $('#bag-destroy'), buyHealth: $('#buy-health'), buyEssence: $('#buy-essence'),
   skillPoints: $('#skill-points'), skillRoster: $('#skill-roster'), skillTree: $('#skill-tree'), skillDetail: $('#skill-detail'),
@@ -384,7 +385,36 @@ function renderCharacter() {
     els.charControl.disabled = false;
   }
   els.charBagGrid.innerHTML = bagGridHtml(16, true);
+  els.charAutoEquip.textContent = 'AUTO-EQUIPAR ' + (c.short || c.name).toUpperCase();
+  els.charAutoEquip.title = 'Equipa automaticamente os melhores itens da bolsa em ' + c.name;
   drawCharPreview(els.charPreview, SELECTED, performance.now());
+}
+function autoEquipCurrentUi() {
+  const result = autoEquipCharacter(SELECTED);
+  BAG_SELECTED = -1;
+  renderCharacter();
+  renderQuickBag();
+  updateHUD(performance.now(), true);
+  if (result.equipped) {
+    const label = result.equipped === 1 ? '1 item equipado' : result.equipped + ' itens equipados';
+    showToast('Auto-equipar', label + ' em ' + CHARS[SELECTED].name, 'star', 'rare');
+  } else {
+    showToast('Auto-equipar', 'Nenhum item melhor na bolsa para ' + CHARS[SELECTED].name, 'bag');
+  }
+}
+function autoEquipAllUi() {
+  const result = autoEquipAllCharacters();
+  BAG_SELECTED = -1;
+  renderCharacter();
+  renderQuickBag();
+  updateHUD(performance.now(), true);
+  if (result.equipped) {
+    const itemLabel = result.equipped === 1 ? '1 item equipado' : result.equipped + ' itens equipados';
+    const charLabel = result.characters === 1 ? '1 personagem' : result.characters + ' personagens';
+    showToast('Auto-equipar', itemLabel + ' em ' + charLabel, 'star', 'rare');
+  } else {
+    showToast('Auto-equipar', 'Nenhum item melhor na bolsa', 'bag');
+  }
 }
 function controlSelected() {
   if (!RUN_ACTIVE) return;
@@ -1156,6 +1186,8 @@ function bindEvents() {
   els.charControl.addEventListener('click', controlSelected);
   els.charOpenSkills.addEventListener('click', () => openPanel('skills'));
   els.charOpenBag.addEventListener('click', openBag);
+  els.charAutoEquip.addEventListener('click', autoEquipCurrentUi);
+  els.charAutoEquipAll.addEventListener('click', autoEquipAllUi);
   els.charFullBag.addEventListener('click', openBag);
   els.charBagGrid.addEventListener('click', (e) => { if (e.target.closest('.bag-slot[data-idx]')) openBag(); });
   $('.panel-tabs', els.panelCharacter).addEventListener('click', (e) => {
