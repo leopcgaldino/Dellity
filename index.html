@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.5">
+<link rel="stylesheet" href="ui.css?v=2.6">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -139,7 +139,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.5 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.6 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1041,7 +1041,8 @@ function makePlayer() {
     hp: 100, maxHp: 100,                   // imortal: o dano nunca leva abaixo de 1
     lockT: 0, freeT: 0, immuneT: 0,        // anti-travamento: tempo preso, tempo livre, imunidade
     cool: {},                              // recarga restante de cada habilidade
-    fx: newFx()                            // efeitos ativos (dano, velocidade, defesa, regeneração)
+    fx: newFx(),                           // efeitos ativos (dano, velocidade, defesa, regeneração)
+    foodFx: newFoodFx()                    // buff de comida: vale só na onda em que foi consumido
   };
 }
 let P = makePlayer();
@@ -1124,10 +1125,24 @@ const abilityList = (c) => ABIL[(c || CUR).id] || [];
 // ===== Efeitos (buffs) das habilidades =====
 // Cada lutador guarda os efeitos ativos em f.fx: t = passos restantes, mul = multiplicador, per = vida por segundo.
 function newFx() { return { dmg: { t: 0, mul: 1 }, agi: { t: 0, mul: 1 }, def: { t: 0, mul: 1 }, regen: { t: 0, per: 0 } }; }
+function newFoodFx() { return { wave: 0, dmg: 1, agi: 1, def: 1 }; }
 const allFighters = () => [P].concat(TEAM_AI);
+// Comida não entra no fx comum: assim o buff expira sozinho quando a onda vira.
+function giveFoodFx(f, kind, mul) {
+  if (!f || !(mul > 0) || !['dmg', 'agi', 'def'].includes(kind)) return;
+  if (!f.foodFx) f.foodFx = newFoodFx();
+  if (f.foodFx.wave !== WAVE) { f.foodFx = newFoodFx(); f.foodFx.wave = WAVE; }
+  if (kind === 'def') f.foodFx.def = Math.min(f.foodFx.def, mul);
+  else f.foodFx[kind] = Math.max(f.foodFx[kind], mul);
+}
+function clearFoodFx() { for (const f of allFighters()) f.foodFx = newFoodFx(); }
 function fxMul(f, kind) {
   const e = f.fx && f.fx[kind];
   let m = e && e.t > 0 ? e.mul : 1;
+  // Buff de comida vale só na onda atual e não empilha com buffs de habilidade.
+  if (f.foodFx && f.foodFx.wave === WAVE && f.foodFx[kind]) {
+    m = kind === 'def' ? Math.min(m, f.foodFx[kind]) : Math.max(m, f.foodFx[kind]);
+  }
   // Equipamentos e passivas entram como multiplicadores permanentes.
   if (f && typeof statTotals === 'function') {
     const ci = f.ci !== undefined ? f.ci : CHARS.indexOf(CUR);
@@ -1557,6 +1572,7 @@ function updateFight() {
     waveWait++;
     if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas, depois a próxima começa sozinha
       WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
+      clearFoodFx();               // buffs de comida duram somente a onda em que foram usados
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
@@ -1669,7 +1685,8 @@ function makeFighter(ci, x, slot) {
     atk: { t: 0, serial: 0 },
     ab: null,        // conjuração de habilidade em andamento
     cool: {},        // recarga de cada habilidade
-    fx: newFx()      // efeitos ativos (dano, velocidade, defesa, regeneração)
+    fx: newFx(),     // efeitos ativos (dano, velocidade, defesa, regeneração)
+    foodFx: newFoodFx() // buff de comida: vale só na onda em que foi consumido
   };
 }
 // Animação que não existe usa o Idle (ex.: o Fogo só tem Idle)
@@ -1815,6 +1832,7 @@ function switchTo(slot) {
   antigo.facing = P.facing; antigo.hp = P.hp; antigo.maxHp = P.maxHp; antigo.cd = 30;
   antigo.essence = P.essence; antigo.essenceMax = P.essenceMax;
   antigo.fx = P.fx;
+  antigo.foodFx = P.foodFx;
   antigo.cool = P.cool;   // recargas continuam valendo para quem passa a ser automático
   TEAM_AI.push(antigo);
   PLAYER_SLOT = slot;
@@ -1823,6 +1841,7 @@ function switchTo(slot) {
   P.x = novo.x; P.facing = novo.facing; P.hp = novo.hp; P.maxHp = novo.maxHp;
   P.essence = novo.essence; P.essenceMax = novo.essenceMax;
   P.fx = novo.fx;
+  P.foodFx = novo.foodFx;
   P.cool = novo.cool;     // e para quem passa a ser controlado
   menuSel = novo.ci;
 }
@@ -2403,7 +2422,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.5"></script>
-<script src="ui.js?v=2.5"></script>
+<script src="items.js?v=2.6"></script>
+<script src="ui.js?v=2.6"></script>
 </body>
 </html>

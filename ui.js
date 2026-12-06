@@ -464,7 +464,7 @@ function itemEffectText(item) {
     const u = item.use || {}, parts = [];
     if (u.heal) parts.push(`+${Math.round(u.heal * 100)}% de vida`);
     if (u.essence) parts.push(`+${u.essence} de essência`);
-    if (u.fx) parts.push(u.fx.label || 'reforço temporário');
+    if (u.fx) parts.push(`${u.fx.label || 'reforço temporário'} · dura 1 onda`);
     return parts.length ? parts.join(' · ') : 'Comida restauradora.';
   }
   return '';

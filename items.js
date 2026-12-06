@@ -156,17 +156,18 @@ const PREFIXES = ['Sombria', 'Infernal', 'Ossuária', 'Sangrenta', 'Profana', 'G
 const SUFFIXES = ['do Crepúsculo', 'das Brasas', 'do Abismo', 'da Caveira', 'do Carrasco', 'da Noite Eterna'];
 
 // Comida: cura essência e/ou concede reforços temporários.
+// Buffs de comida duram só a onda atual; não usam ticks nem se acumulam com habilidades.
 const FOOD_DEFS = [
   { key: 'pao', name: 'Pão de Centeio', icon: 'icons/food_bread.png', rarity: 'common', heal: 0.12, value: 10, flavor: 'Duro por fora, ainda quente por dentro.' },
-  { key: 'carne', name: 'Carne Assada', icon: 'icons/food_meat.png', rarity: 'common', heal: 0.18, fx: { kind: 'dmg', mul: 1.12, ticks: 600, label: 'DANO +12%' }, value: 18, flavor: 'Mal passada, como os caçadores gostam.' },
-  { key: 'queijo', name: 'Queijo Curado', icon: 'icons/food_cheese.png', rarity: 'common', heal: 0.1, fx: { kind: 'def', mul: 0.9, ticks: 600, label: 'DEFESA +10%' }, value: 14, flavor: 'O sabor melhora quanto mais perto da morte.' },
+  { key: 'carne', name: 'Carne Assada', icon: 'icons/food_meat.png', rarity: 'common', heal: 0.18, fx: { kind: 'dmg', mul: 1.12, label: 'DANO +12%' }, value: 18, flavor: 'Mal passada, como os caçadores gostam.' },
+  { key: 'queijo', name: 'Queijo Curado', icon: 'icons/food_cheese.png', rarity: 'common', heal: 0.1, fx: { kind: 'def', mul: 0.9, label: 'DEFESA +10%' }, value: 14, flavor: 'O sabor melhora quanto mais perto da morte.' },
   { key: 'peixe', name: 'Peixe Grelhado', icon: 'icons/food_fish.png', rarity: 'common', heal: 0.12, essence: 18, value: 16, flavor: 'Apanhado no rio que corre atrás do castelo.' },
   { key: 'fruta', name: 'Fruta Silvestre', icon: 'icons/food_fruit.png', rarity: 'common', heal: 0.08, essence: 12, value: 8, flavor: 'Doce, mas com um fundo amargo de lembrança.' },
   { key: 'torta', name: 'Torta da Vovó', icon: 'icons/food_pie.png', rarity: 'common', heal: 0.25, value: 22, flavor: 'A receita foi encontrada num livro que não deveria ser aberto.' },
   { key: 'bolo', name: 'Bolo de Mel', icon: 'icons/food_cake.png', rarity: 'magic', heal: 0.3, essence: 15, value: 30, flavor: 'Coberto com uma calda que brilha no escuro.' },
-  { key: 'vinho', name: 'Vinho Élfico', icon: 'icons/food_wine.png', rarity: 'magic', essence: 35, fx: { kind: 'dmg', mul: 1.1, ticks: 600, label: 'DANO +10%' }, value: 28, flavor: 'Uma taça custa mais que uma armadura.' },
-  { key: 'sushi', name: 'Sushi do Abismo', icon: 'icons/food_sushi.png', rarity: 'magic', heal: 0.1, essence: 25, fx: { kind: 'agi', mul: 1.12, ticks: 600, label: 'AGI +12%' }, value: 26, flavor: 'O peixe ainda se mexe. É melhor não perguntar.' },
-  { key: 'banquete', name: 'Banquete do Rei Caído', icon: 'icons/food_pizza.png', rarity: 'rare', heal: 0.5, essence: 50, fx: { kind: 'dmg', mul: 1.2, ticks: 900, label: 'DANO +20%' }, value: 80, flavor: 'Servido pela última vez na noite em que o reino caiu.' }
+  { key: 'vinho', name: 'Vinho Élfico', icon: 'icons/food_wine.png', rarity: 'magic', essence: 35, fx: { kind: 'dmg', mul: 1.1, label: 'DANO +10%' }, value: 28, flavor: 'Uma taça custa mais que uma armadura.' },
+  { key: 'sushi', name: 'Sushi do Abismo', icon: 'icons/food_sushi.png', rarity: 'magic', heal: 0.1, essence: 25, fx: { kind: 'agi', mul: 1.12, label: 'AGI +12%' }, value: 26, flavor: 'O peixe ainda se mexe. É melhor não perguntar.' },
+  { key: 'banquete', name: 'Banquete do Rei Caído', icon: 'icons/food_pizza.png', rarity: 'rare', heal: 0.5, essence: 50, fx: { kind: 'dmg', mul: 1.2, label: 'DANO +20%' }, value: 80, flavor: 'Servido pela última vez na noite em que o reino caiu.' }
 ];
 
 const PASSIVES = [
@@ -771,11 +772,13 @@ function useItemFromBag(idx) {
       DMG_POPS.push({ x: P.x, t: 0, text: '+' + u.essence, dice: 'essência', col: '#a79dff' });
     }
     if (u.fx) {
-      giveFx(P, u.fx.kind, u.fx.mul, u.fx.ticks);
+      // Buff de comida fica ativo só até a onda atual terminar.
+      if (typeof giveFoodFx === 'function') giveFoodFx(P, u.fx.kind, u.fx.mul);
+      else giveFx(P, u.fx.kind, u.fx.mul, 300);
       DMG_POPS.push({ x: P.x, t: 0, text: u.fx.label || 'BUFF', dice: 'comida', col: '#ffd75e' });
     }
     removeFromBag(idx, 1);
-    if (typeof showToast === 'function') showToast(item.name, 'Consumido', item.icon, item.rarity || 'common');
+    if (typeof showToast === 'function') showToast(item.name, u.fx ? 'Consumido · buff até o fim da onda' : 'Consumido', item.icon, item.rarity || 'common');
     return true;
   }
   return false;
