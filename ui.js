@@ -671,17 +671,33 @@ function renderSkillTree() {
   if (!valid) SKILL_SELECTED = abilities.length ? 'active:' + abilities[0].tag : 'passive:' + PASSIVES[0].key;
   const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178] };
   const passivePos = { fury: [110, 380], vigor: [235, 452], precision: [465, 452], focus: [590, 380], swift: [215, 250], bloodthirst: [485, 250] };
-  const cx = 350, cy = 300;
-  let lines = '';
+  // Posições da teia em retrato: porcentagens dentro da área da árvore.
+  const activeMobile = { a: [16, 16], s: [50, 8], d: [84, 16], f: [50, 28] };
+  const passiveMobile = { fury: [15, 58], vigor: [34, 80], precision: [66, 80], focus: [85, 58], swift: [24, 42], bloodthirst: [76, 42] };
+  const cx = 350, cy = 300, mx = 50, my = 45;
+  let lines = '', mobileLines = '';
   const line = (x, y, strong) => `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="url(#emberLine)" stroke-width="${strong ? 2.6 : 1.5}" opacity="${strong ? .9 : .55}" stroke-linecap="round"/>`;
-  abilities.forEach((ab) => { const p = activePos[ab.key]; if (p) lines += line(p[0], p[1], true); });
-  for (const p of PASSIVES) { const pos = passivePos[p.key]; if (pos) lines += line(pos[0], pos[1], false); }
-  let nodes = `<div class="skill-node center" style="left:${cx}px;top:${cy}px"><span class="node-frame">${iconSvg('skull')}</span><span class="node-name">${esc(c.classe)}</span></div>`;
+  const mobileLine = (x, y, strong) => `<line x1="${mx}" y1="${my}" x2="${x}" y2="${y}" stroke="url(#emberLineMobile)" stroke-width="${strong ? 2.4 : 1.4}" opacity="${strong ? .9 : .55}" vector-effect="non-scaling-stroke"/>`;
+  abilities.forEach((ab) => {
+    const p = activePos[ab.key];
+    if (p) lines += line(p[0], p[1], true);
+    const m = activeMobile[ab.key];
+    if (m) mobileLines += mobileLine(m[0], m[1], true);
+  });
+  for (const p of PASSIVES) {
+    const pos = passivePos[p.key];
+    if (pos) lines += line(pos[0], pos[1], false);
+    const m = passiveMobile[p.key];
+    if (m) mobileLines += mobileLine(m[0], m[1], false);
+  }
+  const posStyle = (desktop, mobile) => `left:${desktop[0]}px;top:${desktop[1]}px;--mx:${mobile[0]}%;--my:${mobile[1]}%`;
+  let nodes = `<div class="skill-node center" style="${posStyle([cx, cy], [mx, my])}"><span class="node-frame">${iconSvg('skull')}</span><span class="node-name">${esc(c.classe)}</span></div>`;
   abilities.forEach((ab) => {
     const pos = activePos[ab.key] || [350, 110];
+    const m = activeMobile[ab.key] || [50, 20];
     const sel = SKILL_SELECTED === 'active:' + ab.tag ? ' selected' : '';
     const activePips = Array.from({ length: SKILL_MAX_RANK }, () => '<i class="on"></i>').join('');
-    nodes += `<button class="skill-node active${sel}" data-skill="active:${ab.tag}" style="left:${pos[0]}px;top:${pos[1]}px">
+    nodes += `<button class="skill-node active${sel}" data-skill="active:${ab.tag}" style="${posStyle(pos, m)}">
       <span class="node-frame">${iconSvg(abilityIcon(ab))}</span><span class="node-name">${esc(ab.nome)}</span>
       <span class="rank-pips">${activePips}</span>
     </button>`;
@@ -689,15 +705,16 @@ function renderSkillTree() {
   const ranks = SKILL_RANKS[c.id] || {};
   for (const p of PASSIVES) {
     const pos = passivePos[p.key] || [350, 400];
+    const m = passiveMobile[p.key] || [50, 60];
     const rank = ranks[p.key] || 0;
     const cls = rank >= p.max ? 'maxed' : rank > 0 ? 'active' : '';
     const sel = SKILL_SELECTED === 'passive:' + p.key ? ' selected' : '';
     const pips = Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('');
-    nodes += `<button class="skill-node ${cls}${sel}" data-skill="passive:${p.key}" style="left:${pos[0]}px;top:${pos[1]}px">
+    nodes += `<button class="skill-node ${cls}${sel}" data-skill="passive:${p.key}" style="${posStyle(pos, m)}">
       <span class="node-frame">${iconSvg(p.icon)}</span><span class="node-name">${esc(p.name)}</span><span class="rank-pips">${pips}</span>
     </button>`;
   }
-  els.skillTree.innerHTML = `<svg class="tree-lines" viewBox="0 0 700 540" aria-hidden="true"><defs><linearGradient id="emberLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${lines}</svg>${nodes}`;
+  els.skillTree.innerHTML = `<svg class="tree-lines desktop-lines" viewBox="0 0 700 540" aria-hidden="true"><defs><linearGradient id="emberLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${lines}</svg><svg class="tree-lines mobile-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="emberLineMobile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${mobileLines}</svg>${nodes}`;
 }
 function renderSkillDetail() {
   if (!SKILL_SELECTED) { els.skillDetail.innerHTML = 'Selecione um nó da árvore.'; return; }

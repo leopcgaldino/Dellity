@@ -742,6 +742,7 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .skill-tree-wrap { position: relative; min-height: 540px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .skill-tree { position: relative; width: 700px; height: 540px; max-width: 100%; transform-origin: center; }
 .skill-tree svg.tree-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.skill-tree svg.mobile-lines { display: none; }
 .skill-node { position: absolute; width: 94px; padding: 0; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: transparent; cursor: pointer; color: var(--bone); }
 .skill-node.center { cursor: default; z-index: 2; }
 .skill-node.center .node-frame { width: 84px; height: 84px; border-color: #8b5a2b; box-shadow: inset 0 0 20px rgba(255, 106, 42, .12), 0 0 0 3px #0b0706, 0 0 0 4px #6d4b33, 0 0 26px rgba(255, 106, 42, .18); }
@@ -960,7 +961,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .skill-node.center .node-name { flex: none; font-size: 11px; text-align: center; }
   .skill-node .rank-pips { flex: 0 0 calc(100% - 58px); min-width: 0; margin-left: 58px; justify-content: flex-start; max-width: none; }
   .skill-node.center .rank-pips { display: none; }
-  .skill-detail { width: 100%; max-width: 560px; margin-inline: auto; min-height: 0; }
+  .skill-detail { flex: none; width: 100%; max-width: 560px; margin-inline: auto; min-height: 0; }
   .tooltip { width: min(300px, calc(100vw - 20px)); }
   .toasts { left: 8px; right: auto; top: 60px; bottom: auto; margin: 0; width: min(340px, calc(100vw - 16px)); }
 }
@@ -988,6 +989,37 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .equip-slot .slot-label { display: none; }
   .bag-detail { order: -1; }
   .bag-body > div:first-child { order: 1; }
+  /* Teia de habilidades em retrato */
+  .skill-tree-wrap { flex: none; width: 100%; max-width: 560px; margin-inline: auto; min-height: 0; overflow: visible; justify-content: center; align-items: stretch; }
+  .skill-tree { position: relative; left: auto; top: auto; width: 100%; max-width: 560px; height: clamp(520px, 140vw, 620px); margin-inline: auto; display: block; padding: 0; transform: none; transform-origin: initial; }
+  .skill-tree svg.desktop-lines { display: none; }
+  .skill-tree svg.mobile-lines { display: block; }
+  .skill-node, .skill-node.center {
+    position: absolute !important;
+    left: var(--mx) !important;
+    top: var(--my) !important;
+    width: 90px;
+    min-height: 0;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    border: 0;
+    background: transparent;
+    z-index: 1;
+  }
+  .skill-node.center { width: 100px; z-index: 2; }
+  .skill-node .node-frame, .skill-node.center .node-frame { width: 50px; height: 50px; flex: none; box-shadow: inset 0 0 10px #000, 0 0 0 2px #0b0706, 0 0 0 3px #3a2419; }
+  .skill-node .node-frame svg, .skill-node.center .node-frame svg { width: 34px; height: 34px; }
+  .skill-node .node-name { flex: none; width: auto; max-width: 96px; font-size: 9px; line-height: 1.1; text-align: center; }
+  .skill-node.center .node-name { flex: none; font-size: 10px; text-align: center; }
+  .skill-node .rank-pips { flex: none; margin-left: 0; justify-content: center; max-width: 90px; }
+  .skill-node .rank-pips i { width: 4px; height: 4px; }
+  .skill-node.center .rank-pips { display: none; }
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
