@@ -66,6 +66,7 @@ let UI_SCREEN = 'menu';       // menu | select | game
 let UI_PANEL = null;          // character | bag | skills | options | credits
 let PAUSE_RETURN = 'menu';
 let SELECT_RETURN = 'menu';
+let SELECT_TEAM_BACKUP = null;   // equipe da jornada em andamento, para descartar edições feitas só na tela de seleção
 let RUN_ACTIVE = false;
 let BAG_FILTER = 'all';
 let BAG_SELECTED = -1;
@@ -162,14 +163,28 @@ function resumeGame() {
 }
 function openSelect() {
   SELECT_RETURN = RUN_ACTIVE ? 'game' : 'menu';
+  SELECT_TEAM_BACKUP = RUN_ACTIVE ? TEAM.slice() : null;
   if (RUN_ACTIVE) { clearPressed(); mode = 'menu'; }
   UI_PANEL = null;
   hidePanels();
   setScreen('select');
 }
 function selectBack() {
-  if (SELECT_RETURN === 'game' && RUN_ACTIVE) resumeGame();
-  else openMenu();
+  if (SELECT_RETURN === 'game' && RUN_ACTIVE) {
+    const changed = SELECT_TEAM_BACKUP && (SELECT_TEAM_BACKUP.length !== TEAM.length || SELECT_TEAM_BACKUP.some((ci, i) => ci !== TEAM[i]));
+    if (changed) {
+      // A jornada em andamento continua com os mesmos lutadores; a nova equipe vale no próximo início.
+      TEAM = SELECT_TEAM_BACKUP.slice();
+      SELECTED = currentCi();
+      markSave();
+      showToast('Equipe mantida', 'As mudanças valem ao iniciar uma nova jornada.', 'user');
+    }
+    SELECT_TEAM_BACKUP = null;
+    resumeGame();
+    return;
+  }
+  SELECT_TEAM_BACKUP = null;
+  openMenu();
 }
 function startRun() {
   clearPressed();
@@ -188,11 +203,14 @@ function startRun() {
     return f;
   });
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  spawnT = 0; autoT = 0;
   MONSTERS = []; LOOT = []; LOOT_FEED = []; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   applyOptions();
   RUN_ACTIVE = true;
+  SAVE_STARTED = true;
   SAVE_EXISTED = true;
+  SELECT_TEAM_BACKUP = null;
   setScreen('game');
   actionBarChar = '';
   renderActionBar();
@@ -201,7 +219,8 @@ function startRun() {
   renderLootFeed();
   updateHUD(performance.now(), true);
   markSave();
-  showToast('A jornada começa', `Onda 1 · ${TEAM.length} campeão${TEAM.length > 1 ? 'es' : ''}`, 'skull');
+  const teamLabel = TEAM.length > 1 ? 'campeões' : 'campeão';
+  showToast('A jornada começa', `Onda 1 · ${TEAM.length} ${teamLabel}`, 'skull');
 }
 function continueGame() {
   if (RUN_ACTIVE) resumeGame();
@@ -209,9 +228,12 @@ function continueGame() {
   else openSelect();
 }
 function newGame() {
-  if ((RUN_ACTIVE || SAVE_EXISTED) && !confirm('Começar um novo jogo apaga o progresso salvo (itens, ouro, níveis e habilidades). Continuar?')) return;
-  resetProgress();
-  SAVE_EXISTED = false;
+  const hasJourney = RUN_ACTIVE || SAVE_EXISTED;
+  if (hasJourney && !confirm('Começar um novo jogo apaga o progresso salvo (itens, ouro, níveis e habilidades). Continuar?')) return;
+  if (hasJourney) {
+    resetProgress();
+    SAVE_EXISTED = false;
+  }
   RUN_ACTIVE = false;
   resetRuntime();
   SELECT_RETURN = 'menu';
@@ -227,6 +249,8 @@ function resetRuntime() {
   DMG_POPS = [];
   SHOCKS = []; SHAKE = 0;
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  spawnT = 0; autoT = 0;
+  SELECT_TEAM_BACKUP = null;
   PLAYER_SLOT = 0;
   const first = TEAM[0] !== undefined ? TEAM[0] : 0;
   CUR = CHARS[first];
@@ -341,6 +365,9 @@ function renderCharacter() {
   if (!RUN_ACTIVE) {
     els.charControl.textContent = 'FORA DE JOGO';
     els.charControl.disabled = true;
+  } else if (UI_SCREEN !== 'game') {
+    els.charControl.textContent = 'CONTROLE NA BATALHA';
+    els.charControl.disabled = true;
   } else if (slot < 0) {
     els.charControl.textContent = 'FORA DA EQUIPE';
     els.charControl.disabled = true;
@@ -398,7 +425,7 @@ function bagGridHtml(limit = 0, mini = false) {
 function statDiffHtml(item) {
   if (item.type !== 'equipment') return `<div class="item-stat-line"><span>${item.type === 'potion' ? 'Consumível' : item.type === 'material' ? 'Material' : 'Item'}</span><b>—</b></div>`;
   const eq = equippedFor(item);
-  if (!eq) return '<div class="item-stat-line"><span>Equipado</span><b>—</b></div>';
+  if (!eq) return '<div class="item-stat-line"><span>Nada equipado</span><b>—</b></div>';
   const keys = new Set([...Object.keys(item.stats || {}), ...Object.keys(eq.stats || {})]);
   let html = '';
   for (const k of keys) {
@@ -480,7 +507,7 @@ function renderBagDetail() {
   const item = BAG[BAG_SELECTED].item;
   els.bagDetail.className = 'bag-detail';
   const canEquip = item.type === 'equipment';
-  const canUse = item.type === 'potion' || item.type === 'food';
+  const canUse = (item.type === 'potion' || item.type === 'food') && RUN_ACTIVE && !P.dead;
   els.bagDetail.innerHTML = `<div class="detail-icon">${iconMarkup(item.icon)}</div>
     <div class="detail-title rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
     <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
@@ -518,10 +545,11 @@ function openSkills(ci) {
 }
 function sortBag() {
   const entries = BAG.filter(Boolean);
-  const typeOrder = { equipment: 0, potion: 1, material: 2 };
+  const typeOrder = { equipment: 0, potion: 1, food: 2, material: 3 };
+  const orderOf = (type) => (type in typeOrder ? typeOrder[type] : 9);
   entries.sort((a, b) => {
     const ia = a.item, ib = b.item;
-    if ((typeOrder[ia.type] || 9) !== (typeOrder[ib.type] || 9)) return (typeOrder[ia.type] || 9) - (typeOrder[ib.type] || 9);
+    if (orderOf(ia.type) !== orderOf(ib.type)) return orderOf(ia.type) - orderOf(ib.type);
     if (ia.type === 'equipment') {
       const sa = EQUIP_SLOTS.findIndex((s) => s.type === ia.slot || (s.key === 'ring1' && ia.slot === 'ring'));
       const sb = EQUIP_SLOTS.findIndex((s) => s.type === ib.slot || (s.key === 'ring1' && ib.slot === 'ring'));
@@ -783,7 +811,8 @@ function renderParty() {
   if (!TEAM.length) { els.partyList.innerHTML = ''; return; }
   els.partyList.innerHTML = TEAM.map((ci, slot) => {
     const c = CHARS[ci];
-    const f = slot === 0 ? P : TEAM_AI.find((x) => x.slot === slot);
+    // O controlado pode estar em qualquer vaga depois de usar CONTROLAR; P pertence a PLAYER_SLOT.
+    const f = slot === PLAYER_SLOT ? P : TEAM_AI.find((x) => x.slot === slot);
     if (!f) return '';
     const hpP = Math.max(0, Math.min(100, f.hp / f.maxHp * 100));
     const esP = Math.max(0, Math.min(100, (f.essence || 0) / (f.essenceMax || 100) * 100));

@@ -193,6 +193,8 @@ let LOOT = [];
 let BAG_NEW = false;
 let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
+let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
+let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
 let OPTIONS = { auto: false, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0 };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
@@ -413,6 +415,8 @@ function loadSave() {
     if (!raw) return false;
     const data = JSON.parse(raw);
     if (!data || data.version !== 3) return false;
+    // Saves antigos (sem a flag) contam como jornada iniciada para não perder o botão CONTINUAR.
+    SAVE_STARTED = data.started !== false;
     GOLD = Number(data.gold) || 0;
     BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
     while (BAG.length < BAG_SIZE) BAG.push(null);
@@ -443,7 +447,7 @@ function loadSave() {
 
 function saveGame() {
   try {
-    const data = { version: 3, gold: GOLD, bag: BAG, equip: EQUIP, levels: LEVELS, skillPoints: SKILL_POINTS, skillRanks: SKILL_RANKS, team: TEAM, selected: SELECTED, options: OPTIONS };
+    const data = { version: 3, started: SAVE_STARTED, gold: GOLD, bag: BAG, equip: EQUIP, levels: LEVELS, skillPoints: SKILL_POINTS, skillRanks: SKILL_RANKS, team: TEAM, selected: SELECTED, options: OPTIONS };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     SAVE_DIRTY = false;
   } catch (e) { /* sem localStorage */ }
@@ -461,6 +465,7 @@ function hasSave() {
 
 function resetProgress() {
   clearSave();
+  SAVE_STARTED = false;
   GOLD = 75;
   BAG = defaultBag();
   EQUIP = defaultEquip();
@@ -476,8 +481,10 @@ function resetProgress() {
 
 function initItems() {
   const loaded = loadSave();
-  SAVE_EXISTED = loaded;
+  // Só existe "jornada para continuar" se uma partida já foi iniciada.
+  SAVE_EXISTED = loaded && SAVE_STARTED;
   if (!loaded) {
+    SAVE_STARTED = false;
     GOLD = 75;
     BAG = defaultBag();
     EQUIP = defaultEquip();
@@ -649,6 +656,34 @@ function useItemFromBag(idx) {
   const slot = BAG[idx];
   if (!slot) return false;
   const item = slot.item;
+  if (item.type === 'potion' || item.type === 'food') {
+    // Consumíveis só valem durante uma jornada e quando realmente fazem efeito.
+    if (typeof RUN_ACTIVE !== 'undefined' && !RUN_ACTIVE) {
+      if (typeof showToast === 'function') showToast('Fora de combate', 'Inicie uma jornada para usar consumíveis.', 'bag');
+      return false;
+    }
+    if (P.dead) {
+      if (typeof showToast === 'function') showToast('Sem vida', 'Renasça antes de usar consumíveis.', 'heart');
+      return false;
+    }
+    if (item.type === 'potion' && item.potion === 'health' && P.hp >= P.maxHp) {
+      if (typeof showToast === 'function') showToast('Vida cheia', 'Guarde a poção para quando precisar.', item.icon, item.rarity);
+      return false;
+    }
+    if (item.type === 'potion' && item.potion === 'essence' && P.essence >= P.essenceMax) {
+      if (typeof showToast === 'function') showToast('Essência cheia', 'Guarde o elixir para quando precisar.', item.icon, item.rarity);
+      return false;
+    }
+    if (item.type === 'food') {
+      const u = item.use || {};
+      const healUseful = u.heal && P.hp < P.maxHp;
+      const essenceUseful = u.essence && P.essence < P.essenceMax;
+      if (!healUseful && !essenceUseful && !u.fx) {
+        if (typeof showToast === 'function') showToast('Sem efeito agora', 'Vida e essência já estão cheias.', item.icon, item.rarity);
+        return false;
+      }
+    }
+  }
   if (item.type === 'potion') {
     if (item.potion === 'health') {
       const heal = Math.round(P.maxHp * 0.35);
@@ -712,7 +747,7 @@ function spawnGroundLoot(x, kind, payload, dx = 0) {
     id: LOOT_UID++,
     x: clamp(x + dx + randomInt(-5, 5), 20, W - 20),
     kind, item: payload && payload.item, gold: payload && payload.gold,
-    t: 0, ttl: 60 * 45, bob: Math.random() * Math.PI * 2
+    t: 0, ttl: 60 * 45, blockT: 0, bob: Math.random() * Math.PI * 2
   });
 }
 function randomFood(boss = false) {
@@ -772,15 +807,21 @@ function dropLootFor(m) {
   }
 }
 function pickupLoot(l) {
+  const warnFull = () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - BAG_FULL_WARN_AT < 2500) return;
+    BAG_FULL_WARN_AT = now;
+    if (typeof showToast === 'function') showToast('Bolsa cheia', 'O loot ficou no chão. Libere um espaço.', 'bag');
+  };
   if (l.kind === 'gold') {
     GOLD += l.gold;
     if (typeof showToast === 'function') showToast('+' + l.gold + ' ouro', 'Butim recolhido', 'coin');
   } else if (l.kind === 'potion') {
-    if (!addToBag(l.item, 1)) { if (typeof showToast === 'function') showToast('Bolsa cheia', 'A poção ficou no chão.', 'bag'); return false; }
+    if (!addToBag(l.item, 1)) { warnFull(); return false; }
     if (typeof showToast === 'function') showToast(l.item.name, 'Adicionado à bolsa', l.item.icon, 'magic');
     if (typeof pushLootFeed === 'function') pushLootFeed({ name: l.item.name, icon: l.item.icon, rarity: 'magic' });
   } else if (l.kind === 'item') {
-    if (!addToBag(l.item, 1)) { if (typeof showToast === 'function') showToast('Bolsa cheia', 'O item ficou no chão.', 'bag'); return false; }
+    if (!addToBag(l.item, 1)) { warnFull(); return false; }
     BAG_NEW = true;
     if (typeof showToast === 'function') showToast(l.item.name, RARITY_LABEL[l.item.rarity] + ' · adicionado à bolsa', l.item.icon, l.item.rarity);
     if (typeof pushLootFeed === 'function') pushLootFeed({ name: l.item.name, icon: l.item.icon, rarity: l.item.rarity });
@@ -791,9 +832,12 @@ function pickupLoot(l) {
 function updateLoot() {
   for (const l of LOOT) {
     l.t++;
-    if (l.t > l.ttl) l.dead = true;
+    if (l.t > l.ttl) { l.dead = true; continue; }
+    // Depois de falhar por bolsa cheia, espera 2 s antes de tentar de novo (evita spam).
+    if (l.blockT > 0) { l.blockT--; continue; }
     if (l.t % 6 === 0 && Math.abs(l.x - P.x) < 24) {
       if (pickupLoot(l)) l.dead = true;
+      else l.blockT = 120;
     }
   }
   LOOT = LOOT.filter((l) => !l.dead);
@@ -858,8 +902,8 @@ function lootClick(worldX, worldY) {
 /* ---------- progressão ---------- */
 function onWaveComplete(wave) {
   GOLD += 25 + wave * 8;
-  addToBag(makePotion('health'), 1);
-  if (typeof showToast === 'function') showToast('Onda ' + wave + ' vencida', '+' + (25 + wave * 8) + ' ouro · poção de vida', 'coin');
+  const gotPotion = addToBag(makePotion('health'), 1);
+  if (typeof showToast === 'function') showToast('Onda ' + wave + ' vencida', '+' + (25 + wave * 8) + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
   markSave();
 }
 function onLevelUp(ci) {

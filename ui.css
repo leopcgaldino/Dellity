@@ -542,7 +542,7 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .team-slot .t-name, .team-slot .t-class, .team-slot .t-control, .team-slot .t-active-tag { display: block; }
 .team-slot .t-name { font: 700 11px/1.1 var(--font-title); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .team-slot .t-class { font: 8px/1.2 var(--font-title); letter-spacing: .12em; color: var(--gold); }
-.team-slot .t-remove { position: absolute; top: 3px; right: 4px; color: #8b5a4a; font: 700 12px/1 var(--font-title); }
+.team-slot .t-remove { position: absolute; top: 3px; right: 4px; color: #8b5a4a; background: none; border: 0; padding: 1px 3px; font: 700 12px/1 var(--font-title); cursor: pointer; }
 .team-slot .t-remove:hover { color: var(--red); }
 .team-slot .t-control { font: 8px/1 var(--font-title); color: var(--ember-2); letter-spacing: .1em; }
 .team-slot .t-active-tag { font: 8px/1 var(--font-title); color: var(--green); letter-spacing: .1em; }
@@ -735,6 +735,7 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .toast .toast-icon { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; }
 .toast .toast-icon svg { width: 100%; height: 100%; }
 .toast .toast-text { min-width: 0; flex: 1; }
+.toast .toast-title, .toast .toast-sub { display: block; }
 .toast .toast-title { font: 700 10px/1.2 var(--font-title); color: var(--bone); letter-spacing: .04em; }
 .toast .toast-sub { font-size: 12px; line-height: 1.25; color: var(--bone-dim); }
 body.panel-open .toasts, body.mode-menu .toasts { display: none; }
@@ -758,6 +759,7 @@ body.panel-open .toasts, body.mode-menu .toasts { display: none; }
 
 /* ---------- menu/select: a cena vira o pano de fundo ---------- */
 body.mode-menu #topbar, body.mode-menu .hud-bar, body.mode-menu .side-panel { display: none !important; }
+body.mode-menu .stage-notice, body.mode-menu .boss-bars { display: none !important; }
 body.mode-menu .game-layout { grid-template-columns: 1fr; padding: 0; max-width: none; }
 body.mode-menu .stage-column { height: 100dvh; justify-content: center; }
 body.mode-menu .stage-frame { height: auto; width: min(100vw, calc(100dvh * 8 / 7)); max-height: 100dvh; border: 0; box-shadow: none; }
@@ -871,6 +873,15 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .skill-detail { min-height: 0; }
   .tooltip { width: min(300px, calc(100vw - 20px)); }
   .toasts { left: 8px; right: auto; top: 60px; bottom: auto; width: min(340px, calc(100vw - 16px)); }
+}
+@media (max-width: 560px) {
+  /* Em telas estreitas o nome da marca empurrava a onda e os botões para fora da tela. */
+  .topbar { padding: 0 8px; gap: 6px; }
+  .brand > div { display: none; }
+  .brand .skull { display: block; }
+  .top-actions { gap: 5px; }
+  .gold-chip { min-height: 30px; padding: 0 6px; gap: 5px; }
+  .icon-btn { width: 30px; height: 30px; }
 }
 @media (orientation: portrait) and (max-width: 760px) {
   .game-layout { height: 100%; }

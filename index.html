@@ -1420,16 +1420,23 @@ const BOSS_RECOVER = Math.round(40 / BOSS_ATK_SPEED);    // volta ao normal
 const BOSS_IMPACT_X = 26;                                // distância do impacto à frente do corpo
 const BOSS_IMPACT_R = 78;                                // raio que o impacto alcança
 
+// Bloqueio (X): um golpe frontal tem o dano reduzido; pelas costas, não adianta.
+function guardMul(srcX) {
+  if (!P.blocking) return 1;
+  return (srcX - P.x) * (P.facing || 1) >= 0 ? 0.3 : 1;
+}
+
 // Impacto do chefe: fere todo mundo da equipe que estiver perto da pancada
 function bossSmash(m) {
   const ix = m.x + m.facing * BOSS_IMPACT_X;
   for (const f of allFighters()) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     if (Math.abs(f.x - ix) > BOSS_IMPACT_R) continue;
-    const dmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * fxMul(f, 'def')));
+    const guard = f === P ? guardMul(m.x) : 1;
+    const dmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * fxMul(f, 'def') * guard));
     f.hp = Math.max(1, f.hp - dmg);          // a equipe é imortal: nunca abaixo de 1
     if (f.essence !== undefined) f.essence = Math.min(f.essenceMax || 100, f.essence + 6);
-    DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: '3d8', col: '#ff8a8a' });
+    DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '3d8', col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
     if (f === P) {
       P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
     } else {
@@ -1498,7 +1505,7 @@ function addXP(ci, amt) {
     applyMaxHp(ci, 10);
     if (typeof SKILL_POINTS !== 'undefined') SKILL_POINTS[ci] = (SKILL_POINTS[ci] || 0) + 1;
     if (typeof onLevelUp === 'function') onLevelUp(ci);
-    const f = CHARS.indexOf(CUR) === ci ? P : TEAM_AI.find((t) => t.ci === ci);
+    const f = P.ci === ci ? P : TEAM_AI.find((t) => t.ci === ci);
     if (f) DMG_POPS.push({ x: f.x, t: 0, text: 'NV UP', dice: '' });
   }
 }
@@ -1537,7 +1544,7 @@ function resetMatch() {
 // Aplica o novo máximo de vida e cura um pouco ao subir de nível
 function applyMaxHp(ci, heal) {
   const mx = mhpOf(ci);
-  if (CHARS.indexOf(CUR) === ci) { P.maxHp = mx; P.hp = Math.min(mx, P.hp + heal); }
+  if (P.ci === ci) { P.maxHp = mx; P.hp = Math.min(mx, P.hp + heal); }
   for (const f of TEAM_AI) if (f.ci === ci) { f.maxHp = mx; f.hp = Math.min(mx, f.hp + heal); }
 }
 
@@ -1565,6 +1572,8 @@ function updateFight() {
     waveWait++;
     if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas, depois a próxima começa sozinha
       WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
+      // Monstros que sobraram da onda anterior não contam na quota da nova onda.
+      for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
     }
     return;
@@ -1817,6 +1826,7 @@ function switchTo(slot) {
   antigo.facing = P.facing; antigo.hp = P.hp; antigo.maxHp = P.maxHp; antigo.cd = 30;
   antigo.essence = P.essence; antigo.essenceMax = P.essenceMax;
   antigo.fx = P.fx;
+  antigo.cool = P.cool;   // recargas continuam valendo para quem passa a ser automático
   TEAM_AI.push(antigo);
   PLAYER_SLOT = slot;
   CUR = CHARS[novo.ci];
@@ -1824,6 +1834,7 @@ function switchTo(slot) {
   P.x = novo.x; P.facing = novo.facing; P.hp = novo.hp; P.maxHp = novo.maxHp;
   P.essence = novo.essence; P.essenceMax = novo.essenceMax;
   P.fx = novo.fx;
+  P.cool = novo.cool;     // e para quem passa a ser controlado
   menuSel = novo.ci;
 }
 
@@ -1836,11 +1847,12 @@ function monsterStrike(m, alvo) {
   const diceLabel = `${dn}d${ds}`;
   if (alvo === P) {
     if (P.hitT > 0 || P.dead || P.immuneT > 0) return false;
-    const dmg = Math.max(1, Math.round(rollDice(dn, ds) * fxMul(P, 'def')));
+    const guard = guardMul(m.x);
+    const dmg = Math.max(1, Math.round(rollDice(dn, ds) * fxMul(P, 'def') * guard));
     P.hp = Math.max(1, P.hp - dmg);
     P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
     P.essence = Math.min(P.essenceMax, P.essence + 4);
-    DMG_POPS.push({ x: P.x, t: 0, text: `-${dmg}`, dice: diceLabel });
+    DMG_POPS.push({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
     return true;
   }
   const dmg = Math.max(1, Math.round(rollDice(dn, ds) * fxMul(alvo, 'def')));
@@ -2376,11 +2388,13 @@ function render(t) {
   drawMonsters();
   for (const f of TEAM_AI) drawFighter(f);
   drawPlayer();
-  for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
-  drawPlayerVfx();
-  if (typeof drawLoot === 'function') drawLoot();
-  drawShocks();
-  drawPops();
+  if (mode === 'game') {
+    for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
+    drawPlayerVfx();
+    if (typeof drawLoot === 'function') drawLoot();
+    drawShocks();
+    drawPops();
+  }
   ctx.restore();
 
   drawNpcBubble();
