@@ -806,7 +806,8 @@ function sceneThumb(id) {
   if (SCENE_THUMBS[id]) return SCENE_THUMBS[id];
   const sc = SCENES[id];
   if (!sc) return '';
-  const bg = sc.bg();
+  const bg = sc.bgCanvas;
+  if (!bg) return '';
   const c = document.createElement('canvas');
   c.width = 160; c.height = 90;
   const g = c.getContext('2d');
@@ -828,13 +829,17 @@ function setScene(id) {
 function renderOptions() {
   const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
   const perfil = OPTIONS.autoUseProfile || 'equilibrado';
-  const cenas = Object.entries(SCENES).map(([id, s]) =>
-    `<button class="scene-card ${OPTIONS.scene === id ? 'active' : ''}" data-scene="${id}" title="${esc(s.label)}">
-      <img src="${s.thumb || sceneThumb(id)}" alt="">
+  const card = (id, s) => `<button class="scene-card ${OPTIONS.scene === id ? 'active' : ''}" data-scene="${id}" title="${esc(s.label)}">
+      <img src="${s.thumb || sceneThumb(id)}" alt="" loading="lazy">
       <span>${esc(s.label)}</span>
-    </button>`).join('');
+    </button>`;
+  const principais = Object.entries(SCENES).filter(([, s]) => !s.pack).map(([id, s]) => card(id, s)).join('');
+  const pacote = Object.entries(SCENES).filter(([, s]) => s.pack).map(([id, s]) => card(id, s)).join('');
+  const nPacote = Object.values(SCENES).filter((s) => s.pack).length;
   els.optionsList.innerHTML = `<div class="opt-label" style="margin-bottom:6px">CENÁRIO</div>
-    <div class="scene-picker">${cenas}</div>` +
+    <div class="scene-picker">${principais}</div>
+    <div class="opt-label" style="margin:12px 0 6px">PACOTE NOITE ETERNA <span class="muted" style="font-size:9px">${nPacote} cenários</span></div>
+    <div class="scene-picker">${pacote}</div>` +
     row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
     row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +

@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.25">
+<link rel="stylesheet" href="ui.css?v=2.26">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -923,21 +923,63 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
   return b;
 }
 
-const BG_UNKNOWN = buildArtScene('scenes/rupture.png');
-const BG_GOTHIC = buildArtScene('scenes/castle_gothic_hr.png', 'scenes/castle_gothic_hr_sprite.png');
-const BG_GOTHIC_PX = buildArtScene('scenes/castle_gothic_px.png', 'scenes/castle_gothic_px_sprite.png', { smooth: false });
-
 // ===== Registro de cenários =====
-// decor: desenha casas/cabra/Serafim; torches: tochas animadas do castelo.
+// As cenas de arte são construídas sob demanda: montar as 12 de uma vez gastaria
+// dezenas de MB de canvas. O cache mantém no máximo 2 prontas por vez.
+const SCENE_CACHE = {};
+const SCENE_CACHE_MAX = 2;
+const NIGHTS = [
+  ['abandoned_hardware', 'Galpão Abandonado'],
+  ['beauty_potion', 'Poção da Beleza'],
+  ['coop_intruder', 'Invasor do Galinheiro'],
+  ['lovecraftian_train', 'Trem Lovecraftiano'],
+  ['new_letter', 'Carta Perdida'],
+  ['puppet_king', 'Rei Fantoche'],
+  ['skybox_village', 'Vila dos Céus'],
+  ['snail_village', 'Vila dos Caracóis'],
+  ['spider_desktop', 'Mesa da Aranha'],
+  ['toymakers_room', 'Oficina de Brinquedos'],
+  ['underwater_sulphur_lake', 'Lago de Enxofre']
+];
+// decor: desenha casas/cabra/Serafim · torches: tochas do castelo · pack: pacote Noite Eterna
 const SCENES = {
-  castle: { label: 'Castelo Sombrio', bg: () => BG_CANVAS, decor: true, torches: true },
-  lava: { label: 'Lagoa de Lava', bg: () => BG_LAVA, decor: true, torches: false },
-  unknown: { label: 'Noite Eterna', bg: () => BG_UNKNOWN, decor: false, torches: false, thumb: 'scenes/rupture.png' },
-  gothic: { label: 'Castelo Gótico', bg: () => BG_GOTHIC, decor: false, torches: false, thumb: 'scenes/castle_gothic_hr.png' },
-  gothicpx: { label: 'Castelo Pixel', bg: () => BG_GOTHIC_PX, decor: false, torches: false, thumb: 'scenes/castle_gothic_px.png' }
+  castle: { label: 'Castelo Sombrio', bgCanvas: BG_CANVAS, decor: true, torches: true },
+  lava: { label: 'Lagoa de Lava', bgCanvas: BG_LAVA, decor: true, torches: false },
+  gothic: {
+    label: 'Castelo Gótico',
+    src: 'scenes/castle_gothic_hr.png', over: 'scenes/castle_gothic_hr_sprite.png',
+    thumb: 'scenes/castle_gothic_hr.png'
+  },
+  gothicpx: {
+    label: 'Castelo Pixel',
+    src: 'scenes/castle_gothic_px.png', over: 'scenes/castle_gothic_px_sprite.png',
+    smooth: false, thumb: 'scenes/castle_gothic_px.png'
+  },
+  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', thumb: 'scenes/rupture.png', pack: true }
 };
+for (const [slug, nome] of NIGHTS) {
+  SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', thumb: 'scenes/night_' + slug + '.png', pack: true };
+}
+function artScene(id) {
+  const s = SCENES[id];
+  if (!s || !s.src) return null;
+  if (!SCENE_CACHE[id]) {
+    const chaves = Object.keys(SCENE_CACHE);
+    while (chaves.length >= SCENE_CACHE_MAX) {
+      const velho = chaves.shift();
+      if (velho !== SCENE) delete SCENE_CACHE[velho];
+    }
+    SCENE_CACHE[id] = buildArtScene(s.src, s.over, { smooth: s.smooth !== false });
+  }
+  return SCENE_CACHE[id];
+}
 let SCENE = 'castle';
-const sceneBg = () => (SCENES[SCENE] ? SCENES[SCENE].bg() : BG_CANVAS);
+function sceneBg() {
+  const s = SCENES[SCENE];
+  if (!s) return BG_CANVAS;
+  if (s.bgCanvas) return s.bgCanvas;
+  return artScene(SCENE) || BG_CANVAS;
+}
 
 // ===== Casas de fundo (decoração: sem colisão, não podem ser atacadas) =====
 // Arte: elie automata (licença gratuita, crédito obrigatório). Só a vista frontal (South).
@@ -2828,7 +2870,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.25"></script>
-<script src="ui.js?v=2.25"></script>
+<script src="items.js?v=2.26"></script>
+<script src="ui.js?v=2.26"></script>
 </body>
 </html>
