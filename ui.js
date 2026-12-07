@@ -1105,16 +1105,10 @@ function openLootLogEntry(id) {
   renderLootChat();
   return true;
 }
-function showToast(title, sub, icon = 'rune', rarity = 'common') {
-  const now = performance.now();
-  if (now - LAST_TOAST_TIME < 40) return;
-  LAST_TOAST_TIME = now;
-  const el = document.createElement('div');
-  el.className = 'toast';
-  el.innerHTML = `<span class="toast-icon rarity-${rarity}">${iconMarkup(icon)}</span><span class="toast-text"><span class="toast-title rarity-${rarity}">${esc(title)}</span><span class="toast-sub">${esc(sub)}</span></span>`;
-  els.toasts.prepend(el);
-  while (els.toasts.children.length > 4) els.toasts.lastElementChild.remove();
-  setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 350); }, 3800);
+// Avisos do canto superior esquerdo desativados: o Registro de Drops (rodapé) e a
+// própria bolsa já mostram o resultado das ações, e os avisos cobriam a cena.
+function showToast(/* title, sub, icon, rarity */) {
+  return;
 }
 function essenceWarn() {
   const now = performance.now();
