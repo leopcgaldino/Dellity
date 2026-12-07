@@ -327,7 +327,7 @@ function renderSelect() {
   els.selectName.textContent = c.name;
   els.selectClass.textContent = c.classe;
   const t = statTotals(SELECTED);
-  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconSvg(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${Math.round((COOLDOWN[ab.tag] || 90) / 60)}s</span></span></div>`).join('');
+  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${Math.round((COOLDOWN[ab.tag] || 90) / 60)}s</span></span></div>`).join('');
   els.selectInfo.innerHTML = `<div class="box-title">${esc(c.papel)}</div>
     <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
       <div class="stat-row"><span class="stat-label">Vida</span><span class="stat-value">${mhpOf(SELECTED)}</span></div>
@@ -409,7 +409,7 @@ function renderCharacter() {
     <div class="stat-row"><span class="stat-label">Recarga</span><span class="stat-value">-${t.cdr}%</span></div>
     <div class="stat-row"><span class="stat-label">Roubo de vida</span><span class="stat-value">${t.leech}%</span></div>
     <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
-  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconSvg(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
+  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
   els.charLore.innerHTML = `<b>${esc(c.classe)}</b><br>${esc(DESC[c.id] || c.papel)}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
   const slot = TEAM.indexOf(SELECTED);
   if (!RUN_ACTIVE) {
@@ -700,7 +700,7 @@ function renderSkillTree() {
     const sel = SKILL_SELECTED === 'active:' + ab.tag ? ' selected' : '';
     const activePips = Array.from({ length: SKILL_MAX_RANK }, () => '<i class="on"></i>').join('');
     nodes += `<button class="skill-node active${sel}" data-skill="active:${ab.tag}" style="${posStyle(pos, m)}">
-      <span class="node-frame">${iconSvg(abilityIcon(ab))}</span><span class="node-name">${esc(ab.nome)}</span>
+      <span class="node-frame">${iconMarkup(abilityIcon(ab))}</span><span class="node-name">${esc(ab.nome)}</span>
       <span class="rank-pips">${activePips}</span>
     </button>`;
   });
@@ -925,7 +925,7 @@ function renderActionBar() {
   if (abilities.length) {
     html = abilities.map((ab) => `<button class="action-slot" data-kind="ability" data-key="${esc(ab.key)}" data-tag="${esc(ab.tag)}" title="${esc(ab.nome)} · ${abilityCost(ab)} essência">
       <span class="action-key">${esc(ab.key.toUpperCase())}</span>
-      <span class="action-icon">${iconSvg(abilityIcon(ab))}</span>
+      <span class="action-icon">${iconMarkup(abilityIcon(ab))}</span>
       <span class="action-cost">${abilityCost(ab)}</span>
       <span class="action-cd hidden"></span>
     </button>`).join('');

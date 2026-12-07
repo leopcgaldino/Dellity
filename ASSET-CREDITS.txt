@@ -90,6 +90,12 @@ Fantasy Weapons Pack 1 (versão sem glow), arte fornecida pelo usuário.
 Substitui os ícones das 14 armas: espada, machado, maça, adaga, cajado, lança
 (representada pela foice do pacote) e arco, nas versões normal, rúnica e mítica.
 
+Habilidades (ícones)
+--------------------
+Prancha de ícones de habilidades por classe, arte fornecida pelo usuário.
+Guerreiro, Mago, Ladino, Clérigo, Arqueiro e Necromante; cada personagem usa
+quatro ícones da sua classe nas habilidades A/S/D/F.
+
 Interface
 ---------
 Arte, CSS e ornamentos originais do projeto.
