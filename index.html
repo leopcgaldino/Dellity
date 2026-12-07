@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.46">
+<link rel="stylesheet" href="ui.css?v=2.47">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -304,7 +304,6 @@
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
       <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
-      <div class="credits-line"><span>Aparição de fogo (Vila do Corvo)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Aparição demoníaca (Vila do Corvo)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
@@ -1179,7 +1178,7 @@ SKULL_FRAMES[1].src = 'skull/peek_b.png';
 const PEEK = { phase: 'wait', timer: 420, side: 1, t: 0, emerged: 0, frame: 0 };
 function updatePeekSkull() {
   const p = PEEK;
-  // Na Vila do Corvo quem aparece é a aparição de fogo; a caveira azul fica de fora.
+  // Na Vila do Corvo quem aparece é a aparição demoníaca; a caveira azul fica de fora.
   if (SCENE === 'village') { p.phase = 'wait'; p.timer = 420; p.emerged = 0; return; }
   if (p.phase === 'wait') {
     if (--p.timer <= 0) { p.phase = 'in'; p.t = 0; p.side = Math.random() < 0.5 ? -1 : 1; }
@@ -1233,117 +1232,8 @@ function drawPeekSkull() {
   ctx.imageSmoothingEnabled = prev;
 }
 
-// ===== Aparição de fogo (somente na Vila do Corvo) =====
-// Segunda criatura, independente da caveira do topo: sobe do rodapé direito,
-// encosta no canto inferior, cresce em chamas e volta a se recolher.
-const FLAME_IMGS = [];
-for (let i = 0; i < 3; i++) {
-  const im = new Image();
-  im.src = 'flame/flame_' + i + '.png?v=2.43';
-  FLAME_IMGS.push(im);
-}
-// Três poses limpas: espreita → sobe → busto em chamas. O vaivém 0→1→2→1 evita corte seco.
-const FLAME_SEQ = [
-  { i: 0, ms: 1000 }, { i: 1, ms: 850 }, { i: 2, ms: 1500 }, { i: 1, ms: 850 }
-];
-const FLAME_SCALE = 0.30;        // pixels da prancha por unidade lógica
-const FLAME_XFADE = 100;         // mistura entre poses (ms)
-const FLAME_RISE = 26;           // quanto a aparição sobe do rodapé (unidades)
-const FLAME = { phase: 'wait', idx: 0, t: 0, timer: 420, alpha: 0, rise: 0 };
-
-function updateFlame() {
-  const f = FLAME;
-  if (SCENE !== 'village') { f.phase = 'wait'; f.alpha = 0; f.timer = 420; f.rise = 0; return; }
-  if (f.phase === 'wait') {
-    if (--f.timer <= 0) {
-      // Uma aparição por vez: espera o demônio terminar.
-      if (DEMON.phase === 'play' || DEMON.phase === 'out') { f.timer = 1; return; }
-      DEMON.timer = Math.max(DEMON.timer, 1500);   // ~25 s de folga para o outro lado
-      f.phase = 'play'; f.idx = 0; f.t = 0; f.alpha = 0; f.rise = 1;
-    }
-    return;
-  }
-  if (f.phase === 'out') {
-    f.alpha = Math.max(0, f.alpha - 0.035);
-    f.rise = Math.min(1, f.rise + 0.02);
-    if (f.alpha <= 0) {
-      f.phase = 'wait'; f.alpha = 0; f.rise = 0; f.idx = 0;
-      f.timer = 900 + Math.floor(Math.random() * 1500);
-    }
-    return;
-  }
-  f.alpha = Math.min(1, f.alpha + 0.06);
-  f.rise = Math.max(0, f.rise - 0.05);
-  f.t += 1000 / 60;
-  while (f.idx < FLAME_SEQ.length && f.t >= FLAME_SEQ[f.idx].ms) {
-    f.t -= FLAME_SEQ[f.idx].ms;
-    f.idx++;
-  }
-  if (f.idx >= FLAME_SEQ.length) { f.phase = 'out'; f.idx = FLAME_SEQ.length - 1; f.t = 0; }
-}
-
-// Desenha um quadro encostado no canto inferior direito. Coordenadas em pixels
-// inteiros do canvas (2x) para o traço não ficar borrado.
-function drawFlameFrame(img, alpha) {
-  if (!(img.complete && img.naturalWidth)) return;
-  const wid = img.naturalWidth * FLAME_SCALE;
-  const hgt = img.naturalHeight * FLAME_SCALE;
-  // respiração mínima ancorada no rodapé: o topo oscila, a base não sai do lugar
-  const pulso = 1 + 0.006 * Math.sin(monTick * 0.045);
-  const w2 = wid * pulso, h2 = hgt * pulso;
-  const x = W - w2;
-  const y = H - h2 + FLAME.rise * FLAME_RISE;
-  const rx = Math.round(x * 2) / 2, ry = Math.round(y * 2) / 2;
-  const rw = Math.round(w2 * 2) / 2, rh = Math.round(h2 * 2) / 2;
-  ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
-  ctx.drawImage(img, rx, ry, rw, rh);
-}
-
-function drawFlame() {
-  const f = FLAME;
-  if (f.phase === 'wait' || f.alpha <= 0.01) return;
-  const item = FLAME_SEQ[Math.min(f.idx, FLAME_SEQ.length - 1)];
-  let next = null, blend = 0;
-  if (f.phase === 'play' && f.idx + 1 < FLAME_SEQ.length) {
-    const restante = item.ms - f.t;
-    if (restante < FLAME_XFADE) { next = FLAME_SEQ[f.idx + 1]; blend = 1 - restante / FLAME_XFADE; }
-  }
-
-  const img = FLAME_IMGS[item.i];
-  if (!(img.complete && img.naturalWidth)) return;
-  const wid = img.naturalWidth * FLAME_SCALE;
-  const hgt = img.naturalHeight * FLAME_SCALE;
-  const x = W - wid;
-  const y = H - hgt + f.rise * FLAME_RISE;
-
-  const prev = ctx.imageSmoothingEnabled;
-  const prevQ = ctx.imageSmoothingQuality;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.save();
-
-  // clarão quente atrás: separa o osso escuro do cenário noturno
-  const flick = 0.88 + 0.12 * Math.sin(monTick * 0.33);
-  const gx = x + wid * 0.55, gy = y + hgt * 0.40;
-  const rad = Math.max(wid * 1.15, hgt * 0.72);
-  const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
-  glow.addColorStop(0, `rgba(255,150,60,${(0.30 * f.alpha * flick).toFixed(3)})`);
-  glow.addColorStop(0.55, `rgba(255,92,24,${(0.11 * f.alpha * flick).toFixed(3)})`);
-  glow.addColorStop(1, 'rgba(255,80,20,0)');
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = glow;
-  ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
-  ctx.globalCompositeOperation = 'source-over';
-
-  drawFlameFrame(img, f.alpha);
-  if (next) drawFlameFrame(FLAME_IMGS[next.i], f.alpha * blend);
-  ctx.restore();
-  ctx.imageSmoothingEnabled = prev;
-  ctx.imageSmoothingQuality = prevQ;
-}
-
 // ===== Aparição demoníaca (lado esquerdo, só na Vila do Corvo) =====
-// Oposta à caveira de fogo: a mão agarra a borda, o demônio se inclina para fora
+// A mão agarra a borda, o demônio se inclina para fora
 // e chega a esticar a garra para a arena. Quadros espelhados para olhar para dentro.
 const DEMON_IMGS = [];
 for (let i = 0; i < 4; i++) {
@@ -1358,16 +1248,13 @@ const DEMON_SEQ = [
 const DEMON_SCALE = 150 / 450;   // 150 unidades de altura
 const DEMON_XFADE = 100;         // mistura entre poses (ms)
 const DEMON_SLIDE = 12;          // quanto sai da borda esquerda (unidades)
-const DEMON = { phase: 'wait', idx: 0, t: 0, timer: 700, alpha: 0, slide: 0 };
+const DEMON = { phase: 'wait', idx: 0, t: 0, timer: 300, alpha: 0, slide: 0 };
 
 function updateDemon() {
   const d = DEMON;
-  if (SCENE !== 'village') { d.phase = 'wait'; d.alpha = 0; d.timer = 700; d.slide = 0; return; }
+  if (SCENE !== 'village') { d.phase = 'wait'; d.alpha = 0; d.timer = 300; d.slide = 0; return; }
   if (d.phase === 'wait') {
     if (--d.timer <= 0) {
-      // Uma aparição por vez: espera a caveira de fogo terminar.
-      if (FLAME.phase === 'play' || FLAME.phase === 'out') { d.timer = 1; return; }
-      FLAME.timer = Math.max(FLAME.timer, 1500);   // ~25 s de folga para o outro lado
       d.phase = 'play'; d.idx = 0; d.t = 0; d.alpha = 0; d.slide = 1;
     }
     return;
@@ -1377,7 +1264,7 @@ function updateDemon() {
     d.slide = Math.min(1, d.slide + 0.02);
     if (d.alpha <= 0) {
       d.phase = 'wait'; d.alpha = 0; d.slide = 0; d.idx = 0;
-      d.timer = 900 + Math.floor(Math.random() * 1500);
+      d.timer = 720 + Math.floor(Math.random() * 1080);
     }
     return;
   }
@@ -1987,7 +1874,7 @@ const DEMON_SHEET = (() => {
     imgs[a] = im;
   }
   return {
-    imgs, cw: 81, ch: 71, footX: 40, footY: 68, ss: 1.5, row: () => 0,
+    imgs, cw: 81, ch: 71, footX: 40, footY: 68, ss: 1.5, row: () => 0, facesLeft: true,
     anims: {
       idle: { img: 'idle', n: 4 }, walk: { img: 'flying', n: 4 }, attack: { img: 'attack', n: 8 },
       hurt: { img: 'hurt', n: 4 }, death: { img: 'death', n: 7 }
@@ -2943,7 +2830,8 @@ function drawMonster(m) {
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.fillRect(Math.round(m.x) - Math.round(shadowW / 2), GROUND + 1, shadowW, 1);
   ctx.translate(Math.round(m.x), GROUND - (m.hover || 0));
-  ctx.scale(m.facing < 0 ? -1 : 1, 1);
+  const flip = sh.facesLeft ? m.facing > 0 : m.facing < 0;
+  ctx.scale(flip ? -1 : 1, 1);
   ctx.drawImage(sh._tmp, 0, 0, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
   ctx.restore();
   // barra de vida (o chefe usa a barra grande no topo)
@@ -3075,7 +2963,6 @@ function drawBossBars() {
 function update(e) {
   updatePeekSkull();
   updateObelisk();
-  updateFlame();
   updateDemon();
   const A = P.atk;
 
@@ -3304,7 +3191,6 @@ function render(t) {
 
   drawPeekSkull();   // caveira espreitando nas bordas
   drawDemon();       // aparição demoníaca (lado esquerdo, só na Vila do Corvo)
-  drawFlame();       // aparição de fogo (só na Vila do Corvo)
 
   R(ctx, Math.round(P.x) - 6, GROUND + 1, 12, 1, 'rgba(0,0,0,0.4)');
 
@@ -3341,7 +3227,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.46"></script>
-<script src="ui.js?v=2.46"></script>
+<script src="items.js?v=2.47"></script>
+<script src="ui.js?v=2.47"></script>
 </body>
 </html>
