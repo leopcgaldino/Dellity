@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.29">
+<link rel="stylesheet" href="ui.css?v=2.30">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -306,6 +306,7 @@
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
       <div class="credits-line"><span>Cenário Noite Eterna</span><b>Unknown Nights (pacote de cenários)</b></div>
       <div class="credits-line"><span>Cenário Castelo Gótico</span><b>Dark Gothic Castle (HD e pixel)</b></div>
+      <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
@@ -1048,6 +1049,66 @@ function sceneBg() {
   if (!s) return BG_CANVAS;
   if (s.bgCanvas) return s.bgCanvas;
   return artScene(SCENE) || BG_CANVAS;
+}
+
+// ===== Caveira espreitando na lateral =====
+// Duas poses da arte (mão aberta / mão esticada). Entra pela borda, fica um tempo
+// trocando de quadro e recolhe. É puramente decorativa.
+const SKULL_FRAMES = [new Image(), new Image()];
+SKULL_FRAMES[0].src = 'skull/peek_a.png';
+SKULL_FRAMES[1].src = 'skull/peek_b.png';
+const PEEK = { phase: 'wait', timer: 420, side: 1, t: 0, emerged: 0, frame: 0 };
+function updatePeekSkull() {
+  const p = PEEK;
+  if (p.phase === 'wait') {
+    if (--p.timer <= 0) { p.phase = 'in'; p.t = 0; p.side = Math.random() < 0.5 ? -1 : 1; }
+  } else if (p.phase === 'in') {
+    p.t++;
+    p.emerged = Math.min(1, p.t / 40);
+    if (p.t >= 40) { p.phase = 'hold'; p.timer = 280 + Math.floor(Math.random() * 220); }
+  } else if (p.phase === 'hold') {
+    p.t++;
+    if (p.t % 26 === 0) p.frame = (p.frame + 1) % 2;
+    if (--p.timer <= 0) { p.phase = 'out'; p.t = 0; }
+  } else if (p.phase === 'out') {
+    p.t++;
+    p.emerged = Math.max(0, 1 - p.t / 45);
+    if (p.t >= 45) { p.phase = 'wait'; p.timer = 420 + Math.floor(Math.random() * 480); p.emerged = 0; }
+  }
+}
+function drawPeekSkull() {
+  const p = PEEK;
+  if (p.emerged <= 0) return;
+  const img = SKULL_FRAMES[p.frame];
+  if (!(img.complete && img.naturalWidth)) return;
+  const hgt = 104;
+  const wid = hgt * (img.naturalWidth / img.naturalHeight);
+  const bx = p.side > 0 ? W - wid * p.emerged : wid * p.emerged - wid;
+  const by = H - hgt + Math.sin(p.t * 0.09) * 1.2;
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = true;
+  // Brilho roxo nos olhos: separa a caveira do fundo escuro.
+  const ex = p.side > 0 ? bx + wid * 0.52 : bx + wid * 0.48;
+  const ey = by + hgt * 0.36;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const glow = ctx.createRadialGradient(ex, ey, 1, ex, ey, wid * 0.6);
+  glow.addColorStop(0, 'rgba(150,90,255,0.30)');
+  glow.addColorStop(0.5, 'rgba(110,60,200,0.10)');
+  glow.addColorStop(1, 'rgba(110,60,200,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(ex - wid * 0.6, ey - wid * 0.6, wid * 1.2, wid * 1.2);
+  ctx.restore();
+  ctx.save();
+  if (p.side < 0) {
+    ctx.translate(bx + wid, by);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0, wid, hgt);
+  } else {
+    ctx.drawImage(img, bx, by, wid, hgt);
+  }
+  ctx.restore();
+  ctx.imageSmoothingEnabled = prev;
 }
 
 // ===== Casas de fundo (decoração: sem colisão, não podem ser atacadas) =====
@@ -2681,6 +2742,7 @@ function drawBossBars() {
 
 // ===== Atualização (passo fixo de 60 Hz) =====
 function update(e) {
+  updatePeekSkull();
   const A = P.atk;
 
   if (P.dead) {
@@ -2905,6 +2967,8 @@ function render(t) {
     R(ctx, tc.x - 1, tc.y - 5, 1, 1, '#fff4c2');
   }
 
+  drawPeekSkull();   // caveira espreitando nas bordas
+
   R(ctx, Math.round(P.x) - 6, GROUND + 1, 12, 1, 'rgba(0,0,0,0.4)');
 
   ctx.save();
@@ -2939,7 +3003,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.29"></script>
-<script src="ui.js?v=2.29"></script>
+<script src="items.js?v=2.30"></script>
+<script src="ui.js?v=2.30"></script>
 </body>
 </html>

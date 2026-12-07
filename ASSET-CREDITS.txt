@@ -49,6 +49,11 @@ Castelo Gótico
 "Dark Gothic Castle" nas versões HD (1920x1080) e pixel (192x108), cada uma com
 camada de sprites separada (janelas, lua e detalhes), fornecidas pelo usuário do projeto.
 
+Caveira espreitando
+-------------------
+Arte fornecida pelo usuário. Foram extraídas duas poses (mão aberta e mão esticada),
+recortadas do fundo branco e usadas como decoração animada nas bordas da fase.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
