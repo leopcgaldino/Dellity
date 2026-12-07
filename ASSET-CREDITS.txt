@@ -45,6 +45,12 @@ Arte fornecida pelo usuário (duas pranchas 4x2). Três poses extraídas e recor
 fundo branco e da barra verde, usadas só na Vila do Corvo. As poses sobem do rodapé
 direito e se misturam em crossfade curto; a caveira azul do topo fica desativada ali.
 
+Aparição demoníaca
+------------------
+Arte fornecida pelo usuário (quatro quadros 2000x2000). O demônio foi recortado do
+fundo branco e da parede verde, espelhado e ancorado na borda esquerda da Vila do
+Corvo: a mão agarra a borda, o corpo se inclina e a garra chega a avançar na arena.
+
 Obelisco
 --------
 "FlyingObelisk_Simple" (13 quadros de 200x400), fornecido pelo usuário do projeto.
