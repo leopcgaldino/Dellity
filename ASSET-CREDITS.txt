@@ -39,6 +39,12 @@ Caveira espreitando
 Arte fornecida pelo usuário. Foram extraídas duas poses (mão aberta e mão esticada),
 recortadas do fundo branco e usadas como decoração animada nas bordas da fase.
 
+Aparição de fogo
+----------------
+Arte fornecida pelo usuário (duas pranchas 2x2). Oito quadros extraídos, recortados do
+fundo branco e da barra verde, usados só na Vila do Corvo. O quadro de fumaça ficou de
+fora porque a fumaça havia sido pintada sobre o fundo verde.
+
 Obelisco
 --------
 "FlyingObelisk_Simple" (13 quadros de 200x400), fornecido pelo usuário do projeto.

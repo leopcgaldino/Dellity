@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.40">
+<link rel="stylesheet" href="ui.css?v=2.41">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -304,6 +304,7 @@
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
       <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Aparição de fogo (Vila do Corvo)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Pântano dos Espíritos</span><b>arte fornecida pelo usuário</b></div>
@@ -1225,6 +1226,65 @@ function drawPeekSkull() {
   } else {
     ctx.drawImage(img, bx, by, wid, hgt);
   }
+  ctx.restore();
+  ctx.imageSmoothingEnabled = prev;
+}
+
+// ===== Aparição de fogo (somente na Vila do Corvo) =====
+// Segunda criatura, independente da caveira do topo: sai do canto inferior direito,
+// cresce em chamas, segura o fogo no peito e se recolhe.
+const FLAME_IMGS = [];
+for (let i = 0; i < 8; i++) {
+  const im = new Image();
+  im.src = 'flame/flame_' + i + '.png';
+  FLAME_IMGS.push(im);
+}
+// O quadro 6 ficou de fora: a fumaça foi pintada sobre o fundo verde e virou uma mancha.
+const FLAME_SEQ = [
+  { i: 0, ms: 900 }, { i: 1, ms: 700 }, { i: 2, ms: 700 }, { i: 3, ms: 850 },
+  { i: 4, ms: 1600 }, { i: 5, ms: 700 }, { i: 7, ms: 1100 }
+];
+const FLAME = { active: false, idx: 0, t: 0, timer: 1500, alpha: 0 };
+function updateFlame() {
+  if (SCENE !== 'village') { FLAME.active = false; FLAME.alpha = 0; FLAME.timer = 1500; return; }
+  if (!FLAME.active) {
+    if (--FLAME.timer <= 0) { FLAME.active = true; FLAME.idx = 0; FLAME.t = 0; FLAME.alpha = 0; }
+    return;
+  }
+  FLAME.t += 1000 / 60;
+  let guard = 0;
+  while (FLAME.t >= FLAME_SEQ[FLAME.idx].ms && guard++ < 12) {
+    FLAME.t -= FLAME_SEQ[FLAME.idx].ms;
+    FLAME.idx++;
+    if (FLAME.idx >= FLAME_SEQ.length) {
+      FLAME.active = false; FLAME.idx = 0; FLAME.alpha = 0;
+      FLAME.timer = 2400 + Math.floor(Math.random() * 3000);
+      return;
+    }
+  }
+  FLAME.alpha = Math.min(1, FLAME.alpha + 0.05);
+}
+function drawFlame() {
+  if (!FLAME.active) return;
+  const img = FLAME_IMGS[FLAME_SEQ[FLAME.idx].i];
+  if (!(img.complete && img.naturalWidth)) return;
+  const hgt = 124;
+  const wid = hgt * (img.naturalWidth / img.naturalHeight);
+  const x = W - wid;
+  const y = H - hgt;
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = true;
+  ctx.save();
+  ctx.globalAlpha = FLAME.alpha;
+  const gx = x + wid * 0.55, gy = y + hgt * 0.45;
+  const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, wid * 0.85);
+  glow.addColorStop(0, 'rgba(255,130,40,0.22)');
+  glow.addColorStop(1, 'rgba(255,90,20,0)');
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = glow;
+  ctx.fillRect(gx - wid, gy - wid, wid * 2, wid * 2);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(img, x, y, wid, hgt);
   ctx.restore();
   ctx.imageSmoothingEnabled = prev;
 }
@@ -2858,6 +2918,7 @@ function drawBossBars() {
 function update(e) {
   updatePeekSkull();
   updateObelisk();
+  updateFlame();
   const A = P.atk;
 
   if (P.dead) {
@@ -3084,6 +3145,7 @@ function render(t) {
   }
 
   drawPeekSkull();   // caveira espreitando nas bordas
+  drawFlame();       // aparição de fogo (só na Vila do Corvo)
 
   R(ctx, Math.round(P.x) - 6, GROUND + 1, 12, 1, 'rgba(0,0,0,0.4)');
 
@@ -3120,7 +3182,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.40"></script>
-<script src="ui.js?v=2.40"></script>
+<script src="items.js?v=2.41"></script>
+<script src="ui.js?v=2.41"></script>
 </body>
 </html>
