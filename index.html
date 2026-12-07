@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.33">
+<link rel="stylesheet" href="ui.css?v=2.34">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -307,6 +307,7 @@
       <div class="credits-line"><span>Cenário Castelo Gótico</span><b>Dark Gothic Castle (HD e pixel)</b></div>
       <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
@@ -1025,7 +1026,14 @@ const SCENES = {
     src: 'scenes/castle_gothic_px.png', over: 'scenes/castle_gothic_px_sprite.png',
     smooth: false, ground: 0.84, floor: 'stone', thumb: 'scenes/castle_gothic_px.png'
   },
-  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', ground: 0.85, floor: 'grass', thumb: 'scenes/rupture.png', pack: true }
+  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', ground: 0.85, floor: 'grass', thumb: 'scenes/rupture.png', pack: true },
+  eyes: {
+    label: 'Olhos na Névoa',
+    // As 4 fotos enviadas: três iguais (olhos abertos) e uma sem os olhos.
+    // O cenário cruza as duas imagens num piscar curto a cada ~4,6 s.
+    blink: { open: 'scenes/eyes_open.png', closed: 'scenes/eyes_closed.png', period: 4600, duration: 240 },
+    ground: 0.86, floor: 'stone', thumb: 'scenes/eyes_open.png'
+  }
 };
 for (const [slug, nome, ground, floor] of NIGHTS) {
   SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', ground, floor, thumb: 'scenes/night_' + slug + '.png', pack: true };
@@ -1043,11 +1051,41 @@ function artScene(id) {
   }
   return SCENE_CACHE[id];
 }
+// Cenas animadas (ex.: olhos piscando) montam um canvas por imagem e misturam no tempo.
+const ART_FRAME_CACHE = {};
+function artFrameCanvas(src, opts) {
+  if (!ART_FRAME_CACHE[src]) {
+    ART_FRAME_CACHE[src] = buildArtScene(src, opts.over, { smooth: opts.smooth !== false, ground: opts.ground, floor: opts.floor });
+  }
+  return ART_FRAME_CACHE[src];
+}
+let BLEND_CV = null;
+function blendCanvas(a, b, alpha) {
+  if (!BLEND_CV) { BLEND_CV = document.createElement('canvas'); BLEND_CV.width = a.width; BLEND_CV.height = a.height; }
+  const g = BLEND_CV.getContext('2d');
+  g.clearRect(0, 0, BLEND_CV.width, BLEND_CV.height);
+  g.drawImage(a, 0, 0);
+  g.globalAlpha = alpha;
+  g.drawImage(b, 0, 0);
+  g.globalAlpha = 1;
+  return BLEND_CV;
+}
 let SCENE = 'castle';
 function sceneBg() {
   const s = SCENES[SCENE];
   if (!s) return BG_CANVAS;
   if (s.bgCanvas) return s.bgCanvas;
+  if (s.blink) {
+    const open = artFrameCanvas(s.blink.open, s);
+    const closed = artFrameCanvas(s.blink.closed, s);
+    if (!s._prebuilt) s._prebuilt = true;
+    const phase = performance.now() % s.blink.period;
+    const t = phase - (s.blink.period - s.blink.duration);
+    if (t <= 0) return open;
+    const k = Math.min(1, t / s.blink.duration);
+    const a = k < 0.4 ? k / 0.4 : (k < 0.6 ? 1 : (1 - k) / 0.4);
+    return a < 0.02 ? open : blendCanvas(open, closed, a);
+  }
   return artScene(SCENE) || BG_CANVAS;
 }
 
@@ -3063,7 +3101,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.33"></script>
-<script src="ui.js?v=2.33"></script>
+<script src="items.js?v=2.34"></script>
+<script src="ui.js?v=2.34"></script>
 </body>
 </html>

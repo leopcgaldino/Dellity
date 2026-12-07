@@ -54,6 +54,11 @@ Obelisco
 "FlyingObelisk_Simple" (13 quadros de 200x400), fornecido pelo usuário do projeto.
 É o pilar central que carrega a vida da equipe.
 
+Olhos na Névoa
+--------------
+Quatro imagens fornecidas pelo usuário (2814x1536). Três são idênticas (olhos abertos) e
+uma é a versão sem os olhos; o cenário alterna entre elas para criar o piscar.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
