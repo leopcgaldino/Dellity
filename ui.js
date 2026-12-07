@@ -794,7 +794,7 @@ function toggleSpeed() {
 function applyOptions() {
   FIGHT = !!OPTIONS.auto;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
-  SCENE = OPTIONS.scene === 'lava' ? 'lava' : 'castle';
+  SCENE = ['lava', 'unknown'].includes(OPTIONS.scene) ? OPTIONS.scene : 'castle';
   ANTI_LOCK = !!OPTIONS.antiLock;
   DEBUG = !!OPTIONS.debug;
   setAssassinSkin(OPTIONS.skin ? 1 : 0);
@@ -803,9 +803,10 @@ function applyOptions() {
 function renderOptions() {
   const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
   const perfil = OPTIONS.autoUseProfile || 'equilibrado';
+  const cenarioLabel = { castle: 'CASTELO', lava: 'LAVA', unknown: 'NOITE ETERNA' }[OPTIONS.scene] || 'CASTELO';
   els.optionsList.innerHTML = row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
-    row('Cenário', OPTIONS.scene === 'lava' ? 'LAVA' : 'CASTELO', 'scene', OPTIONS.scene === 'lava') +
+    row('Cenário', cenarioLabel, 'scene', OPTIONS.scene !== 'castle') +
     row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
@@ -826,6 +827,11 @@ function toggleOption(key) {
     return;
   }
   if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  else if (key === 'scene') {
+    const ordem = ['castle', 'lava', 'unknown'];
+    const i = Math.max(0, ordem.indexOf(OPTIONS.scene));
+    OPTIONS.scene = ordem[(i + 1) % ordem.length];
+  }
   else if (key === 'autoUseProfile') {
     const ordem = ['conservador', 'equilibrado', 'agressivo'];
     const i = ordem.indexOf(OPTIONS.autoUseProfile);

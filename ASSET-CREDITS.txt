@@ -39,6 +39,11 @@ Animações Idle, Flying, Attack, Hurt, Death e projétil (versão com contorno)
 Licença do autor: uso em qualquer projeto pessoal ou comercial; proibido revender
 ou redistribuir como asset de jogo; não converter para NFT. Crédito não obrigatório.
 
+Cenário Noite Eterna
+--------------------
+Pacote "Unknown Nights" (cenários em pixel art, 2560x1440).
+Neste projeto é usado o cenário "Rupture of Babel", recortado para a moldura da fase.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
