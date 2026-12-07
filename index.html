@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.47">
+<link rel="stylesheet" href="ui.css?v=2.48">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -2057,6 +2057,12 @@ const BOSS_DEFS = [
   { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
   { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' }
 ];
+// Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
+// onda 20 -> BOSS I de novo, e assim por diante.
+function bossForWave(wave) {
+  if (wave % 5 !== 0) return -1;
+  return ((wave / 5 - 1) % BOSS_DEFS.length + BOSS_DEFS.length) % BOSS_DEFS.length;
+}
 let SHOCKS = [];   // ondas de choque dos golpes dos chefes
 let SHAKE = 0;     // tremor dos personagens enquanto o impacto dura
 function addShock(x, color) { SHOCKS.push({ x, t: 0, color }); }
@@ -2255,16 +2261,18 @@ function updateFight() {
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
-      // A cada cinco ondas, o Caranguejo Obsidiano surge como chefe da onda.
-      if (WAVE % 5 === 0 && !MONSTERS.some((m) => m.boss === 3 && !m.dead)) spawnBoss(2);
+      // A cada cinco ondas um chefe surge, alternando entre os tres.
+      const bossIdx = bossForWave(WAVE);
+      if (bossIdx >= 0 && !MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead)) spawnBoss(bossIdx);
     }
     return;
   }
   spawnT++;
   const quota = waveQuota(WAVE);
   const alive = MONSTERS.filter((m) => !m.dead).length;
-  // O chefe da onda (Caranguejo) precisa cair antes da onda terminar.
-  const waveBossAlive = MONSTERS.some((m) => m.boss === 3 && !m.dead);
+  // O chefe sorteado para a onda precisa cair antes de ela terminar.
+  const bossIdx = bossForWave(WAVE);
+  const waveBossAlive = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
   if (!waveBossAlive && (waveKilled >= quota || (waveSpawned >= quota && alive === 0))) {
     waveEnding = true; waveWait = 0;
     grantWaveXP();
@@ -3227,7 +3235,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.47"></script>
-<script src="ui.js?v=2.47"></script>
+<script src="items.js?v=2.48"></script>
+<script src="ui.js?v=2.48"></script>
 </body>
 </html>
