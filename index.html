@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.36">
+<link rel="stylesheet" href="ui.css?v=2.37">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -1037,18 +1037,15 @@ const SCENES = {
   },
   ghost: {
     label: 'Pântano dos Espíritos',
-    // Sequência de 7 quadros (o 3º arquivo enviado era duplicado): fantasmas
-    // se juntam, formam o vórtice e explodem em partículas, em loop.
+    // Só os três primeiros quadros, em ping-pong (0→1→2→1→0): fantasmas à deriva,
+    // sem o vórtice e a explosão, que puxavam demais a atenção.
     anim: {
-      fade: 420, loopFade: 900,
+      fade: 480, loopFade: 700,
       frames: [
-        { src: 'scenes/ghost_0.jpg', ms: 2600 },
-        { src: 'scenes/ghost_1.jpg', ms: 1400 },
-        { src: 'scenes/ghost_2.jpg', ms: 1300 },
-        { src: 'scenes/ghost_3.jpg', ms: 1500 },
-        { src: 'scenes/ghost_4.jpg', ms: 1500 },
-        { src: 'scenes/ghost_5.jpg', ms: 2000 },
-        { src: 'scenes/ghost_6.jpg', ms: 900 }
+        { src: 'scenes/ghost_0.jpg', ms: 3000 },
+        { src: 'scenes/ghost_1.jpg', ms: 1600 },
+        { src: 'scenes/ghost_2.jpg', ms: 1600 },
+        { src: 'scenes/ghost_1.jpg', ms: 1600 }
       ]
     },
     ground: 0.88, floor: 'moss', thumb: 'scenes/ghost_0.jpg'
@@ -3137,7 +3134,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.36"></script>
-<script src="ui.js?v=2.36"></script>
+<script src="items.js?v=2.37"></script>
+<script src="ui.js?v=2.37"></script>
 </body>
 </html>
