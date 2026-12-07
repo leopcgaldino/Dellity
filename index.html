@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.31">
+<link rel="stylesheet" href="ui.css?v=2.32">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -1080,10 +1080,11 @@ function drawPeekSkull() {
   if (p.emerged <= 0) return;
   const img = SKULL_FRAMES[p.frame];
   if (!(img.complete && img.naturalWidth)) return;
-  const hgt = 104;
+  const hgt = 96;
   const wid = hgt * (img.naturalWidth / img.naturalHeight);
   const bx = p.side > 0 ? W - wid * p.emerged : wid * p.emerged - wid;
-  const by = H - hgt + Math.sin(p.t * 0.09) * 1.2;
+  // No alto da moldura, longe do portal onde os monstros nascem.
+  const by = -74 + Math.sin(p.t * 0.09) * 1.4;
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = true;
   // Brilho roxo nos olhos: separa a caveira do fundo escuro.
@@ -2977,7 +2978,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.31"></script>
-<script src="ui.js?v=2.31"></script>
+<script src="items.js?v=2.32"></script>
+<script src="ui.js?v=2.32"></script>
 </body>
 </html>
