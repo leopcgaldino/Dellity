@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.26">
+<link rel="stylesheet" href="ui.css?v=2.27">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -882,38 +882,60 @@ function buildLava() {
 const BG_LAVA = buildLava();
 
 // ===== Cenários de arte importada =====
-// A arte 16:9 ocupa a faixa jogável (320×180). O céu extra acima é preenchido esticando
-// o topo da própria imagem, para a moldura não ficar com buraco.
+// A arte 16:9 é ancorada pela "linha do chão": a fração vertical informada em `ground`
+// é posicionada exatamente em GROUND (onde ficam os pés). O que sobra acima vira céu
+// (topo espelhado) e o que sobra abaixo vira primeiro plano (base espelhada).
 function buildArtScene(baseSrc, overSrc, opts = {}) {
   const b = document.createElement('canvas');
-  b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;   // resolução real do canvas
+  b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;
   const g = b.getContext('2d');
   const worldH = H * PX;
-  const worldY = b.height - worldH;
+  const ground = opts.ground === undefined ? 0.85 : opts.ground;
+  const imgTop = (GROUND - ground * H) * PX + SKY_EXTRA * PX;   // canvas y do topo da arte
+  const imgBottom = imgTop + worldH;
   const base = new Image();
   const over = overSrc ? new Image() : null;
   let loaded = 0;
   const need = over ? 2 : 1;
   const paint = () => {
     if (++loaded < need) return;
+    // Compõe base + camada de sprites uma única vez, na resolução do canvas.
+    const world = document.createElement('canvas');
+    world.width = b.width; world.height = worldH;
+    const wg = world.getContext('2d');
+    wg.imageSmoothingEnabled = opts.smooth !== false;
+    wg.imageSmoothingQuality = 'high';
+    wg.drawImage(base, 0, 0, world.width, world.height);
+    if (over) wg.drawImage(over, 0, 0, world.width, world.height);
+
+    g.clearRect(0, 0, b.width, b.height);
     g.imageSmoothingEnabled = opts.smooth !== false;
     g.imageSmoothingQuality = 'high';
-    g.clearRect(0, 0, b.width, b.height);
-    g.drawImage(base, 0, worldY, b.width, worldH);
-    if (over) g.drawImage(over, 0, worldY, b.width, worldH);
-    // Céu: espelha o topo da arte para preencher o céu extra (continua as nuvens sem esticar listras).
-    if (worldY > 0) {
-      const srcH = Math.min(base.naturalHeight, Math.max(8, Math.round(base.naturalHeight * 0.22)));
+    g.drawImage(world, 0, imgTop, b.width, worldH);
+
+    // Céu: espelha o topo da arte para preencher a moldura acima.
+    if (imgTop > 0) {
+      const srcH = Math.max(4, Math.round(world.height * 0.22));
       g.save();
-      g.translate(0, worldY);
+      g.translate(0, imgTop);
       g.scale(1, -1);
-      g.drawImage(base, 0, 0, base.naturalWidth, srcH, 0, 0, b.width, worldY);
+      g.drawImage(world, 0, 0, world.width, srcH, 0, 0, b.width, imgTop);
       g.restore();
-      const grd = g.createLinearGradient(0, 0, 0, worldY);
+      const grd = g.createLinearGradient(0, 0, 0, imgTop);
       grd.addColorStop(0, 'rgba(3,2,8,0.92)');
       grd.addColorStop(1, 'rgba(3,2,8,0)');
       g.fillStyle = grd;
-      g.fillRect(0, 0, b.width, worldY);
+      g.fillRect(0, 0, b.width, imgTop);
+    }
+    // Primeiro plano: estica a base da arte e escurece, para o chão não terminar seco.
+    if (imgBottom < b.height) {
+      const fgH = b.height - imgBottom;
+      g.drawImage(world, 0, world.height - 2, world.width, 2, 0, imgBottom, b.width, fgH);
+      const grd = g.createLinearGradient(0, imgBottom, 0, b.height);
+      grd.addColorStop(0, 'rgba(0,0,0,0)');
+      grd.addColorStop(1, 'rgba(0,0,0,0.62)');
+      g.fillStyle = grd;
+      g.fillRect(0, imgBottom, b.width, fgH);
     }
   };
   base.onload = paint;
@@ -929,17 +951,17 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
 const SCENE_CACHE = {};
 const SCENE_CACHE_MAX = 2;
 const NIGHTS = [
-  ['abandoned_hardware', 'Galpão Abandonado'],
-  ['beauty_potion', 'Poção da Beleza'],
-  ['coop_intruder', 'Invasor do Galinheiro'],
-  ['lovecraftian_train', 'Trem Lovecraftiano'],
-  ['new_letter', 'Carta Perdida'],
-  ['puppet_king', 'Rei Fantoche'],
-  ['skybox_village', 'Vila dos Céus'],
-  ['snail_village', 'Vila dos Caracóis'],
-  ['spider_desktop', 'Mesa da Aranha'],
-  ['toymakers_room', 'Oficina de Brinquedos'],
-  ['underwater_sulphur_lake', 'Lago de Enxofre']
+  ['abandoned_hardware', 'Galpão Abandonado', 0.86],
+  ['beauty_potion', 'Poção da Beleza', 0.85],
+  ['coop_intruder', 'Invasor do Galinheiro', 0.85],
+  ['lovecraftian_train', 'Trem Lovecraftiano', 0.69],
+  ['new_letter', 'Carta Perdida', 0.84],
+  ['puppet_king', 'Rei Fantoche', 0.84],
+  ['skybox_village', 'Vila dos Céus', 0.75],
+  ['snail_village', 'Vila dos Caracóis', 0.86],
+  ['spider_desktop', 'Mesa da Aranha', 0.84],
+  ['toymakers_room', 'Oficina de Brinquedos', 0.79],
+  ['underwater_sulphur_lake', 'Lago de Enxofre', 0.92]
 ];
 // decor: desenha casas/cabra/Serafim · torches: tochas do castelo · pack: pacote Noite Eterna
 const SCENES = {
@@ -948,17 +970,17 @@ const SCENES = {
   gothic: {
     label: 'Castelo Gótico',
     src: 'scenes/castle_gothic_hr.png', over: 'scenes/castle_gothic_hr_sprite.png',
-    thumb: 'scenes/castle_gothic_hr.png'
+    ground: 0.84, thumb: 'scenes/castle_gothic_hr.png'
   },
   gothicpx: {
     label: 'Castelo Pixel',
     src: 'scenes/castle_gothic_px.png', over: 'scenes/castle_gothic_px_sprite.png',
-    smooth: false, thumb: 'scenes/castle_gothic_px.png'
+    smooth: false, ground: 0.84, thumb: 'scenes/castle_gothic_px.png'
   },
-  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', thumb: 'scenes/rupture.png', pack: true }
+  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', ground: 0.85, thumb: 'scenes/rupture.png', pack: true }
 };
-for (const [slug, nome] of NIGHTS) {
-  SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', thumb: 'scenes/night_' + slug + '.png', pack: true };
+for (const [slug, nome, ground] of NIGHTS) {
+  SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', ground, thumb: 'scenes/night_' + slug + '.png', pack: true };
 }
 function artScene(id) {
   const s = SCENES[id];
@@ -969,7 +991,7 @@ function artScene(id) {
       const velho = chaves.shift();
       if (velho !== SCENE) delete SCENE_CACHE[velho];
     }
-    SCENE_CACHE[id] = buildArtScene(s.src, s.over, { smooth: s.smooth !== false });
+    SCENE_CACHE[id] = buildArtScene(s.src, s.over, { smooth: s.smooth !== false, ground: s.ground });
   }
   return SCENE_CACHE[id];
 }
@@ -2870,7 +2892,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.26"></script>
-<script src="ui.js?v=2.26"></script>
+<script src="items.js?v=2.27"></script>
+<script src="ui.js?v=2.27"></script>
 </body>
 </html>
