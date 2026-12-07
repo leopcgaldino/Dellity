@@ -1021,8 +1021,6 @@ const MON_LOOT = {
   fungal_6: { tier: 3, bias: ['weapon', 'chest'], itemChance: 0.23, consumable: 0.26 },       // Thorncap
   fungal_7: { tier: 2, bias: ['accessory'], itemChance: 0.19, consumable: 0.25 },             // Ghostcap
   fungal_8: { tier: 2, bias: ['weapon', 'accessory'], itemChance: 0.19, consumable: 0.30 },   // Sporeshaman
-  goblin_smasher: { tier: 2, bias: ['weapon', 'chest'], itemChance: 0.18, consumable: 0.28, goldMul: 1.2 },
-  goblin_brutal: { tier: 3, bias: ['weapon', 'gloves', 'offhand'], itemChance: 0.25, consumable: 0.30, goldMul: 1.8 },
   // Esqueletos: armadura e escudo; o campeão paga mais ouro.
   skeleton_white: { tier: 2, bias: ['armor', 'offhand'], itemChance: 0.20, consumable: 0.28 },
   skeleton_yellow: { tier: 3, bias: ['armor', 'weapon'], itemChance: 0.24, consumable: 0.26, goldMul: 1.4 },

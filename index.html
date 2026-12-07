@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.30">
+<link rel="stylesheet" href="ui.css?v=2.31">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -300,7 +300,6 @@
       <div class="credits-line"><span>Personagens e casas</span><b>elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
-      <div class="credits-line"><span>Goblin Smasher</span><b>Hobgoblin · asset enviado pelo usuário</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
@@ -1596,10 +1595,7 @@ const MON_DEFS = [
   { name: 'Blightbloat', hp: 9, walk: 9, attack: 9, death: 9 },
   { name: 'Thorncap', hp: 16, walk: 9, attack: 9, death: 9 },
   { name: 'Ghostcap', hp: 10, walk: 0, attack: 0, death: 9 },                // só Idle/Death
-  { name: 'Sporeshaman', hp: 11, walk: 9, attack: 9, death: 9 },
-  // Hobgoblin: arte 16×16 em tiras horizontais, exibida a 32×32 (ss = 0,5).
-  { name: 'Goblin Smasher', hp: 18, walk: 8, attack: 16, death: 12, sprite: 'hob', hurt: 2, speed: 0.48, hitAt: 22, attackDur: 48, attackCd: 55, dmg: [1, 6], halfWidth: 9 },
-  { name: 'Goblin Smasher Brutal', hp: 32, walk: 8, attack: 16, death: 12, sprite: 'hob', outline: true, hurt: 2, speed: 0.34, hitAt: 22, attackDur: 48, attackCd: 65, dmg: [2, 4], halfWidth: 10 }
+  { name: 'Sporeshaman', hp: 11, walk: 9, attack: 9, death: 9 }
 ];
 const MON_SHEETS = {};
 for (const key of ['idle', 'walk', 'attack', 'death', 'special']) {
@@ -1612,21 +1608,6 @@ const MON_SHEET = { cw: 160, ch: 160, footX: 80, footY: 128, ss: 2, cols: 9 };
 const MON_TMP = document.createElement('canvas');
 MON_TMP.width = MON_SHEET.cw; MON_TMP.height = MON_SHEET.ch;
 const MON_TMP_CTX = MON_TMP.getContext('2d');
-// Hobgoblin: uma tira por animação, sem grade de linhas.
-const HOB_SHEETS = {};
-const HOB_OUTLINE_SHEETS = {};
-for (const key of ['idle', 'run', 'attack', 'death', 'hurt']) {
-  const im = new Image();
-  im.src = 'hobgoblin_' + key + '.png';
-  HOB_SHEETS[key] = im;
-  const out = new Image();
-  out.src = 'hobgoblin_outline_' + key + '.png';
-  HOB_OUTLINE_SHEETS[key] = out;
-}
-const HOB_SHEET = { cw: 16, ch: 16, footX: 8, footY: 16, ss: 0.5, cols: 1 };
-const HOB_TMP = document.createElement('canvas');
-HOB_TMP.width = HOB_SHEET.cw; HOB_TMP.height = HOB_SHEET.ch;
-const HOB_TMP_CTX = HOB_TMP.getContext('2d');
 
 /* ===== Registro de monstros =====
    Antes, "tipo de monstro" era o índice da linha na folha dos cogumelos. Agora cada
@@ -1643,12 +1624,6 @@ const SHEET_FUNGAL = {
   row: (m) => m.row,
   anims: { idle: { n: 9 }, walk: { n: 9 }, attack: { n: 9 }, death: { n: 9 }, special: { n: 8 } }
 };
-// Hobgoblin: tiras horizontais 16×16 (versão normal e com contorno).
-const SHEET_HOB = {
-  imgs: HOB_SHEETS, cw: 16, ch: 16, footX: 8, footY: 16, ss: 0.5, row: () => 0,
-  anims: { idle: { n: 8 }, walk: { n: 8 }, attack: { n: 16 }, death: { n: 12 }, hurt: { n: 2 } }
-};
-const SHEET_HOB_OUT = Object.assign({}, SHEET_HOB, { imgs: HOB_OUTLINE_SHEETS });
 
 // Esqueletos: tiras de 96×64. O ataque usa a versão com VFX do pacote.
 function skelSheet(color) {
@@ -1690,11 +1665,11 @@ DEMON_PROJ_IMG.src = 'monsters/demon_projectile.png';
 const MON_DB = {};
 for (let i = 0; i < MON_DEFS.length; i++) {
   const d = MON_DEFS[i];
-  d.key = d.sprite === 'hob' ? (i === 9 ? 'goblin_smasher' : 'goblin_brutal') : 'fungal_' + i;
-  d.family = d.sprite === 'hob' ? 'goblin' : 'fungal';
-  d.sheet = d.sprite === 'hob' ? (d.outline ? SHEET_HOB_OUT : SHEET_HOB) : SHEET_FUNGAL;
+  d.key = 'fungal_' + i;
+  d.family = 'fungal';
+  d.sheet = SHEET_FUNGAL;
   d.rowIndex = i;
-  d.armor = d.sprite === 'hob' ? 2 : 1;
+  d.armor = 1;
   MON_DB[d.key] = d;
 }
 function defMon(key, cfg) {
@@ -1715,7 +1690,6 @@ defMon('demon', {
 // ===== Famílias e rotação por onda =====
 const MON_FAMILIES = {
   fungal: { label: 'O enxame fungal avança', unlock: 1, weight: 4, keys: ['fungal_0', 'fungal_1', 'fungal_2', 'fungal_3', 'fungal_4', 'fungal_5', 'fungal_6', 'fungal_7', 'fungal_8'] },
-  goblin: { label: 'Os goblins descem a colina', unlock: 2, weight: 2, keys: ['goblin_smasher', 'goblin_brutal'] },
   bones: { label: 'Os ossos despertam', unlock: 3, weight: 3, keys: ['skeleton_white', 'skeleton_yellow'] },
   demon: { label: 'As asas do vazio se abrem', unlock: 4, weight: 2, keys: ['demon'] }
 };
@@ -3003,7 +2977,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.30"></script>
-<script src="ui.js?v=2.30"></script>
+<script src="items.js?v=2.31"></script>
+<script src="ui.js?v=2.31"></script>
 </body>
 </html>

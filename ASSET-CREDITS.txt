@@ -21,11 +21,6 @@ Usado como o BOSS III (Caranguejo Obsidiano) no jogo.
 Uso pessoal e comercial permitido; não revender/redistribuir como asset.
 Crédito apreciado pelo autor original.
 
-Goblin Smasher
---------------
-Sprites Hobgoblin (Hobgoblin.zip), fornecidos pelo usuário do projeto.
-Variações no-outline e outline usadas como inimigo comum e elite.
-
 Esqueletos
 ----------
 Skeletons Free Pack (Skeleton_Sword, variantes White e Yellow).
