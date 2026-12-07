@@ -661,11 +661,15 @@ function statTotals(ci) {
 function totalMaxHp(ci) {
   return 80 + 5 * attrOf(ci, 'vit') + 10 * LEVELS[ci].lvl + statTotals(ci).hp;
 }
+// Ajuste global do dano dos heróis (jogador + aliados). Reduzido para o jogo
+// não virar uma varredura quando o time está bem equipado.
+const HERO_DMG_MULT = 0.8;
 function rollHit(f, n, sides) {
   const ci = f.ci !== undefined ? f.ci : CHARS.indexOf(CUR);
   const t = statTotals(ci);
   let roll = rollDice(n, sides) + forBonus(ci) + (t.atk || 0);
   roll *= fxMul(f, 'dmg');
+  roll *= HERO_DMG_MULT;
   const crit = Math.random() * 100 < (t.crit || 0);
   if (crit) roll *= 1.75;
   return { roll: Math.max(1, Math.round(roll)), crit };
@@ -1150,7 +1154,7 @@ function dropLootFor(m) {
     awardLootItem(first, 'item', m.x, 10);
     const second = makeLootItem(ci, level, biasB, { tier: baseInfo.tier, boss: true, minRarity: 'magic', exclude });
     awardLootItem(second, 'item', m.x, 22);
-    const thirdChance = m.boss >= 2 ? 0.75 : 0.5;
+    const thirdChance = m.boss >= 2 ? 0.55 : 0.35;
     if (Math.random() < thirdChance) {
       const third = makeLootItem(ci, level, ['weapon', 'armor', 'accessory', 'offhand'], { tier: baseInfo.tier, boss: true, minRarity: 'legendary', exclude });
       awardLootItem(third, 'item', m.x, 34);
@@ -1162,9 +1166,9 @@ function dropLootFor(m) {
 
   logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
-  const itemChance = Math.min(0.12, (baseInfo.itemChance || 0.14) * 0.55 + WAVE * 0.0015);
-  const materialChance = 0.025;
-  const consumableChance = Math.min(0.14, (baseInfo.consumable || 0.3) * 0.4);
+  const itemChance = Math.min(0.085, (baseInfo.itemChance || 0.14) * 0.38 + WAVE * 0.0012);
+  const materialChance = 0.018;
+  const consumableChance = Math.min(0.11, (baseInfo.consumable || 0.3) * 0.32);
   const roll = Math.random();
   if (roll < itemChance) {
     const item = makeLootItem(ci, level, baseInfo.bias, { tier: baseInfo.tier, boss: false, exclude });
