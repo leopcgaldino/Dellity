@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.34">
+<link rel="stylesheet" href="ui.css?v=2.35">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -308,6 +308,7 @@
       <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Cenário Pântano dos Espíritos</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
@@ -1033,6 +1034,24 @@ const SCENES = {
     // O cenário cruza as duas imagens num piscar curto a cada ~4,6 s.
     blink: { open: 'scenes/eyes_open.png', closed: 'scenes/eyes_closed.png', period: 4600, duration: 240 },
     ground: 0.86, floor: 'stone', thumb: 'scenes/eyes_open.png'
+  },
+  ghost: {
+    label: 'Pântano dos Espíritos',
+    // Sequência de 7 quadros (o 3º arquivo enviado era duplicado): fantasmas
+    // se juntam, formam o vórtice e explodem em partículas, em loop.
+    anim: {
+      fade: 420, loopFade: 900,
+      frames: [
+        { src: 'scenes/ghost_0.jpg', ms: 2600 },
+        { src: 'scenes/ghost_1.jpg', ms: 1400 },
+        { src: 'scenes/ghost_2.jpg', ms: 1300 },
+        { src: 'scenes/ghost_3.jpg', ms: 1500 },
+        { src: 'scenes/ghost_4.jpg', ms: 1500 },
+        { src: 'scenes/ghost_5.jpg', ms: 2000 },
+        { src: 'scenes/ghost_6.jpg', ms: 900 }
+      ]
+    },
+    ground: 0.88, floor: 'moss', thumb: 'scenes/ghost_0.jpg'
   }
 };
 for (const [slug, nome, ground, floor] of NIGHTS) {
@@ -1085,6 +1104,22 @@ function sceneBg() {
     const k = Math.min(1, t / s.blink.duration);
     const a = k < 0.4 ? k / 0.4 : (k < 0.6 ? 1 : (1 - k) / 0.4);
     return a < 0.02 ? open : blendCanvas(open, closed, a);
+  }
+  if (s.anim) {
+    const fr = s.anim.frames;
+    if (!s._prebuilt) {
+      s._prebuilt = true;
+      for (const f of fr) artFrameCanvas(f.src, s);   // pré-monta tudo: nada de quadro em branco
+    }
+    const total = s._total || (s._total = fr.reduce((a, f) => a + f.ms, 0));
+    let phase = performance.now() % total;
+    let i = 0;
+    while (phase >= fr[i].ms) { phase -= fr[i].ms; i = (i + 1) % fr.length; }
+    const cur = fr[i];
+    const prev = fr[(i - 1 + fr.length) % fr.length];
+    const fade = i === 0 ? (s.anim.loopFade || 900) : (s.anim.fade || 420);
+    if (phase < fade) return blendCanvas(artFrameCanvas(prev.src, s), artFrameCanvas(cur.src, s), phase / fade);
+    return artFrameCanvas(cur.src, s);
   }
   return artScene(SCENE) || BG_CANVAS;
 }
@@ -3101,7 +3136,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.34"></script>
-<script src="ui.js?v=2.34"></script>
+<script src="items.js?v=2.35"></script>
+<script src="ui.js?v=2.35"></script>
 </body>
 </html>

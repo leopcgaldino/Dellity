@@ -59,6 +59,11 @@ Olhos na Névoa
 Quatro imagens fornecidas pelo usuário (2814x1536). Três são idênticas (olhos abertos) e
 uma é a versão sem os olhos; o cenário alterna entre elas para criar o piscar.
 
+Pântano dos Espíritos
+---------------------
+Sete imagens fornecidas pelo usuário (2000x1091), em sequência: fantasmas dispersos,
+aglomeração, vórtice e explosão de partículas. O oitavo arquivo enviado era duplicado.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
