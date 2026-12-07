@@ -302,6 +302,8 @@
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Goblin Smasher</span><b>Hobgoblin · asset enviado pelo usuário</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
+      <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
@@ -566,6 +568,13 @@ window.addEventListener('keydown', (e) => {
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
   if (k === ';' || k === ':') spawnBoss(2);                          // ; ou Shift+;: invoca o BOSS III
   if (k === 'h') DEBUG = !DEBUG;
+  if (k === '[' || k === ']') {   // debug: alterna a família da onda
+    const fams = Object.keys(MON_FAMILIES);
+    const i = fams.indexOf(WAVE_THEME);
+    const next = fams[(i + (k === ']' ? 1 : fams.length - 1)) % fams.length];
+    WAVE_THEME = next; WAVE_MIX = null;
+    npcSay(MON_FAMILIES[next].label + '.');
+  }
   if (k === 'r') { P = makePlayer(); P.hp = P.maxHp = mhpOf(P.ci); P.essence = P.essenceMax; }
   if (k === 'b') SCENE = SCENE === 'castle' ? 'lava' : 'castle';
   if (k === 'l' && P.onGround && !P.dead) {   // debug de morte (antes era K; K agora abre habilidades)
@@ -1313,6 +1322,125 @@ const HOB_SHEET = { cw: 16, ch: 16, footX: 8, footY: 16, ss: 0.5, cols: 1 };
 const HOB_TMP = document.createElement('canvas');
 HOB_TMP.width = HOB_SHEET.cw; HOB_TMP.height = HOB_SHEET.ch;
 const HOB_TMP_CTX = HOB_TMP.getContext('2d');
+
+/* ===== Registro de monstros =====
+   Antes, "tipo de monstro" era o índice da linha na folha dos cogumelos. Agora cada
+   monstro tem uma chave própria (m.key) e uma folha de animação com a receita de desenho. */
+const MON_SCALE = 1.4;       // escala padrão dos monstros normais
+const MON_HP_MULT = 3;       // vida base ×3: monstro comum deixa de cair em um golpe
+const MON_DMG_MULT = 1.4;    // dano base ×1,4
+const MON_WAVE_HP = 0.35;    // vida cresce 35% por onda
+const MON_WAVE_DMG = 0.08;   // dano cresce 8% por onda
+
+// Cogumelos: grade 9×9, uma linha por monstro.
+const SHEET_FUNGAL = {
+  imgs: MON_SHEETS, cw: 160, ch: 160, footX: 80, footY: 128, ss: 2,
+  row: (m) => m.row,
+  anims: { idle: { n: 9 }, walk: { n: 9 }, attack: { n: 9 }, death: { n: 9 }, special: { n: 8 } }
+};
+// Hobgoblin: tiras horizontais 16×16 (versão normal e com contorno).
+const SHEET_HOB = {
+  imgs: HOB_SHEETS, cw: 16, ch: 16, footX: 8, footY: 16, ss: 0.5, row: () => 0,
+  anims: { idle: { n: 8 }, walk: { n: 8 }, attack: { n: 16 }, death: { n: 12 }, hurt: { n: 2 } }
+};
+const SHEET_HOB_OUT = Object.assign({}, SHEET_HOB, { imgs: HOB_OUTLINE_SHEETS });
+
+// Esqueletos: tiras de 96×64. O ataque usa a versão com VFX do pacote.
+function skelSheet(color) {
+  const imgs = {};
+  for (const a of ['idle', 'walk', 'hurt', 'die', 'attack1', 'attack2']) {
+    const im = new Image();
+    im.src = 'monsters/skeleton_' + color + '_' + a + '.png';
+    imgs[a] = im;
+  }
+  return {
+    imgs, cw: 96, ch: 64, footX: 48, footY: 63, ss: 0.9, row: () => 0,
+    anims: {
+      idle: { img: 'idle', n: 8 }, walk: { img: 'walk', n: 10 }, hurt: { img: 'hurt', n: 5 },
+      attack: { img: 'attack1', n: 10 }, attack2: { img: 'attack2', n: 9 }, death: { img: 'die', n: 13 }
+    }
+  };
+}
+
+// Demônio voador: tiras de 81×71 + projétil.
+const DEMON_SHEET = (() => {
+  const imgs = {};
+  for (const a of ['idle', 'flying', 'attack', 'hurt', 'death']) {
+    const im = new Image();
+    im.src = 'monsters/demon_' + a + '.png';
+    imgs[a] = im;
+  }
+  return {
+    imgs, cw: 81, ch: 71, footX: 40, footY: 68, ss: 1.5, row: () => 0,
+    anims: {
+      idle: { img: 'idle', n: 4 }, walk: { img: 'flying', n: 4 }, attack: { img: 'attack', n: 8 },
+      hurt: { img: 'hurt', n: 4 }, death: { img: 'death', n: 7 }
+    }
+  };
+})();
+const DEMON_PROJ_IMG = new Image();
+DEMON_PROJ_IMG.src = 'monsters/demon_projectile.png';
+
+// Liga as fichas antigas ao registro e acrescenta os monstros novos.
+const MON_DB = {};
+for (let i = 0; i < MON_DEFS.length; i++) {
+  const d = MON_DEFS[i];
+  d.key = d.sprite === 'hob' ? (i === 9 ? 'goblin_smasher' : 'goblin_brutal') : 'fungal_' + i;
+  d.family = d.sprite === 'hob' ? 'goblin' : 'fungal';
+  d.sheet = d.sprite === 'hob' ? (d.outline ? SHEET_HOB_OUT : SHEET_HOB) : SHEET_FUNGAL;
+  d.rowIndex = i;
+  d.armor = d.sprite === 'hob' ? 2 : 1;
+  MON_DB[d.key] = d;
+}
+function defMon(key, cfg) {
+  const def = Object.assign({
+    key, family: 'bones', tier: 2, speed: 0.3, dmg: [1, 6], attackCd: 70,
+    hitAt: 18, attackDur: 42, halfWidth: 11, armor: 3, hover: 0
+  }, cfg);
+  MON_DB[key] = def;
+  return def;
+}
+defMon('skeleton_white', { name: 'Skeleton Sword', hp: 18, sheet: skelSheet('white'), tier: 2, armor: 3 });
+defMon('skeleton_yellow', { name: 'Skeleton Champion', hp: 26, sheet: skelSheet('yellow'), tier: 3, armor: 5, speed: 0.34, dmg: [1, 8], halfWidth: 11 });
+defMon('demon', {
+  name: 'Flying Demon', hp: 14, family: 'demon', sheet: DEMON_SHEET, tier: 3, armor: 1,
+  speed: 0.5, dmg: [1, 6], attackCd: 85, hitAt: 22, attackDur: 48, halfWidth: 10, hover: 26, ranged: true
+});
+
+// ===== Famílias e rotação por onda =====
+const MON_FAMILIES = {
+  fungal: { label: 'O enxame fungal avança', unlock: 1, weight: 4, keys: ['fungal_0', 'fungal_1', 'fungal_2', 'fungal_3', 'fungal_4', 'fungal_5', 'fungal_6', 'fungal_7', 'fungal_8'] },
+  goblin: { label: 'Os goblins descem a colina', unlock: 2, weight: 2, keys: ['goblin_smasher', 'goblin_brutal'] },
+  bones: { label: 'Os ossos despertam', unlock: 3, weight: 3, keys: ['skeleton_white', 'skeleton_yellow'] },
+  demon: { label: 'As asas do vazio se abrem', unlock: 4, weight: 2, keys: ['demon'] }
+};
+let WAVE_THEME = 'fungal', WAVE_MIX = null;
+function pickWaveTheme(wave) {
+  const unlocked = Object.keys(MON_FAMILIES).filter((k) => wave >= MON_FAMILIES[k].unlock);
+  let pool = unlocked.filter((k) => k !== WAVE_THEME);
+  if (!pool.length) pool = unlocked;
+  let total = 0;
+  for (const k of pool) total += MON_FAMILIES[k].weight;
+  let r = Math.random() * total, escolhido = pool[0];
+  for (const k of pool) { r -= MON_FAMILIES[k].weight; if (r <= 0) { escolhido = k; break; } }
+  WAVE_THEME = escolhido;
+  const resto = pool.filter((k) => k !== escolhido);
+  WAVE_MIX = wave >= 6 && resto.length ? resto[0] : null;
+  return escolhido;
+}
+function beginWave(wave) {
+  pickWaveTheme(wave);
+  npcSay(MON_FAMILIES[WAVE_THEME].label + '.');
+}
+function makeElite(m) {
+  m.elite = true;
+  m.maxHp = Math.round(m.maxHp * 1.6);
+  m.hp = m.maxHp;
+  m.eliteDmg = 1.25;
+  m.tint = 'rgba(255,170,70,0.40)';
+  m.name = m.name + ' · Elite';
+}
+
 // Efeito de surgimento "Reality Rend" (elie automata) — 30 quadros de 256×256.
 const SPAWN_FX_TICKS = 60;
 const SPAWN_FX_SCALE = 0.55;
@@ -1329,14 +1457,17 @@ const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
 let MONSTERS = [];
 let monTick = 0;
 
-function spawnMonster(i, xAt) {
-  const def = MON_DEFS[i];
+function spawnMonster(keyOrIndex, xAt) {
+  const def = typeof keyOrIndex === 'number' ? MON_DEFS[keyOrIndex] : MON_DB[keyOrIndex];
+  if (!def) return;
   const x = xAt !== undefined ? xAt : clamp(P.x + 70 * P.facing, 30, W - 30);
+  const hp = def.hp * MON_HP_MULT;
   MONSTERS.push({
-    row: i, name: def.name, x, hp: def.hp, maxHp: def.hp, flash: 0, kx: 0, stunT: 0, hurtT: 0,
+    key: def.key, def, row: def.rowIndex || 0, name: def.name,
+    x, hp, maxHp: hp, flash: 0, kx: 0, stunT: 0, hurtT: 0,
     dead: false, deadT: 0, lastSerial: -1, cd: 40,
     state: 'idle', st: 0, animT: 0, facing: -1, target: null, hitDone: false,
-    chargeCd: 90
+    chargeCd: 90, hover: def.hover || 0
   });
 }
 
@@ -1387,14 +1518,17 @@ function waveMaxAlive(wave = WAVE) {
 }
 
 function spawnRandom() {
-  // O brutal é mais raro; o smasher comum entra na rotação normal.
-  const i = Math.random() < 0.06 ? 10 : Math.floor(Math.random() * 10);
-  spawnMonster(i, Math.random() < 0.5 ? 30 : W - 30);
+  // A família da onda decide o elenco; ondas 6+ misturam uma segunda família.
+  const fam = (WAVE_MIX && Math.random() < 0.3) ? WAVE_MIX : WAVE_THEME;
+  const keys = MON_FAMILIES[fam].keys;
+  spawnMonster(keys[Math.floor(Math.random() * keys.length)], Math.random() < 0.5 ? 30 : W - 30);
   const m = MONSTERS[MONSTERS.length - 1];
-  m.hp = m.maxHp = Math.round(MON_DEFS[i].hp * (1 + 0.25 * (WAVE - 1)));   // mais forte a cada onda
+  if (!m) return;
+  m.hp = m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)));   // mais forte a cada onda
   m.fromWave = true;   // conta para a quota da onda
   m.spawnFxT = 0;
   m.spawnFxX = m.x < W / 2 ? 34 : W - 34;
+  if (WAVE >= 3 && Math.random() < 0.08) makeElite(m);
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
@@ -1603,6 +1737,7 @@ function updateFight() {
     waveWait++;
     if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas, depois a próxima começa sozinha
       WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
+      beginWave(WAVE);             // sorteia o elenco da nova onda e anuncia
       clearFoodFx();               // buffs de comida duram somente a onda em que foram usados
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
@@ -1742,15 +1877,23 @@ function updateTeam() {
 }
 
 // Monstros normais são desenhados no tamanho dos personagens.
-function normalMonsterScale() { return 1.4; }
+function normalMonsterScale(m) { return MON_SCALE * (m && m.elite ? 1.1 : 1); }
 // Meia-largura do corpo para acerto. O chefe é gigante: a área de acerto acompanha o corpo dele.
 function bodyHalfWidth(m) {
   if (!m.boss) {
-    const def = MON_DEFS[m.row];
-    return Math.round((def && def.halfWidth ? def.halfWidth : 10) * normalMonsterScale(m));
+    const def = m.def || {};
+    return Math.round((def.halfWidth || 10) * normalMonsterScale(m));
   }
   const c = BOSS_SHEETS[m.sheet];
   return (c.bwL + c.bwR) * m.scale * 0.42;
+}
+
+// Aplica dano em um monstro descontando a armadura da família (nunca menos de 1).
+function hurtMonster(m, raw) {
+  const armor = (m.def && m.def.armor) || 0;
+  const dmg = Math.max(1, Math.round(raw - armor));
+  m.hp = Math.max(0, m.hp - dmg);
+  return dmg;
 }
 
 // Dano de um golpe da equipe: caixa local (olhando para +x), dados e o reforço de dano de quem bate
@@ -1764,10 +1907,9 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
       m.allySerial = serial;
       const [n, sides] = dice;
       const hit = rollHit(A, n, sides);
-      const roll = hit.roll;
-      m.hp = Math.max(0, m.hp - roll);
+      const roll = hurtMonster(m, hit.roll);
       m.flash = 8;
-      if (MON_DEFS[m.row] && MON_DEFS[m.row].sprite === 'hob') m.hurtT = 10;
+      if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
       if (!m.boss) m.kx = (m.x >= A.x ? 1 : -1) * 2;
       DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: hit.crit ? '#ffd75e' : undefined });
       A.essence = Math.min(A.essenceMax, A.essence + 6);
@@ -1883,20 +2025,21 @@ function switchTo(slot) {
 function monsterStrike(m, alvo) {
   if (!alvo || alvo.dead) return false;
   if (Math.abs(alvo.x - m.x) > 32) return false;
-  const def = MON_DEFS[m.row] || {};
+  const def = m.def || {};
   const [dn, ds] = def.dmg || [1, 4];
   const diceLabel = `${dn}d${ds}`;
+  const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (m.eliteDmg || 1);
   if (alvo === P) {
     if (P.hitT > 0 || P.dead || P.immuneT > 0) return false;
     const guard = guardMul(m.x);
-    const dmg = Math.max(1, Math.round(rollDice(dn, ds) * fxMul(P, 'def') * guard));
+    const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(P, 'def') * guard));
     P.hp = Math.max(1, P.hp - dmg);
     P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
     P.essence = Math.min(P.essenceMax, P.essence + 4);
     DMG_POPS.push({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
     return true;
   }
-  const dmg = Math.max(1, Math.round(rollDice(dn, ds) * fxMul(alvo, 'def')));
+  const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(alvo, 'def')));
   alvo.hp = Math.max(1, alvo.hp - dmg);
   alvo.flash = 6;
   if (alvo.essence !== undefined) alvo.essence = Math.min(alvo.essenceMax || 100, alvo.essence + 4);
@@ -1907,14 +2050,15 @@ function monsterStrike(m, alvo) {
 // Máquina de estados do monstro: idle → walk → attack (e charge no Ironcap).
 // O dano sai no meio da animação, não no instante em que o monstro encosta no alvo.
 function updateMonster(m) {
-  const def = MON_DEFS[m.row];
+  const def = m.def || {};
   m.animT++;
   if (m.chargeCd > 0) m.chargeCd--;
   if (m.state === 'attack') {
     m.st++;
     if (!m.hitDone && m.st >= (def.hitAt || 10)) {
       m.hitDone = true;
-      monsterStrike(m, m.target);
+      if (def.ranged) fireProjectile(m, m.target);
+      else monsterStrike(m, m.target);
     }
     if (m.st >= (def.attackDur || 27)) { m.state = 'idle'; m.st = 0; m.cd = def.attackCd || 70; m.target = null; }
     return;
@@ -1930,11 +2074,16 @@ function updateMonster(m) {
   const alvoM = nearestFighter(m);
   const dist = alvoM.x - m.x;
   m.facing = dist >= 0 ? 1 : -1;
-  if (Math.abs(dist) > 30) {
+  const abs = Math.abs(dist);
+  // Voadores mantêm distância e atiram: aproximam se longe, recuam se o alvo colar neles.
+  const foge = def.ranged && abs < 80;
+  const longe = def.ranged ? abs > 165 : abs > 30;
+  if (longe || foge) {
     m.state = 'walk';
-    m.x = clamp(m.x + Math.sign(dist) * (def.speed || 0.35), 12, W - 12);   // anda até o alvo
+    const dir = foge ? -Math.sign(dist) : Math.sign(dist);
+    m.x = clamp(m.x + dir * (def.speed || 0.35), 12, W - 12);   // anda (ou recua) até o alvo
     // Ironcap: alvo longe e carga pronta → avança com a animação de Charge
-    if (def.charge && Math.abs(dist) > 45 && m.chargeCd <= 0) {
+    if (def.charge && abs > 45 && m.chargeCd <= 0 && !foge) {
       m.state = 'charge'; m.st = 0; m.facing = Math.sign(dist);
       m.target = alvoM; m.hitDone = false;
     }
@@ -1945,6 +2094,38 @@ function updateMonster(m) {
       m.state = 'attack'; m.st = 0; m.hitDone = false; m.target = alvoM;
     }
   }
+}
+
+// ===== Projéteis (demônio voador) =====
+let MPROJ = [];
+function fireProjectile(m, alvo) {
+  if (!alvo || alvo.dead) return;
+  const dir = Math.sign(alvo.x - m.x) || m.facing || 1;
+  MPROJ.push({
+    x: m.x + dir * 20, y: GROUND - (m.hover || 0) - 30, vx: dir * 2.6, t: 0,
+    def: m.def, eliteDmg: m.eliteDmg || 1, dead: false
+  });
+}
+function updateProjectiles() {
+  for (const p of MPROJ) {
+    p.t++;
+    p.x += p.vx;
+    if (p.x < 4 || p.x > W - 4 || p.t > 150) { p.dead = true; continue; }
+    for (const f of allFighters()) {
+      if (Math.abs(f.x - p.x) > 14) continue;
+      if (f === P && (P.dead || P.immuneT > 0)) continue;
+      const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1);
+      const [dn, ds] = (p.def && p.def.dmg) || [1, 4];
+      const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(f, 'def')));
+      f.hp = Math.max(1, f.hp - dmg);
+      f.flash = 6;
+      if (f === P) { P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0; }
+      DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
+      p.dead = true;
+      break;
+    }
+  }
+  MPROJ = MPROJ.filter((p) => !p.dead);
 }
 
 function updateMonsters() {
@@ -1972,14 +2153,13 @@ function updateMonsters() {
       const b = hit.box;
       // o chefe é enorme: a área de acerto acompanha o tamanho do corpo dele
       const hw = bodyHalfWidth(m);
-      if (b.x1 < m.x + hw && b.x2 > m.x - hw && b.y1 < GROUND && b.y2 > GROUND - 30) {
+      if (b.x1 < m.x + hw && b.x2 > m.x - hw && (m.hover > 0 || (b.y1 < GROUND && b.y2 > GROUND - 30))) {
         m.lastSerial = hit.serial;
         const [n, sides] = hit.dice;
         const strike = rollHit(P, n, sides);
-        const roll = strike.roll;
-        m.hp = Math.max(0, m.hp - roll);
+        const roll = hurtMonster(m, strike.roll);
         m.flash = 8;
-        if (MON_DEFS[m.row] && MON_DEFS[m.row].sprite === 'hob') m.hurtT = 10;
+        if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
         lastRoll = `${n}d${sides} = ${roll}`;
         DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: strike.crit ? '#ffd75e' : undefined });
         if (hit.stun > 0 && m.hp > 0) m.stunT = Math.max(m.stunT || 0, m.boss ? Math.round(hit.stun * 0.35) : hit.stun);
@@ -1993,6 +2173,7 @@ function updateMonsters() {
   }
   // o chefe fica mais tempo no cenário; os monstros comuns têm 9 quadros de morte
   MONSTERS = MONSTERS.filter((m) => !m.dead || m.deadT < (m.boss ? 78 : 56));
+  updateProjectiles();
   for (const s of SHOCKS) s.t++;
   SHOCKS = SHOCKS.filter((s) => s.t < 26);
   if (SHAKE > 0) SHAKE--;
@@ -2018,30 +2199,31 @@ function drawPops() {
   ctx.textAlign = 'left';
 }
 
-// Escolhe a folha e o quadro do monstro conforme o estado da máquina de animação
+// Escolhe a animação e o quadro do monstro conforme o estado da máquina de animação
 function monsterFrame(m) {
-  const def = MON_DEFS[m.row];
-  if (def.sprite === 'hob') {
-    if (m.dead) return { sheet: 'death', frame: Math.min(11, Math.floor(m.deadT / 4)) };
-    if (m.hurtT > 0 && m.state !== 'attack') return { sheet: 'hurt', frame: m.hurtT > 5 ? 0 : 1 };
-    if (m.state === 'attack') return { sheet: 'attack', frame: Math.min(15, Math.floor(m.st / 3)) };
-    if (m.state === 'walk') return { sheet: 'run', frame: Math.floor(m.animT / 5) % 8 };
-    return { sheet: 'idle', frame: Math.floor(monTick / 7) % 8 };
-  }
+  const sh = m.def.sheet;
+  const anims = sh.anims;
   if (m.dead) {
-    const n = def.death || 9;
-    return { sheet: 'death', frame: Math.min(n - 1, Math.floor(m.deadT / 4)) };
+    const a = anims.death || anims.idle;
+    return { anim: 'death', frame: Math.min(a.n - 1, Math.floor(m.deadT / 4)) };
   }
-  if (m.state === 'attack' && def.attack > 0) {
-    return { sheet: 'attack', frame: Math.min(def.attack - 1, Math.floor(m.st / 3)) };
+  if (m.hurtT > 0 && anims.hurt && m.state !== 'attack') {
+    return { anim: 'hurt', frame: m.hurtT > 5 ? 0 : Math.min(1, anims.hurt.n - 1) };
   }
-  if (m.state === 'charge' && def.special > 0) {
-    return { sheet: 'special', frame: Math.min(def.special - 1, Math.floor(m.st / 2.5)) };
+  if (m.state === 'attack' && anims.attack) {
+    const a = anims.attack;
+    return { anim: 'attack', frame: Math.min(a.n - 1, Math.floor(m.st / (m.def.attackDur || 27) * a.n)) };
   }
-  if (m.state === 'walk' && def.walk > 0) {
-    return { sheet: 'walk', frame: Math.floor(m.animT / 5) % def.walk };
+  if (m.state === 'charge' && anims.special) {
+    const a = anims.special;
+    return { anim: 'special', frame: Math.min(a.n - 1, Math.floor(m.st / 2.5)) };
   }
-  return { sheet: 'idle', frame: Math.floor(monTick / 7) % 9 };
+  if (m.state === 'walk' && anims.walk) {
+    const a = anims.walk;
+    return { anim: 'walk', frame: Math.floor(m.animT / 5) % a.n };
+  }
+  const a = anims.idle;
+  return { anim: 'idle', frame: Math.floor(monTick / 7) % a.n };
 }
 
 function drawSpawnRift(m) {
@@ -2060,22 +2242,26 @@ function drawSpawnRift(m) {
 }
 function drawMonster(m) {
   drawSpawnRift(m);
-  const def = MON_DEFS[m.row] || {};
-  const hob = def.sprite === 'hob';
-  const cfg = hob ? HOB_SHEET : MON_SHEET;
-  const { cw, ch, footX, footY, ss } = cfg;
-  const sheets = hob ? (def.outline ? HOB_OUTLINE_SHEETS : HOB_SHEETS) : MON_SHEETS;
-  const tmp = hob ? HOB_TMP : MON_TMP;
-  const tctx = hob ? HOB_TMP_CTX : MON_TMP_CTX;
+  const sh = m.def && m.def.sheet;
+  if (!sh) return;
+  const { cw, ch, footX, footY, ss } = sh;
   let a = monsterFrame(m);
-  let img = sheets[a.sheet];
+  const anim = sh.anims[a.anim] || sh.anims.idle;
+  let img = sh.imgs[anim.img || a.anim];
   if (!(img && img.complete && img.naturalWidth)) {   // folha ainda carregando: usa o Idle
-    a = { sheet: 'idle', frame: Math.floor(monTick / 7) % (hob ? 8 : 9) };
-    img = sheets.idle;
+    a = { anim: 'idle', frame: Math.floor(monTick / 7) % sh.anims.idle.n };
+    img = sh.imgs[sh.anims.idle.img || 'idle'];
     if (!(img && img.complete && img.naturalWidth)) return;
   }
+  if (!sh._tmp) {
+    sh._tmp = document.createElement('canvas');
+    sh._tmp.width = cw; sh._tmp.height = ch;
+    sh._tmpCtx = sh._tmp.getContext('2d');
+  }
+  const tctx = sh._tmpCtx;
   tctx.clearRect(0, 0, cw, ch);
-  tctx.drawImage(img, a.frame * cw, hob ? 0 : m.row * ch, cw, ch, 0, 0, cw, ch);
+  const row = sh.row ? sh.row(m) : 0;
+  tctx.drawImage(img, a.frame * cw, row * ch, cw, ch, 0, 0, cw, ch);
   if (m.tint) {
     tctx.globalCompositeOperation = 'source-atop';
     tctx.fillStyle = m.tint;
@@ -2091,14 +2277,14 @@ function drawMonster(m) {
   // a morte toca a animação e só depois desaparece aos poucos
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 40) / 16) : 1;
   const scale = normalMonsterScale(m);
-  const shadowW = Math.round((hob ? 8 : 10) * scale);
+  const shadowW = Math.round((cw * 0.16) * scale);
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.fillRect(Math.round(m.x) - Math.round(shadowW / 2), GROUND + 1, shadowW, 1);
-  ctx.translate(Math.round(m.x), GROUND);
+  ctx.translate(Math.round(m.x), GROUND - (m.hover || 0));
   ctx.scale(m.facing < 0 ? -1 : 1, 1);
-  ctx.drawImage(tmp, 0, 0, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
+  ctx.drawImage(sh._tmp, 0, 0, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
   ctx.restore();
   // barra de vida (o chefe usa a barra grande no topo)
   const barLift = Math.round(32 * scale);
@@ -2178,9 +2364,17 @@ function drawBoss(m) {
   ctx.restore();
 }
 
+// Projétil do demônio voador
+function drawProjectile(p) {
+  if (!(DEMON_PROJ_IMG.complete && DEMON_PROJ_IMG.naturalWidth)) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(DEMON_PROJ_IMG, Math.round(p.x) - 12, Math.round(p.y) - 8, 24, 16);
+  ctx.restore();
+}
+
 // Ondas de choque dos golpes dos chefes
-function drawShocks() {
-  for (const s of SHOCKS) {
+function drawShocks() {  for (const s of SHOCKS) {
     const k = s.t / 26;
     ctx.globalAlpha = Math.max(0, 1 - k);
     ctx.strokeStyle = s.color;
@@ -2454,6 +2648,7 @@ function render(t) {
     for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
     drawPlayerVfx();
     if (typeof drawLoot === 'function') drawLoot();
+    for (const p of MPROJ) drawProjectile(p);
     drawShocks();
     drawPops();
   }

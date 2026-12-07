@@ -942,20 +942,25 @@ function useItemFromBag(idx) {
 }
 
 /* ---------- loot ---------- */
-// Tabela de butim por monstro. Cada linha tem um viés de item e uma chance de
-// consumível, além de um nível de raridade (1 = comum, 3 = elite).
+// Tabela de butim por monstro, indexada pela chave do registro (MON_DB no index.html).
+// Cada entrada tem um viés de item e uma chance de consumível, além do tier de raridade.
 const MON_LOOT = {
-  0: { tier: 1, bias: ['weapon', 'helm'], itemChance: 0.14, consumable: 0.30 },       // Mawcap
-  1: { tier: 2, bias: ['weapon', 'gloves'], itemChance: 0.17, consumable: 0.30 },     // Bloodstalker
-  2: { tier: 2, bias: ['helm', 'chest'], itemChance: 0.17, consumable: 0.28 },        // Deathcap
-  3: { tier: 1, bias: ['accessory'], itemChance: 0.05, consumable: 0.65 },            // Lanterncap
-  4: { tier: 3, bias: ['offhand', 'armor'], itemChance: 0.23, consumable: 0.30 },     // Ironcap
-  5: { tier: 1, bias: ['accessory'], itemChance: 0.12, consumable: 0.45 },            // Blightbloat
-  6: { tier: 3, bias: ['weapon', 'chest'], itemChance: 0.23, consumable: 0.26 },      // Thorncap
-  7: { tier: 2, bias: ['accessory'], itemChance: 0.19, consumable: 0.25 },            // Ghostcap
-  8: { tier: 2, bias: ['weapon', 'accessory'], itemChance: 0.19, consumable: 0.30 },  // Sporeshaman
-  9: { tier: 2, bias: ['weapon', 'chest'], itemChance: 0.18, consumable: 0.28, goldMul: 1.2 },   // Goblin Smasher
-  10: { tier: 3, bias: ['weapon', 'gloves', 'offhand'], itemChance: 0.25, consumable: 0.30, goldMul: 1.8 } // Goblin Smasher Brutal
+  fungal_0: { tier: 1, bias: ['weapon', 'helm'], itemChance: 0.14, consumable: 0.30 },        // Mawcap
+  fungal_1: { tier: 2, bias: ['weapon', 'gloves'], itemChance: 0.17, consumable: 0.30 },      // Bloodstalker
+  fungal_2: { tier: 2, bias: ['helm', 'chest'], itemChance: 0.17, consumable: 0.28 },         // Deathcap
+  fungal_3: { tier: 1, bias: ['accessory'], itemChance: 0.05, consumable: 0.65 },             // Lanterncap
+  fungal_4: { tier: 3, bias: ['offhand', 'armor'], itemChance: 0.23, consumable: 0.30 },      // Ironcap
+  fungal_5: { tier: 1, bias: ['accessory'], itemChance: 0.12, consumable: 0.45 },             // Blightbloat
+  fungal_6: { tier: 3, bias: ['weapon', 'chest'], itemChance: 0.23, consumable: 0.26 },       // Thorncap
+  fungal_7: { tier: 2, bias: ['accessory'], itemChance: 0.19, consumable: 0.25 },             // Ghostcap
+  fungal_8: { tier: 2, bias: ['weapon', 'accessory'], itemChance: 0.19, consumable: 0.30 },   // Sporeshaman
+  goblin_smasher: { tier: 2, bias: ['weapon', 'chest'], itemChance: 0.18, consumable: 0.28, goldMul: 1.2 },
+  goblin_brutal: { tier: 3, bias: ['weapon', 'gloves', 'offhand'], itemChance: 0.25, consumable: 0.30, goldMul: 1.8 },
+  // Esqueletos: armadura e escudo; o campeão paga mais ouro.
+  skeleton_white: { tier: 2, bias: ['armor', 'offhand'], itemChance: 0.20, consumable: 0.28 },
+  skeleton_yellow: { tier: 3, bias: ['armor', 'weapon'], itemChance: 0.24, consumable: 0.26, goldMul: 1.4 },
+  // Demônio: recompensa maior por ser voador e atacar à distância.
+  demon: { tier: 3, bias: ['accessory', 'weapon'], itemChance: 0.24, consumable: 0.30, goldMul: 1.3 }
 };
 
 function addLootLog(data) {
@@ -1034,7 +1039,9 @@ function randomConsumableItem(boss = false) {
 function dropLootFor(m) {
   const boss = !!m.boss;
   const ci = Number.isInteger(m.killer) ? m.killer : (P.ci !== undefined ? P.ci : CHARS.indexOf(CUR));
-  const baseInfo = boss ? { tier: m.boss >= 2 ? 5 : 4 } : (MON_LOOT[m.row] || { tier: 1, bias: ['weapon', 'armor'], itemChance: 0.14, consumable: 0.3 });
+  const baseInfo = boss
+    ? { tier: m.boss >= 2 ? 5 : 4 }
+    : (MON_LOOT[m.key] || MON_LOOT[m.def && m.def.key] || { tier: 1, bias: ['weapon', 'armor'], itemChance: 0.14, consumable: 0.3 });
   const level = Math.max(1, WAVE + (boss ? 4 : (baseInfo.tier - 1) * 2));
   const exclude = new Set();
 

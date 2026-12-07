@@ -26,6 +26,19 @@ Goblin Smasher
 Sprites Hobgoblin (Hobgoblin.zip), fornecidos pelo usuário do projeto.
 Variações no-outline e outline usadas como inimigo comum e elite.
 
+Esqueletos
+----------
+Skeletons Free Pack (Skeleton_Sword, variantes White e Yellow).
+Animações Idle, Walk, Hurt, Die e Attack (esta última com o VFX do pacote).
+Uso livre em projetos pessoais e comerciais; não revender como pack de assets.
+
+Demônio Voador
+--------------
+Flying Demon 2D Pixel Art.
+Animações Idle, Flying, Attack, Hurt, Death e projétil (versão com contorno).
+Licença do autor: uso em qualquer projeto pessoal ou comercial; proibido revender
+ou redistribuir como asset de jogo; não converter para NFT. Crédito não obrigatório.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).

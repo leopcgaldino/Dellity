@@ -248,6 +248,8 @@ function startRun() {
   });
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   spawnT = 0; autoT = 0;
+  WAVE_THEME = 'fungal'; WAVE_MIX = null;
+  beginWave(1);
   MONSTERS = []; LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   OPTIONS.auto = true;
@@ -1135,7 +1137,7 @@ function updateHUD(now = performance.now(), force = false) {
       const total = breakLen();
       const left = Math.max(0, (total - waveWait) / (60 * SPEED));
       const pct = Math.max(0, Math.min(1, (total - waveWait) / total));
-      html = `<div class="notice-card"><div class="notice-kicker">ONDA ${WAVE} COMPLETA</div><div class="notice-title">ONDA ${WAVE + 1}</div><div class="notice-sub">${waveQuota(WAVE + 1)} monstros · +25% de vida</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Começa em ${Math.ceil(left)} s</div></div>`;
+      html = `<div class="notice-card"><div class="notice-kicker">ONDA ${WAVE} COMPLETA</div><div class="notice-title">ONDA ${WAVE + 1}</div><div class="notice-sub">${MON_FAMILIES[WAVE_THEME] ? MON_FAMILIES[WAVE_THEME].label : ''}</div><div class="notice-sub">${waveQuota(WAVE + 1)} monstros · +25% de vida</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Começa em ${Math.ceil(left)} s</div></div>`;
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
   }
