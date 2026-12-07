@@ -1836,28 +1836,38 @@ function updateFight() {
   }
 }
 // ===== Alvos da equipe: divide o campo e evita que todos ataquem o mesmo monstro =====
-// Vagas pares cobrem a esquerda, vagas ímpares a direita; um alvo já escolhido custa mais caro.
+// O alvo fica "grudado" enquanto estiver vivo; trocar de alvo a cada quadro fazia o
+// personagem oscilar e atravessar o monstro para buscar uma vaga do outro lado.
 let TARGETS = new Map();   // 'P' ou número da vaga -> monstro
 function assignTeamTargets() {
   const alive = MONSTERS.filter((m) => !m.dead);
   const map = new Map();
   TARGETS = map;
-  if (alive.length === 0) return map;
-  const claims = new Map();
-  const units = [{ id: 'P', x: P.x, slot: PLAYER_SLOT }]
-    .concat(TEAM_AI.map((f) => ({ id: f.slot, x: f.x, slot: f.slot })));
+  if (alive.length === 0) {
+    P.heldTarget = null;
+    for (const f of TEAM_AI) f.heldTarget = null;
+    return map;
+  }
+  const claims = new Set();
+  const units = [{ id: 'P', f: P, slot: PLAYER_SLOT }]
+    .concat(TEAM_AI.map((f) => ({ id: f.slot, f, slot: f.slot })));
   for (const u of units) {
-    const esquerda = u.slot % 2 === 0;
-    // Enquanto houver monstros sem dono, cada lutador pega um diferente (divide o campo)
-    const livres = alive.filter((m) => !claims.has(m));
-    const pool = livres.length ? livres : alive;
-    let best = null, bestCost = Infinity;
-    for (const m of pool) {
-      let cost = Math.abs(m.x - u.x);
-      if (alive.length > 1 && (m.x < W / 2) !== esquerda) cost += 46;   // prefere o próprio lado do campo
-      if (cost < bestCost) { bestCost = cost; best = m; }
+    const f = u.f;
+    // Mantém o alvo atual se ainda está vivo e ninguém o reivindicou.
+    let best = (f.heldTarget && !f.heldTarget.dead && !claims.has(f.heldTarget)) ? f.heldTarget : null;
+    if (!best) {
+      // Prefere monstros sem dono e do mesmo lado do campo do lutador.
+      const livres = alive.filter((m) => !claims.has(m));
+      const pool = livres.length ? livres : alive;
+      let bestCost = Infinity;
+      for (const m of pool) {
+        let cost = Math.abs(m.x - f.x);
+        if (alive.length > 1 && (m.x < W / 2) !== (f.x < W / 2)) cost += 40;
+        if (cost < bestCost) { bestCost = cost; best = m; }
+      }
     }
-    if (best) { map.set(u.id, best); claims.set(best, (claims.get(best) || 0) + 1); }
+    if (best) { map.set(u.id, best); claims.add(best); f.heldTarget = best; }
+    else f.heldTarget = null;
   }
   return map;
 }
@@ -1879,9 +1889,10 @@ function autoPilot(e) {
     if (ab && CUR.tags[ab.tag] && TEAM_ESS >= abilityCost(ab)) e[ab.key] = true;
   }
   if (Math.abs(dist) > 26) {
-    keys[lado] = true;                  // anda até o alvo
+    keys[lado] = true;                  // anda até o alvo e para antes de encostar
   } else {
-    if (Math.sign(dist) !== P.facing) keys[lado] = true;   // vira para o alvo
+    // Vira de frente sem andar: segurar a seta aqui empurrava o corpo para dentro do monstro.
+    P.facing = Math.sign(dist) || P.facing;
     autoT++;
     if (autoT % 28 === 0) e.z = true;   // golpes em sequência, até 3 no combo
   }
@@ -2016,14 +2027,25 @@ function updateFighter(A) {
   const escolhido = TARGETS.get(A.slot);
   const alvo = escolhido && !escolhido.dead ? escolhido : MONSTERS.find((m) => !m.dead);
   if (!alvo) return;
-  // A vaga fica de um lado do monstro: pares pela esquerda, ímpares pela direita (não se empilham)
-  const alvoX = alvo.x + (A.slot % 2 === 0 ? -16 : 16);
+  // Formação: o aliado ataca do lado em que já está e nunca atravessa o corpo do monstro.
+  // Antes a vaga era fixa por paridade, então quem estava do lado errado caminhava
+  // através do inimigo, ficava preso na borda da tela e batia nas costas dele.
+  const folga = bodyHalfWidth(alvo) + 12;
+  const lado = Math.sign(A.x - alvo.x) || (A.slot % 2 === 0 ? -1 : 1);   // -1 = à esquerda do alvo
+  // Quem já está mais perto do mesmo lado ocupa a frente; os outros entram em fila.
+  let fila = 0;
+  for (const o of TEAM_AI) {
+    if (o === A || TARGETS.get(o.slot) !== alvo) continue;
+    const ladoO = Math.sign(o.x - alvo.x) || (o.slot % 2 === 0 ? -1 : 1);
+    if (ladoO === lado && Math.abs(o.x - alvo.x) < Math.abs(A.x - alvo.x) - 0.5) fila++;
+  }
+  const alvoX = clamp(alvo.x + lado * (folga + fila * 15), 14, W - 14);
   const dist = alvoX - A.x;
-  if (Math.abs(dist) > 8) {
-    A.x = clamp(A.x + Math.sign(dist) * 0.75 * fxMul(A, 'agi'), 20, W - 20);
+  if (Math.abs(dist) > 3) {
+    A.x = clamp(A.x + Math.sign(dist) * Math.min(0.8 * fxMul(A, 'agi'), Math.abs(dist)), 14, W - 14);
     A.walking = true;
   }
-  A.facing = Math.sign(alvo.x - A.x) || A.facing;
+  A.facing = -lado;   // sempre de frente para o alvo (nunca ataca de costas)
   // Habilidade pronta: usa antes do golpe comum (cura → apoio/debuff → dano)
   const lista = abilityList(CHARS[A.ci]);
   if (!A.walking && lista.length) {
