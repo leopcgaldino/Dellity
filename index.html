@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.38">
+<link rel="stylesheet" href="ui.css?v=2.39">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -303,8 +303,6 @@
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
-      <div class="credits-line"><span>Cenário Noite Eterna</span><b>Unknown Nights (pacote de cenários)</b></div>
-      <div class="credits-line"><span>Cenário Castelo Gótico</span><b>Dark Gothic Castle (HD e pixel)</b></div>
       <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
@@ -886,7 +884,7 @@ function buildLava() {
 
   return b;
 }
-const BG_LAVA = buildLava();
+// (buildLava acima ficou sem uso: o cenário de lava saiu do jogo.)
 
 // ===== Chão gerado =====
 // Alguns cenários não têm piso visível (ponte, ilha flutuante, sala). Este piso é
@@ -997,38 +995,12 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
 }
 
 // ===== Registro de cenários =====
-// As cenas de arte são construídas sob demanda: montar as 12 de uma vez gastaria
-// dezenas de MB de canvas. O cache mantém no máximo 2 prontas por vez.
+// Quatro cenários: o castelo procedural e três cenas de arte animadas.
 const SCENE_CACHE = {};
 const SCENE_CACHE_MAX = 2;
-const NIGHTS = [
-  ['abandoned_hardware', 'Galpão Abandonado', 0.86, 'metal'],
-  ['beauty_potion', 'Poção da Beleza', 0.85, 'grass'],
-  ['coop_intruder', 'Invasor do Galinheiro', 0.85, 'grass'],
-  ['lovecraftian_train', 'Trem Lovecraftiano', 0.69, 'wood'],
-  ['new_letter', 'Carta Perdida', 0.84, 'wood'],
-  ['puppet_king', 'Rei Fantoche', 0.84, 'stone'],
-  ['skybox_village', 'Vila dos Céus', 0.75, 'stone'],
-  ['snail_village', 'Vila dos Caracóis', 0.86, 'moss'],
-  ['spider_desktop', 'Mesa da Aranha', 0.84, 'grass'],
-  ['toymakers_room', 'Oficina de Brinquedos', 0.79, 'wood'],
-  ['underwater_sulphur_lake', 'Lago de Enxofre', 0.92, 'sand']
-];
-// decor: desenha casas/cabra/Serafim · torches: tochas do castelo · pack: pacote Noite Eterna
+// decor: desenha casas/cabra/Serafim · torches: tochas do castelo
 const SCENES = {
   castle: { label: 'Castelo Sombrio', bgCanvas: BG_CANVAS, decor: true, torches: true },
-  lava: { label: 'Lagoa de Lava', bgCanvas: BG_LAVA, decor: true, torches: false },
-  gothic: {
-    label: 'Castelo Gótico',
-    src: 'scenes/castle_gothic_hr.png', over: 'scenes/castle_gothic_hr_sprite.png',
-    ground: 0.84, floor: 'stone', thumb: 'scenes/castle_gothic_hr.png'
-  },
-  gothicpx: {
-    label: 'Castelo Pixel',
-    src: 'scenes/castle_gothic_px.png', over: 'scenes/castle_gothic_px_sprite.png',
-    smooth: false, ground: 0.84, floor: 'stone', thumb: 'scenes/castle_gothic_px.png'
-  },
-  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', ground: 0.85, floor: 'grass', thumb: 'scenes/rupture.png', pack: true },
   eyes: {
     label: 'Olhos na Névoa',
     // As 4 fotos enviadas: três iguais (olhos abertos) e uma sem os olhos.
@@ -1066,9 +1038,6 @@ const SCENES = {
     ground: 0.87, floor: 'stone', thumb: 'scenes/village_0.jpg'
   }
 };
-for (const [slug, nome, ground, floor] of NIGHTS) {
-  SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', ground, floor, thumb: 'scenes/night_' + slug + '.png', pack: true };
-}
 function artScene(id) {
   const s = SCENES[id];
   if (!s || !s.src) return null;
@@ -3149,7 +3118,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.38"></script>
-<script src="ui.js?v=2.38"></script>
+<script src="items.js?v=2.39"></script>
+<script src="ui.js?v=2.39"></script>
 </body>
 </html>

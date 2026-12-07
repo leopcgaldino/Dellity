@@ -835,11 +835,11 @@ function renderOptions() {
     </button>`;
   const principais = Object.entries(SCENES).filter(([, s]) => !s.pack).map(([id, s]) => card(id, s)).join('');
   const pacote = Object.entries(SCENES).filter(([, s]) => s.pack).map(([id, s]) => card(id, s)).join('');
-  const nPacote = Object.values(SCENES).filter((s) => s.pack).length;
+  const blocoPacote = pacote
+    ? `<div class="opt-label" style="margin:12px 0 6px">PACOTE NOITE ETERNA <span class="muted" style="font-size:9px">${Object.values(SCENES).filter((s) => s.pack).length} cenários</span></div><div class="scene-picker">${pacote}</div>`
+    : '';
   els.optionsList.innerHTML = `<div class="opt-label" style="margin-bottom:6px">CENÁRIO</div>
-    <div class="scene-picker">${principais}</div>
-    <div class="opt-label" style="margin:12px 0 6px">PACOTE NOITE ETERNA <span class="muted" style="font-size:9px">${nPacote} cenários</span></div>
-    <div class="scene-picker">${pacote}</div>` +
+    <div class="scene-picker">${principais}</div>${blocoPacote}` +
     row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
     row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +

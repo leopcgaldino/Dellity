@@ -34,16 +34,6 @@ Animações Idle, Flying, Attack, Hurt, Death e projétil (versão com contorno)
 Licença do autor: uso em qualquer projeto pessoal ou comercial; proibido revender
 ou redistribuir como asset de jogo; não converter para NFT. Crédito não obrigatório.
 
-Cenário Noite Eterna
---------------------
-Pacote "Unknown Nights" (cenários em pixel art, 2560x1440).
-Neste projeto é usado o cenário "Rupture of Babel", recortado para a moldura da fase.
-
-Castelo Gótico
---------------
-"Dark Gothic Castle" nas versões HD (1920x1080) e pixel (192x108), cada uma com
-camada de sprites separada (janelas, lua e detalhes), fornecidas pelo usuário do projeto.
-
 Caveira espreitando
 -------------------
 Arte fornecida pelo usuário. Foram extraídas duas poses (mão aberta e mão esticada),
