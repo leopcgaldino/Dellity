@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.27">
+<link rel="stylesheet" href="ui.css?v=2.29">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -522,6 +522,9 @@ const hud = document.getElementById('hud');
 // em cima e embaixo ficam o título e os botões de toque.
 const PW = 360, PH = 640;
 const PX = 2;                 // pixels do canvas por unidade lógica (canvas 720×1280)
+// A cena desenhada começa 100 unidades acima do mundo jogável (só céu).
+// Fica aqui em cima porque os cenários de arte precisam converter mundo -> canvas.
+const SCENE_TOP = -100;
 const STAGE_K = 1.125;        // escala da fase: 320 -> 360 de largura
 const STAGE_H = H * STAGE_K;  // altura da fase desenhada (202,5)
 const FRAME_TOP = 100;        // topo da moldura: a fase mostra mais céu acima
@@ -881,6 +884,54 @@ function buildLava() {
 }
 const BG_LAVA = buildLava();
 
+// ===== Chão gerado =====
+// Alguns cenários não têm piso visível (ponte, ilha flutuante, sala). Este piso é
+// desenhado na faixa dos pés (mundo 150..180) com material combinando com a cena.
+const FLOORS = {
+  grass: { top: '#8ea354', mid: '#2f3c25', dot: '#3f5230' },
+  moss: { top: '#7d9150', mid: '#2b3823', dot: '#3a4c2e' },
+  stone: { top: '#b0a0ac', mid: '#463b48', dot: '#57495a' },
+  wood: { top: '#c08a52', mid: '#4a3524', dot: '#63452c' },
+  sand: { top: '#c2ab7a', mid: '#4a3f2b', dot: '#5f5137' },
+  metal: { top: '#9aa2bb', mid: '#39405a', dot: '#4b5470' }
+};
+function drawGeneratedFloor(g, style, w, y0, h) {
+  const p = FLOORS[style] || FLOORS.stone;
+  g.fillStyle = p.mid;
+  g.fillRect(0, y0, w, h);
+  // blocos (pedra/metal) ou tábuas (madeira)
+  const bh = Math.max(6, Math.round(h / 4));
+  for (let row = 0, y = y0 + 3; y < y0 + h; y += bh, row++) {
+    const bw = style === 'wood' ? 72 : 34;
+    const off = (row % 2) * (bw >> 1);
+    for (let x = -off; x < w; x += bw) {
+      g.fillStyle = row % 2 ? p.mid : p.dot;
+      g.fillRect(x + 1, y, bw - 2, bh - 1);
+    }
+  }
+  // linha de topo (beirada do piso)
+  g.fillStyle = p.top;
+  g.fillRect(0, y0, w, 5);
+  g.fillStyle = 'rgba(255,255,255,0.30)';
+  g.fillRect(0, y0, w, 1);
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fillRect(0, y0 + 5, w, 2);
+  // tufos de grama/musgo acima da linha
+  if (style === 'grass' || style === 'moss') {
+    for (let x = 2; x < w; x += 9) {
+      const hh = 2 + ((x * 7) % 3);
+      g.fillStyle = p.top;
+      g.fillRect(x, y0 - hh, 2, hh + 1);
+    }
+  }
+  // escurece para a base, como um primeiro plano
+  const grd = g.createLinearGradient(0, y0, 0, y0 + h);
+  grd.addColorStop(0, 'rgba(0,0,0,0)');
+  grd.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = grd;
+  g.fillRect(0, y0, w, h);
+}
+
 // ===== Cenários de arte importada =====
 // A arte 16:9 é ancorada pela "linha do chão": a fração vertical informada em `ground`
 // é posicionada exatamente em GROUND (onde ficam os pés). O que sobra acima vira céu
@@ -890,8 +941,9 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
   b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;
   const g = b.getContext('2d');
   const worldH = H * PX;
+  const toCanvas = (wy) => (wy - SCENE_TOP) * PX;   // mundo -> canvas (SCENE_TOP = topo da cena)
   const ground = opts.ground === undefined ? 0.85 : opts.ground;
-  const imgTop = (GROUND - ground * H) * PX + SKY_EXTRA * PX;   // canvas y do topo da arte
+  const imgTop = toCanvas(GROUND - ground * H);      // canvas y do topo da arte
   const imgBottom = imgTop + worldH;
   const base = new Image();
   const over = overSrc ? new Image() : null;
@@ -927,16 +979,11 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
       g.fillStyle = grd;
       g.fillRect(0, 0, b.width, imgTop);
     }
-    // Primeiro plano: estica a base da arte e escurece, para o chão não terminar seco.
-    if (imgBottom < b.height) {
-      const fgH = b.height - imgBottom;
-      g.drawImage(world, 0, world.height - 2, world.width, 2, 0, imgBottom, b.width, fgH);
-      const grd = g.createLinearGradient(0, imgBottom, 0, b.height);
-      grd.addColorStop(0, 'rgba(0,0,0,0)');
-      grd.addColorStop(1, 'rgba(0,0,0,0.62)');
-      g.fillStyle = grd;
-      g.fillRect(0, imgBottom, b.width, fgH);
-    }
+    // Piso da faixa dos pés: cobre o que a arte tiver abaixo dela e dá chão a todos.
+    // Sobe 4 unidades acima da linha dos pés para a beirada aparecer atrás do personagem.
+    const floorTop = toCanvas(GROUND) - 8;
+    const floorH = b.height - floorTop;
+    if (floorH > 0) drawGeneratedFloor(g, opts.floor || 'stone', b.width, floorTop, floorH);
   };
   base.onload = paint;
   base.src = baseSrc;
@@ -951,17 +998,17 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
 const SCENE_CACHE = {};
 const SCENE_CACHE_MAX = 2;
 const NIGHTS = [
-  ['abandoned_hardware', 'Galpão Abandonado', 0.86],
-  ['beauty_potion', 'Poção da Beleza', 0.85],
-  ['coop_intruder', 'Invasor do Galinheiro', 0.85],
-  ['lovecraftian_train', 'Trem Lovecraftiano', 0.69],
-  ['new_letter', 'Carta Perdida', 0.84],
-  ['puppet_king', 'Rei Fantoche', 0.84],
-  ['skybox_village', 'Vila dos Céus', 0.75],
-  ['snail_village', 'Vila dos Caracóis', 0.86],
-  ['spider_desktop', 'Mesa da Aranha', 0.84],
-  ['toymakers_room', 'Oficina de Brinquedos', 0.79],
-  ['underwater_sulphur_lake', 'Lago de Enxofre', 0.92]
+  ['abandoned_hardware', 'Galpão Abandonado', 0.86, 'metal'],
+  ['beauty_potion', 'Poção da Beleza', 0.85, 'grass'],
+  ['coop_intruder', 'Invasor do Galinheiro', 0.85, 'grass'],
+  ['lovecraftian_train', 'Trem Lovecraftiano', 0.69, 'wood'],
+  ['new_letter', 'Carta Perdida', 0.84, 'wood'],
+  ['puppet_king', 'Rei Fantoche', 0.84, 'stone'],
+  ['skybox_village', 'Vila dos Céus', 0.75, 'stone'],
+  ['snail_village', 'Vila dos Caracóis', 0.86, 'moss'],
+  ['spider_desktop', 'Mesa da Aranha', 0.84, 'grass'],
+  ['toymakers_room', 'Oficina de Brinquedos', 0.79, 'wood'],
+  ['underwater_sulphur_lake', 'Lago de Enxofre', 0.92, 'sand']
 ];
 // decor: desenha casas/cabra/Serafim · torches: tochas do castelo · pack: pacote Noite Eterna
 const SCENES = {
@@ -970,17 +1017,17 @@ const SCENES = {
   gothic: {
     label: 'Castelo Gótico',
     src: 'scenes/castle_gothic_hr.png', over: 'scenes/castle_gothic_hr_sprite.png',
-    ground: 0.84, thumb: 'scenes/castle_gothic_hr.png'
+    ground: 0.84, floor: 'stone', thumb: 'scenes/castle_gothic_hr.png'
   },
   gothicpx: {
     label: 'Castelo Pixel',
     src: 'scenes/castle_gothic_px.png', over: 'scenes/castle_gothic_px_sprite.png',
-    smooth: false, ground: 0.84, thumb: 'scenes/castle_gothic_px.png'
+    smooth: false, ground: 0.84, floor: 'stone', thumb: 'scenes/castle_gothic_px.png'
   },
-  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', ground: 0.85, thumb: 'scenes/rupture.png', pack: true }
+  unknown: { label: 'Ruptura de Babel', src: 'scenes/rupture.png', ground: 0.85, floor: 'grass', thumb: 'scenes/rupture.png', pack: true }
 };
-for (const [slug, nome, ground] of NIGHTS) {
-  SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', ground, thumb: 'scenes/night_' + slug + '.png', pack: true };
+for (const [slug, nome, ground, floor] of NIGHTS) {
+  SCENES['night_' + slug] = { label: nome, src: 'scenes/night_' + slug + '.png', ground, floor, thumb: 'scenes/night_' + slug + '.png', pack: true };
 }
 function artScene(id) {
   const s = SCENES[id];
@@ -991,7 +1038,7 @@ function artScene(id) {
       const velho = chaves.shift();
       if (velho !== SCENE) delete SCENE_CACHE[velho];
     }
-    SCENE_CACHE[id] = buildArtScene(s.src, s.over, { smooth: s.smooth !== false, ground: s.ground });
+    SCENE_CACHE[id] = buildArtScene(s.src, s.over, { smooth: s.smooth !== false, ground: s.ground, floor: s.floor });
   }
   return SCENE_CACHE[id];
 }
@@ -2830,7 +2877,7 @@ function drawPlayerVfx() {
 
 // Janela da cena: mostra do céu (y = -100) até o chão (y = 180).
 // O canvas tem 640×560 (2× de 320×280). A interface é DOM por cima.
-const SCENE_TOP = -100, SCENE_H = 280;
+const SCENE_H = 280;
 function setSceneTransform() { ctx.setTransform(2, 0, 0, 2, 0, -SCENE_TOP * 2); }
 
 function render(t) {
@@ -2892,7 +2939,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.27"></script>
-<script src="ui.js?v=2.27"></script>
+<script src="items.js?v=2.29"></script>
+<script src="ui.js?v=2.29"></script>
 </body>
 </html>
