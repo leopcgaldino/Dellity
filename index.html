@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.39">
+<link rel="stylesheet" href="ui.css?v=2.40">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -973,10 +973,12 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
       g.save();
       g.translate(0, imgTop);
       g.scale(1, -1);
+      g.filter = 'blur(14px)';   // desmancha formas reconhecíveis (cabeça invertida etc.)
       g.drawImage(world, 0, 0, world.width, srcH, 0, 0, b.width, imgTop);
       g.restore();
       const grd = g.createLinearGradient(0, 0, 0, imgTop);
-      grd.addColorStop(0, 'rgba(3,2,8,0.92)');
+      grd.addColorStop(0, 'rgba(3,2,8,0.95)');
+      grd.addColorStop(0.55, 'rgba(3,2,8,0.55)');
       grd.addColorStop(1, 'rgba(3,2,8,0)');
       g.fillStyle = grd;
       g.fillRect(0, 0, b.width, imgTop);
@@ -1035,7 +1037,7 @@ const SCENES = {
         { src: 'scenes/village_3.jpg', ms: 2200 }
       ]
     },
-    ground: 0.87, floor: 'stone', thumb: 'scenes/village_0.jpg'
+    ground: 0.92, floor: 'stone', thumb: 'scenes/village_0.jpg'
   }
 };
 function artScene(id) {
@@ -3118,7 +3120,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.39"></script>
-<script src="ui.js?v=2.39"></script>
+<script src="items.js?v=2.40"></script>
+<script src="ui.js?v=2.40"></script>
 </body>
 </html>
