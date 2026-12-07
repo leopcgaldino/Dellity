@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.42">
+<link rel="stylesheet" href="ui.css?v=2.43">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -366,7 +366,7 @@ const CHARS = [
     // Combo no chão = Smokestrike_Jab; A/S/D/F = as 4 técnicas do pacote, cada uma com o seu VFX.
     id: 'cyber', name: 'Nova', src: 'cyber.png', sul: 'sul_cyber.png',
     classe: 'FURTIVO', cor: '#ff4d7a', papel: 'Combo de adaga e quatro técnicas com efeitos próprios',
-    fw: 143, fh: 101, cols: 16, footX: 53, footY: 94, stepsPerFrame: 4, ss: 2, prev: 0.86,
+    fw: 143, fh: 101, cols: 16, footX: 53, footY: 94, stepsPerFrame: 4, ss: 1.5, prev: 0.86,
     tags: {
       idle: [0, 18], walk: [19, 28], run: [19, 28], death: [29, 44],
       atk1: [45, 60], atk2: [45, 60], atk3: [45, 60], atk4: [45, 60],
@@ -1233,62 +1233,107 @@ function drawPeekSkull() {
 }
 
 // ===== Aparição de fogo (somente na Vila do Corvo) =====
-// Segunda criatura, independente da caveira do topo: sai do canto inferior direito,
-// cresce em chamas, segura o fogo no peito e se recolhe.
+// Segunda criatura, independente da caveira do topo: sobe do rodapé direito,
+// encosta no canto inferior, cresce em chamas e volta a se recolher.
 const FLAME_IMGS = [];
-for (let i = 0; i < 8; i++) {
+for (let i = 0; i < 3; i++) {
   const im = new Image();
-  im.src = 'flame/flame_' + i + '.png';
+  im.src = 'flame/flame_' + i + '.png?v=2.43';
   FLAME_IMGS.push(im);
 }
-// O quadro 6 ficou de fora: a fumaça foi pintada sobre o fundo verde e virou uma mancha.
+// Três poses limpas: espreita → sobe → busto em chamas. O vaivém 0→1→2→1 evita corte seco.
 const FLAME_SEQ = [
-  { i: 0, ms: 900 }, { i: 1, ms: 700 }, { i: 2, ms: 700 }, { i: 3, ms: 850 },
-  { i: 4, ms: 1600 }, { i: 5, ms: 700 }, { i: 7, ms: 1100 }
+  { i: 0, ms: 1000 }, { i: 1, ms: 850 }, { i: 2, ms: 1500 }, { i: 1, ms: 850 }
 ];
-const FLAME = { active: false, idx: 0, t: 0, timer: 1500, alpha: 0 };
+const FLAME_SCALE = 0.30;        // pixels da prancha por unidade lógica
+const FLAME_XFADE = 100;         // mistura entre poses (ms)
+const FLAME_RISE = 26;           // quanto a aparição sobe do rodapé (unidades)
+const FLAME = { phase: 'wait', idx: 0, t: 0, timer: 600, alpha: 0, rise: 0 };
+
 function updateFlame() {
-  if (SCENE !== 'village') { FLAME.active = false; FLAME.alpha = 0; FLAME.timer = 1500; return; }
-  if (!FLAME.active) {
-    if (--FLAME.timer <= 0) { FLAME.active = true; FLAME.idx = 0; FLAME.t = 0; FLAME.alpha = 0; }
+  const f = FLAME;
+  if (SCENE !== 'village') { f.phase = 'wait'; f.alpha = 0; f.timer = 600; f.rise = 0; return; }
+  if (f.phase === 'wait') {
+    if (--f.timer <= 0) { f.phase = 'play'; f.idx = 0; f.t = 0; f.alpha = 0; f.rise = 1; }
     return;
   }
-  FLAME.t += 1000 / 60;
-  let guard = 0;
-  while (FLAME.t >= FLAME_SEQ[FLAME.idx].ms && guard++ < 12) {
-    FLAME.t -= FLAME_SEQ[FLAME.idx].ms;
-    FLAME.idx++;
-    if (FLAME.idx >= FLAME_SEQ.length) {
-      FLAME.active = false; FLAME.idx = 0; FLAME.alpha = 0;
-      FLAME.timer = 2400 + Math.floor(Math.random() * 3000);
-      return;
+  if (f.phase === 'out') {
+    f.alpha = Math.max(0, f.alpha - 0.035);
+    f.rise = Math.min(1, f.rise + 0.02);
+    if (f.alpha <= 0) {
+      f.phase = 'wait'; f.alpha = 0; f.rise = 0; f.idx = 0;
+      f.timer = 1800 + Math.floor(Math.random() * 2400);
     }
+    return;
   }
-  FLAME.alpha = Math.min(1, FLAME.alpha + 0.05);
+  f.alpha = Math.min(1, f.alpha + 0.06);
+  f.rise = Math.max(0, f.rise - 0.05);
+  f.t += 1000 / 60;
+  while (f.idx < FLAME_SEQ.length && f.t >= FLAME_SEQ[f.idx].ms) {
+    f.t -= FLAME_SEQ[f.idx].ms;
+    f.idx++;
+  }
+  if (f.idx >= FLAME_SEQ.length) { f.phase = 'out'; f.idx = FLAME_SEQ.length - 1; f.t = 0; }
 }
-function drawFlame() {
-  if (!FLAME.active) return;
-  const img = FLAME_IMGS[FLAME_SEQ[FLAME.idx].i];
+
+// Desenha um quadro encostado no canto inferior direito. Coordenadas em pixels
+// inteiros do canvas (2x) para o traço não ficar borrado.
+function drawFlameFrame(img, alpha) {
   if (!(img.complete && img.naturalWidth)) return;
-  const hgt = 124;
-  const wid = hgt * (img.naturalWidth / img.naturalHeight);
+  const wid = img.naturalWidth * FLAME_SCALE;
+  const hgt = img.naturalHeight * FLAME_SCALE;
+  // respiração mínima ancorada no rodapé: o topo oscila, a base não sai do lugar
+  const pulso = 1 + 0.006 * Math.sin(monTick * 0.045);
+  const w2 = wid * pulso, h2 = hgt * pulso;
+  const x = W - w2;
+  const y = H - h2 + FLAME.rise * FLAME_RISE;
+  const rx = Math.round(x * 2) / 2, ry = Math.round(y * 2) / 2;
+  const rw = Math.round(w2 * 2) / 2, rh = Math.round(h2 * 2) / 2;
+  ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
+  ctx.drawImage(img, rx, ry, rw, rh);
+}
+
+function drawFlame() {
+  const f = FLAME;
+  if (f.phase === 'wait' || f.alpha <= 0.01) return;
+  const item = FLAME_SEQ[Math.min(f.idx, FLAME_SEQ.length - 1)];
+  let next = null, blend = 0;
+  if (f.phase === 'play' && f.idx + 1 < FLAME_SEQ.length) {
+    const restante = item.ms - f.t;
+    if (restante < FLAME_XFADE) { next = FLAME_SEQ[f.idx + 1]; blend = 1 - restante / FLAME_XFADE; }
+  }
+
+  const img = FLAME_IMGS[item.i];
+  if (!(img.complete && img.naturalWidth)) return;
+  const wid = img.naturalWidth * FLAME_SCALE;
+  const hgt = img.naturalHeight * FLAME_SCALE;
   const x = W - wid;
-  const y = H - hgt;
+  const y = H - hgt + f.rise * FLAME_RISE;
+
   const prev = ctx.imageSmoothingEnabled;
+  const prevQ = ctx.imageSmoothingQuality;
   ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.save();
-  ctx.globalAlpha = FLAME.alpha;
-  const gx = x + wid * 0.55, gy = y + hgt * 0.45;
-  const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, wid * 0.85);
-  glow.addColorStop(0, 'rgba(255,130,40,0.22)');
-  glow.addColorStop(1, 'rgba(255,90,20,0)');
+
+  // clarão quente atrás: separa o osso escuro do cenário noturno
+  const flick = 0.88 + 0.12 * Math.sin(monTick * 0.33);
+  const gx = x + wid * 0.55, gy = y + hgt * 0.40;
+  const rad = Math.max(wid * 1.15, hgt * 0.72);
+  const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
+  glow.addColorStop(0, `rgba(255,150,60,${(0.30 * f.alpha * flick).toFixed(3)})`);
+  glow.addColorStop(0.55, `rgba(255,92,24,${(0.11 * f.alpha * flick).toFixed(3)})`);
+  glow.addColorStop(1, 'rgba(255,80,20,0)');
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = glow;
-  ctx.fillRect(gx - wid, gy - wid, wid * 2, wid * 2);
+  ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
   ctx.globalCompositeOperation = 'source-over';
-  ctx.drawImage(img, x, y, wid, hgt);
+
+  drawFlameFrame(img, f.alpha);
+  if (next) drawFlameFrame(FLAME_IMGS[next.i], f.alpha * blend);
   ctx.restore();
   ctx.imageSmoothingEnabled = prev;
+  ctx.imageSmoothingQuality = prevQ;
 }
 
 // ===== Casas de fundo (decoração: sem colisão, não podem ser atacadas) =====
@@ -2441,7 +2486,7 @@ function updateFighter(A) {
   const alvoX = clamp(alvo.x + lado * (folga + fila * 15), 14, W - 14);
   const dist = alvoX - A.x;
   if (Math.abs(dist) > 3) {
-    A.x = clamp(A.x + Math.sign(dist) * Math.min(0.8 * fxMul(A, 'agi'), Math.abs(dist)), 14, W - 14);
+    A.x = clamp(A.x + Math.sign(dist) * Math.min(1.55 * agiMul(A.ci) * fxMul(A, 'agi'), Math.abs(dist)), 14, W - 14);
     A.walking = true;
   }
   A.facing = -lado;   // sempre de frente para o alvo (nunca ataca de costas)
@@ -3019,7 +3064,7 @@ function update(e) {
   else if (attacking && !P.onGround) { /* mantém impulso no ar */ }
   else if (P.crouch || (attacking && P.onGround)) P.vx = 0;
   else if (P.blocking) P.vx = move * 0.5;
-  else P.vx = move * 1.8 * agiMul(CHARS.indexOf(CUR)) * fxMul(P, 'agi');
+  else P.vx = move * 1.55 * agiMul(CHARS.indexOf(CUR)) * fxMul(P, 'agi');
 
   // Física
   P.vy = Math.min(P.vy + GRAV, 6);
@@ -3184,7 +3229,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.42"></script>
-<script src="ui.js?v=2.42"></script>
+<script src="items.js?v=2.43"></script>
+<script src="ui.js?v=2.43"></script>
 </body>
 </html>
