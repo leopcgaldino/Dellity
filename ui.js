@@ -239,13 +239,12 @@ function startRun() {
   CUR = CHARS[TEAM[0]];
   P = makePlayer();
   P.ci = TEAM[0];
-  P.maxHp = P.hp = mhpOf(TEAM[0]);
-  P.essence = P.essenceMax = 100;
+  P.maxHp = mhpOf(TEAM[0]);
   TEAM_AI = TEAM.slice(1).map((ci, k) => {
     const f = makeFighter(ci, W - 60 - k * 36, k + 1);
-    f.essence = f.essenceMax = 100;
     return f;
   });
+  initPool();
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   spawnT = 0; autoT = 0;
   WAVE_THEME = 'fungal'; WAVE_MIX = null;
@@ -307,8 +306,8 @@ function resetRuntime() {
   CUR = CHARS[first];
   P = makePlayer();
   P.ci = first;
-  P.maxHp = P.hp = mhpOf(first);
-  P.essence = P.essenceMax = 100;
+  P.maxHp = mhpOf(first);
+  initPool();
   SELECTED = first;
   BAG_SELECTED = -1; BAG_NEW = false;
   hidePanels();
@@ -803,10 +802,13 @@ function applyOptions() {
 }
 function renderOptions() {
   const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
+  const perfil = OPTIONS.autoUseProfile || 'equilibrado';
   els.optionsList.innerHTML = row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
     row('Cenário', OPTIONS.scene === 'lava' ? 'LAVA' : 'CASTELO', 'scene', OPTIONS.scene === 'lava') +
     row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +
+    row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
+    row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Hitboxes (H)', OPTIONS.debug ? 'LIGADAS' : 'DESLIGADAS', 'debug', OPTIONS.debug) +
     row('Traje do Assassino', OPTIONS.skin ? 'VERDE' : 'PADRÃO', 'skin', !!OPTIONS.skin) +
     `<div class="opt-row"><span class="opt-label">Progresso salvo</span><div class="opt-value"><button class="btn small" data-opt="reset">ZERAR PROGRESSO</button></div></div>
@@ -824,6 +826,11 @@ function toggleOption(key) {
     return;
   }
   if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  else if (key === 'autoUseProfile') {
+    const ordem = ['conservador', 'equilibrado', 'agressivo'];
+    const i = ordem.indexOf(OPTIONS.autoUseProfile);
+    OPTIONS.autoUseProfile = ordem[(i + 1) % ordem.length];
+  }
   else OPTIONS[key] = !OPTIONS[key];
   applyOptions();
   markSave();
@@ -931,7 +938,7 @@ function updateActionBar() {
     const cost = abilityCost(ab);
     const cdEl = $('.action-cd', b);
     if (cdEl) { cdEl.textContent = cd > 0 ? (cd / 60).toFixed(1) : ''; cdEl.classList.toggle('hidden', cd <= 0); }
-    b.classList.toggle('disabled', cd > 0 || P.essence < cost);
+    b.classList.toggle('disabled', cd > 0 || TEAM_ESS < cost);
   }
 }
 function renderParty() {
@@ -1077,7 +1084,7 @@ function essenceWarn() {
 function useHealthPotion() {
   if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
   if (P.dead) return;
-  if (P.hp >= P.maxHp) { showToast('Vida cheia', 'Você não precisa de poção agora.', 'icons/potion_health.png'); return; }
+  if (TEAM_HP >= TEAM_HP_MAX) { showToast('Vida cheia', 'Você não precisa de poção agora.', 'icons/potion_health.png'); return; }
   const idx = BAG.findIndex((s) => s && s.item.key === 'potion_health');
   if (idx < 0) { showToast('Sem poções de vida', 'Compre na bolsa ou derrote monstros.', 'icons/potion_health.png'); return; }
   useItemFromBag(idx);
@@ -1085,9 +1092,14 @@ function useHealthPotion() {
   updateHUD(performance.now(), true);
 }
 function revivePlayer() {
-  P.dead = false; P.deathT = 0; P.hp = P.maxHp; P.essence = P.essenceMax;
+  P.dead = false; P.deathT = 0;
+  TEAM_DOWN = false;
+  TEAM_HP = Math.max(1, Math.round(TEAM_HP_MAX * 0.6));   // renasce com 60% do pool
+  TEAM_ESS = Math.max(TEAM_ESS, Math.round(TEAM_ESS_MAX * 0.35));
+  syncPool();
   P.hitT = 0; P.immuneT = 90; P.vy = 0; P.y = GROUND; P.onGround = true;
   P.x = clamp(P.x, 30, W - 30);
+  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; }
   showToast('Renascido', 'A escuridão ainda não terminou com você.', 'heart', 'rare');
   updateHUD(performance.now(), true);
 }
@@ -1095,12 +1107,12 @@ function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
   if (!force && now - lastHudAt < 90) return;
   lastHudAt = now;
-  const hpP = Math.max(0, Math.min(100, P.hp / P.maxHp * 100));
-  const esP = Math.max(0, Math.min(100, P.essence / P.essenceMax * 100));
+  const hpP = TEAM_HP_MAX > 0 ? Math.max(0, Math.min(100, TEAM_HP / TEAM_HP_MAX * 100)) : 0;
+  const esP = TEAM_ESS_MAX > 0 ? Math.max(0, Math.min(100, TEAM_ESS / TEAM_ESS_MAX * 100)) : 0;
   els.lifeLiquid.style.height = hpP + '%';
   els.essenceLiquid.style.height = esP + '%';
-  els.lifeText.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
-  els.essenceText.textContent = `${Math.floor(P.essence)} / ${P.essenceMax}`;
+  els.lifeText.textContent = `${Math.ceil(TEAM_HP)} / ${TEAM_HP_MAX}`;
+  els.essenceText.textContent = `${Math.floor(TEAM_ESS)} / ${TEAM_ESS_MAX}`;
   const L = LEVELS[P.ci] || { lvl: 0, xp: 0 };
   const need = xpNeed(L.lvl);
   const xp = Math.min(1, L.xp / need);
@@ -1553,6 +1565,7 @@ function loop(now) {
         updateLock();
         updateFx();
         updateLoot();
+        autoUseTick();   // poções e comidas: cura crítica, essência e buffs
       }
       gameAcc -= STEP;
     }
@@ -1579,8 +1592,8 @@ function initUI() {
   CUR = CHARS[SELECTED];
   P = makePlayer();
   P.ci = SELECTED;
-  P.maxHp = P.hp = mhpOf(SELECTED);
-  P.essence = P.essenceMax = 100;
+  P.maxHp = mhpOf(SELECTED);
+  initPool();
   buildEmbers();
   bindEvents();
   renderMenu();

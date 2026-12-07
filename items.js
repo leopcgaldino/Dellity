@@ -210,7 +210,7 @@ let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
-let OPTIONS = { auto: true, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0 };
+let OPTIONS = { auto: true, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0, autoUse: true, autoUseProfile: 'equilibrado' };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
@@ -524,7 +524,7 @@ function resetProgress() {
   SKILL_RANKS = defaultSkills();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0 };
+  OPTIONS = { auto: true, speed: 1, scene: 'castle', antiLock: true, debug: false, skin: 0, autoUse: true, autoUseProfile: 'equilibrado' };
   applyEquipmentDefaults(true);
   saveGame();
 }
@@ -680,16 +680,9 @@ function cooldownOf(ci, tag) {
 }
 function refreshStats(ci) {
   const mx = totalMaxHp(ci);
-  if (P.ci === ci) {
-    P.maxHp = mx;
-    P.hp = Math.min(mx, P.hp);
-  }
-  for (const f of TEAM_AI) {
-    if (f.ci === ci) {
-      f.maxHp = mx;
-      f.hp = Math.min(mx, f.hp);
-    }
-  }
+  if (P.ci === ci) P.maxHp = mx;
+  for (const f of TEAM_AI) if (f.ci === ci) f.maxHp = mx;
+  syncPool(true);
   markSave();
 }
 function equipFromBag(bagIdx, slotKey) {
@@ -866,79 +859,153 @@ function autoEquipAllCharacters() {
   }
   return { equipped, characters };
 }
+/* ---------- consumíveis ---------- */
+// Efeito real de um consumível, sempre aplicado no pool da equipe.
+// Devolve null quando o item não é consumível.
+function consumableEffect(item) {
+  if (!item) return null;
+  if (item.type === 'potion') {
+    if (item.potion === 'health') return { heal: 0.35 };
+    if (item.potion === 'essence') return { essence: 55 };
+    return { heal: 0.5, essence: 60, buff: { kind: 'dmg', mul: 1.2, ticks: 900 } };
+  }
+  if (item.type === 'food') {
+    const u = item.use || {};
+    if (!u.heal && !u.essence && !u.fx) return null;
+    return { heal: u.heal || 0, essence: u.essence || 0, foodFx: u.fx || null };
+  }
+  return null;
+}
+// Aplica o efeito no pool. Cura/essência valem para a equipe inteira; buffs de comida
+// também, o que conserta o antigo comportamento de buffar só quem estava controlando.
+function applyConsumable(item) {
+  const ef = consumableEffect(item);
+  if (!ef) return false;
+  if (ef.heal) healFighter(P, Math.round(TEAM_HP_MAX * ef.heal));
+  if (ef.essence) gainEssence(ef.essence);
+  if (ef.buff) for (const f of allFighters()) giveFx(f, ef.buff.kind, ef.buff.mul, ef.buff.ticks);
+  if (ef.foodFx) for (const f of allFighters()) giveFoodFx(f, ef.foodFx.kind, ef.foodFx.mul);
+  return true;
+}
+// Vale a pena gastar agora? Evita desperdício com a equipe cheia.
+function consumableUseful(item) {
+  const ef = consumableEffect(item);
+  if (!ef) return false;
+  if (ef.heal && TEAM_HP < TEAM_HP_MAX - 1) return true;
+  if (ef.essence && TEAM_ESS < TEAM_ESS_MAX - 1) return true;
+  return !!(ef.buff || ef.foodFx);
+}
 function useItemFromBag(idx) {
   const slot = BAG[idx];
   if (!slot) return false;
   const item = slot.item;
-  if (item.type === 'potion' || item.type === 'food') {
-    // Consumíveis só valem durante uma jornada e quando realmente fazem efeito.
-    if (typeof RUN_ACTIVE !== 'undefined' && !RUN_ACTIVE) {
-      if (typeof showToast === 'function') showToast('Fora de combate', 'Inicie uma jornada para usar consumíveis.', 'bag');
-      return false;
-    }
-    if (P.dead) {
-      if (typeof showToast === 'function') showToast('Sem vida', 'Renasça antes de usar consumíveis.', 'heart');
-      return false;
-    }
-    if (item.type === 'potion' && item.potion === 'health' && P.hp >= P.maxHp) {
-      if (typeof showToast === 'function') showToast('Vida cheia', 'Guarde a poção para quando precisar.', item.icon, item.rarity);
-      return false;
-    }
-    if (item.type === 'potion' && item.potion === 'essence' && P.essence >= P.essenceMax) {
-      if (typeof showToast === 'function') showToast('Essência cheia', 'Guarde o elixir para quando precisar.', item.icon, item.rarity);
-      return false;
-    }
-    if (item.type === 'food') {
-      const u = item.use || {};
-      const healUseful = u.heal && P.hp < P.maxHp;
-      const essenceUseful = u.essence && P.essence < P.essenceMax;
-      if (!healUseful && !essenceUseful && !u.fx) {
-        if (typeof showToast === 'function') showToast('Sem efeito agora', 'Vida e essência já estão cheias.', item.icon, item.rarity);
-        return false;
-      }
+  if (item.type !== 'potion' && item.type !== 'food') return false;
+  // Consumíveis só valem durante uma jornada e quando realmente fazem efeito.
+  if (typeof RUN_ACTIVE !== 'undefined' && !RUN_ACTIVE) {
+    if (typeof showToast === 'function') showToast('Fora de combate', 'Inicie uma jornada para usar consumíveis.', 'bag');
+    return false;
+  }
+  if (P.dead) {
+    if (typeof showToast === 'function') showToast('Sem vida', 'Renasça antes de usar consumíveis.', 'heart');
+    return false;
+  }
+  if (!consumableUseful(item)) {
+    if (typeof showToast === 'function') showToast('Sem efeito agora', 'Vida e essência já estão cheias.', item.icon, item.rarity);
+    return false;
+  }
+  applyConsumable(item);
+  removeFromBag(idx, 1);
+  if (typeof showToast === 'function') showToast(item.name, 'Usado', item.icon, item.rarity || 'magic');
+  return true;
+}
+
+/* ---------- consumo automático ---------- */
+// Perfis de agressividade: quanto de vida perdida já justifica gastar um consumível.
+const AUTO_USE_PROFILES = { conservador: 0.25, equilibrado: 0.40, agressivo: 0.55 };
+let AUTO_USE_CD = 0;   // passos (60 = 1 s) até poder usar outro item
+let AUTO_SCAN = 0;     // varre a bolsa a cada 15 passos, não a cada quadro
+function autoConsumables() {
+  const out = [];
+  BAG.forEach((slot, idx) => {
+    if (!slot) return;
+    const it = slot.item;
+    if (it.type !== 'potion' && it.type !== 'food') return;
+    const ef = consumableEffect(it);
+    if (ef) out.push({ idx, item: it, ef });
+  });
+  return out;
+}
+function foodBuffActive() {
+  return allFighters().some((f) => f.foodFx && f.foodFx.wave === WAVE
+    && (f.foodFx.dmg > 1 || f.foodFx.agi > 1 || f.foodFx.def < 1));
+}
+function usarConsumivelAuto(c) {
+  applyConsumable(c.item);
+  removeFromBag(c.idx, 1);
+  AUTO_USE_CD = 150;   // 2,5 s entre usos automáticos
+  if (typeof markSave === 'function') markSave();
+  if (typeof showToast === 'function') showToast('Consumo automático', c.item.name, c.item.icon, c.item.rarity || 'common');
+}
+// Escolhe, entre os itens de cura, o menor que cobre o buraco. Se nenhum cobre,
+// prefere a maior cura simples (poção) antes de gastar comida de buff.
+function melhorCura(list, falta) {
+  const curas = list.filter((c) => c.ef.heal > 0)
+    .map((c) => ({ c, amount: TEAM_HP_MAX * c.ef.heal, buff: !!c.ef.foodFx }))
+    .sort((a, b) => a.amount - b.amount);
+  if (!curas.length) return null;
+  const cobre = curas.find((x) => x.amount >= falta);
+  if (cobre) return cobre.c;
+  const simples = curas.filter((x) => !x.buff);
+  if (simples.length) return simples[simples.length - 1].c;
+  return curas[curas.length - 1].c;
+}
+function melhorEssencia(list, falta) {
+  const itens = list.filter((c) => c.ef.essence > 0)
+    .map((c) => ({ c, amount: c.ef.essence }))
+    .sort((a, b) => a.amount - b.amount);
+  if (!itens.length) return null;
+  const cobre = itens.find((x) => x.amount >= falta);
+  return (cobre || itens[itens.length - 1]).c;
+}
+// Prioridade: cura crítica → essência baixa → buff de comida no começo da onda/chefe.
+function autoUseTick() {
+  if (AUTO_USE_CD > 0) AUTO_USE_CD--;
+  if (typeof OPTIONS === 'undefined' || !OPTIONS.autoUse) return;
+  AUTO_SCAN = (AUTO_SCAN + 1) % 15;
+  if (AUTO_SCAN) return;
+  if (typeof RUN_ACTIVE === 'undefined' || !RUN_ACTIVE) return;
+  if (typeof mode !== 'undefined' && mode !== 'game') return;
+  if (typeof UI_PANEL !== 'undefined' && UI_PANEL) return;
+  if (P.dead || TEAM_DOWN) return;
+  if (AUTO_USE_CD > 0) return;
+
+  const hpFrac = TEAM_HP_MAX > 0 ? TEAM_HP / TEAM_HP_MAX : 1;
+  const esFrac = TEAM_ESS_MAX > 0 ? TEAM_ESS / TEAM_ESS_MAX : 1;
+  const lim = AUTO_USE_PROFILES[OPTIONS.autoUseProfile] || 0.40;
+  const list = autoConsumables();
+  if (!list.length) return;
+
+  // 1) Vida crítica
+  if (hpFrac <= lim) {
+    const c = melhorCura(list, TEAM_HP_MAX - TEAM_HP);
+    if (c) { usarConsumivelAuto(c); return; }
+  }
+  // 2) Essência baixa e com habilidade pronta para gastar
+  const temHabilidade = abilityList().some((ab) => !(P.cool[ab.tag] > 0));
+  if (esFrac <= 0.30 && temHabilidade && TEAM_ESS < TEAM_ESS_MAX * 0.9) {
+    const c = melhorEssencia(list, TEAM_ESS_MAX - TEAM_ESS);
+    if (c) { usarConsumivelAuto(c); return; }
+  }
+  // 3) Buff de comida: início da onda ou chefe vivo, com a equipe saudável
+  const chefeVivo = MONSTERS.some((m) => m.boss && !m.dead);
+  const inicioDeOnda = spawnT < 200;
+  if (hpFrac > 0.7 && !foodBuffActive() && (inicioDeOnda || chefeVivo)) {
+    const buff = list.filter((c) => c.ef.foodFx && (!c.ef.heal || TEAM_HP > TEAM_HP_MAX * 0.6));
+    if (buff.length) {
+      buff.sort((a, b) => (b.ef.foodFx.mul || 0) - (a.ef.foodFx.mul || 0));
+      usarConsumivelAuto(buff[0]);
     }
   }
-  if (item.type === 'potion') {
-    if (item.potion === 'health') {
-      const heal = Math.round(P.maxHp * 0.35);
-      P.hp = Math.min(P.maxHp, P.hp + heal);
-      DMG_POPS.push({ x: P.x, t: 0, text: '+' + heal, dice: 'poção', col: '#7ee08a' });
-    } else if (item.potion === 'essence') {
-      P.essence = Math.min(P.essenceMax, P.essence + 55);
-      DMG_POPS.push({ x: P.x, t: 0, text: '+55', dice: 'essência', col: '#a79dff' });
-    } else {
-      const heal = Math.round(P.maxHp * 0.5);
-      P.hp = Math.min(P.maxHp, P.hp + heal);
-      P.essence = Math.min(P.essenceMax, P.essence + 60);
-      giveFx(P, 'dmg', 1.2, 900);
-      DMG_POPS.push({ x: P.x, t: 0, text: `+${heal} · +60`, dice: 'elixir', col: '#ffd75e' });
-    }
-    removeFromBag(idx, 1);
-    if (typeof showToast === 'function') showToast(item.name, 'Usado', item.icon, item.rarity || 'magic');
-    return true;
-  }
-  if (item.type === 'food') {
-    const u = item.use || {};
-    if (u.heal) {
-      const heal = Math.round(P.maxHp * u.heal);
-      P.hp = Math.min(P.maxHp, P.hp + heal);
-      DMG_POPS.push({ x: P.x, t: 0, text: '+' + heal, dice: 'comida', col: '#7ee08a' });
-    }
-    if (u.essence) {
-      P.essence = Math.min(P.essenceMax, P.essence + u.essence);
-      DMG_POPS.push({ x: P.x, t: 0, text: '+' + u.essence, dice: 'essência', col: '#a79dff' });
-    }
-    if (u.fx) {
-      // Buff de comida fica ativo só até a onda atual terminar.
-      if (typeof giveFoodFx === 'function') giveFoodFx(P, u.fx.kind, u.fx.mul);
-      else giveFx(P, u.fx.kind, u.fx.mul, 300);
-      DMG_POPS.push({ x: P.x, t: 0, text: u.fx.label || 'BUFF', dice: 'comida', col: '#ffd75e' });
-    }
-    removeFromBag(idx, 1);
-    if (typeof showToast === 'function') showToast(item.name, u.fx ? 'Consumido · buff até o fim da onda' : 'Consumido', item.icon, item.rarity || 'common');
-    return true;
-  }
-  return false;
 }
 
 /* ---------- loot ---------- */

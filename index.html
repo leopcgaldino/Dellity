@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.22">
+<link rel="stylesheet" href="ui.css?v=2.23">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -575,7 +575,7 @@ window.addEventListener('keydown', (e) => {
     WAVE_THEME = next; WAVE_MIX = null;
     npcSay(MON_FAMILIES[next].label + '.');
   }
-  if (k === 'r') { P = makePlayer(); P.hp = P.maxHp = mhpOf(P.ci); P.essence = P.essenceMax; }
+  if (k === 'r') { P = makePlayer(); P.maxHp = mhpOf(P.ci); initPool(); }
   if (k === 'b') SCENE = SCENE === 'castle' ? 'lava' : 'castle';
   if (k === 'l' && P.onGround && !P.dead) {   // debug de morte (antes era K; K agora abre habilidades)
     P.dead = true; P.deathT = 0; P.vx = 0; P.roll.t = 0; P.atk.t = 0; P.act.t = 0; P.hitT = 0;
@@ -1070,6 +1070,80 @@ function makePlayer() {
 }
 let P = makePlayer();
 
+/* ===== Vida e essência da equipe (pool único) =====
+   A vida da equipe é a soma da vida dos campeões. Dano, cura, regeneração e custo de
+   habilidade acontecem no total; cada lutador só exibe a sua fatia proporcional. */
+let TEAM_HP = 0, TEAM_HP_MAX = 0, TEAM_ESS = 0, TEAM_ESS_MAX = 0;
+let TEAM_DOWN = false;
+
+function poolMaxHp() {
+  let hp = 0;
+  for (const f of allFighters()) hp += f.maxHp || 0;
+  return hp;
+}
+// Recalcula os tetos e reescreve os valores exibidos em cada lutador.
+// keepFrac preserva a porcentagem atual quando o máximo muda (nível/equipamento).
+function syncPool(keepFrac) {
+  const fs = allFighters();
+  const max = poolMaxHp();
+  const oldMax = TEAM_HP_MAX;
+  TEAM_HP_MAX = max;
+  TEAM_ESS_MAX = 100 * fs.length;
+  if (keepFrac && oldMax > 0 && max > 0) TEAM_HP = (TEAM_HP / oldMax) * max;
+  TEAM_HP = clamp(TEAM_HP, 0, TEAM_HP_MAX);
+  TEAM_ESS = clamp(TEAM_ESS, 0, TEAM_ESS_MAX);
+  const fracHp = TEAM_HP_MAX > 0 ? TEAM_HP / TEAM_HP_MAX : 0;
+  const fracEs = fs.length ? TEAM_ESS / TEAM_ESS_MAX : 0;
+  for (const f of fs) {
+    f.hp = (f.maxHp || 0) * fracHp;      // visão: a fatia do pool
+    f.essenceMax = 100;
+    f.essence = TEAM_ESS_MAX * fracEs / fs.length;
+  }
+}
+function initPool() {
+  TEAM_DOWN = false;
+  TEAM_HP_MAX = poolMaxHp();
+  TEAM_HP = TEAM_HP_MAX;
+  TEAM_ESS_MAX = 100 * allFighters().length;
+  TEAM_ESS = TEAM_ESS_MAX;
+  syncPool();
+}
+function damagePool(amount) {
+  if (!(amount > 0) || TEAM_HP <= 0) return 0;
+  const dealt = Math.min(TEAM_HP, amount);
+  TEAM_HP -= dealt;
+  if (TEAM_HP <= 0) teamDown();
+  syncPool();
+  return dealt;
+}
+function healPool(amount) {
+  if (!(amount > 0) || TEAM_DOWN) return 0;
+  const antes = TEAM_HP;
+  TEAM_HP = Math.min(TEAM_HP_MAX, TEAM_HP + amount);
+  syncPool();
+  return TEAM_HP - antes;
+}
+function spendEssence(n) {
+  if (TEAM_ESS < n) return false;
+  TEAM_ESS -= n;
+  syncPool();
+  return true;
+}
+function gainEssence(n) {
+  if (!(n > 0)) return;
+  TEAM_ESS = Math.min(TEAM_ESS_MAX, TEAM_ESS + n);
+  syncPool();
+}
+function teamDown() {
+  if (TEAM_DOWN) return;
+  TEAM_DOWN = true;
+  P.dead = true; P.deathT = 0; P.vx = 0; P.vy = 0;
+  P.atk.t = 0; P.act.t = 0; P.hitT = 0; P.roll.t = 0;
+  for (const f of TEAM_AI) { f.atk.t = 0; f.ab = null; f.walking = false; }
+  MONSTERS.forEach((m) => { m.target = null; });
+  npcSay('A companhia caiu. A noite venceu.');
+}
+
 // ===== Habilidades por personagem =====
 // Cada entrada: tecla, animação (tag), duração em passos de 60 Hz, caixa de acerto local (olhando para +x),
 // janela ativa, dados, recarga e efeito (eff). Quem não tem habilidades simplesmente não mostra a linha de botões.
@@ -1195,37 +1269,33 @@ function tickFx(f) {
 function updateFx() { for (const f of allFighters()) tickFx(f); }
 function healFighter(f, amount) {
   if (!(amount > 0)) return;
-  const antes = f.hp;
-  f.hp = Math.min(f.maxHp, f.hp + amount);
-  const ganho = Math.round(f.hp - antes);
+  const antes = TEAM_HP;
+  healPool(amount);
+  const ganho = Math.round(TEAM_HP - antes);
   if (ganho > 0) DMG_POPS.push({ x: f.x, t: 0, text: '+' + ganho, dice: 'cura', col: '#7ee08a' });
 }
 // Fração de vida da equipe inteira (1 = todos cheios): decide quando vale gastar cura
 function teamHpFrac() {
-  let hp = 0, max = 0;
-  for (const f of allFighters()) { hp += f.hp; max += f.maxHp; }
-  return max > 0 ? hp / max : 1;
+  return TEAM_HP_MAX > 0 ? TEAM_HP / TEAM_HP_MAX : 1;
 }
 // Essência média da equipe: usada pela IA para decidir quando vale conjurar apoio
 function teamEssenceFrac() {
-  let e = 0, max = 0;
-  for (const f of allFighters()) { e += f.essence || 0; max += f.essenceMax || 100; }
-  return max > 0 ? e / max : 1;
+  return TEAM_ESS_MAX > 0 ? TEAM_ESS / TEAM_ESS_MAX : 1;
 }
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
   const ef = ab.eff;
   if (!ef) return;
   const alvos = ef.who === 'team' ? allFighters() : [f];
+  // Cura e essência agem no pool: aplicadas uma vez, não por alvo.
+  if (ef.heal) healFighter(f, Math.round(TEAM_HP_MAX * ef.heal));
+  if (ef.essence) gainEssence(ef.essence);
+  if (ef.cdCut) for (const t of alvos) if (t.cool) for (const tag in t.cool) if (t.cool[tag] > 0) t.cool[tag] = Math.max(0, t.cool[tag] - ef.cdCut);
   for (const t of alvos) {
-    if (ef.heal) healFighter(t, Math.round(t.maxHp * ef.heal));
     if (ef.regen) giveFx(t, 'regen', Math.round(t.maxHp * ef.regen), ef.ticks || 300);
     if (ef.dmg) giveFx(t, 'dmg', ef.dmg, ef.ticks || 300);
     if (ef.agi) giveFx(t, 'agi', ef.agi, ef.ticks || 300);
     if (ef.def) giveFx(t, 'def', ef.def, ef.ticks || 300);
-    // Recursos de apoio: essência imediata e aceleração das recargas já em andamento
-    if (ef.essence && t.essence !== undefined) t.essence = Math.min(t.essenceMax || 100, t.essence + ef.essence);
-    if (ef.cdCut && t.cool) for (const tag in t.cool) if (t.cool[tag] > 0) t.cool[tag] = Math.max(0, t.cool[tag] - ef.cdCut);
   }
   if (ef.label) DMG_POPS.push({ x: f.x, t: 0, text: ef.label, dice: '', col: '#8fd9ff' });
 }
@@ -1601,8 +1671,8 @@ function bossSmash(m) {
     if (Math.abs(f.x - ix) > BOSS_IMPACT_R) continue;
     const guard = f === P ? guardMul(m.x) : 1;
     const dmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * fxMul(f, 'def') * guard));
-    f.hp = Math.max(1, f.hp - dmg);          // a equipe é imortal: nunca abaixo de 1
-    if (f.essence !== undefined) f.essence = Math.min(f.essenceMax || 100, f.essence + 6);
+    damagePool(dmg);
+    gainEssence(6);
     DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '3d8', col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
     if (f === P) {
       P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
@@ -1709,8 +1779,10 @@ function resetMatch() {
 // Aplica o novo máximo de vida e cura um pouco ao subir de nível
 function applyMaxHp(ci, heal) {
   const mx = mhpOf(ci);
-  if (P.ci === ci) { P.maxHp = mx; P.hp = Math.min(mx, P.hp + heal); }
-  for (const f of TEAM_AI) if (f.ci === ci) { f.maxHp = mx; f.hp = Math.min(mx, f.hp + heal); }
+  if (P.ci === ci) P.maxHp = mx;
+  for (const f of TEAM_AI) if (f.ci === ci) f.maxHp = mx;
+  syncPool(true);
+  if (heal) healPool(heal);
 }
 
 function grantWaveXP() {
@@ -1725,6 +1797,7 @@ function healTeam(frac) {
 }
 
 function updateFight() {
+  if (TEAM_DOWN) return;
   // Conta os monstros da onda derrotados (qualquer golpe, do personagem ou da equipe)
   for (const m of MONSTERS) {
     if (m.dead && !m.counted) {
@@ -1803,7 +1876,7 @@ function autoPilot(e) {
   const lista = abilityList();
   if (lista.length && P.act.t <= 0 && P.atk.t <= 0 && P.roll.t <= 0) {
     const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist));
-    if (ab && CUR.tags[ab.tag] && P.essence >= abilityCost(ab)) e[ab.key] = true;
+    if (ab && CUR.tags[ab.tag] && TEAM_ESS >= abilityCost(ab)) e[ab.key] = true;
   }
   if (Math.abs(dist) > 26) {
     keys[lado] = true;                  // anda até o alvo
@@ -1869,6 +1942,7 @@ function nearestFighter(m) {
 }
 
 function updateTeam() {
+  if (TEAM_DOWN) return;
   for (const f of TEAM_AI) {
     if (f.flash > 0) f.flash--;
     f.walking = false;
@@ -1912,9 +1986,8 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
       if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
       if (!m.boss) m.kx = (m.x >= A.x ? 1 : -1) * 2;
       DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: hit.crit ? '#ffd75e' : undefined });
-      A.essence = Math.min(A.essenceMax, A.essence + 6);
-      const leech = statTotals(A.ci).leech || 0;
-      if (leech > 0) healFighter(A, Math.max(1, Math.round(roll * leech / 100)));
+      gainEssence(4);
+      const leech = statTotals(A.ci).leech || 0;      if (leech > 0) healFighter(A, Math.max(1, Math.round(roll * leech / 100)));
       if (stun > 0 && m.hp > 0) m.stunT = Math.max(m.stunT || 0, m.boss ? Math.round(stun * 0.35) : stun);
       if (!m.dead && m.hp <= 0) { m.dead = true; m.deadT = 0; m.killer = A.ci; dropLootFor(m); }
     }
@@ -1939,7 +2012,6 @@ function updateFighter(A) {
     return;
   }
   if (A.cd > 0) A.cd--;
-  A.essence = Math.min(A.essenceMax, A.essence + 0.035);
   for (const tag in A.cool) if (A.cool[tag] > 0) A.cool[tag]--;
   const escolhido = TARGETS.get(A.slot);
   const alvo = escolhido && !escolhido.dead ? escolhido : MONSTERS.find((m) => !m.dead);
@@ -1956,8 +2028,8 @@ function updateFighter(A) {
   const lista = abilityList(CHARS[A.ci]);
   if (!A.walking && lista.length) {
     const ab = pickAbility(lista, A.cool, teamHpFrac(), Math.abs(alvo.x - A.x));
-    if (ab && A.essence >= abilityCost(ab)) {
-      A.essence -= abilityCost(ab);
+    if (ab && TEAM_ESS >= abilityCost(ab)) {
+      spendEssence(abilityCost(ab));
       A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL };
       A.cool[ab.tag] = cooldownOf(A.ci, ab.tag);
       applyAbilityEffect(ab, A);   // cura e reforços saem no começo da conjuração
@@ -2004,8 +2076,7 @@ function switchTo(slot) {
   if (idx < 0) return;
   const novo = TEAM_AI.splice(idx, 1)[0];
   const antigo = makeFighter(TEAM[PLAYER_SLOT], P.x, PLAYER_SLOT);
-  antigo.facing = P.facing; antigo.hp = P.hp; antigo.maxHp = P.maxHp; antigo.cd = 30;
-  antigo.essence = P.essence; antigo.essenceMax = P.essenceMax;
+  antigo.facing = P.facing; antigo.cd = 30; antigo.maxHp = P.maxHp;
   antigo.fx = P.fx;
   antigo.foodFx = P.foodFx;
   antigo.cool = P.cool;   // recargas continuam valendo para quem passa a ser automático
@@ -2013,11 +2084,12 @@ function switchTo(slot) {
   PLAYER_SLOT = slot;
   CUR = CHARS[novo.ci];
   P = makePlayer();
-  P.x = novo.x; P.facing = novo.facing; P.hp = novo.hp; P.maxHp = novo.maxHp;
-  P.essence = novo.essence; P.essenceMax = novo.essenceMax;
+  P.x = novo.x; P.facing = novo.facing;
+  P.maxHp = novo.maxHp;
   P.fx = novo.fx;
   P.foodFx = novo.foodFx;
   P.cool = novo.cool;     // e para quem passa a ser controlado
+  syncPool();             // a vida/essência agora vêm do pool da equipe
   menuSel = novo.ci;
 }
 
@@ -2033,16 +2105,16 @@ function monsterStrike(m, alvo) {
     if (P.hitT > 0 || P.dead || P.immuneT > 0) return false;
     const guard = guardMul(m.x);
     const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(P, 'def') * guard));
-    P.hp = Math.max(1, P.hp - dmg);
+    damagePool(dmg);
     P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
-    P.essence = Math.min(P.essenceMax, P.essence + 4);
+    gainEssence(4);
     DMG_POPS.push({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
     return true;
   }
   const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(alvo, 'def')));
-  alvo.hp = Math.max(1, alvo.hp - dmg);
+  damagePool(dmg);
   alvo.flash = 6;
-  if (alvo.essence !== undefined) alvo.essence = Math.min(alvo.essenceMax || 100, alvo.essence + 4);
+  gainEssence(4);
   DMG_POPS.push({ x: alvo.x, t: 0, text: `-${dmg}`, dice: diceLabel });
   return true;
 }
@@ -2117,7 +2189,7 @@ function updateProjectiles() {
       const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1);
       const [dn, ds] = (p.def && p.def.dmg) || [1, 4];
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(f, 'def')));
-      f.hp = Math.max(1, f.hp - dmg);
+      damagePool(dmg);
       f.flash = 6;
       if (f === P) { P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0; }
       DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
@@ -2163,7 +2235,7 @@ function updateMonsters() {
         lastRoll = `${n}d${sides} = ${roll}`;
         DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: strike.crit ? '#ffd75e' : undefined });
         if (hit.stun > 0 && m.hp > 0) m.stunT = Math.max(m.stunT || 0, m.boss ? Math.round(hit.stun * 0.35) : hit.stun);
-        P.essence = Math.min(P.essenceMax, P.essence + 6);
+        gainEssence(6);
         const leech = statTotals(P.ci).leech || 0;
         if (leech > 0) healFighter(P, Math.max(1, Math.round(roll * leech / 100)));
         if (!m.boss) m.kx = (m.x >= P.x ? 1 : -1) * 2;
@@ -2433,7 +2505,7 @@ function update(e) {
   const holdJump = !!keys[' '], holdBlock = !!keys.x;
 
   P.idleT++;
-  P.essence = Math.min(P.essenceMax, P.essence + 0.035);   // regeneração lenta de Essência
+  gainEssence(0.035);   // regeneração lenta de Essência
   if (P.roll.cd > 0) P.roll.cd--;
   for (const key in P.cool) if (P.cool[key] > 0) P.cool[key]--;
   if (P.roll.t > 0) P.roll.t--;
@@ -2486,8 +2558,8 @@ function update(e) {
       if (e[ab.key] && CUR.tags[ab.tag]) {
         if (P.cool[ab.tag] > 0) break;   // em recarga: o toque não faz nada
         const cost = abilityCost(ab);
-        if (P.essence < cost) { if (typeof essenceWarn === 'function') essenceWarn(); break; }
-        P.essence -= cost;
+        if (TEAM_ESS < cost) { if (typeof essenceWarn === 'function') essenceWarn(); break; }
+        spendEssence(cost);
         P.cool[ab.tag] = cooldownOf(P.ci, ab.tag);
         P.act.name = ab.tag; P.act.t = 1; P.act.dur = ab.dur;
         P.act.serial = ++HIT_SEQ;
@@ -2671,7 +2743,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.22"></script>
-<script src="ui.js?v=2.22"></script>
+<script src="items.js?v=2.23"></script>
+<script src="ui.js?v=2.23"></script>
 </body>
 </html>
