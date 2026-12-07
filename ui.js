@@ -1013,6 +1013,7 @@ function lootChatSub(entry) {
   if (!entry || entry.kind === 'gold') return 'Ouro recolhido';
   if (entry.status === 'full') return 'Bolsa cheia · item perdido';
   const rarity = RARITY_LABEL[entry.rarity] || 'Comum';
+  if (entry.status === 'equipped') return `${rarity} · equipado automaticamente`;
   const isEquip = entry.item && entry.item.type === 'equipment';
   return `${rarity} · ${isEquip ? 'equipamento' : 'adicionado à bolsa'}`;
 }
@@ -1046,7 +1047,9 @@ function lootChatDetailHtml(entry) {
   const rarity = item.rarity || 'common';
   const status = entry.status === 'full'
     ? '<div class="loot-chat-detail-status full">Bolsa cheia — o item foi perdido</div>'
-    : '<div class="loot-chat-detail-status">Adicionado à bolsa</div>';
+    : entry.status === 'equipped'
+      ? '<div class="loot-chat-detail-status">Equipado automaticamente</div>'
+      : '<div class="loot-chat-detail-status">Adicionado à bolsa</div>';
   return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup(item.icon)}</span>
       <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(item.name)}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</span></span>

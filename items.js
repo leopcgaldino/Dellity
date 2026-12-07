@@ -206,6 +206,7 @@ let LOOT = [];
 let LOOT_LOG = [];
 let LOOT_LOG_ID = 1;
 let BAG_NEW = false;
+let PENDING_AUTO_EQUIP = [];   // equipamentos que acabaram de cair e aguardam o auto-equipar
 let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
@@ -859,6 +860,34 @@ function autoEquipAllCharacters() {
   }
   return { equipped, characters };
 }
+// Depois de um drop: equipa os melhores itens da bolsa em todos os heróis e
+// marca no Registro de Drops quais dos itens que caíram foram para o corpo.
+function autoEquipPendingLoot() {
+  if (!PENDING_AUTO_EQUIP.length) return;
+  const dropped = PENDING_AUTO_EQUIP.slice();
+  PENDING_AUTO_EQUIP.length = 0;
+  autoEquipAllCharacters();
+  for (const item of dropped) {
+    let equipped = false;
+    for (const ch of CHARS) {
+      const eq = EQUIP[ch.id];
+      if (!eq) continue;
+      for (const k in eq) if (eq[k] === item) { equipped = true; break; }
+      if (equipped) break;
+    }
+    if (!equipped) continue;
+    for (const entry of LOOT_LOG) {
+      if (entry.item === item && entry.status === 'bag') { entry.status = 'equipped'; break; }
+    }
+  }
+  if (typeof renderLootChat === 'function') renderLootChat();
+  if (typeof UI_PANEL !== 'undefined') {
+    if (UI_PANEL === 'character' && typeof renderCharacter === 'function') renderCharacter();
+    if (UI_PANEL === 'bag' && typeof renderBag === 'function') renderBag();
+  }
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+}
 /* ---------- consumíveis ---------- */
 // Efeito real de um consumível, sempre aplicado no pool da equipe.
 // Devolve null quando o item não é consumível.
@@ -1080,7 +1109,7 @@ function awardLootItem(item, kind, x, dx = 0) {
     rarity: item.rarity || 'common', qty: 1, status: got ? 'bag' : 'full'
   });
   if (got) {
-    if (item.type === 'equipment') BAG_NEW = true;
+    if (item.type === 'equipment') { BAG_NEW = true; PENDING_AUTO_EQUIP.push(item); }
     markSave();
   } else {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -1127,6 +1156,7 @@ function dropLootFor(m) {
       awardLootItem(third, 'item', m.x, 34);
     }
     if (!first && !second) awardLootItem(randomFood(true), 'potion', m.x, 46);
+    autoEquipPendingLoot();
     return;
   }
 
@@ -1145,6 +1175,7 @@ function dropLootFor(m) {
   } else if (roll < itemChance + materialChance + consumableChance) {
     awardLootItem(randomConsumableItem(false), 'potion', m.x, 12);
   }
+  autoEquipPendingLoot();
 }
 function updateLoot() {
   for (const l of LOOT) {
