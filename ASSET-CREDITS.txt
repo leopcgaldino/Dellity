@@ -84,6 +84,12 @@ do Craftpix. Usados nos ícones de poção de vida/essência/elixir e de osso, g
 minério, erva e essência arcana.
 Licença: https://craftpix.net/file-licenses/
 
+Armas (ícones)
+--------------
+Fantasy Weapons Pack 1 (versão sem glow), arte fornecida pelo usuário.
+Substitui os ícones das 14 armas: espada, machado, maça, adaga, cajado, lança
+(representada pela foice do pacote) e arco, nas versões normal, rúnica e mítica.
+
 Interface
 ---------
 Arte, CSS e ornamentos originais do projeto.

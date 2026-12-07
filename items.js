@@ -65,37 +65,54 @@ function iconSvg(name) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${inner}</svg>`;
 }
 const ICON_IMGS = new Map();
+const ICON_VERSIONS = [
+  ['icons/weapon_', '2.56'],
+  ['icons/potion_', '2.55'],
+  ['icons/material_', '2.55']
+];
+// Itens salvos guardam o caminho do ícone antigo; normaliza na hora de desenhar
+// para que saves existentes também recebam a arte nova.
+function normalizeIconUrl(name) {
+  if (typeof name !== 'string') return name;
+  const base = name.split('?')[0];
+  for (const [prefix, v] of ICON_VERSIONS) {
+    if (base.startsWith(prefix)) return base + '?v=' + v;
+  }
+  return name;
+}
 function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe?g)(\?|$)/i.test(name); }
 function iconMarkup(name, cls = '') {
-  if (isImageIcon(name)) return `<img class="icon-img ${cls}" src="${name}" alt="" draggable="false">`;
+  const src = normalizeIconUrl(name);
+  if (isImageIcon(src)) return `<img class="icon-img ${cls}" src="${src}" alt="" draggable="false">`;
   return iconSvg(name);
 }
 function iconImage(name) {
-  if (!ICON_IMGS.has(name)) {
+  const src = normalizeIconUrl(name);
+  if (!ICON_IMGS.has(src)) {
     const im = new Image();
-    im.src = isImageIcon(name) ? name : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name));
-    ICON_IMGS.set(name, im);
+    im.src = isImageIcon(src) ? src : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name));
+    ICON_IMGS.set(src, im);
   }
-  return ICON_IMGS.get(name);
+  return ICON_IMGS.get(src);
 }
 
 /* ---------- bases e afixos ---------- */
 const BASES = [
   // armas
-  { key: 'espada', name: 'Espada Longa', slot: 'weapon', icon: 'icons/weapon_sword.png', stats: { atk: 3 }, legendary: 'Lâmina do Fim', mythic: 'Lâmina do Fim', mythicIcon: 'icons/weapon_sword_mythic.png', flavor: 'O aço guarda o último suspiro de quem o forjou.' },
-  { key: 'espada_runa', name: 'Espada Rúnica', slot: 'weapon', icon: 'icons/weapon_sword_rune.png', stats: { atk: 4, crit: 1 }, legendary: 'Lâmina do Eclipse', mythic: 'Lâmina do Eclipse Eterno', flavor: 'As runas bebem a luz antes de cada corte.' },
-  { key: 'machado', name: 'Machado de Guerra', slot: 'weapon', icon: 'icons/weapon_axe.png', stats: { atk: 4 }, legendary: 'Carrasco do Abismo', mythic: 'Carrasco do Fim', mythicIcon: 'icons/weapon_axe_mythic.png', flavor: 'Cada golpe abre uma nova boca na noite.' },
-  { key: 'machado_runa', name: 'Machado Rúnico', slot: 'weapon', icon: 'icons/weapon_axe_rune.png', stats: { atk: 5, def: 1 }, legendary: 'Machado do Fim', mythic: 'Machado do Último Inverno', flavor: 'O metal é frio até quando sangra.' },
-  { key: 'adaga', name: 'Adaga Sombria', slot: 'weapon', icon: 'icons/weapon_dagger.png', stats: { atk: 2, crit: 2 }, legendary: 'Sussurro da Traição', mythic: 'Sussurro da Eternidade', flavor: 'Ela encontra o espaço entre as costelas.' },
-  { key: 'adaga_runa', name: 'Adaga Rúnica', slot: 'weapon', icon: 'icons/weapon_dagger_rune.png', stats: { atk: 3, crit: 3 }, legendary: 'Presa da Noite', mythic: 'Presa do Vazio', flavor: 'A lâmina lembra de cada nome que silenciou.' },
-  { key: 'cajado', name: 'Cajado Ossuário', slot: 'weapon', icon: 'icons/weapon_staff.png', stats: { atk: 2, cdr: 3 }, legendary: 'Cetro do Osso Rei', mythic: 'Cetro do Osso Rei', mythicIcon: 'icons/weapon_staff_mythic.png', flavor: 'Os mortos cantam quando a ponta toca o chão.' },
-  { key: 'cajado_runa', name: 'Cajado Rúnico', slot: 'weapon', icon: 'icons/weapon_staff_rune.png', stats: { atk: 3, dmg: 3 }, legendary: 'Cajado do Vazio', mythic: 'Cajado do Olho Cego', flavor: 'O cristal no topo sonha com mundos que nunca existiram.' },
-  { key: 'maca', name: 'Maça do Carrasco', slot: 'weapon', icon: 'icons/weapon_mace.png', stats: { atk: 3, def: 1 }, legendary: 'Marte do Juízo', mythic: 'Marte do Juízo Final', flavor: 'Não é uma arma para duelos. É uma arma para sentenças.' },
-  { key: 'maca_runa', name: 'Maça Rúnica', slot: 'weapon', icon: 'icons/weapon_mace_rune.png', stats: { atk: 4, def: 2 }, legendary: 'Quebra-Coroas', mythic: 'Quebra-Mundos', flavor: 'O peso dela é medido em reinos caídos.' },
-  { key: 'lanca', name: 'Lança do Crepúsculo', slot: 'weapon', icon: 'icons/weapon_spear.png', stats: { atk: 3, agi: 2 }, legendary: 'Lança do Crepúsculo Eterno', mythic: 'Lança da Última Aurora', flavor: 'Alcança o inimigo antes que a noite termine.' },
-  { key: 'lanca_runa', name: 'Lança Rúnica', slot: 'weapon', icon: 'icons/weapon_spear_rune.png', stats: { atk: 4, crit: 2 }, legendary: 'Fio do Destino', mythic: 'Fio do Fim', flavor: 'A ponta risca o nome do alvo no ar.' },
-  { key: 'arco', name: 'Arco da Noite', slot: 'weapon', icon: 'icons/weapon_bow.png', stats: { atk: 3, crit: 2 }, legendary: 'Arco da Última Noite', mythic: 'Arco do Silêncio Eterno', flavor: 'A corda é feita de um sussurro que nunca termina.' },
-  { key: 'arco_runa', name: 'Arco Rúnico', slot: 'weapon', icon: 'icons/weapon_bow_rune.png', stats: { atk: 3, cdr: 3 }, legendary: 'Chuva de Ossos', mythic: 'Chuva de Estrelas Mortas', flavor: 'Cada flecha carrega uma pequena maldição.' },
+  { key: 'espada', name: 'Espada Longa', slot: 'weapon', icon: 'icons/weapon_sword.png?v=2.56', stats: { atk: 3 }, legendary: 'Lâmina do Fim', mythic: 'Lâmina do Fim', mythicIcon: 'icons/weapon_sword_mythic.png?v=2.56', flavor: 'O aço guarda o último suspiro de quem o forjou.' },
+  { key: 'espada_runa', name: 'Espada Rúnica', slot: 'weapon', icon: 'icons/weapon_sword_rune.png?v=2.56', stats: { atk: 4, crit: 1 }, legendary: 'Lâmina do Eclipse', mythic: 'Lâmina do Eclipse Eterno', mythicIcon: 'icons/weapon_sword_mythic.png?v=2.56', flavor: 'As runas bebem a luz antes de cada corte.' },
+  { key: 'machado', name: 'Machado de Guerra', slot: 'weapon', icon: 'icons/weapon_axe.png?v=2.56', stats: { atk: 4 }, legendary: 'Carrasco do Abismo', mythic: 'Carrasco do Fim', mythicIcon: 'icons/weapon_axe_mythic.png?v=2.56', flavor: 'Cada golpe abre uma nova boca na noite.' },
+  { key: 'machado_runa', name: 'Machado Rúnico', slot: 'weapon', icon: 'icons/weapon_axe_rune.png?v=2.56', stats: { atk: 5, def: 1 }, legendary: 'Machado do Fim', mythic: 'Machado do Último Inverno', mythicIcon: 'icons/weapon_axe_mythic.png?v=2.56', flavor: 'O metal é frio até quando sangra.' },
+  { key: 'adaga', name: 'Adaga Sombria', slot: 'weapon', icon: 'icons/weapon_dagger.png?v=2.56', stats: { atk: 2, crit: 2 }, legendary: 'Sussurro da Traição', mythic: 'Sussurro da Eternidade', mythicIcon: 'icons/weapon_dagger_mythic.png?v=2.56', flavor: 'Ela encontra o espaço entre as costelas.' },
+  { key: 'adaga_runa', name: 'Adaga Rúnica', slot: 'weapon', icon: 'icons/weapon_dagger_rune.png?v=2.56', stats: { atk: 3, crit: 3 }, legendary: 'Presa da Noite', mythic: 'Presa do Vazio', mythicIcon: 'icons/weapon_dagger_mythic.png?v=2.56', flavor: 'A lâmina lembra de cada nome que silenciou.' },
+  { key: 'cajado', name: 'Cajado Ossuário', slot: 'weapon', icon: 'icons/weapon_staff.png?v=2.56', stats: { atk: 2, cdr: 3 }, legendary: 'Cetro do Osso Rei', mythic: 'Cetro do Osso Rei', mythicIcon: 'icons/weapon_staff_mythic.png?v=2.56', flavor: 'Os mortos cantam quando a ponta toca o chão.' },
+  { key: 'cajado_runa', name: 'Cajado Rúnico', slot: 'weapon', icon: 'icons/weapon_staff_rune.png?v=2.56', stats: { atk: 3, dmg: 3 }, legendary: 'Cajado do Vazio', mythic: 'Cajado do Olho Cego', mythicIcon: 'icons/weapon_staff_mythic.png?v=2.56', flavor: 'O cristal no topo sonha com mundos que nunca existiram.' },
+  { key: 'maca', name: 'Maça do Carrasco', slot: 'weapon', icon: 'icons/weapon_mace.png?v=2.56', stats: { atk: 3, def: 1 }, legendary: 'Marte do Juízo', mythic: 'Marte do Juízo Final', mythicIcon: 'icons/weapon_mace_mythic.png?v=2.56', flavor: 'Não é uma arma para duelos. É uma arma para sentenças.' },
+  { key: 'maca_runa', name: 'Maça Rúnica', slot: 'weapon', icon: 'icons/weapon_mace_rune.png?v=2.56', stats: { atk: 4, def: 2 }, legendary: 'Quebra-Coroas', mythic: 'Quebra-Mundos', mythicIcon: 'icons/weapon_mace_mythic.png?v=2.56', flavor: 'O peso dela é medido em reinos caídos.' },
+  { key: 'lanca', name: 'Lança do Crepúsculo', slot: 'weapon', icon: 'icons/weapon_spear.png?v=2.56', stats: { atk: 3, agi: 2 }, legendary: 'Lança do Crepúsculo Eterno', mythic: 'Lança da Última Aurora', mythicIcon: 'icons/weapon_spear_mythic.png?v=2.56', flavor: 'Alcança o inimigo antes que a noite termine.' },
+  { key: 'lanca_runa', name: 'Lança Rúnica', slot: 'weapon', icon: 'icons/weapon_spear_rune.png?v=2.56', stats: { atk: 4, crit: 2 }, legendary: 'Fio do Destino', mythic: 'Fio do Fim', mythicIcon: 'icons/weapon_spear_mythic.png?v=2.56', flavor: 'A ponta risca o nome do alvo no ar.' },
+  { key: 'arco', name: 'Arco da Noite', slot: 'weapon', icon: 'icons/weapon_bow.png?v=2.56', stats: { atk: 3, crit: 2 }, legendary: 'Arco da Última Noite', mythic: 'Arco do Silêncio Eterno', mythicIcon: 'icons/weapon_bow_mythic.png?v=2.56', flavor: 'A corda é feita de um sussurro que nunca termina.' },
+  { key: 'arco_runa', name: 'Arco Rúnico', slot: 'weapon', icon: 'icons/weapon_bow_rune.png?v=2.56', stats: { atk: 3, cdr: 3 }, legendary: 'Chuva de Ossos', mythic: 'Chuva de Estrelas Mortas', mythicIcon: 'icons/weapon_bow_mythic.png?v=2.56', flavor: 'Cada flecha carrega uma pequena maldição.' },
   // mão secundária
   { key: 'escudo', name: 'Escudo de Ferro Negro', slot: 'offhand', icon: 'icons/offhand_shield.png', stats: { def: 3, hp: 6 }, legendary: 'Muralha do Silêncio', mythic: 'Muralha do Silêncio', mythicIcon: 'icons/offhand_shield_mythic.png', flavor: 'Nenhum grito atravessa o ferro amaldiçoado.' },
   { key: 'escudo_runa', name: 'Escudo Rúnico', slot: 'offhand', icon: 'icons/offhand_shield_rune.png', stats: { def: 4, hp: 10 }, legendary: 'Baluarte do Abismo', mythic: 'Baluarte da Última Chama', flavor: 'As runas acendem quando o perigo se aproxima.' },
