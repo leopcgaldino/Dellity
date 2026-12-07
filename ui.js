@@ -794,19 +794,49 @@ function toggleSpeed() {
 function applyOptions() {
   FIGHT = !!OPTIONS.auto;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
-  SCENE = ['lava', 'unknown'].includes(OPTIONS.scene) ? OPTIONS.scene : 'castle';
+  SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'castle';
   ANTI_LOCK = !!OPTIONS.antiLock;
   DEBUG = !!OPTIONS.debug;
   setAssassinSkin(OPTIONS.skin ? 1 : 0);
   updateSpeedButton();
 }
+// Miniatura dos cenários gerados por código; os de arte importada usam a própria imagem.
+const SCENE_THUMBS = {};
+function sceneThumb(id) {
+  if (SCENE_THUMBS[id]) return SCENE_THUMBS[id];
+  const sc = SCENES[id];
+  if (!sc) return '';
+  const bg = sc.bg();
+  const c = document.createElement('canvas');
+  c.width = 160; c.height = 90;
+  const g = c.getContext('2d');
+  // recorta a faixa jogável (16:9) para a miniatura não distorcer
+  const bandH = bg.height * (H / (H + SKY_EXTRA));
+  const bandY = bg.height - bandH;
+  g.drawImage(bg, 0, bandY, bg.width, bandH, 0, 0, 160, 90);
+  SCENE_THUMBS[id] = c.toDataURL('image/png');
+  return SCENE_THUMBS[id];
+}
+function setScene(id) {
+  if (!SCENES[id]) return;
+  OPTIONS.scene = id;
+  applyOptions();
+  markSave();
+  renderOptions();
+  showToast('Cenário', SCENES[id].label, 'star');
+}
 function renderOptions() {
   const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
   const perfil = OPTIONS.autoUseProfile || 'equilibrado';
-  const cenarioLabel = { castle: 'CASTELO', lava: 'LAVA', unknown: 'NOITE ETERNA' }[OPTIONS.scene] || 'CASTELO';
-  els.optionsList.innerHTML = row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
+  const cenas = Object.entries(SCENES).map(([id, s]) =>
+    `<button class="scene-card ${OPTIONS.scene === id ? 'active' : ''}" data-scene="${id}" title="${esc(s.label)}">
+      <img src="${s.thumb || sceneThumb(id)}" alt="">
+      <span>${esc(s.label)}</span>
+    </button>`).join('');
+  els.optionsList.innerHTML = `<div class="opt-label" style="margin-bottom:6px">CENÁRIO</div>
+    <div class="scene-picker">${cenas}</div>` +
+    row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
-    row('Cenário', cenarioLabel, 'scene', OPTIONS.scene !== 'castle') +
     row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
@@ -1412,6 +1442,8 @@ function bindEvents() {
   });
 
   els.optionsList.addEventListener('click', (e) => {
+    const sc = e.target.closest('[data-scene]');
+    if (sc) { setScene(sc.dataset.scene); return; }
     const b = e.target.closest('[data-opt]');
     if (b) toggleOption(b.dataset.opt);
   });

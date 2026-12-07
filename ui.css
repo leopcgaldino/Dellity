@@ -841,6 +841,18 @@ body.panel-open .toasts, body.mode-menu .toasts { display: none; }
 .opt-row .opt-value { display: flex; align-items: center; gap: 8px; }
 .toggle { min-width: 92px; min-height: 28px; padding: 4px 10px; border: 1px solid #5a3e2e; background: #100b0e; color: var(--bone-dim); font: 700 10px/1 var(--font-title); letter-spacing: .08em; cursor: pointer; text-shadow: 0 1px 1px #000; }
 .toggle.on { color: var(--gold-2); border-color: #8b5a2b; background: rgba(80, 42, 24, .35); }
+
+/* Seletor de cenário: miniaturas clicáveis dentro de Opções */
+.scene-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 12px; }
+.scene-card { display: flex; flex-direction: column; padding: 0; border: 1px solid #4a352a; background: #0f0b0e; cursor: pointer; overflow: hidden; transition: border-color .14s, box-shadow .14s; }
+.scene-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; opacity: .72; transition: opacity .14s; }
+.scene-card span { padding: 5px 4px; font: 700 9px/1.2 var(--font-title); letter-spacing: .06em; text-transform: uppercase; color: var(--bone-dim); text-align: center; }
+.scene-card:hover { border-color: #7c5638; }
+.scene-card:hover img { opacity: 1; }
+.scene-card.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(214, 173, 102, .28); }
+.scene-card.active img { opacity: 1; }
+.scene-card.active span { color: var(--gold-2); }
+@media (max-width: 560px) { .scene-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .credits-line { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(201, 163, 92, .08); font-size: 14px; color: var(--bone-dim); }
 .credits-line b { color: var(--gold-2); font-family: var(--font-title); font-size: 12px; letter-spacing: .05em; }

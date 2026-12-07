@@ -44,6 +44,11 @@ Cenário Noite Eterna
 Pacote "Unknown Nights" (cenários em pixel art, 2560x1440).
 Neste projeto é usado o cenário "Rupture of Babel", recortado para a moldura da fase.
 
+Castelo Gótico
+--------------
+"Dark Gothic Castle" nas versões HD (1920x1080) e pixel (192x108), cada uma com
+camada de sprites separada (janelas, lua e detalhes), fornecidas pelo usuário do projeto.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).

@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.24">
+<link rel="stylesheet" href="ui.css?v=2.25">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -305,6 +305,7 @@
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
       <div class="credits-line"><span>Cenário Noite Eterna</span><b>Unknown Nights (pacote de cenários)</b></div>
+      <div class="credits-line"><span>Cenário Castelo Gótico</span><b>Dark Gothic Castle (HD e pixel)</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
@@ -577,8 +578,8 @@ window.addEventListener('keydown', (e) => {
     npcSay(MON_FAMILIES[next].label + '.');
   }
   if (k === 'r') { P = makePlayer(); P.maxHp = mhpOf(P.ci); initPool(); }
-  if (k === 'b') {   // cicla cenário: castelo -> lava -> noite eterna
-    const ordem = ['castle', 'lava', 'unknown'];
+  if (k === 'b') {   // cicla cenário
+    const ordem = Object.keys(SCENES);
     SCENE = ordem[(ordem.indexOf(SCENE) + 1) % ordem.length];
     if (typeof OPTIONS !== 'undefined') OPTIONS.scene = SCENE;
   }
@@ -880,32 +881,63 @@ function buildLava() {
 }
 const BG_LAVA = buildLava();
 
-// ===== Cenário 3: arte importada (Unknown Nights) =====
-// A arte é 2560×1440 e a moldura da fase é quase quadrada (320×326), então a imagem é
-// escalada pela altura e recortada no centro. A base dela encosta no chão da fase.
-function buildImageScene(src, opts = {}) {
+// ===== Cenários de arte importada =====
+// A arte 16:9 ocupa a faixa jogável (320×180). O céu extra acima é preenchido esticando
+// o topo da própria imagem, para a moldura não ficar com buraco.
+function buildArtScene(baseSrc, overSrc, opts = {}) {
   const b = document.createElement('canvas');
-  // Desenha na resolução real do canvas (2× a unidade lógica) para não ser reescalado.
-  b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;
+  b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;   // resolução real do canvas
   const g = b.getContext('2d');
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = 'high';
-  const img = new Image();
-  img.onload = () => {
-    const scale = Math.max(b.width / img.naturalWidth, b.height / img.naturalHeight);
-    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-    const dx = (b.width - dw) / 2 + (opts.offsetX || 0);
-    const dy = b.height - dh + (opts.offsetY || 0);
-    g.drawImage(img, dx, dy, dw, dh);
+  const worldH = H * PX;
+  const worldY = b.height - worldH;
+  const base = new Image();
+  const over = overSrc ? new Image() : null;
+  let loaded = 0;
+  const need = over ? 2 : 1;
+  const paint = () => {
+    if (++loaded < need) return;
+    g.imageSmoothingEnabled = opts.smooth !== false;
+    g.imageSmoothingQuality = 'high';
+    g.clearRect(0, 0, b.width, b.height);
+    g.drawImage(base, 0, worldY, b.width, worldH);
+    if (over) g.drawImage(over, 0, worldY, b.width, worldH);
+    // Céu: espelha o topo da arte para preencher o céu extra (continua as nuvens sem esticar listras).
+    if (worldY > 0) {
+      const srcH = Math.min(base.naturalHeight, Math.max(8, Math.round(base.naturalHeight * 0.22)));
+      g.save();
+      g.translate(0, worldY);
+      g.scale(1, -1);
+      g.drawImage(base, 0, 0, base.naturalWidth, srcH, 0, 0, b.width, worldY);
+      g.restore();
+      const grd = g.createLinearGradient(0, 0, 0, worldY);
+      grd.addColorStop(0, 'rgba(3,2,8,0.92)');
+      grd.addColorStop(1, 'rgba(3,2,8,0)');
+      g.fillStyle = grd;
+      g.fillRect(0, 0, b.width, worldY);
+    }
   };
-  img.src = src;
-  b.imported = img;
+  base.onload = paint;
+  base.src = baseSrc;
+  if (over) { over.onload = paint; over.src = overSrc; }
+  b.imported = base;
   return b;
 }
-const BG_UNKNOWN = buildImageScene('scenes/rupture.png', { offsetY: 0 });
 
+const BG_UNKNOWN = buildArtScene('scenes/rupture.png');
+const BG_GOTHIC = buildArtScene('scenes/castle_gothic_hr.png', 'scenes/castle_gothic_hr_sprite.png');
+const BG_GOTHIC_PX = buildArtScene('scenes/castle_gothic_px.png', 'scenes/castle_gothic_px_sprite.png', { smooth: false });
+
+// ===== Registro de cenários =====
+// decor: desenha casas/cabra/Serafim; torches: tochas animadas do castelo.
+const SCENES = {
+  castle: { label: 'Castelo Sombrio', bg: () => BG_CANVAS, decor: true, torches: true },
+  lava: { label: 'Lagoa de Lava', bg: () => BG_LAVA, decor: true, torches: false },
+  unknown: { label: 'Noite Eterna', bg: () => BG_UNKNOWN, decor: false, torches: false, thumb: 'scenes/rupture.png' },
+  gothic: { label: 'Castelo Gótico', bg: () => BG_GOTHIC, decor: false, torches: false, thumb: 'scenes/castle_gothic_hr.png' },
+  gothicpx: { label: 'Castelo Pixel', bg: () => BG_GOTHIC_PX, decor: false, torches: false, thumb: 'scenes/castle_gothic_px.png' }
+};
 let SCENE = 'castle';
-const sceneBg = () => (SCENE === 'lava' ? BG_LAVA : SCENE === 'unknown' ? BG_UNKNOWN : BG_CANVAS);
+const sceneBg = () => (SCENES[SCENE] ? SCENES[SCENE].bg() : BG_CANVAS);
 
 // ===== Casas de fundo (decoração: sem colisão, não podem ser atacadas) =====
 // Arte: elie automata (licença gratuita, crédito obrigatório). Só a vista frontal (South).
@@ -918,7 +950,7 @@ const DECOR = [
 const DECOR_BASE = 152;   // base das casas, na linha do chão
 for (const d of DECOR) { d.img = new Image(); d.img.src = d.src; }
 function drawDecor() {
-  if (SCENE === 'unknown') return;   // a arte importada já traz o próprio cenário, sem casas
+  if (!SCENES[SCENE] || !SCENES[SCENE].decor) return;   // arte importada já traz o próprio cenário
   ctx.save();
   drawNpcSerafim();          // o gigante fica atrás das casas: só o tronco para cima aparece
   for (const d of DECOR) {
@@ -1076,7 +1108,7 @@ function drawNpcBubble() {
   ctx.restore();
 }
 
-const activeTorches = () => (SCENE === 'castle' ? TORCHES : []);
+const activeTorches = () => (SCENES[SCENE] && SCENES[SCENE].torches ? TORCHES : []);
 
 const VIG_CANVAS = buildVignette();
 
@@ -2796,7 +2828,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.24"></script>
-<script src="ui.js?v=2.24"></script>
+<script src="items.js?v=2.25"></script>
+<script src="ui.js?v=2.25"></script>
 </body>
 </html>
