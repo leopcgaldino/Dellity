@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.32">
+<link rel="stylesheet" href="ui.css?v=2.33">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -306,6 +306,7 @@
       <div class="credits-line"><span>Cenário Noite Eterna</span><b>Unknown Nights (pacote de cenários)</b></div>
       <div class="credits-line"><span>Cenário Castelo Gótico</span><b>Dark Gothic Castle (HD e pixel)</b></div>
       <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
@@ -1050,7 +1051,68 @@ function sceneBg() {
   return artScene(SCENE) || BG_CANVAS;
 }
 
-// ===== Caveira espreitando na lateral =====
+// ===== Obelisco central =====
+// O pilar é a vida da equipe: os monstros convergem para ele e cada golpe cai no pool.
+const OBELISK = { x: W / 2, t: 0, flash: 0 };
+const OB_IMG = new Image();
+OB_IMG.src = 'obelisk/obelisk.png';
+const OB_FRAME_W = 200, OB_FRAME_H = 400, OB_FRAMES = 13;
+const OB_ART_H = 328, OB_ART_BASE = 384, OB_ART_CX = 102, OB_HEIGHT = 92;
+const OB_TARGET = { x: W / 2, obelisk: true };
+const OB_TMP = document.createElement('canvas');
+OB_TMP.width = OB_FRAME_W; OB_TMP.height = OB_FRAME_H;
+const OB_TMP_CTX = OB_TMP.getContext('2d');
+function updateObelisk() {
+  OBELISK.t++;
+  if (OBELISK.flash > 0) OBELISK.flash--;
+}
+function drawObelisk() {
+  if (!(OB_IMG.complete && OB_IMG.naturalWidth)) return;
+  const k = OB_HEIGHT / OB_ART_H;
+  const dx = OBELISK.x - OB_ART_CX * k;
+  const dy = GROUND - OB_ART_BASE * k;
+  const fr = Math.floor(OBELISK.t / 6) % OB_FRAMES;
+  const t = OB_TMP_CTX;
+  t.clearRect(0, 0, OB_FRAME_W, OB_FRAME_H);
+  t.drawImage(OB_IMG, fr * OB_FRAME_W, 0, OB_FRAME_W, OB_FRAME_H, 0, 0, OB_FRAME_W, OB_FRAME_H);
+  if (OBELISK.flash > 0) {
+    t.globalCompositeOperation = 'source-atop';
+    t.fillStyle = 'rgba(255,255,255,0.75)';
+    t.fillRect(0, 0, OB_FRAME_W, OB_FRAME_H);
+    t.globalCompositeOperation = 'source-over';
+  }
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(OBELISK.x, GROUND + 1, 16, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(OB_TMP, dx, dy, OB_FRAME_W * k, OB_FRAME_H * k);
+  ctx.imageSmoothingEnabled = prev;
+  ctx.restore();
+  // barra de vida do pilar (é a vida da equipe)
+  const frac = TEAM_HP_MAX > 0 ? Math.max(0, TEAM_HP / TEAM_HP_MAX) : 0;
+  const bw = 46;
+  const bx = Math.round(OBELISK.x - bw / 2);
+  R(ctx, bx - 1, 45, bw + 2, 5, 'rgba(0,0,0,0.75)');
+  R(ctx, bx, 46, bw, 3, '#2a0d0d');
+  R(ctx, bx, 46, Math.max(1, Math.round(bw * frac)), 3, frac > 0.3 ? '#7ad46f' : '#e0484c');
+}
+// Golpe de um monstro no pilar: dano direto no pool da equipe.
+function hitObelisk(m) {
+  const def = (m && m.def) || {};
+  const [dn, ds] = def.dmg || [1, 4];
+  const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * ((m && m.eliteDmg) || 1);
+  const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
+  damagePool(dmg);
+  OBELISK.flash = 8;
+  gainEssence(3);
+  DMG_POPS.push({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'pilar', col: '#ff8a8a' });
+  return true;
+}
+
+// ===== Caveira espreitando nos cantos =====
 // Duas poses da arte (mão aberta / mão esticada). Entra pela borda, fica um tempo
 // trocando de quadro e recolhe. É puramente decorativa.
 const SKULL_FRAMES = [new Image(), new Image()];
@@ -1876,6 +1938,14 @@ function guardMul(srcX) {
 // Impacto do chefe: fere todo mundo da equipe que estiver perto da pancada
 function bossSmash(m) {
   const ix = m.x + m.facing * BOSS_IMPACT_X;
+  // O impacto também atinge o pilar: é ele que carrega a vida da equipe.
+  if (Math.abs(OBELISK.x - ix) <= BOSS_IMPACT_R) {
+    const obDmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * 1.15));
+    damagePool(obDmg);
+    OBELISK.flash = 10;
+    SHAKE = Math.max(SHAKE, 7);
+    DMG_POPS.push({ x: OBELISK.x, t: 0, text: `-${obDmg}`, dice: '3d8', col: '#ff8a8a' });
+  }
   for (const f of allFighters()) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     if (Math.abs(f.x - ix) > BOSS_IMPACT_R) continue;
@@ -2073,6 +2143,7 @@ function assignTeamTargets() {
       for (const m of pool) {
         let cost = Math.abs(m.x - f.x);
         if (alive.length > 1 && (m.x < W / 2) !== (f.x < W / 2)) cost += 40;
+        cost += Math.abs(m.x - OBELISK.x) * 0.25;   // ameaça ao pilar vale mais
         if (cost < bestCost) { bestCost = cost; best = m; }
       }
     }
@@ -2327,6 +2398,7 @@ function switchTo(slot) {
 
 // Dano de um golpe de monstro: só acerta se o alvo ainda estiver perto no quadro do impacto
 function monsterStrike(m, alvo) {
+  if (alvo && alvo.obelisk) return hitObelisk(m);   // monstros batem no pilar
   if (!alvo || alvo.dead) return false;
   if (Math.abs(alvo.x - m.x) > 32) return false;
   const def = m.def || {};
@@ -2375,8 +2447,9 @@ function updateMonster(m) {
     if (m.st >= 20) { m.state = 'idle'; m.st = 0; m.cd = 40; m.chargeCd = 180; m.target = null; }
     return;
   }
-  const alvoM = nearestFighter(m);
-  const dist = alvoM.x - m.x;
+  // Todos os monstros convergem para o obelisco: o pilar é a vida da equipe.
+  const alvoM = OB_TARGET;
+  const dist = OBELISK.x - m.x;
   m.facing = dist >= 0 ? 1 : -1;
   const abs = Math.abs(dist);
   // Voadores mantêm distância e atiram: aproximam se longe, recuam se o alvo colar neles.
@@ -2428,6 +2501,16 @@ function updateProjectiles() {
       p.dead = true;
       break;
     }
+    // Se passou pelos heróis, acerta o pilar.
+    if (!p.dead && Math.abs(p.x - OBELISK.x) < 12) {
+      const [dn, ds] = (p.def && p.def.dmg) || [1, 4];
+      const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1);
+      const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
+      damagePool(dmg);
+      OBELISK.flash = 8;
+      DMG_POPS.push({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
+      p.dead = true;
+    }
   }
   MPROJ = MPROJ.filter((p) => !p.dead);
 }
@@ -2449,7 +2532,7 @@ function updateMonsters() {
       m.stunT--;
       m.st = 0;
     } else if (m.boss) {
-      updateBoss(m, nearestFighter(m));   // chefe: espera, recua, avança e machuca quem estiver perto do impacto
+      updateBoss(m, OB_TARGET);   // chefe: vai até o pilar e machuca quem estiver perto do impacto
     } else {
       updateMonster(m);
     }
@@ -2718,6 +2801,7 @@ function drawBossBars() {
 // ===== Atualização (passo fixo de 60 Hz) =====
 function update(e) {
   updatePeekSkull();
+  updateObelisk();
   const A = P.atk;
 
   if (P.dead) {
@@ -2923,6 +3007,7 @@ function render(t) {
   setSceneTransform();
   ctx.drawImage(sceneBg(), 0, SCENE_TOP, W, H + SKY_EXTRA);
   drawDecor();
+  drawObelisk();   // pilar central: a vida da equipe
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -2978,7 +3063,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.32"></script>
-<script src="ui.js?v=2.32"></script>
+<script src="items.js?v=2.33"></script>
+<script src="ui.js?v=2.33"></script>
 </body>
 </html>

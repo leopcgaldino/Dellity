@@ -49,6 +49,11 @@ Caveira espreitando
 Arte fornecida pelo usuário. Foram extraídas duas poses (mão aberta e mão esticada),
 recortadas do fundo branco e usadas como decoração animada nas bordas da fase.
 
+Obelisco
+--------
+"FlyingObelisk_Simple" (13 quadros de 200x400), fornecido pelo usuário do projeto.
+É o pilar central que carrega a vida da equipe.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
