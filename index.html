@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.45">
+<link rel="stylesheet" href="ui.css?v=2.46">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -1249,13 +1249,18 @@ const FLAME_SEQ = [
 const FLAME_SCALE = 0.30;        // pixels da prancha por unidade lógica
 const FLAME_XFADE = 100;         // mistura entre poses (ms)
 const FLAME_RISE = 26;           // quanto a aparição sobe do rodapé (unidades)
-const FLAME = { phase: 'wait', idx: 0, t: 0, timer: 600, alpha: 0, rise: 0 };
+const FLAME = { phase: 'wait', idx: 0, t: 0, timer: 420, alpha: 0, rise: 0 };
 
 function updateFlame() {
   const f = FLAME;
-  if (SCENE !== 'village') { f.phase = 'wait'; f.alpha = 0; f.timer = 600; f.rise = 0; return; }
+  if (SCENE !== 'village') { f.phase = 'wait'; f.alpha = 0; f.timer = 420; f.rise = 0; return; }
   if (f.phase === 'wait') {
-    if (--f.timer <= 0) { f.phase = 'play'; f.idx = 0; f.t = 0; f.alpha = 0; f.rise = 1; }
+    if (--f.timer <= 0) {
+      // Uma aparição por vez: espera o demônio terminar.
+      if (DEMON.phase === 'play' || DEMON.phase === 'out') { f.timer = 1; return; }
+      DEMON.timer = Math.max(DEMON.timer, 1500);   // ~25 s de folga para o outro lado
+      f.phase = 'play'; f.idx = 0; f.t = 0; f.alpha = 0; f.rise = 1;
+    }
     return;
   }
   if (f.phase === 'out') {
@@ -1263,7 +1268,7 @@ function updateFlame() {
     f.rise = Math.min(1, f.rise + 0.02);
     if (f.alpha <= 0) {
       f.phase = 'wait'; f.alpha = 0; f.rise = 0; f.idx = 0;
-      f.timer = 1800 + Math.floor(Math.random() * 2400);
+      f.timer = 900 + Math.floor(Math.random() * 1500);
     }
     return;
   }
@@ -1347,19 +1352,24 @@ for (let i = 0; i < 4; i++) {
   DEMON_IMGS.push(im);
 }
 const DEMON_SEQ = [
-  { i: 0, ms: 600 }, { i: 1, ms: 950 }, { i: 2, ms: 1050 },
+  { i: 0, ms: 1100 }, { i: 1, ms: 950 }, { i: 2, ms: 1050 },
   { i: 3, ms: 1500 }, { i: 2, ms: 900 }, { i: 1, ms: 900 }
 ];
 const DEMON_SCALE = 150 / 450;   // 150 unidades de altura
 const DEMON_XFADE = 100;         // mistura entre poses (ms)
 const DEMON_SLIDE = 12;          // quanto sai da borda esquerda (unidades)
-const DEMON = { phase: 'wait', idx: 0, t: 0, timer: 1100, alpha: 0, slide: 0 };
+const DEMON = { phase: 'wait', idx: 0, t: 0, timer: 700, alpha: 0, slide: 0 };
 
 function updateDemon() {
   const d = DEMON;
-  if (SCENE !== 'village') { d.phase = 'wait'; d.alpha = 0; d.timer = 1100; d.slide = 0; return; }
+  if (SCENE !== 'village') { d.phase = 'wait'; d.alpha = 0; d.timer = 700; d.slide = 0; return; }
   if (d.phase === 'wait') {
-    if (--d.timer <= 0) { d.phase = 'play'; d.idx = 0; d.t = 0; d.alpha = 0; d.slide = 1; }
+    if (--d.timer <= 0) {
+      // Uma aparição por vez: espera a caveira de fogo terminar.
+      if (FLAME.phase === 'play' || FLAME.phase === 'out') { d.timer = 1; return; }
+      FLAME.timer = Math.max(FLAME.timer, 1500);   // ~25 s de folga para o outro lado
+      d.phase = 'play'; d.idx = 0; d.t = 0; d.alpha = 0; d.slide = 1;
+    }
     return;
   }
   if (d.phase === 'out') {
@@ -1367,7 +1377,7 @@ function updateDemon() {
     d.slide = Math.min(1, d.slide + 0.02);
     if (d.alpha <= 0) {
       d.phase = 'wait'; d.alpha = 0; d.slide = 0; d.idx = 0;
-      d.timer = 1700 + Math.floor(Math.random() * 2300);
+      d.timer = 900 + Math.floor(Math.random() * 1500);
     }
     return;
   }
@@ -3331,7 +3341,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.45"></script>
-<script src="ui.js?v=2.45"></script>
+<script src="items.js?v=2.46"></script>
+<script src="ui.js?v=2.46"></script>
 </body>
 </html>
