@@ -77,6 +77,13 @@ não revender ou redistribuir os arquivos como pack de assets.
 Raven Fantasy Icons (free pack) - Clockwork Raven Studios / Caio.
 https://www.patreon.com/clockworkravenstudios
 
+Poções e materiais
+------------------
+PixelPotions-Free (poções) e Free Paint Pixel Art Icons (frascos, sacos e jarros),
+do Craftpix. Usados nos ícones de poção de vida/essência/elixir e de osso, gema,
+minério, erva e essência arcana.
+Licença: https://craftpix.net/file-licenses/
+
 Interface
 ---------
 Arte, CSS e ornamentos originais do projeto.

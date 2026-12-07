@@ -217,9 +217,9 @@ let ITEM_UID = 1;
 
 const makePotion = (kind = 'health') => {
   const defs = {
-    health: { name: 'Poção de Vida', icon: 'icons/potion_health.png', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
-    essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
-    elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' }
+    health: { name: 'Poção de Vida', icon: 'icons/potion_health.png?v=2.55', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
+    essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png?v=2.55', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
+    elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png?v=2.55', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' }
   };
   const d = defs[kind] || defs.health;
   return {
@@ -230,11 +230,11 @@ const makePotion = (kind = 'health') => {
 };
 const makeMaterial = (kind = 'bone') => {
   const defs = {
-    bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png', value: 8, flavor: 'Material de artesanato. Ainda não há um ferreiro para usá-lo.' },
-    gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
-    ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
-    herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
-    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' }
+    bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png?v=2.55', value: 8, flavor: 'Material de artesanato. Ainda não há um ferreiro para usá-lo.' },
+    gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
+    ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png?v=2.55', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
+    herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png?v=2.55', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
+    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' }
   };
   const d = defs[kind] || defs.bone;
   return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };

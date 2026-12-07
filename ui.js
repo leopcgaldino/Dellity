@@ -943,7 +943,7 @@ function renderActionBar() {
   }
   const potions = countPotion('health');
   html += `<button class="action-slot" data-kind="potion" title="Poção de vida (Q)">
-    <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png')}</span>
+    <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png?v=2.55')}</span>
     <span class="action-cost" data-potion-count>${potions}</span><span class="action-cd hidden"></span>
   </button>`;
   html += `<button class="action-slot" data-kind="dash" title="Dash (C)">
