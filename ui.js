@@ -86,7 +86,7 @@ let lastBossHtml = '', lastNoticeHtml = '';
 const previewBoxes = new Map();
 const TOASTS = [];
 const DESC = {
-  assassino: 'Lâmina das sombras. Adaga, magia e ataques à distância.',
+  assassino: 'Lâmina das sombras. Adaga, fumaça e ataques à distância.',
   huntress: 'Duelista ciborgue com lâmina de plasma. Cortes rápidos de energia.',
   cyber: 'Assassino das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
   santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.',
@@ -667,18 +667,18 @@ function renderSkillRoster() {
 const PASSIVE_CLASS_ROW = { assassino: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', espadachim: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric' };
 const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
 const PASSIVE_ICONS = {
-  warrior: ['warrior_3', 'warrior_4', 'warrior_1', 'warrior_7', 'warrior_6', 'warrior_9'],
-  mage: ['mage_1', 'mage_2', 'mage_4', 'mage_7', 'mage_6', 'mage_0'],
-  rogue: ['rogue_6', 'rogue_9', 'rogue_4', 'rogue_3', 'rogue_0', 'rogue_7'],
-  cleric: ['cleric_0', 'cleric_6', 'cleric_7', 'cleric_8', 'cleric_4', 'cleric_3'],
-  necromancer: ['necromancer_9', 'necromancer_0', 'necromancer_4', 'necromancer_2', 'necromancer_8', 'necromancer_1']
+  warrior: ['icons/abilities3/warrior_0.png', 'icons/abilities3/warrior_4.png', 'icons/abilities3/warrior_6.png', 'icons/abilities3/warrior_9.png', 'icons/abilities2/warrior_6.png', 'icons/abilities3/warrior_7.png'],
+  mage: ['icons/abilities2/mage_1.png', 'icons/abilities2/mage_2.png', 'icons/abilities2/mage_4.png', 'icons/abilities2/mage_7.png', 'icons/abilities2/mage_6.png', 'icons/abilities2/mage_0.png'],
+  rogue: ['icons/abilities2/rogue_6.png', 'icons/abilities2/rogue_9.png', 'icons/abilities2/rogue_4.png', 'icons/abilities2/rogue_3.png', 'icons/abilities2/rogue_0.png', 'icons/abilities2/rogue_7.png'],
+  cleric: ['icons/abilities2/cleric_0.png', 'icons/abilities2/cleric_6.png', 'icons/abilities2/cleric_7.png', 'icons/abilities2/cleric_8.png', 'icons/abilities2/cleric_4.png', 'icons/abilities3/cleric_9.png'],
+  necromancer: ['icons/abilities2/necromancer_9.png', 'icons/abilities2/necromancer_0.png', 'icons/abilities2/necromancer_4.png', 'icons/abilities2/necromancer_2.png', 'icons/abilities2/necromancer_8.png', 'icons/abilities2/necromancer_1.png']
 };
 const CLASS_CENTER_ICON = { warrior: 'warrior_2', mage: 'mage_8', rogue: 'rogue_2', cleric: 'cleric_9', necromancer: 'necromancer_3' };
 function passiveIconPath(c, p) {
   const row = PASSIVE_CLASS_ROW[c.id] || 'warrior';
   const i = Math.max(0, PASSIVE_ICON_ORDER.indexOf(p.key));
   const list = PASSIVE_ICONS[row] || PASSIVE_ICONS.warrior;
-  return 'icons/abilities2/' + (list[i] || list[0]) + '.png';
+  return list[i] || list[0];
 }
 function classCenterIconPath(c) {
   const row = PASSIVE_CLASS_ROW[c.id] || 'warrior';

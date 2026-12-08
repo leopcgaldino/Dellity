@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.59">
+<link rel="stylesheet" href="ui.css?v=2.60">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -341,7 +341,7 @@ const GRAV = 0.33;
 const CHARS = [
   {
     // Black Assassin (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada pelo jogo.
-    // Os 4 golpes usam a adaga; A arremesso, S magia, D Shadow Strike, F golpe ascendente (leste), J reação a dano.
+    // Os 4 golpes usam a adaga; A arremesso, S bomba de fumaça, D golpe sombrio, F corte ascendente (leste), J reação a dano.
     id: 'assassino', name: 'Vex', src: 'assassin.png', sul: 'sul_assassino.png',
     classe: 'FURTIVO', cor: '#8de06a', papel: 'Dano à distância e pelas costas, muito ágil',
     fw: 97, fh: 84, cols: 16, footX: 43, footY: 81, stepsPerFrame: 4, ss: 1.29, prev: 0.8,
@@ -1519,7 +1519,7 @@ function makePlayer() {
     dead: false, deathT: 0,
     roll: { t: 0, cd: 0 },
     atk: { t: 0, dur: 0, type: 'stand', combo: 0, lastType: null, lastCombo: 0, window: 0 },
-    act: { name: null, t: 0, dur: 0 },     // ações extras (arremesso, magia, Shadow Strike, golpe ascendente)
+    act: { name: null, t: 0, dur: 0 },     // ações extras (arremesso, bomba de fumaça, golpe sombrio, corte ascendente)
     hitT: 0,                               // tempo restante da reação a dano
     hp: 100, maxHp: 100,                   // imortal: o dano nunca leva abaixo de 1
     lockT: 0, freeT: 0, immuneT: 0,        // anti-travamento: tempo preso, tempo livre, imunidade
@@ -1615,38 +1615,38 @@ const ABIL = {
   // Assassino: só dano, com reforço nos próprios atributos
   assassino: [
     { key: 'a', tag: 'throw', nome: 'Arremesso', sub: 'arremesso', info: '1d6 · +30% dano', dur: 30, cd: 60, box: [10, -30, 70, -14], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/rogue_0.png', eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
-    { key: 's', tag: 'spell', nome: 'Magia', sub: 'magia', info: '2d4 · +40% agi', dur: 56, cd: 150, box: [-12, -44, 44, -2], from: 0.4, to: 0.7, dice: [2, 4], icon: 'icons/abilities/rogue_2.png', eff: { who: 'self', agi: 1.4, ticks: 300, label: 'AGI +40%' } },
-    { key: 'd', tag: 'shadow', nome: 'Shadow Strike', sub: 'shadow', info: '2d6 · +50% dano', dur: 53, cd: 120, box: [4, -34, 46, -8], from: 0.25, to: 0.75, dice: [2, 6], icon: 'icons/abilities/rogue_1.png', melee: true, eff: { who: 'self', dmg: 1.5, ticks: 360, label: 'DANO +50%' } },
-    { key: 'f', tag: 'rising', nome: 'Ascendente', sub: 'ascendente', info: '1d8 · -30% dano', dur: 27, cd: 90, box: [4, -50, 26, -14], from: 0.2, to: 0.8, dice: [1, 8], icon: 'icons/abilities/rogue_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } }
+    { key: 's', tag: 'spell', nome: 'Bomba de Fumaça', sub: 'fumaça', info: '2d4 · +40% agi', dur: 56, cd: 150, box: [-12, -44, 44, -2], from: 0.4, to: 0.7, dice: [2, 4], icon: 'icons/abilities/rogue_2.png', eff: { who: 'self', agi: 1.4, ticks: 300, label: 'AGI +40%' } },
+    { key: 'd', tag: 'shadow', nome: 'Golpe Sombrio', sub: 'sombrio', info: '2d6 · +50% dano', dur: 53, cd: 120, box: [4, -34, 46, -8], from: 0.25, to: 0.75, dice: [2, 6], icon: 'icons/abilities/rogue_1.png', melee: true, eff: { who: 'self', dmg: 1.5, ticks: 360, label: 'DANO +50%' } },
+    { key: 'f', tag: 'rising', nome: 'Corte Ascendente', sub: 'ascendente', info: '1d8 · -30% dano', dur: 27, cd: 90, box: [4, -50, 26, -14], from: 0.2, to: 0.8, dice: [1, 8], icon: 'icons/abilities/rogue_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } }
   ],
   // Caçadora: igual ao Assassino, mas só cuida de si mesma
   huntress: [
-    { key: 'a', tag: 'atk1', nome: 'Corte Relâmpago', sub: 'relâmpago', info: '1d8 · +35% dano', dur: 76, cd: 90, box: [8, -40, 44, -14], from: 0.3, to: 0.8, dice: [1, 8], icon: 'icons/abilities/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.35, ticks: 360, label: 'DANO +35%' } },
-    { key: 's', tag: 'atk2', nome: 'Lâmina Gêmea', sub: 'gêmea', info: '2d6 · +45% agi', dur: 76, cd: 110, box: [8, -42, 46, -12], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities/warrior_6.png', melee: true, eff: { who: 'self', agi: 1.45, ticks: 300, label: 'AGI +45%' } },
+    { key: 'a', tag: 'atk1', nome: 'Corte Veloz', sub: 'veloz', info: '1d8 · +35% dano', dur: 76, cd: 90, box: [8, -40, 44, -14], from: 0.3, to: 0.8, dice: [1, 8], icon: 'icons/abilities/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.35, ticks: 360, label: 'DANO +35%' } },
+    { key: 's', tag: 'atk2', nome: 'Lâmina Gêmea', sub: 'gêmea', info: '2d6 · +45% agi', dur: 76, cd: 110, box: [8, -42, 46, -12], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities3/warrior_5.png', melee: true, eff: { who: 'self', agi: 1.45, ticks: 300, label: 'AGI +45%' } },
     { key: 'd', tag: 'atk3', nome: 'Dança de Plasma', sub: 'dança', info: '2d8 · -30% dano', dur: 92, cd: 130, box: [4, -44, 50, -10], from: 0.3, to: 0.8, dice: [2, 8], icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } },
-    { key: 'f', tag: 'atk4', nome: 'Investida Fantasma', sub: 'investida', info: '3d6 · +60% dano', dur: 76, cd: 200, box: [6, -42, 58, -10], from: 0.3, to: 0.8, dice: [3, 6], icon: 'icons/abilities/warrior_5.png', melee: true, eff: { who: 'self', dmg: 1.6, ticks: 300, label: 'DANO +60%' } }
+    { key: 'f', tag: 'atk4', nome: 'Investida Fantasma', sub: 'investida', info: '3d6 · +60% dano', dur: 76, cd: 200, box: [6, -42, 58, -10], from: 0.3, to: 0.8, dice: [3, 6], icon: 'icons/abilities3/warrior_3.png', melee: true, eff: { who: 'self', dmg: 1.6, ticks: 300, label: 'DANO +60%' } }
   ],
   // Cyberpunk: dano, reforço próprio e apoio para a equipe
   cyber: [
     { key: 'a', tag: 'vio', nome: 'Veia Violeta', sub: 'veia', info: '2d6 · +25% dano eq.', dur: 64, cd: 110, box: [10, -40, 74, -6], from: 0.32, to: 0.78, dice: [2, 6], icon: 'icons/abilities/rogue_9.png', eff: { who: 'team', dmg: 1.25, ticks: 420, label: 'EQUIPE DANO +25%' } },
-    { key: 's', tag: 'cin', nome: 'Marca de Brasa', sub: 'brasa', info: '2d8 · +25% agi eq.', dur: 64, cd: 100, box: [4, -36, 40, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities/rogue_5.png', melee: true, eff: { who: 'team', agi: 1.25, ticks: 360, label: 'EQUIPE AGI +25%' } },
-    { key: 'd', tag: 'lbt', nome: 'Último Suspiro', sub: 'suspiro', info: '3d6 dist.', dur: 77, cd: 170, box: [-14, -46, 60, -2], from: 0.35, to: 0.8, dice: [3, 6], icon: 'icons/abilities/rogue_0.png' },
-    { key: 'f', tag: 'cso', nome: 'Cortina Carmesim', sub: 'cortina', info: '2d10 · -30% dano', dur: 90, cd: 200, box: [-18, -48, 66, -2], from: 0.4, to: 0.85, dice: [2, 10], icon: 'icons/abilities/rogue_2.png', eff: { who: 'team', def: 0.7, ticks: 480, label: 'EQUIPE DEFESA +30%' } }
+    { key: 's', tag: 'cin', nome: 'Marca do Vento', sub: 'vento', info: '2d8 · +25% agi eq.', dur: 64, cd: 100, box: [4, -36, 40, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities/rogue_5.png', melee: true, eff: { who: 'team', agi: 1.25, ticks: 360, label: 'EQUIPE AGI +25%' } },
+    { key: 'd', tag: 'lbt', nome: 'Último Suspiro', sub: 'suspiro', info: '3d6 dist.', dur: 77, cd: 170, box: [-14, -46, 60, -2], from: 0.35, to: 0.8, dice: [3, 6], icon: 'icons/abilities3/rogue_0.png' },
+    { key: 'f', tag: 'cso', nome: 'Cortina de Fumaça', sub: 'cortina', info: '2d10 · -30% dano', dur: 90, cd: 200, box: [-18, -48, 66, -2], from: 0.4, to: 0.85, dice: [2, 10], icon: 'icons/abilities/rogue_2.png', eff: { who: 'team', def: 0.7, ticks: 480, label: 'EQUIPE DEFESA +30%' } }
   ],
   // Serafim do Santuário: tudo em função da equipe, incluindo devolver vida
   santuario: [
-    { key: 'a', tag: 'win', nome: 'Batida de Asas', sub: 'asas', info: '2d6 · cura 20%', dur: 77, cd: 110, box: [-20, -46, 60, -4], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities/cleric_0.png', eff: { who: 'team', heal: 0.2, label: 'CURA EQUIPE' } },
+    { key: 'a', tag: 'win', nome: 'Batida de Asas', sub: 'asas', info: '2d6 · cura 20%', dur: 77, cd: 110, box: [-20, -46, 60, -4], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities3/cleric_1.png', eff: { who: 'team', heal: 0.2, label: 'CURA EQUIPE' } },
     { key: 's', tag: 'sun', nome: 'Veredito Solar', sub: 'veredito', info: '3d6 · +30% dano eq.', dur: 64, cd: 150, box: [0, -50, 80, -6], from: 0.35, to: 0.8, dice: [3, 6], icon: 'icons/abilities/cleric_6.png', eff: { who: 'team', dmg: 1.3, ticks: 420, label: 'EQUIPE DANO +30%' } },
     { key: 'd', tag: 'hal', nome: 'Halo Inquebrável', sub: 'halo', info: '2d10 · -35% dano', dur: 77, cd: 190, box: [-24, -52, 70, -2], from: 0.4, to: 0.85, dice: [2, 10], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.65, ticks: 480, label: 'EQUIPE DEFESA +35%' } },
-    { key: 'f', tag: 'fea', nome: 'Juramento de Plumas', sub: 'plumas', info: '2d8 · regen 2%', dur: 64, cd: 130, box: [4, -40, 46, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities/cleric_9.png', melee: true, eff: { who: 'team', regen: 0.02, ticks: 360, label: 'EQUIPE REGEN' } }
+    { key: 'f', tag: 'fea', nome: 'Juramento de Plumas', sub: 'plumas', info: '2d8 · regen 2%', dur: 64, cd: 130, box: [4, -40, 46, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities3/cleric_8.png', melee: true, eff: { who: 'team', regen: 0.02, ticks: 360, label: 'EQUIPE REGEN' } }
   ],
   // Espadachim: os três cortes reforçam a própria lâmina; a bênção reforça a equipe inteira.
   // Tags próprias (sw1/sw2/sw3/sws) para a recarga não se misturar com as de outros personagens.
   espadachim: [
     { key: 'a', tag: 'sw1', nome: 'Corte Descendente', sub: 'descendente', info: '2d6 · +30% dano', dur: 36, cd: 90, box: [8, -40, 46, -8], from: 0.25, to: 0.8, dice: [2, 6], icon: 'icons/abilities/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
-    { key: 's', tag: 'sw2', nome: 'Corte Ascendente', sub: 'ascendente', info: '1d8 · +35% agi', dur: 36, cd: 100, box: [4, -46, 34, -12], from: 0.2, to: 0.8, dice: [1, 8], icon: 'icons/abilities/warrior_6.png', melee: true, eff: { who: 'self', agi: 1.35, ticks: 300, label: 'AGI +35%' } },
-    { key: 'd', tag: 'sw3', nome: 'Golpe Celeste', sub: 'celeste', info: '2d8 · -30% dano', dur: 45, cd: 140, box: [4, -48, 54, -6], from: 0.3, to: 0.85, dice: [2, 8], icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } },
-    { key: 'f', tag: 'sws', nome: 'Bênção da Lâmina', sub: 'bênção', info: '1d6 · +30% dano eq.', dur: 60, cd: 180, box: [-16, -50, 58, -2], from: 0.4, to: 0.8, dice: [1, 6], icon: 'icons/abilities/warrior_7.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+    { key: 's', tag: 'sw2', nome: 'Corte Ascendente', sub: 'ascendente', info: '1d8 · +35% agi', dur: 36, cd: 100, box: [4, -46, 34, -12], from: 0.2, to: 0.8, dice: [1, 8], icon: 'icons/abilities3/warrior_5.png', melee: true, eff: { who: 'self', agi: 1.35, ticks: 300, label: 'AGI +35%' } },
+    { key: 'd', tag: 'sw3', nome: 'Giro de Lâmina', sub: 'giro', info: '2d8 · -30% dano', dur: 45, cd: 140, box: [4, -48, 54, -6], from: 0.3, to: 0.85, dice: [2, 8], icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } },
+    { key: 'f', tag: 'sws', nome: 'Bênção da Lâmina', sub: 'bênção', info: '1d6 · +30% dano eq.', dur: 60, cd: 180, box: [-16, -50, 58, -2], from: 0.4, to: 0.8, dice: [1, 6], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
   ],
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
@@ -1658,9 +1658,9 @@ const ABIL = {
   // Magister: dano elétrico, atordoamento e suporte de recarga para o grupo.
   magister: [
     { key: 'a', tag: 'mag_discharge', nome: 'Descarga do Bastão', sub: 'descarga', info: '2d8 · atordoa 0,4s', dur: 50, cd: 110, cost: 20, box: [-8, -48, 82, -4], from: 0.35, to: 0.8, dice: [2, 8], stun: 26, icon: 'icons/abilities/mage_2.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
-    { key: 's', tag: 'mag_relay', nome: 'Relé de Circuito', sub: 'relé', info: 'equipe -2s recarga · +20 essência', dur: 50, cd: 170, cost: 28, box: [-6, -46, 64, -4], from: 0.35, to: 0.75, dice: [2, 6], icon: 'icons/abilities/mage_6.png', eff: { who: 'team', cdCut: 120, essence: 20, label: 'EQUIPE RECARGA -2s' } },
+    { key: 's', tag: 'mag_relay', nome: 'Relé Temporal', sub: 'relé', info: 'equipe -2s recarga · +20 essência', dur: 50, cd: 170, cost: 28, box: [-6, -46, 64, -4], from: 0.35, to: 0.75, dice: [2, 6], icon: 'icons/abilities3/mage_4.png', eff: { who: 'team', cdCut: 120, essence: 20, label: 'EQUIPE RECARGA -2s' } },
     { key: 'd', tag: 'mag_storm', nome: 'Manto de Tempestade', sub: 'manto', info: 'equipe -30% dano · +25% agi', dur: 52, cd: 200, cost: 32, box: [-12, -50, 52, -2], from: 0.35, to: 0.78, dice: [1, 6], icon: 'icons/abilities/mage_3.png', eff: { who: 'team', def: 0.7, agi: 1.25, ticks: 420, label: 'EQUIPE DEFESA +30%' } },
-    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '3d10 · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-30, -56, 96, -2], from: 0.4, to: 0.86, dice: [3, 10], stun: 60, icon: 'icons/abilities/mage_4.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
+    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '3d10 · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-30, -56, 96, -2], from: 0.4, to: 0.86, dice: [3, 10], stun: 60, icon: 'icons/abilities3/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
   ],
   // Hierofante: dreno, controle e essência para a equipe.
   hierofante: [
@@ -1672,7 +1672,7 @@ const ABIL = {
   // Guardião: cura, barreira e bênção. O suporte mais direto do elenco.
   guardiao: [
     { key: 'a', tag: 'gd_mend', nome: 'Cura de Cristal', sub: 'cura', info: 'cura 30% · regen 1%/s', dur: 55, cd: 190, cost: 32, box: [-10, -46, 48, -4], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_0.png', eff: { who: 'team', heal: 0.3, regen: 0.01, ticks: 360, label: 'EQUIPE CURA' } },
-    { key: 's', tag: 'gd_nova', nome: 'Nova de Cristal', sub: 'nova', info: '2d8 · atordoa 0,7s', dur: 50, cd: 135, cost: 24, box: [-18, -50, 72, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 42, icon: 'icons/abilities/cleric_2.png', eff: { who: 'self', def: 0.85, ticks: 240, label: 'DEFESA +15%' } },
+    { key: 's', tag: 'gd_nova', nome: 'Nova de Cristal', sub: 'nova', info: '2d8 · atordoa 0,7s', dur: 50, cd: 135, cost: 24, box: [-18, -50, 72, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 42, icon: 'icons/abilities3/cleric_0.png', eff: { who: 'self', def: 0.85, ticks: 240, label: 'DEFESA +15%' } },
     { key: 'd', tag: 'gd_ward', nome: 'Barreira Hexagonal', sub: 'barreira', info: 'equipe -45% dano · regen 0,8%/s', dur: 55, cd: 215, cost: 30, box: [-18, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 4], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, regen: 0.008, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
     { key: 'f', tag: 'gd_bless', nome: 'Bênção do Santuário', sub: 'bênção', info: 'cura 15% · equipe +20% dano', dur: 62, cd: 280, cost: 46, box: [-18, -52, 66, -2], from: 0.35, to: 0.78, dice: [2, 6], icon: 'icons/abilities/cleric_9.png', eff: { who: 'team', heal: 0.15, dmg: 1.2, ticks: 420, essence: 20, label: 'EQUIPE RENASCIDA' } }
   ]
@@ -1997,7 +1997,7 @@ function currentHit() {
   if (P.act.t > 0 && ACT_HIT[P.act.name]) {
     const h = ACT_HIT[P.act.name], k = P.act.t / P.act.dur;
     if (k < h.from || k > h.to) return null;
-    // Shadow Strike e golpe ascendente são corpo a corpo: alcance limitado ao que aparece
+    // Golpe Sombrio e corte ascendente são corpo a corpo: alcance limitado ao que aparece
     const lb = h.melee ? [h.box[0], h.box[1], meleeReach(h.box[2], currentFrame()), h.box[3]] : h.box;
     return { box: worldBox(lb), serial: P.act.serial, dice: h.dice, stun: h.stun || 0 };
   }
@@ -3238,7 +3238,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.59"></script>
-<script src="ui.js?v=2.59"></script>
+<script src="items.js?v=2.60"></script>
+<script src="ui.js?v=2.60"></script>
 </body>
 </html>
