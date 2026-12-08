@@ -821,13 +821,16 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .bag-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 10px; padding: 10px 14px; overflow: auto; }
 .bag-grid.big { align-content: start; max-width: 880px; margin: 0 auto; width: 100%; }
 .bag-detail { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: rgba(14, 11, 14, .6); border: 1px solid #3e2d24; min-height: 300px; }
+.bag-detail .detail-head { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.bag-detail .detail-head-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; }
 .bag-detail.empty { align-items: center; justify-content: center; text-align: center; color: var(--bone-dim); font-style: italic; }
 .bag-detail .detail-title { font: 700 16px/1.2 var(--font-title); letter-spacing: .04em; }
 .bag-detail .detail-sub { font: 10px/1.2 var(--font-title); letter-spacing: .1em; color: var(--bone-dim); text-transform: uppercase; text-shadow: 0 1px 1px #000; }
 .bag-detail .detail-stats { display: flex; flex-direction: column; gap: 4px; }
 .bag-detail .detail-flavor { font-size: 14px; font-style: italic; color: var(--bone-dim); border-top: 1px solid rgba(214, 173, 102, .14); padding-top: 8px; }
 .bag-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.bag-footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 58px 9px 66px; border-top: 1px solid rgba(214, 173, 102, .16); background: rgba(13, 10, 13, .45); }
+.bag-footer { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 58px 9px 66px; border-top: 1px solid rgba(214, 173, 102, .16); background: rgba(13, 10, 13, .45); }
+.bag-scroll-hint { display: none; }
 .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .item-stat-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--bone-dim); }
 .item-stat-line b { color: var(--bone); font-family: var(--font-title); font-size: 12px; }
@@ -1057,14 +1060,27 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .equip-slot .slot-icon { width: 38px; height: 38px; }
   .char-preview-wrap { min-height: 260px; }
   .stat-grid { grid-template-columns: 1fr 1fr; }
-  .bag-body { display: flex !important; flex-direction: column !important; padding: 8px; min-height: 0; overflow: hidden; }
-  .bag-body > div:first-child { order: 1; width: 100%; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .bag-detail { order: -1; width: 100%; min-height: 0 !important; max-height: 200px; overflow-y: auto; flex: none; }
+  .bag-body { display: flex !important; flex-direction: column !important; gap: 10px; padding: 8px; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #5a3b26 #0b080a; }
+  .bag-body::-webkit-scrollbar { width: 8px; height: 8px; }
+  .bag-body::-webkit-scrollbar-thumb { background: #4a3326; border: 2px solid #0b080a; }
+  .bag-body::-webkit-scrollbar-track { background: #0b080a; }
+  .bag-body > div:first-child { order: 1; width: 100%; flex: 0 0 auto; min-height: 0; overflow: visible; }
+  .bag-detail { order: -1; width: 100%; min-height: 0 !important; max-height: none; overflow: visible; flex: 0 0 auto; }
+  .bag-detail .detail-head { flex-direction: row; align-items: center; gap: 12px; }
+  .bag-detail .detail-head .detail-icon { width: 62px; height: 62px; margin: 0; align-self: center; }
+  .bag-detail .detail-head-text { flex: 1; width: auto; gap: 4px; }
+  .bag-detail .detail-title { font-size: 18px; }
   .bag-detail .bag-actions { margin-top: 4px; }
   .bag-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .char-bag-mini .bag-grid.mini { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .bag-toolbar { flex-wrap: wrap; padding: 6px 8px; }
+  .bag-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 6px 8px; }
+  #bag-filters { grid-column: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  #bag-filters .filter-btn { width: 100%; padding: 4px 6px; font-size: 9px; }
+  .bag-toolbar > .bag-capacity { display: none; }
+  #bag-sort { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .bag-footer { flex-wrap: wrap; padding: 7px 8px; }
+  .bag-scroll-hint { display: block; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3; padding: 5px 10px; border: 1px solid rgba(201, 163, 92, .34); background: rgba(8, 5, 7, .94); box-shadow: 0 3px 10px rgba(0, 0, 0, .65); font: 700 8px/1 var(--font-title); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-2); white-space: nowrap; pointer-events: none; }
+  .bag-scroll-hint.hidden { display: none; }
   .skills-body { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow-x: hidden; overflow-y: auto; }
   .skill-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 560px; margin-inline: auto; overflow: visible; padding: 0; flex: none; }
   .skill-roster .char-roster-card { width: 100%; min-width: 0; height: 60px; padding: 4px; gap: 7px; }
@@ -1087,6 +1103,9 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .tooltip { width: min(300px, calc(100vw - 20px)); }
   .toasts { left: 8px; right: auto; top: 60px; bottom: auto; margin: 0; width: min(340px, calc(100vw - 16px)); }
 }
+@media (min-width: 561px) and (max-width: 760px) {
+  #bag-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 560px) {
   /* Em telas estreitas o nome da marca empurrava a onda e os botões para fora da tela. */
   .topbar { padding: 0 8px; gap: 6px; }
@@ -1095,6 +1114,8 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .top-actions { gap: 5px; }
   .gold-chip { min-height: 30px; padding: 0 6px; gap: 5px; }
   .icon-btn { width: 30px; height: 30px; }
+  /* Slots maiores e mais fáceis de tocar no celular. */
+  .bag-grid.big { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @media (orientation: portrait) and (max-width: 760px) {
   .game-layout { height: 100%; }

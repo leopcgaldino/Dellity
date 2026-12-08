@@ -63,6 +63,7 @@ const els = {
   charBagGrid: $('#char-bag-grid'),
   charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
+  bagBody: $('.bag-body'), bagScrollHint: $('#bag-scroll-hint'),
   bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'), bagDestroy: $('#bag-destroy'), buyHealth: $('#buy-health'), buyEssence: $('#buy-essence'),
   skillPoints: $('#skill-points'), skillRoster: $('#skill-roster'), skillTree: $('#skill-tree'), skillDetail: $('#skill-detail'),
   optionsList: $('#options-list'), tooltip: $('#tooltip'), toasts: $('#toasts'), btnOpenBag: $('#btn-open-bag')
@@ -939,9 +940,13 @@ function renderBagDetail() {
   els.bagDetail.className = 'bag-detail';
   const canEquip = item.type === 'equipment';
   const canUse = (item.type === 'potion' || item.type === 'food') && RUN_ACTIVE && !P.dead;
-  els.bagDetail.innerHTML = `<div class="detail-icon">${iconMarkup(item.icon)}</div>
-    <div class="detail-title rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
-    <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+  els.bagDetail.innerHTML = `<div class="detail-head">
+      <div class="detail-icon">${iconMarkup(item.icon)}</div>
+      <div class="detail-head-text">
+        <div class="detail-title rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
+        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+      </div>
+    </div>
     <div class="detail-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
@@ -961,6 +966,22 @@ function renderBag() {
   els.bagGrid.innerHTML = bagGridHtml();
   $$('.filter-btn', els.bagFilters).forEach((b) => b.classList.toggle('active', b.dataset.filter === BAG_FILTER));
   renderBagDetail();
+  requestAnimationFrame(updateBagScrollHint);
+}
+function updateBagScrollHint() {
+  if (!els.bagScrollHint || !els.bagBody) return;
+  const open = els.panelBag && !els.panelBag.classList.contains('hidden');
+  const more = open && els.bagBody.scrollHeight - els.bagBody.scrollTop - els.bagBody.clientHeight > 8;
+  els.bagScrollHint.classList.toggle('hidden', !more);
+}
+function revealBagDetail() {
+  if (!els.bagBody || !els.bagDetail) return;
+  if (!window.matchMedia('(max-width: 760px)').matches) return;
+  const body = els.bagBody.getBoundingClientRect();
+  const detail = els.bagDetail.getBoundingClientRect();
+  if (detail.top < body.top - 2 || detail.top > body.bottom - 40) {
+    els.bagBody.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 function openBag() {
   BAG_NEW = false;
@@ -1770,13 +1791,17 @@ function bindEvents() {
       BAG_SELECTED = BAG.findIndex((s) => s && bagMatches(s.item));
     }
     renderBag();
+    revealBagDetail();
   });
   els.bagSort.addEventListener('click', sortBag);
+  if (els.bagBody) els.bagBody.addEventListener('scroll', updateBagScrollHint, { passive: true });
+  window.addEventListener('resize', updateBagScrollHint);
   els.bagGrid.addEventListener('click', (e) => {
     const slot = e.target.closest('.bag-slot[data-idx]');
     if (!slot) return;
     BAG_SELECTED = +slot.dataset.idx;
     renderBag();
+    revealBagDetail();
   });
   els.bagGrid.addEventListener('dblclick', (e) => {
     const slot = e.target.closest('.bag-slot[data-idx]');
