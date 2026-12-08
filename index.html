@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.61">
+<link rel="stylesheet" href="ui.css?v=2.64">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -139,10 +139,41 @@
         <button class="btn primary big" id="menu-continue">CONTINUAR</button>
         <button class="btn primary big" id="menu-play">NOVO JOGO</button>
         <button class="btn big" id="menu-select">PERSONAGENS</button>
+        <button class="btn big" id="menu-market">MERCADO</button>
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.22 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.64 · arte original · inspire-se na escuridão</div>
+    </div>
+  </section>
+
+  <!-- MERCADO NOTURNO (hub sem combate) -->
+  <section id="screen-market" class="screen market-screen hidden">
+    <div class="market-stage">
+      <canvas id="market-canvas" width="1280" height="960"></canvas>
+      <div class="market-top">
+        <div class="market-heading">
+          <div class="market-title">MERCADO NOTURNO</div>
+          <div class="market-sub">Praça dos Mercadores · sem combate</div>
+        </div>
+        <div class="market-top-right">
+          <div class="gold-chip market-gold"><span class="coin"></span><span id="market-gold">0</span></div>
+          <button class="close-btn market-back" id="market-back" aria-label="Voltar ao menu" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="market-hint" id="market-hint">Clique em um mercador para conversar</div>
+      <div class="market-dialogue hidden" id="market-dialogue">
+        <div class="market-dialogue-head">
+          <span class="market-dialogue-icon" id="market-dialogue-icon"></span>
+          <div class="market-dialogue-id">
+            <div class="market-dialogue-name" id="market-dialogue-name">—</div>
+            <div class="market-dialogue-role" id="market-dialogue-role">—</div>
+          </div>
+          <button class="market-dialogue-close" id="market-dialogue-close" aria-label="Fechar conversa">×</button>
+        </div>
+        <p class="market-dialogue-line" id="market-dialogue-line"></p>
+        <div class="market-dialogue-actions" id="market-dialogue-actions"></div>
+      </div>
     </div>
   </section>
 
@@ -309,6 +340,7 @@
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Pântano dos Espíritos</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Vila do Corvo</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Cenário Mercado Noturno</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
       <div class="credits-line"><span>Armas (ícones)</span><b>Fantasy Weapons Pack 1 · arte fornecida pelo usuário</b></div>
@@ -3238,7 +3270,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.61"></script>
-<script src="ui.js?v=2.61"></script>
+<script src="items.js?v=2.64"></script>
+<script src="ui.js?v=2.64"></script>
 </body>
 </html>

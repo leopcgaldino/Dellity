@@ -65,6 +65,11 @@ Vila do Corvo
 Quatro imagens fornecidas pelo usuário (2000x1091): o espectro sobre a taverna
 "The Skull & Raven Inn" — calmo, rugindo, com a boca aberta e com olhos vermelhos.
 
+Mercado Noturno
+---------------
+Cinco imagens fornecidas pelo usuário (2000x1500), usadas em crossfade no hub de
+comerciantes. Os NPCs usam as animações de idle dos heróis do próprio jogo.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
