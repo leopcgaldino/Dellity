@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.71">
+<link rel="stylesheet" href="ui.css?v=2.72">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -2192,11 +2192,11 @@ function bossStillFrame(m) {
   if (m.dead) return { atk: false, fr: 4 };
   if (m.state === 'idle') return { atk: false, fr: Math.floor(m.animT / (m.moving ? 3 : 5)) % 9 };
   if (m.state === 'wind') return { atk: true, fr: Math.min(1, Math.floor(m.st / SERAF_WIND_T * 2)) };
-  if (m.state === 'lunge') return { atk: true, fr: 2 + Math.min(5, Math.floor(m.st / SERAF_LUNGE_T * 6)) };
+  if (m.state === 'lunge') return { atk: true, fr: 2 + Math.min(4, Math.floor(m.st / SERAF_LUNGE_T * 5)) };
   if (m.state === 'rain') return { atk: true, fr: 1 + Math.floor(m.animT / 10) % 2 };
   if (m.state === 'warn') return { atk: true, fr: 1 };
-  if (m.state === 'wave') return { atk: true, fr: 5 + Math.floor(m.animT / 4) % 4 };
-  return { atk: true, fr: 8 };   // recover
+  if (m.state === 'wave') return { atk: true, fr: 5 + Math.floor(m.animT / 6) % 2 };
+  return { atk: true, fr: 6 };   // recover
 }
 // Balanço vertical: passos ao andar, respiração parado.
 function stillBob(m) {
@@ -3191,7 +3191,7 @@ function drawBoss(m) {
   BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
   if (m.flash > 0) {
     BOSS_TMP_CTX.globalCompositeOperation = 'source-atop';
-    BOSS_TMP_CTX.fillStyle = 'rgba(255,255,255,0.7)';
+    BOSS_TMP_CTX.fillStyle = c.still ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)';
     BOSS_TMP_CTX.fillRect(0, 0, c.cw, c.ch);
     BOSS_TMP_CTX.globalCompositeOperation = 'source-over';
   }
@@ -3513,7 +3513,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.71"></script>
-<script src="ui.js?v=2.71"></script>
+<script src="items.js?v=2.72"></script>
+<script src="ui.js?v=2.72"></script>
 </body>
 </html>
