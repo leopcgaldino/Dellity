@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.68">
+<link rel="stylesheet" href="ui.css?v=2.69">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -513,18 +513,6 @@ function defVfx(src, cell, foot, ranges) {
 defVfx('vfx_cyber.png', [156, 127], [46, 107], { vio: [0, 18], lbt: [19, 39], cin: [40, 57], cso: [58, 85] });
 defVfx('vfx_santuario.png', [181, 181], [82, 134], { win: [0, 14], sun: [15, 29], hal: [30, 43], fea: [44, 59] });
 
-// Trajes do Assassino: mesma folha de animação (mesmos golpes), só o manto muda de cor
-const ASSASSIN_SKINS = ['assassin.png', 'assassin_verde.png'];
-const ASSASSIN_SUL = ['sul_assassino.png', 'sul_assassino_verde.png'];
-const SKIN_IMGS = ASSASSIN_SKINS.map((src) => { const im = new Image(); im.src = src; return im; });
-let assassinSkin = 0;   // 0 = padrão (cinza), 1 = verde
-function setAssassinSkin(v) {
-  assassinSkin = v;
-  const c = CHARS.find((ch) => ch.id === 'assassino');
-  c.img = SKIN_IMGS[v];
-  c.sulImg = sulImg(ASSASSIN_SUL[v]);   // retrato do cartão acompanha o traje
-  c.sulBox = null;    // recalcula o recorte do retrato
-}
 let CUR = CHARS[0];
 const tagOf = (name) => CUR.tags[name] || CUR.tags.idle;
 
@@ -601,7 +589,6 @@ let teamMode = 'add';      // 'add' (adicionar) ou 'slot' (remover da vaga)
 // ===== Entrada =====
 const keys = {};
 const pressed = {};
-let DEBUG = false;
 
 function norm(e) { return e.key.length === 1 ? e.key.toLowerCase() : e.key; }
 
@@ -617,7 +604,6 @@ window.addEventListener('keydown', (e) => {
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
   if (k === ';' || k === ':') spawnBoss(2);                          // ; ou Shift+;: invoca o BOSS III
-  if (k === 'h') DEBUG = !DEBUG;
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -3261,23 +3247,11 @@ function render(t) {
 
   // Falas do Serafim removidas: o balão cobria a cena durante a batalha.
   // drawNpcBubble();
-
-  if (DEBUG) {
-    const bh = P.crouch ? 16 : 24;
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = '#3cff7a';
-    ctx.strokeRect(Math.round(P.x) - 5 + 0.5, Math.round(P.y) - bh + 0.5, 10, bh);
-    const hb = attackBox(P);
-    if (hb) {
-      ctx.strokeStyle = '#ff3c5a';
-      ctx.strokeRect(hb.x1 + 0.5, hb.y1 + 0.5, hb.x2 - hb.x1, hb.y2 - hb.y1);
-    }
-  }
 }
 
 
 </script>
-<script src="items.js?v=2.68"></script>
-<script src="ui.js?v=2.68"></script>
+<script src="items.js?v=2.69"></script>
+<script src="ui.js?v=2.69"></script>
 </body>
 </html>

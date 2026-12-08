@@ -672,14 +672,6 @@ function resetRuntime() {
   BAG_SELECTED = -1; BAG_NEW = false;
   hidePanels();
 }
-function resetToMenu() {
-  resetProgress();
-  SAVE_EXISTED = false;
-  resetRuntime();
-  setScreen('menu');
-  showToast('Progresso apagado', 'A escuridão começa de novo.', 'skull');
-}
-
 /* ---------- seleção ---------- */
 function renderSelect() {
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
@@ -1176,9 +1168,7 @@ function applyOptions() {
   FIGHT = !!OPTIONS.auto;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
   SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'castle';
-  ANTI_LOCK = !!OPTIONS.antiLock;
-  DEBUG = !!OPTIONS.debug;
-  setAssassinSkin(OPTIONS.skin ? 1 : 0);
+  ANTI_LOCK = true;
   updateSpeedButton();
 }
 // Miniatura dos cenários gerados por código; os de arte importada usam a própria imagem.
@@ -1223,13 +1213,9 @@ function renderOptions() {
     <div class="scene-picker">${principais}</div>${blocoPacote}` +
     row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
-    row('Anti-travamento', OPTIONS.antiLock ? 'LIGADO' : 'DESLIGADO', 'anti', OPTIONS.antiLock) +
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
-    row('Hitboxes (H)', OPTIONS.debug ? 'LIGADAS' : 'DESLIGADAS', 'debug', OPTIONS.debug) +
-    row('Traje do Assassino', OPTIONS.skin ? 'VERDE' : 'PADRÃO', 'skin', !!OPTIONS.skin) +
-    `<div class="opt-row"><span class="opt-label">Progresso salvo</span><div class="opt-value"><button class="btn small" data-opt="reset">ZERAR PROGRESSO</button></div></div>
-    <div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
+    `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
       A/S/D/F habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
@@ -1237,11 +1223,6 @@ function renderOptions() {
     </div>`;
 }
 function toggleOption(key) {
-  if (key === 'reset') {
-    if (!confirm('Apagar todo o progresso salvo? Itens, ouro, níveis e habilidades serão perdidos.')) return;
-    resetToMenu();
-    return;
-  }
   if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
   else if (key === 'scene') {
     const ordem = ['castle', 'lava', 'unknown'];
