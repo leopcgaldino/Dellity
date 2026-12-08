@@ -241,11 +241,80 @@ function loadMarketBg() {
   GOAT_SHEET.src = 'scenes/goat_idle.png';
 }
 const MARKET_NPCS = [
-  { name: 'Serafim', short: 'Serafim', role: 'Relíquias e bênçãos', x: 300, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8, ax: 125, ay: 182, scale: 1.4, portrait: 'scenes/seraph_portrait.png', line: 'As chamas não julgam. Elas apenas cobram.', actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }] },
-  { name: 'Bode Viajante', short: 'Bode', role: 'Mantimentos da estrada', x: 720, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8, ax: 83, ay: 143, scale: 1.3, portrait: 'scenes/goat_portrait.png', line: 'O bode carrega o que a estrada permite. Escolha bem.', actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }] },
-  { name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto', x: 1110, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10, ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png', line: 'O deserto cobra caro, mas traz coisas que a noite não tem.', actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }] }
+  {
+    name: 'Serafim', short: 'Serafim', role: 'Relíquias e bênçãos',
+    x: 300, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8,
+    ax: 125, ay: 182, scale: 1.4, portrait: 'scenes/seraph_portrait.png',
+    lines: [
+      'Poções de vida? O fogo também cura, quando bem usado.',
+      'Elixir de Essência: uma chama engarrafada. Beba e sinta o poder.',
+      'Quarenta moedas pela vida. Barato demais para quem não compra.',
+      'Leve uma poção. A noite não perdoa bolsa vazia.',
+      'Bênçãos eu dou de graça. As relíquias custam.'
+    ],
+    reacts: {
+      buy: ['{item} é sua. Que a chama o guie.', 'Boa escolha. O fogo reconhece os seus.', 'Guarde com cuidado. Ela morde se cair.'],
+      poor: ['Ouro insuficiente. A fé não paga minhas relíquias.', 'Volte quando a bolsa pesar mais que a consciência.'],
+      full: ['Sua bolsa transborda. Nem uma bênção caberia aí.']
+    },
+    actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }]
+  },
+  {
+    name: 'Bode Viajante', short: 'Bode', role: 'Mantimentos da estrada',
+    x: 720, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8,
+    ax: 83, ay: 143, scale: 1.3, portrait: 'scenes/goat_portrait.png',
+    lines: [
+      'Pão de centeio, queijo curado, vinho élfico. A estrada agradece.',
+      'O bode carrega o que a estrada permite. Escolha bem.',
+      'Nada melhor que um queijo depois de uma batalha. Experimente.',
+      'Vinho élfico? Só uma garrafa por viajante. Ele sobe à cabeça.',
+      'Pão quentinho, direto do forno da caravana. Dez moedas.',
+      'Mantimentos honestos, sem encantamento. E sem reclamação.'
+    ],
+    reacts: {
+      buy: ['{item} é seu. Coma com calma.', 'Leve. A estrada é longa e o estômago, curto.', 'Cuidado para não derramar.'],
+      poor: ['Sem ouro, sem pão. Até o bode entende.', 'Volte com moedas. Fiado só para parentes.'],
+      full: ['A bolsa já está cheia. Nem um pãozinho cabe.']
+    },
+    actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }]
+  },
+  {
+    name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto',
+    x: 1110, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
+    ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png',
+    lines: [
+      'O deserto cobra caro, mas traz coisas que a noite não tem.',
+      'Gema do sul, pura. Sessenta moedas e ela é sua.',
+      'Essência arcana, colhida nas tempestades. Vale cada moeda.',
+      'Rotas seguras custam caro. A mercadoria também.',
+      'Compre agora. Amanhã a caravana parte e o preço sobe.',
+      'Tudo o que vê veio de além das dunas. Nada foi barato.'
+    ],
+    reacts: {
+      buy: ['{item}, direto das dunas. Bom negócio.', 'Fechado. Que dure até o próximo oásis.', 'A caravana agradece.'],
+      poor: ['Ouro insuficiente. O deserto não faz fiado.', 'Volte quando puder pagar o preço da areia.'],
+      full: ['Sem espaço na bolsa. Nem uma gema cabe.']
+    },
+    actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }]
+  }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
+
+function marketPickLine(npc, key, fallback) {
+  const arr = (npc && npc[key]) || [];
+  if (!arr.length) return fallback || '';
+  let i = Math.floor(Math.random() * arr.length);
+  if (arr.length > 1 && i === npc[key + 'Last']) i = (i + 1) % arr.length;
+  npc[key + 'Last'] = i;
+  return arr[i];
+}
+function marketReaction(kind, item) {
+  const npc = MARKET.selected;
+  const arr = (npc && npc.reacts && npc.reacts[kind]) || [];
+  let line = arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
+  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : '{item} comprado.';
+  return line.replace('{item}', item || 'O item');
+}
 
 function marketNpcAt(x, y) {
   for (const npc of MARKET.npcs) {
@@ -262,6 +331,11 @@ function openMarket() {
   MARKET.returnTo = (UI_SCREEN === 'game' || (UI_SCREEN === 'menu' && RUN_ACTIVE)) ? 'game' : 'menu';
   MARKET.startedAt = performance.now();
   MARKET.hover = null;
+  MARKET.npcs.forEach((npc, i) => {
+    npc.bubbleText = '';
+    npc.bubbleUntil = 0;
+    npc.bubbleNext = MARKET.startedAt + 3800 + i * 3200 + Math.random() * 1600;
+  });
   hideMarketDialogue();
   updateMarketGold();
   setScreen('market');
@@ -285,38 +359,39 @@ function openMarketDialogue(npc) {
   if (els.marketDialogueIcon) els.marketDialogueIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
   if (els.marketDialogueName) els.marketDialogueName.textContent = npc.name;
   if (els.marketDialogueRole) els.marketDialogueRole.textContent = npc.role;
-  marketSay(npc.line);
+  marketSay(marketPickLine(npc, 'lines', npc.line));
   const actions = (npc.actions || []).map((a) => `<button class="btn small" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">${a.label}</button>`).join('');
   if (els.marketDialogueActions) els.marketDialogueActions.innerHTML = actions + '<button class="btn small ghost" data-market-action="close">Fechar</button>';
   if (els.marketDialogue) els.marketDialogue.classList.remove('hidden');
 }
 function marketBuyPotion(kind, cost) {
-  if (GOLD < cost) { marketSay('Ouro insuficiente. A noite não faz fiado.'); return; }
-  if (!addToBag(makePotion(kind), 1)) { marketSay('Sua bolsa está cheia. Libere um espaço.'); return; }
+  const potion = makePotion(kind);
+  if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
+  if (!addToBag(potion, 1)) { marketSay(marketReaction('full')); return; }
   GOLD -= cost; markSave(); updateMarketGold();
   if (typeof renderBag === 'function') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
-  marketSay(makePotion(kind).name + ' comprada. Guarde bem.');
+  marketSay(marketReaction('buy', potion.name));
 }
 function marketBuyFood(key, cost) {
-  if (GOLD < cost) { marketSay('Ouro insuficiente. Volte com mais.'); return; }
   const food = makeFood(key);
-  if (!addToBag(food, 1)) { marketSay('Bolsa cheia. Não cabe nem um pão.'); return; }
+  if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
+  if (!addToBag(food, 1)) { marketSay(marketReaction('full')); return; }
   GOLD -= cost; markSave(); updateMarketGold();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
-  marketSay(food.name + ' comprado. Ainda está quente.');
+  marketSay(marketReaction('buy', food.name));
 }
 function marketBuyMaterial(key, cost) {
-  if (GOLD < cost) { marketSay('Ouro insuficiente. O deserto não faz fiado.'); return; }
   const mat = makeMaterial(key);
-  if (!addToBag(mat, 1)) { marketSay('Bolsa cheia. Nem uma gema cabe.'); return; }
+  if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
+  if (!addToBag(mat, 1)) { marketSay(marketReaction('full')); return; }
   GOLD -= cost; markSave(); updateMarketGold();
   if (typeof renderBag === 'function') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
-  marketSay(mat.name + ' comprada. Veio de longe.');
+  marketSay(marketReaction('buy', mat.name));
 }
 function marketRest(cost) {
   if (!RUN_ACTIVE) { marketSay('A taverna só serve quem está em jornada. Comece uma e volte.'); return; }
@@ -379,6 +454,16 @@ function drawMarket(now) {
     }
     if (!ready) continue;
 
+    if (now > npc.bubbleUntil) {
+      npc.bubbleText = '';
+      if (now >= npc.bubbleNext) {
+        npc.bubbleText = marketPickLine(npc, 'lines', npc.line);
+        npc.bubbleUntil = now + 5200;
+        npc.bubbleNext = now + 13000 + Math.random() * 9000;
+      }
+    }
+    if (MARKET.selected === npc) npc.bubbleText = '';
+
     g.imageSmoothingEnabled = true;
     const fs = 13 * uiScale;
     const padX = 7 * uiScale;
@@ -395,8 +480,53 @@ function drawMarket(now) {
     g.lineWidth = 1; g.strokeRect(npc.x - tw / 2 - padX, ly - plateH / 2, tw + padX * 2, plateH);
     g.fillStyle = hovered ? '#ffe3a8' : '#d9c39a';
     g.fillText(label, npc.x, ly + fs * 0.04);
+    if (npc.bubbleText) drawMarketBubble(g, npc, uiScale, W, now);
     g.imageSmoothingEnabled = false;
   }
+}
+
+function drawMarketBubble(g, npc, uiScale, stageW, now) {
+  const fs = Math.round(14 * uiScale);
+  g.font = `italic 500 ${fs}px "Cormorant Garamond", Georgia, serif`;
+  g.textAlign = 'left';
+  g.textBaseline = 'top';
+  g.imageSmoothingEnabled = true;
+  const maxW = 270 * uiScale;
+  const lines = [];
+  let cur = '';
+  for (const w of npc.bubbleText.split(' ')) {
+    const test = cur ? cur + ' ' + w : w;
+    if (cur && g.measureText(test).width > maxW) { lines.push(cur); cur = w; }
+    else cur = test;
+  }
+  if (cur) lines.push(cur);
+  const lh = fs * 1.28;
+  const padX = 12 * uiScale, padY = 8 * uiScale;
+  let tw = 0;
+  for (const l of lines) tw = Math.max(tw, g.measureText(l).width);
+  const bw = tw + padX * 2;
+  const bh = lines.length * lh + padY * 2;
+  const tail = 7 * uiScale;
+  const plateTop = npc.y - 176 - 10 * uiScale;
+  const by = plateTop - 8 * uiScale - tail - bh;
+  const bx = Math.max(8 * uiScale, Math.min(stageW - 8 * uiScale - bw, npc.x - bw / 2));
+  const born = npc.bubbleUntil - 5200;
+  const alpha = Math.max(0, Math.min(1, (now - born) / 300, (npc.bubbleUntil - now) / 500));
+  if (alpha <= 0) return;
+  g.globalAlpha = alpha;
+  g.fillStyle = 'rgba(12,9,12,.92)';
+  g.strokeStyle = 'rgba(201,163,92,.55)';
+  g.lineWidth = 1;
+  g.beginPath(); g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+  const tx = Math.max(bx + 14 * uiScale, Math.min(bx + bw - 14 * uiScale, npc.x));
+  g.beginPath();
+  g.moveTo(tx - tail * 0.7, by + bh);
+  g.lineTo(tx + tail * 0.7, by + bh);
+  g.lineTo(tx, by + bh + tail);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#e2d2b4';
+  for (let i = 0; i < lines.length; i++) g.fillText(lines[i], bx + padX, by + padY + i * lh);
+  g.globalAlpha = 1;
 }
 
 function selectBack() {
