@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.70">
+<link rel="stylesheet" href="ui.css?v=2.71">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -337,6 +337,7 @@
       <div class="credits-line"><span>Personagens e casas</span><b>elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
+      <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
@@ -605,6 +606,7 @@ window.addEventListener('keydown', (e) => {
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
   if (k === ';' || k === ':') spawnBoss(2);                          // ; ou Shift+;: invoca o BOSS III
+  if (k === '/' || k === '?') spawnBoss(3);                          // /: invoca o BOSS IV (Serafim)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -1983,7 +1985,7 @@ const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
 });
 // canvas temporário dos chefes, do tamanho da maior célula (177 × 173)
 const BOSS_TMP = document.createElement('canvas');
-BOSS_TMP.width = 177; BOSS_TMP.height = 173;
+BOSS_TMP.width = 256; BOSS_TMP.height = 256;
 const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
 let MONSTERS = [];
 let monTick = 0;
@@ -2078,16 +2080,27 @@ const BOSS_SHEETS = [
     // Obsidian Crab: planilha 9x7 do personagem removido; o corpo é mais baixo, então usa escala maior.
     src: 'caranguejo.png', cols: 9, cw: 96, ch: 96, footX: 50, footY: 77, bwL: 30, bwR: 30, smooth: false,
     tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
+  },
+  {
+    // Serafim Sangrento: duas tiras de 9 quadros (voo e golpe), arte fornecida pelo usuário via PixelLab.
+    // O personagem encara a câmera, então nunca é espelhado; a tira de golpe é usada nos ataques.
+    still: true, src: 'boss_demon_flap.png', srcAtk: 'boss_demon_attack.png',
+    cols: 9, cw: 176, ch: 176, footX: 88, footY: 168, bwL: 70, bwR: 70,
+    tags: { idle: [0, 8], move: [0, 8], attack: [0, 8], death: [0, 8] }
   }
 ];
-for (const b of BOSS_SHEETS) { b.img = new Image(); b.img.src = b.src; }
+for (const b of BOSS_SHEETS) {
+  b.img = new Image(); b.img.src = b.src;
+  if (b.srcAtk) { b.imgAtk = new Image(); b.imgAtk.src = b.srcAtk; }
+}
 const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 1400, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
   { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
-  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' }
+  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
+  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 2600, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
-// onda 20 -> BOSS I de novo, e assim por diante.
+// onda 20 -> BOSS IV, onda 25 -> BOSS I de novo, e assim por diante.
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % BOSS_DEFS.length + BOSS_DEFS.length) % BOSS_DEFS.length;
@@ -2108,9 +2121,9 @@ function spawnBoss(i) {
     x: clamp(P.x + 96 * (P.facing || 1), lo, hi),
     hp: d.hp, maxHp: d.hp, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
     scale: d.scale, hover: d.hover || 0, color: d.color,
-    state: 'idle', st: 0, facing: -1, moving: false, animT: 0
+    state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -2157,8 +2170,247 @@ function bossSmash(m) {
   }
 }
 
-// Ataque do chefe: espera, recua, avança e solta uma onda de choque que machuca de verdade.
+// ===== BOSS IV · Serafim Sangrento =====
+// O serafim não vira de lado: as duas tiras (voo e golpe) encaram a câmera.
+// O ciclo alterna golpes corpo a corpo, chuva de sangue e uma onda que atinge a arena inteira.
+const SERAF_WARN = 40;        // aviso vermelho antes da onda/chuva
+const SERAF_WAVE = 30;        // tempo segurando a onda de tela cheia
+const SERAF_WAVE_EVERY = 4;   // a cada quatro golpes ele solta a onda
+const SERAF_WAVE_LIFE = 30;   // duração visual da onda
+const SERAF_WIND_T = 18, SERAF_LUNGE_T = 16, SERAF_RECOVER_T = 20;
+const SERAF_IMPACT_T = 10;    // quadro do impacto dentro do avanço
+const SERAF_RAIN_T = 200;     // duração da chuva de sangue
+let BLOOD_DROPS = [];         // gotas de sangue
+let BLOOD_ARCS = [];          // arcos de sangue na frente do corpo
+let BLOOD_WAVES = [];         // ondas vermelhas de tela cheia
+let RAIN_DROPS = [];          // gotas caindo do céu
+let BOLTS = [];               // raios: { x, t }
+let THUNDER = 0;              // flash de trovão (frames restantes)
+
+// Quadro da tira: parado/andando usam a tira de voo; golpes usam a tira de ataque.
+function bossStillFrame(m) {
+  if (m.dead) return { atk: false, fr: 4 };
+  if (m.state === 'idle') return { atk: false, fr: Math.floor(m.animT / (m.moving ? 3 : 5)) % 9 };
+  if (m.state === 'wind') return { atk: true, fr: Math.min(1, Math.floor(m.st / SERAF_WIND_T * 2)) };
+  if (m.state === 'lunge') return { atk: true, fr: 2 + Math.min(5, Math.floor(m.st / SERAF_LUNGE_T * 6)) };
+  if (m.state === 'rain') return { atk: true, fr: 1 + Math.floor(m.animT / 10) % 2 };
+  if (m.state === 'warn') return { atk: true, fr: 1 };
+  if (m.state === 'wave') return { atk: true, fr: 5 + Math.floor(m.animT / 4) % 4 };
+  return { atk: true, fr: 8 };   // recover
+}
+// Balanço vertical: passos ao andar, respiração parado.
+function stillBob(m) {
+  if (m.dead) return 0;
+  if (m.moving) return 3 * Math.abs(Math.sin(m.animT * 0.4));
+  if (m.state === 'idle') return 1.5 * Math.sin(monTick * 0.07);
+  return 0;
+}
+function spawnBloodArc(x, dir) { BLOOD_ARCS.push({ x, dir, t: 0 }); }
+function spawnBloodDrops(x, dir) {
+  for (let i = 0; i < 16; i++) {
+    BLOOD_DROPS.push({
+      x: x + dir * 18, y: GROUND - 100 + Math.random() * 40,
+      vx: dir * (0.6 + Math.random() * 2.6) + (Math.random() - 0.5),
+      vy: -(1.2 + Math.random() * 2.6), t: 0
+    });
+  }
+}
+function spawnBloodWave() { BLOOD_WAVES.push({ t: 0 }); }
+
+// Dano do serafim no pool compartilhado, respeitando defesa, bloqueio e imunidade.
+function serafDamage(f, base, dice, srcX) {
+  if (TEAM_DOWN) return;
+  if (f === P && (P.dead || P.immuneT > 0)) return;
+  const guard = f === P ? guardMul(srcX) : 1;
+  const dmg = Math.max(2, Math.round(base * fxMul(f, 'def') * guard));
+  damagePool(dmg);
+  DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
+  if (f === P) {
+    P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
+  } else {
+    f.flash = 10; f.ab = null; f.atk.t = 0;
+  }
+}
+function updateBloodFx() {
+  for (const d of BLOOD_DROPS) { d.x += d.vx; d.y += d.vy; d.vy += 0.14; d.t++; }
+  BLOOD_DROPS = BLOOD_DROPS.filter((d) => d.y < GROUND && d.t < 90);
+  for (const a of BLOOD_ARCS) a.t++;
+  BLOOD_ARCS = BLOOD_ARCS.filter((a) => a.t < 14);
+  for (const w of BLOOD_WAVES) w.t++;
+  BLOOD_WAVES = BLOOD_WAVES.filter((w) => w.t < SERAF_WAVE_LIFE);
+  for (const r of RAIN_DROPS) { r.y += r.vy; r.t++; }
+  RAIN_DROPS = RAIN_DROPS.filter((r) => {
+    if (r.y < GROUND) return true;
+    BLOOD_DROPS.push({ x: r.x, y: GROUND, vx: (Math.random() - 0.5) * 1.2, vy: -1, t: 0 });
+    return false;
+  });
+  for (const b of BOLTS) {
+    b.t++;
+    if (b.t === 16) boltStrike(b.x);
+  }
+  BOLTS = BOLTS.filter((b) => b.t < 26);
+  if (THUNDER > 0) THUNDER--;
+}
+// Onda de tela cheia: atinge toda a equipe, perto ou longe.
+function bossWaveHit(m) {
+  for (const f of allFighters()) serafDamage(f, rollDice(1, 8) + Math.floor(WAVE / 2), '1d8', m.x);
+  SHAKE = Math.max(SHAKE, 16);
+}
+// Raio: atinge no máximo um lutador na faixa onde cai.
+function boltStrike(x) {
+  let alvo = null, best = 22;
+  for (const f of allFighters()) {
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    const d = Math.abs(f.x - x);
+    if (d <= best) { best = d; alvo = f; }
+  }
+  if (alvo) serafDamage(alvo, rollDice(1, 6) + Math.floor(WAVE / 4), '1d6', x);
+  THUNDER = 7;
+  SHAKE = Math.max(SHAKE, 6);
+  addShock(x, '#ff3b57');
+}
+// Durante a chuva: gotas constantes e um raio a cada 16 frames, mirando perto de alguém.
+function updateRain(m) {
+  for (let i = 0; i < 3; i++) {
+    RAIN_DROPS.push({ x: Math.random() * W, y: -200 + Math.random() * 30, vy: 3 + Math.random() * 2, t: 0 });
+  }
+  if (m.st % 16 === 0) {
+    const alvos = allFighters();
+    const f = alvos[Math.floor(Math.random() * alvos.length)];
+    const x = clamp((f ? f.x : W / 2) + (Math.random() - 0.5) * 24, 10, W - 10);
+    BOLTS.push({ x, t: 0 });
+  }
+}
+
+// Ciclo do serafim: espera, golpeia, avança com arco de sangue e solta os especiais.
+function updateStillBoss(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = Math.max(c.bwL, c.bwR) * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    m.facing = dir;
+    if (Math.abs(dist) > 110) { m.x = clamp(m.x + dir * 0.45, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      const k = m.cycle % SERAF_WAVE_EVERY;
+      if (k === 0) { m.state = 'warn'; m.warnNext = 'wave'; }
+      else if (k === 2) { m.state = 'warn'; m.warnNext = 'rain'; }
+      else m.state = 'wind';
+    }
+  } else if (m.state === 'warn') {
+    m.facing = dir;
+    if (m.st >= SERAF_WARN) {
+      if (m.warnNext === 'rain') { m.state = 'rain'; m.st = 0; }
+      else { m.state = 'wave'; m.st = 0; spawnBloodWave(); SHAKE = 16; bossWaveHit(m); }
+    }
+  } else if (m.state === 'wind') {
+    if (m.st >= SERAF_WIND_T) { m.state = 'lunge'; m.st = 0; }
+  } else if (m.state === 'lunge') {
+    m.x = clamp(m.x + m.facing * 3.2, lo, hi);
+    if (m.st === SERAF_IMPACT_T) {
+      addShock(m.x + m.facing * BOSS_IMPACT_X, m.color);
+      SHAKE = 9;
+      bossSmash(m);
+      spawnBloodArc(m.x, m.facing);
+      spawnBloodDrops(m.x, m.facing);
+    }
+    if (m.st >= SERAF_LUNGE_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'wave') {
+    if (m.st >= SERAF_WAVE) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'rain') {
+    updateRain(m);
+    if (m.st >= SERAF_RAIN_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= SERAF_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+
+// Efeitos de sangue: aviso vermelho, onda de tela cheia, arcos, gotas, chuva e raios.
+function drawBloodFx() {
+  ctx.save();
+  for (const m of MONSTERS) {
+    if (m.dead || m.state !== 'warn') continue;
+    const k = Math.min(1, m.st / SERAF_WARN);
+    ctx.globalAlpha = (0.10 + 0.22 * Math.abs(Math.sin(monTick * 0.35))) * (0.4 + 0.6 * k);
+    ctx.fillStyle = '#8a0018';
+    ctx.fillRect(0, -200, W, GROUND + 204);
+  }
+  for (const w of BLOOD_WAVES) {
+    const k = w.t / SERAF_WAVE_LIFE;
+    const bottom = -20 + (GROUND + 30) * Math.min(1, k * 4);
+    ctx.globalAlpha = Math.max(0, 0.85 - k * 0.9);
+    ctx.fillStyle = '#7a0010';
+    ctx.fillRect(0, -200, W, bottom + 200);
+    ctx.fillStyle = '#b0102a';
+    for (let x = 0; x < W; x += 9) {
+      ctx.fillRect(x, bottom, 5, 4 + 14 * Math.abs(Math.sin(x * 0.55 + w.t * 0.2)));
+    }
+  }
+  ctx.lineCap = 'round';
+  for (const a of BLOOD_ARCS) {
+    const k = a.t / 14;
+    const cx = a.x + a.dir * 22, cy = GROUND - 100, r = 18 + 30 * k;
+    const a0 = a.dir > 0 ? -1.0 : Math.PI - 1.0, a1 = a.dir > 0 ? 1.0 : Math.PI + 1.0;
+    ctx.globalAlpha = 1 - k;
+    ctx.strokeStyle = '#a0001c';
+    ctx.lineWidth = 7 * (1 - k) + 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+    ctx.strokeStyle = '#ff3b57';
+    ctx.lineWidth = 2 * (1 - k) + 0.5;
+    ctx.beginPath(); ctx.arc(cx, cy, r - 3, a0, a1); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = '#b0102a';
+  for (const d of BLOOD_DROPS) {
+    ctx.globalAlpha = Math.max(0, 1 - d.t / 90);
+    ctx.fillRect(Math.round(d.x), Math.round(d.y), 2, 2);
+  }
+  for (const r of RAIN_DROPS) {
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(Math.round(r.x), Math.round(r.y), 1, 5);
+  }
+  for (const b of BOLTS) {
+    if (b.t < 16) {
+      const pulse = 0.5 + 0.5 * Math.sin(b.t * 0.9);
+      ctx.globalAlpha = 0.35 + 0.4 * pulse;
+      ctx.fillStyle = '#ff2a3f';
+      ctx.beginPath();
+      ctx.ellipse(Math.round(b.x), GROUND, 6 + 8 * (b.t / 16), 2 + 2 * (b.t / 16), 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const k = (b.t - 16) / 10;
+      ctx.globalAlpha = 1 - k;
+      ctx.lineJoin = 'miter';
+      for (const [col, lw] of [['#a0001c', 6], ['#ffd6dc', 2]]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw * (1 - k * 0.5);
+        ctx.beginPath();
+        for (let i = 0; i <= 8; i++) {
+          const y = -200 + i * ((GROUND + 200) / 8);
+          const xj = b.x + (i === 0 || i === 8 ? 0 : Math.sin(i * 2.3 + b.t) * 6);
+          if (i === 0) ctx.moveTo(xj, y); else ctx.lineTo(xj, y);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+  if (THUNDER > 0) {
+    ctx.globalAlpha = (THUNDER / 7) * 0.35;
+    ctx.fillStyle = '#ffe6ea';
+    ctx.fillRect(0, -200, W, GROUND + 204);
+  }
+  ctx.restore();
+}
+
+// Ataque dos chefes comuns: espera, recua, avança e solta uma onda de choque que machuca de verdade.
 function updateBoss(m, alvo) {
+  if (BOSS_SHEETS[m.sheet].still) { updateStillBoss(m, alvo); return; }
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
   const c = BOSS_SHEETS[m.sheet];
@@ -2290,7 +2542,7 @@ function updateFight() {
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
-      // A cada cinco ondas um chefe surge, alternando entre os tres.
+      // A cada cinco ondas um chefe surge, alternando entre os quatro.
       const bossIdx = bossForWave(WAVE);
       if (bossIdx >= 0 && !MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead)) spawnBoss(bossIdx);
     }
@@ -2760,6 +3012,7 @@ function updateMonsters() {
   updateProjectiles();
   for (const s of SHOCKS) s.t++;
   SHOCKS = SHOCKS.filter((s) => s.t < 26);
+  updateBloodFx();
   if (SHAKE > 0) SHAKE--;
 }
 
@@ -2896,18 +3149,23 @@ function drawMonsters() {
   }
 }
 
-// Chefe: aura, sombra, sprite da planilha do pacote "boss 1" (espelhado quando olha para a esquerda)
-// e flash branco ao levar dano. O tamanho vem de m.scale e o chefe flutuante fica m.hover acima do chão.
+// Chefe: aura, sombra, sprite da planilha e flash branco ao levar dano.
+// O Serafim usa duas tiras (voo/golpe) e encara a câmera, então nunca é espelhado.
 function drawBoss(m) {
   const c = BOSS_SHEETS[m.sheet];
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
-  const fr = bossFrame(m, c);
+  const sf = c.still ? bossStillFrame(m) : null;
+  const img = c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img;
+  const fr = c.still ? sf.fr : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
-  const sac = m.state === 'wind' ? 1 - 0.05 * Math.min(1, m.st / BOSS_WIND) : 1;   // encolhe ao pegar impulso
+  const windT = c.still ? SERAF_WIND_T : BOSS_WIND;
+  const sac = m.state === 'wind' ? 1 - 0.05 * Math.min(1, m.st / windT) : 1;   // encolhe ao pegar impulso
   const dx = m.flash > 0 ? (monTick % 2 ? 1 : -1) : 0;                      // treme ao ser atingido
-  const px = Math.round(m.x) + dx, py = GROUND + (m.hover || 0);
+  const bob = c.still ? stillBob(m) : 0;
+  const px = Math.round(m.x) + dx, py = GROUND + (m.hover || 0) - bob;
+  const sink = c.still && m.dead ? Math.min(36, m.deadT * 0.5) : 0;   // o serafim afunda ao morrer
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 56) / 22) : 1;
   ctx.save();
   // aura colorida pulsando
@@ -2925,10 +3183,11 @@ function drawBoss(m) {
   ctx.ellipse(px, GROUND + 1 + (m.hover ? 4 : 0), sw / 2, 2 + 1.5 * (sk - 1), 0, 0, Math.PI * 2);
   ctx.fill();
   // sprite no canvas temporário, para poder espelhar e tingir de branco no dano
+  const flip = m.facing < 0 && !c.still;
   BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
   BOSS_TMP_CTX.clearRect(0, 0, BOSS_TMP.width, BOSS_TMP.height);
-  if (m.facing < 0) BOSS_TMP_CTX.setTransform(-1, 0, 0, 1, c.cw, 0);
-  BOSS_TMP_CTX.drawImage(c.img, sx, sy, c.cw, c.ch, 0, 0, c.cw, c.ch);
+  if (flip) BOSS_TMP_CTX.setTransform(-1, 0, 0, 1, c.cw, 0);
+  BOSS_TMP_CTX.drawImage(img, sx, sy, c.cw, c.ch, 0, 0, c.cw, c.ch);
   BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
   if (m.flash > 0) {
     BOSS_TMP_CTX.globalCompositeOperation = 'source-atop';
@@ -2937,13 +3196,13 @@ function drawBoss(m) {
     BOSS_TMP_CTX.globalCompositeOperation = 'source-over';
   }
   // âncora dos pés: no quadro espelhado o eixo anda para o outro lado da célula
-  const ax = m.facing < 0 ? c.cw - c.footX : c.footX;
+  const ax = flip ? c.cw - c.footX : c.footX;
   // O chefe é gigante: os bosses grandes usam suavização, mas o pixel art do caranguejo fica nítido.
   const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
   ctx.imageSmoothingEnabled = c.smooth !== false;
   ctx.imageSmoothingQuality = c.smooth === false ? 'low' : 'high';
   ctx.drawImage(BOSS_TMP, 0, 0, c.cw, c.ch,
-                px - ax * k, py - c.footY * k * sac, c.cw * k, c.ch * k * sac);
+                px - ax * k, py - c.footY * k * sac + sink, c.cw * k, c.ch * k * sac);
   ctx.imageSmoothingEnabled = suave;
   ctx.imageSmoothingQuality = qual;
   ctx.restore();
@@ -3246,13 +3505,15 @@ function render(t) {
   }
   ctx.restore();
 
+  if (mode === 'game') drawBloodFx();
+
   // Falas do Serafim removidas: o balão cobria a cena durante a batalha.
   // drawNpcBubble();
 }
 
 
 </script>
-<script src="items.js?v=2.70"></script>
-<script src="ui.js?v=2.70"></script>
+<script src="items.js?v=2.71"></script>
+<script src="ui.js?v=2.71"></script>
 </body>
 </html>

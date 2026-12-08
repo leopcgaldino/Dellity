@@ -21,6 +21,12 @@ Usado como o BOSS III (Caranguejo Obsidiano) no jogo.
 Uso pessoal e comercial permitido; não revender/redistribuir como asset.
 Crédito apreciado pelo autor original.
 
+Serafim Sangrento
+-----------------
+Duas tiras de 9 quadros (voo e golpe), 176x176, arte fornecida pelo usuário
+(gerada no PixelLab). Usado como o BOSS IV no rodízio de chefes, com onda de
+sangue, chuva e raios.
+
 Esqueletos
 ----------
 Skeletons Free Pack (Skeleton_Sword, variantes White e Yellow).

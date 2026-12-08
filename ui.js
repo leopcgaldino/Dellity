@@ -1240,7 +1240,7 @@ function renderOptions() {
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
       A/S/D/F habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
-      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ; chefes
+      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ; / chefes
     </div>`;
 }
 function toggleOption(key) {
