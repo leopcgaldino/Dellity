@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.60">
+<link rel="stylesheet" href="ui.css?v=2.61">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -1658,9 +1658,9 @@ const ABIL = {
   // Magister: dano elétrico, atordoamento e suporte de recarga para o grupo.
   magister: [
     { key: 'a', tag: 'mag_discharge', nome: 'Descarga do Bastão', sub: 'descarga', info: '2d8 · atordoa 0,4s', dur: 50, cd: 110, cost: 20, box: [-8, -48, 82, -4], from: 0.35, to: 0.8, dice: [2, 8], stun: 26, icon: 'icons/abilities/mage_2.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
-    { key: 's', tag: 'mag_relay', nome: 'Relé Temporal', sub: 'relé', info: 'equipe -2s recarga · +20 essência', dur: 50, cd: 170, cost: 28, box: [-6, -46, 64, -4], from: 0.35, to: 0.75, dice: [2, 6], icon: 'icons/abilities3/mage_4.png', eff: { who: 'team', cdCut: 120, essence: 20, label: 'EQUIPE RECARGA -2s' } },
+    { key: 's', tag: 'mag_relay', nome: 'Relé Temporal', sub: 'relé', info: 'equipe -2s recarga · +20 essência', dur: 50, cd: 170, cost: 28, box: [-6, -46, 64, -4], from: 0.35, to: 0.75, dice: [2, 6], icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', cdCut: 120, essence: 20, label: 'EQUIPE RECARGA -2s' } },
     { key: 'd', tag: 'mag_storm', nome: 'Manto de Tempestade', sub: 'manto', info: 'equipe -30% dano · +25% agi', dur: 52, cd: 200, cost: 32, box: [-12, -50, 52, -2], from: 0.35, to: 0.78, dice: [1, 6], icon: 'icons/abilities/mage_3.png', eff: { who: 'team', def: 0.7, agi: 1.25, ticks: 420, label: 'EQUIPE DEFESA +30%' } },
-    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '3d10 · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-30, -56, 96, -2], from: 0.4, to: 0.86, dice: [3, 10], stun: 60, icon: 'icons/abilities3/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
+    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '3d10 · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-30, -56, 96, -2], from: 0.4, to: 0.86, dice: [3, 10], stun: 60, icon: 'icons/abilities2/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
   ],
   // Hierofante: dreno, controle e essência para a equipe.
   hierofante: [
@@ -3238,7 +3238,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.60"></script>
-<script src="ui.js?v=2.60"></script>
+<script src="items.js?v=2.61"></script>
+<script src="ui.js?v=2.61"></script>
 </body>
 </html>
