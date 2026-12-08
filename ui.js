@@ -47,11 +47,11 @@ const els = {
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
   menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuMarket: $('#menu-market'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
-  marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'),
-  marketDialogue: $('#market-dialogue'), marketDialogueIcon: $('#market-dialogue-icon'),
-  marketDialogueName: $('#market-dialogue-name'), marketDialogueRole: $('#market-dialogue-role'),
-  marketDialogueLine: $('#market-dialogue-line'), marketDialogueActions: $('#market-dialogue-actions'),
-  marketDialogueClose: $('#market-dialogue-close'),
+  marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
+  marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
+  marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
+  marketShopLine: $('#market-shop-line'), marketShopList: $('#market-shop-list'),
+  marketShopClose: $('#market-shop-close'),
   selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
   selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
   selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
@@ -325,7 +325,10 @@ function marketNpcAt(x, y) {
   }
   return null;
 }
-function updateMarketGold() { if (els.marketGold) els.marketGold.textContent = GOLD; }
+function updateMarketGold() {
+  if (els.marketGold) els.marketGold.textContent = GOLD;
+  if (els.marketShopGold) els.marketShopGold.textContent = GOLD;
+}
 function openMarket() {
   loadMarketBg();
   MARKET.returnTo = (UI_SCREEN === 'game' || (UI_SCREEN === 'menu' && RUN_ACTIVE)) ? 'game' : 'menu';
@@ -336,7 +339,7 @@ function openMarket() {
     npc.bubbleUntil = 0;
     npc.bubbleNext = MARKET.startedAt + 3800 + i * 3200 + Math.random() * 1600;
   });
-  hideMarketDialogue();
+  hideMarketShop();
   updateMarketGold();
   setScreen('market');
   if (MARKET.raf) cancelAnimationFrame(MARKET.raf);
@@ -345,24 +348,62 @@ function openMarket() {
 function closeMarket() {
   if (MARKET.raf) cancelAnimationFrame(MARKET.raf);
   MARKET.raf = 0;
-  hideMarketDialogue();
+  hideMarketShop();
   if (MARKET.returnTo === 'game' && RUN_ACTIVE) resumeGame();
   else setScreen('menu');
 }
-function hideMarketDialogue() {
+function hideMarketShop() {
   MARKET.selected = null;
-  if (els.marketDialogue) els.marketDialogue.classList.add('hidden');
+  if (els.marketShop) els.marketShop.classList.add('hidden');
 }
-function marketSay(text) { if (els.marketDialogueLine) els.marketDialogueLine.textContent = text; }
-function openMarketDialogue(npc) {
+function marketSay(text) { if (els.marketShopLine) els.marketShopLine.textContent = text; }
+function marketActionItem(a) {
+  if (!a) return null;
+  if (a.act === 'potion') return makePotion(a.key);
+  if (a.act === 'food') return makeFood(a.key);
+  if (a.act === 'material') return makeMaterial(a.key);
+  return null;
+}
+function bagQtyOf(key) {
+  return BAG.reduce((n, slot) => n + (slot && slot.item && slot.item.key === key ? (slot.qty || 1) : 0), 0);
+}
+function marketShopRow(a) {
+  const item = marketActionItem(a);
+  const name = item ? item.name : a.label;
+  const effect = item ? itemEffectText(item) : '';
+  const owned = item ? bagQtyOf(item.key) : 0;
+  const sub = item ? `${RARITY_LABEL[item.rarity] || 'Comum'} · ${slotLabel(item.type)}` : '';
+  return `<div class="shop-item">
+    <span class="shop-item-icon">${item ? iconMarkup(item.icon) : ''}</span>
+    <div class="shop-item-info">
+      <div class="shop-item-name rarity-${item ? (item.rarity || 'common') : 'common'}">${esc(name)}</div>
+      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">NA BOLSA: ${owned}</span>` : ''}</div>
+      ${effect ? `<div class="shop-item-effect">${esc(effect)}</div>` : ''}
+      ${item && item.flavor ? `<div class="shop-item-flavor">${esc(item.flavor)}</div>` : ''}
+    </div>
+    <div class="shop-item-buy">
+      <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
+      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">COMPRAR</button>
+    </div>
+  </div>`;
+}
+function refreshMarketShop() {
+  const npc = MARKET.selected;
+  if (!npc || !els.marketShopList || !els.marketShop || els.marketShop.classList.contains('hidden')) return;
+  const scroll = els.marketShopList.scrollTop;
+  els.marketShopList.innerHTML = (npc.actions || []).map(marketShopRow).join('');
+  els.marketShopList.scrollTop = scroll;
+}
+function openMarketShop(npc) {
   MARKET.selected = npc;
-  if (els.marketDialogueIcon) els.marketDialogueIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
-  if (els.marketDialogueName) els.marketDialogueName.textContent = npc.name;
-  if (els.marketDialogueRole) els.marketDialogueRole.textContent = npc.role;
+  if (els.marketShopIcon) els.marketShopIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
+  if (els.marketShopName) els.marketShopName.textContent = npc.name;
+  if (els.marketShopRole) els.marketShopRole.textContent = npc.role;
   marketSay(marketPickLine(npc, 'lines', npc.line));
-  const actions = (npc.actions || []).map((a) => `<button class="btn small" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">${a.label}</button>`).join('');
-  if (els.marketDialogueActions) els.marketDialogueActions.innerHTML = actions + '<button class="btn small ghost" data-market-action="close">Fechar</button>';
-  if (els.marketDialogue) els.marketDialogue.classList.remove('hidden');
+  if (els.marketShopList) els.marketShopList.innerHTML = (npc.actions || []).map(marketShopRow).join('');
+  updateMarketGold();
+  if (els.marketShop) els.marketShop.classList.remove('hidden');
+  if (els.marketShopList) els.marketShopList.scrollTop = 0;
 }
 function marketBuyPotion(kind, cost) {
   const potion = makePotion(kind);
@@ -372,6 +413,7 @@ function marketBuyPotion(kind, cost) {
   if (typeof renderBag === 'function') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
   marketSay(marketReaction('buy', potion.name));
 }
 function marketBuyFood(key, cost) {
@@ -381,6 +423,7 @@ function marketBuyFood(key, cost) {
   GOLD -= cost; markSave(); updateMarketGold();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
   marketSay(marketReaction('buy', food.name));
 }
 function marketBuyMaterial(key, cost) {
@@ -391,6 +434,7 @@ function marketBuyMaterial(key, cost) {
   if (typeof renderBag === 'function') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
   marketSay(marketReaction('buy', mat.name));
 }
 function marketRest(cost) {
@@ -1606,12 +1650,12 @@ function bindEvents() {
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
   els.menuMarket.addEventListener('click', openMarket);
   els.marketBack.addEventListener('click', closeMarket);
-  els.marketDialogueClose.addEventListener('click', hideMarketDialogue);
-  els.marketDialogueActions.addEventListener('click', (e) => {
+  els.marketShopClose.addEventListener('click', hideMarketShop);
+  els.marketShop.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-market-action]');
     if (!btn) return;
     const act = btn.dataset.marketAction;
-    if (act === 'close') { hideMarketDialogue(); return; }
+    if (act === 'close') { hideMarketShop(); return; }
     if (act === 'potion') { marketBuyPotion(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'food') { marketBuyFood(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'material') { marketBuyMaterial(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
@@ -1633,8 +1677,8 @@ function bindEvents() {
     if (UI_SCREEN !== 'market') return;
     const p = marketPoint(e);
     const npc = marketNpcAt(p.x, p.y);
-    if (npc) openMarketDialogue(npc);
-    else hideMarketDialogue();
+    if (npc) openMarketShop(npc);
+    else hideMarketShop();
   });
 
   els.btnMenu.addEventListener('click', () => openMenu());
@@ -1880,7 +1924,7 @@ function bindEvents() {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === 'Escape') {
       if (UI_PANEL) { e.preventDefault(); closePanel(); return; }
-      if (UI_SCREEN === 'market') { e.preventDefault(); if (els.marketDialogue && !els.marketDialogue.classList.contains('hidden')) hideMarketDialogue(); else closeMarket(); return; }
+      if (UI_SCREEN === 'market') { e.preventDefault(); if (els.marketShop && !els.marketShop.classList.contains('hidden')) hideMarketShop(); else closeMarket(); return; }
       if (UI_SCREEN === 'select') { e.preventDefault(); selectBack(); return; }
       if (UI_SCREEN === 'game') { e.preventDefault(); openMenu(); return; }
       if (UI_SCREEN === 'menu' && RUN_ACTIVE) { e.preventDefault(); resumeGame(); }

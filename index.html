@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.67">
+<link rel="stylesheet" href="ui.css?v=2.68">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -143,7 +143,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.67 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.68 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -161,18 +161,23 @@
           <button class="close-btn market-back" id="market-back" aria-label="Voltar ao menu" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
         </div>
       </div>
-      <div class="market-hint" id="market-hint">Clique em um mercador para conversar</div>
-      <div class="market-dialogue hidden" id="market-dialogue">
-        <div class="market-dialogue-head">
-          <span class="market-dialogue-icon" id="market-dialogue-icon"></span>
-          <div class="market-dialogue-id">
-            <div class="market-dialogue-name" id="market-dialogue-name">—</div>
-            <div class="market-dialogue-role" id="market-dialogue-role">—</div>
+      <div class="market-hint" id="market-hint">Clique em um mercador para ver a loja</div>
+      <div class="market-shop hidden" id="market-shop">
+        <div class="market-shop-head">
+          <span class="market-shop-icon" id="market-shop-icon"></span>
+          <div class="market-shop-id">
+            <div class="market-shop-name" id="market-shop-name">—</div>
+            <div class="market-shop-role" id="market-shop-role">—</div>
           </div>
-          <button class="market-dialogue-close" id="market-dialogue-close" aria-label="Fechar conversa">×</button>
+          <div class="gold-chip market-shop-gold"><span class="coin"></span><span id="market-shop-gold">0</span></div>
+          <button class="market-shop-close" id="market-shop-close" aria-label="Fechar loja" title="Fechar">×</button>
         </div>
-        <p class="market-dialogue-line" id="market-dialogue-line"></p>
-        <div class="market-dialogue-actions" id="market-dialogue-actions"></div>
+        <p class="market-shop-line" id="market-shop-line"></p>
+        <div class="market-shop-list" id="market-shop-list"></div>
+        <div class="market-shop-foot">
+          <span class="market-shop-hint">O ouro é descontado na hora. A bolsa é compartilhada pela companhia.</span>
+          <button class="btn small ghost" data-market-action="close">FECHAR</button>
+        </div>
       </div>
     </div>
   </section>
@@ -3272,7 +3277,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.67"></script>
-<script src="ui.js?v=2.67"></script>
+<script src="items.js?v=2.68"></script>
+<script src="ui.js?v=2.68"></script>
 </body>
 </html>
