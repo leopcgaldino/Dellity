@@ -225,6 +225,9 @@ function openSelect() {
 const MARKET_BG = [];
 const CARAVAN_SHEET = new Image();
 const CARAVAN_GUILD = new Image();
+const SERAPH_SHEET = new Image();
+const GOAT_SHEET = new Image();
+const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET };
 function loadMarketBg() {
   if (MARKET_BG.length) return;
   for (let i = 0; i < 5; i++) {
@@ -234,20 +237,22 @@ function loadMarketBg() {
   }
   CARAVAN_SHEET.src = 'scenes/caravan_idle.png';
   CARAVAN_GUILD.src = 'scenes/caravan_guild.png';
+  SERAPH_SHEET.src = 'scenes/seraph_idle.png';
+  GOAT_SHEET.src = 'scenes/goat_idle.png';
 }
 const MARKET_NPCS = [
-  { ci: 5, name: 'Ferreiro', short: 'Ferro', role: 'Forja e armas', x: 118, y: 812, dir: 1, scale: 2.5, line: 'A forja ainda dorme. Volte quando o martelo cantar.' },
-  { ci: 3, name: 'Padeira', short: 'Pão', role: 'Pão quente', x: 382, y: 806, dir: 1, scale: 2.5, line: 'Pão saindo do forno. O cheiro afasta até os mortos.', actions: [{ label: 'Comprar pão · 10 ouro', act: 'food', key: 'pao', cost: 10 }] },
-  { ci: 7, name: 'Alquimista', short: 'Alq.', role: 'Poções e essências', x: 552, y: 808, dir: -1, scale: 2.5, line: 'Poções frescas, feitas esta noite. Nada aqui explode... quase nada.', actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }] },
-  { ci: 0, name: 'Taverneiro', short: 'Tav.', role: 'Hidromel e histórias', x: 718, y: 812, dir: -1, scale: 2.5, line: 'Sente-se. A noite é longa e as histórias são curtas.', actions: [{ label: 'Descansar · 25 ouro', act: 'rest', cost: 25 }] },
-  { ci: 1, name: 'Tecelã', short: 'Tec.', role: 'Tecidos e couro', x: 872, y: 806, dir: -1, scale: 2.5, line: 'Tecidos do sul, couro do norte. Nada que um bom ouro não resolva.' },
-  { name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto', x: 1110, y: 812, caravan: true, scale: 1.35, portrait: 'scenes/caravan_portrait.png', line: 'O deserto cobra caro, mas traz coisas que a noite não tem.', actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar vinho élfico · 28 ouro', act: 'food', key: 'vinho', cost: 28 }] }
+  { name: 'Serafim', short: 'Serafim', role: 'Relíquias e bênçãos', x: 300, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8, ax: 125, ay: 182, scale: 1.4, portrait: 'scenes/seraph_portrait.png', line: 'As chamas não julgam. Elas apenas cobram.', actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }] },
+  { name: 'Bode Viajante', short: 'Bode', role: 'Mantimentos da estrada', x: 720, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8, ax: 83, ay: 143, scale: 1.3, portrait: 'scenes/goat_portrait.png', line: 'O bode carrega o que a estrada permite. Escolha bem.', actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }] },
+  { name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto', x: 1110, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10, ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png', line: 'O deserto cobra caro, mas traz coisas que a noite não tem.', actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }] }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
 
 function marketNpcAt(x, y) {
   for (const npc of MARKET.npcs) {
-    if (Math.abs(x - npc.x) <= 52 && y >= npc.y - 178 && y <= npc.y + 12) return npc;
+    const s = npc.scale || 1;
+    const hw = Math.max(52, (npc.fw || 168) * s * 0.22);
+    const top = npc.y - (npc.ay || 178) * s - 10;
+    if (Math.abs(x - npc.x) <= hw && y >= top && y <= npc.y + 12) return npc;
   }
   return null;
 }
@@ -277,8 +282,7 @@ function hideMarketDialogue() {
 function marketSay(text) { if (els.marketDialogueLine) els.marketDialogueLine.textContent = text; }
 function openMarketDialogue(npc) {
   MARKET.selected = npc;
-  const portrait = npc.portrait || portraitSrc(CHARS[npc.ci]);
-  if (els.marketDialogueIcon) els.marketDialogueIcon.innerHTML = `<img src="${portrait}" alt="">`;
+  if (els.marketDialogueIcon) els.marketDialogueIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
   if (els.marketDialogueName) els.marketDialogueName.textContent = npc.name;
   if (els.marketDialogueRole) els.marketDialogueRole.textContent = npc.role;
   marketSay(npc.line);
@@ -338,7 +342,7 @@ function drawMarket(now) {
   g.clearRect(0, 0, W, H);
   g.imageSmoothingEnabled = true;
   const t = now - MARKET.startedAt;
-  const period = 7000, fade = 1200;
+  const period = 4000, fade = 450;
   const idx = Math.floor(t / period) % MARKET_BG.length;
   const next = (idx + 1) % MARKET_BG.length;
   const phase = t % period;
@@ -362,35 +366,16 @@ function drawMarket(now) {
   for (const npc of MARKET.npcs) {
     let ready = false;
     const bob = Math.sin(now / 900 + npc.phase) * 2;
-    if (npc.caravan) {
-      if (CARAVAN_SHEET.complete && CARAVAN_SHEET.naturalWidth) {
-        const s = npc.scale || 1.35;
-        const fr = Math.floor(now / 100 + npc.phase * 4) % 24;
-        g.fillStyle = 'rgba(0,0,0,.38)';
-        g.beginPath(); g.ellipse(npc.x, npc.y + 1, 34, 7, 0, 0, Math.PI * 2); g.fill();
-        g.drawImage(CARAVAN_SHEET, fr * 256, 0, 256, 256,
-          npc.x - 154.5 * s, npc.y - 187 * s + bob, 256 * s, 256 * s);
-        ready = true;
-      }
-    } else {
-      const c = CHARS[npc.ci];
-      if (c && c.img && c.img.complete && c.img.naturalWidth) {
-        const [f0, f1] = c.tags.idle;
-        const n = f1 - f0 + 1;
-        const fr = f0 + Math.floor(now / 120 + npc.phase * 4) % n;
-        const col = fr % c.cols, row = Math.floor(fr / c.cols);
-        const ss = c.ss || 1;
-        const s = npc.scale || 2.5;
-        g.fillStyle = 'rgba(0,0,0,.38)';
-        g.beginPath(); g.ellipse(npc.x, npc.y + 1, 26, 6, 0, 0, Math.PI * 2); g.fill();
-        g.save();
-        g.translate(npc.x, npc.y + bob);
-        g.scale(npc.dir, 1);
-        g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh,
-          -c.footX / ss * s, -c.footY / ss * s, c.fw / ss * s, c.fh / ss * s);
-        g.restore();
-        ready = true;
-      }
+    const sh = MARKET_SHEETS[npc.sheet];
+    if (sh && sh.complete && sh.naturalWidth) {
+      const s = npc.scale || 1;
+      const fr = Math.floor(now / (1000 / (npc.fps || 10)) + npc.phase * 4) % npc.frames;
+      const shW = Math.max(18, npc.fw * 0.12 * s);
+      g.fillStyle = 'rgba(0,0,0,.38)';
+      g.beginPath(); g.ellipse(npc.x, npc.y + 1, shW, 7, 0, 0, Math.PI * 2); g.fill();
+      g.drawImage(sh, fr * npc.fw, 0, npc.fw, npc.fh,
+        npc.x - npc.ax * s, npc.y - npc.ay * s + bob, npc.fw * s, npc.fh * s);
+      ready = true;
     }
     if (!ready) continue;
 

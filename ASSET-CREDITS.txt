@@ -68,7 +68,17 @@ Quatro imagens fornecidas pelo usuário (2000x1091): o espectro sobre a taverna
 Mercado Noturno
 ---------------
 Cinco imagens fornecidas pelo usuário (2000x1500), usadas em crossfade no hub de
-comerciantes. Os NPCs usam as animações de idle dos heróis do próprio jogo.
+comerciantes. Os três NPCs do mercado são animações de idle voltadas para o sul:
+Serafim (Demonic Gothic Seraph, 16 quadros de 256x256), Bode Viajante
+(Northern Pack Goat, 20 quadros de 168x168) e Mestre da Caravana.
+
+Serafim e Bode Viajante
+-----------------------
+Demonic Gothic Seraph COMPLETE FREE e Northern Pack Goat COMPLETE FREE — elie automata.
+Pasta "npc" do repositório assets-games.
+Licença: uso comercial e não comercial e modificações permitidos; crédito a elie automata;
+distribuição apenas dentro de projetos finalizados; proibido revender ou redistribuir
+os assets originais ou modificados como pack.
 
 Caravana do Deserto
 -------------------
