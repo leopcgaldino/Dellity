@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.72">
+<link rel="stylesheet" href="ui.css?v=2.73">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -143,7 +143,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.72 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.73 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -338,6 +338,7 @@
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
+      <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
@@ -605,8 +606,9 @@ window.addEventListener('keydown', (e) => {
   if (k === '0') MONSTERS = [];                                      // 0: remove todos
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
-  if (k === ';' || k === ':') spawnBoss(2);                          // ; ou Shift+;: invoca o BOSS III
+  if (k === "'" || k === '"') spawnBoss(2);                          // ': invoca o BOSS III (Caranguejo)
   if (k === '/' || k === '?') spawnBoss(3);                          // /: invoca o BOSS IV (Serafim)
+  if (k === ';' || k === ':') spawnBoss(4);                          // ;: invoca o BOSS V (General)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -1983,7 +1985,7 @@ const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
   im.src = 'vfx/spawn-rift/frame_' + String(i).padStart(3, '0') + '.png';
   return im;
 });
-// canvas temporário dos chefes, do tamanho da maior célula (177 × 173)
+// canvas temporário dos chefes, do tamanho da maior célula (256 x 256)
 const BOSS_TMP = document.createElement('canvas');
 BOSS_TMP.width = 256; BOSS_TMP.height = 256;
 const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
@@ -2065,7 +2067,7 @@ function spawnRandom() {
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
-// Planilhas dos chefes: as duas primeiras usam 16 colunas por linha; o caranguejo usa a planilha 9×7.
+// Planilhas dos chefes: as duas primeiras usam 16 colunas; o caranguejo e o General usam atlas próprios.
 // A arte original só tem a direção leste; a oeste é espelhada na hora de desenhar.
 const BOSS_SHEETS = [
   {
@@ -2087,6 +2089,12 @@ const BOSS_SHEETS = [
     still: true, src: 'boss_demon_flap.png', srcAtk: 'boss_demon_attack.png',
     cols: 9, cw: 176, ch: 176, footX: 88, footY: 168, bwL: 70, bwR: 70,
     tags: { idle: [0, 8], move: [0, 8], attack: [0, 8], death: [0, 8] }
+  },
+  {
+    // General Sangrento: atlas 9x6 (andar, ataque, pisão, cura, corte, ajoelhar), 256 px por quadro.
+    // Olha para a direita; a oeste é espelhado. O pixel art fica nítido, sem suavização.
+    general: true, src: 'general_sheet.png', cols: 9, cw: 256, ch: 256, footX: 140, footY: 221, bwL: 90, bwR: 90,
+    tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [45, 53] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2097,10 +2105,11 @@ const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 1400, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
   { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
   { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
-  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 2600, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' }
+  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 2600, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
+  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 3200, scale: 1.3, hover: 0, color: 'rgb(200,20,50)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
-// onda 20 -> BOSS IV, onda 25 -> BOSS I de novo, e assim por diante.
+// onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS I de novo, e assim por diante.
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % BOSS_DEFS.length + BOSS_DEFS.length) % BOSS_DEFS.length;
@@ -2123,7 +2132,7 @@ function spawnBoss(i) {
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -2249,6 +2258,9 @@ function updateBloodFx() {
     if (b.t === 16) boltStrike(b.x);
   }
   BOLTS = BOLTS.filter((b) => b.t < 26);
+  for (const fl of FLAMES) fl.t++;
+  for (const fl of FLAMES) if (fl.t === 12) flameStrike(fl.x);
+  FLAMES = FLAMES.filter((fl) => fl.t < 40);
   if (THUNDER > 0) THUNDER--;
 }
 // Onda de tela cheia: atinge toda a equipe, perto ou longe.
@@ -2400,6 +2412,26 @@ function drawBloodFx() {
       }
     }
   }
+  // chamas negras do General: línguas escuras com contorno vermelho
+  for (const fl of FLAMES) {
+    const k = fl.t / 40;
+    const grow = Math.min(1, fl.t / 12);
+    ctx.globalAlpha = Math.max(0, 1 - k * 0.9);
+    for (let j = -2; j <= 2; j++) {
+      const bx = Math.round(fl.x) + j * 7;
+      const top = GROUND - grow * (46 + 22 * (j === 0 ? 1 : 0.6)) * (0.8 + 0.2 * Math.sin(fl.t * 0.5 + j));
+      ctx.fillStyle = '#050208';
+      ctx.strokeStyle = '#8a0014';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, GROUND);
+      ctx.quadraticCurveTo(bx - 5, (GROUND + top) / 2, bx, top);
+      ctx.quadraticCurveTo(bx + 5, (GROUND + top) / 2, bx + 6, GROUND);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   if (THUNDER > 0) {
     ctx.globalAlpha = (THUNDER / 7) * 0.35;
     ctx.fillStyle = '#ffe6ea';
@@ -2408,9 +2440,120 @@ function drawBloodFx() {
   ctx.restore();
 }
 
+// ===== BOSS V · General Sangrento =====
+// Atlas 9x6: andar, ataque, pisão, cura, corte e morte ajoelhada.
+// Ciclo: pisão, ataque/cura, tempestade negra (chuva + chamas) e corte de sangue.
+const GEN_ATK_IMPACT = 42, GEN_STOMP_IMPACT = 36, GEN_HEAL_AT = 30, GEN_SLASH_IMPACT = 18;
+const GEN_ACT_T = 54;         // duração de cada golpe (frames)
+const GEN_RECOVER_T = 24;
+const GEN_STORM_T = 200;      // duração da tempestade negra
+let FLAMES = [];              // chamas negras que saem do chão
+
+// Quadro do atlas: linha 0 andar, 1 ataque, 2 pisão, 3 cura, 4 corte, 5 ajoelhar.
+function bossGeneralFrame(m) {
+  if (m.dead) return 45 + Math.min(8, Math.floor(m.deadT / 3));
+  const seq = (base) => base + Math.min(8, Math.floor(m.st / 6));
+  switch (m.state) {
+    case 'idle': return m.moving ? Math.floor(m.animT / 4) % 9 : 0;
+    case 'attack': return seq(9);
+    case 'stomp': return seq(18);
+    case 'heal': return seq(27);
+    case 'slash': return seq(36);
+    case 'storm': return 33 + Math.floor(m.animT / 6) % 3;
+    default: return 0;
+  }
+}
+function spawnFlame(x) { FLAMES.push({ x: clamp(x, 10, W - 10), t: 0 }); }
+function spawnFlamesAround(x) {
+  for (let i = -2; i <= 2; i++) spawnFlame(x + i * 34 + (Math.random() - 0.5) * 8);
+}
+// Cada chama atinge no máximo um lutador, para não empilhar dano no mesmo lugar.
+function flameStrike(x) {
+  let alvo = null, best = 20;
+  for (const f of allFighters()) {
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    const d = Math.abs(f.x - x);
+    if (d <= best) { best = d; alvo = f; }
+  }
+  if (alvo) serafDamage(alvo, rollDice(1, 10) + Math.floor(WAVE / 2), '1d10', x);
+}
+// Pisão: abalo no chão, chamas negras e a equipe perto leva o impacto.
+function stompImpact(m) {
+  addShock(m.x, m.color);
+  SHAKE = 14;
+  bossSmash(m);
+  spawnFlamesAround(m.x);
+  spawnBloodDrops(m.x, 1);
+}
+function meleeImpact(m) {
+  addShock(m.x + m.facing * BOSS_IMPACT_X, m.color);
+  SHAKE = 9;
+  bossSmash(m);
+}
+// Cura: puxa vida do campo de batalha.
+function healBoss(m) {
+  const h = Math.round(m.maxHp * 0.06);
+  m.hp = Math.min(m.maxHp, m.hp + h);
+  DMG_POPS.push({ x: m.x, t: 0, text: `+${h}`, dice: 'cura', col: '#7dff9a' });
+}
+// Tempestade negra: raios e gotas do céu, chamas negras em cima dos personagens.
+function updateStorm(m) {
+  updateRain(m);
+  if (m.st % 22 === 0) {
+    const alvos = allFighters();
+    const f = alvos[Math.floor(Math.random() * alvos.length)];
+    spawnFlame((f ? f.x : W / 2) + (Math.random() - 0.5) * 30);
+  }
+}
+function updateGeneral(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = Math.max(c.bwL, c.bwR) * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.45, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      m.facing = dir;
+      const k = m.cycle % 4;
+      if (k === 0) m.state = 'slash';
+      else if (k === 1) m.state = 'stomp';
+      else if (k === 2) m.state = m.hp < m.maxHp * 0.8 ? 'heal' : 'attack';
+      else { m.state = 'warn'; m.warnNext = 'storm'; }
+    }
+  } else if (m.state === 'warn') {
+    m.facing = dir;
+    if (m.st >= SERAF_WARN) { m.state = 'storm'; m.st = 0; SHAKE = 8; }
+  } else if (m.state === 'slash') {
+    if (m.st === GEN_SLASH_IMPACT) { spawnBloodArc(m.x, m.facing); spawnBloodDrops(m.x, m.facing); bossSmash(m); }
+    if (m.st >= GEN_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'attack') {
+    if (m.st === GEN_ATK_IMPACT) meleeImpact(m);
+    if (m.st >= GEN_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'stomp') {
+    if (m.st === GEN_STOMP_IMPACT) stompImpact(m);
+    if (m.st >= GEN_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'heal') {
+    if (m.st === GEN_HEAL_AT) healBoss(m);
+    if (m.st >= GEN_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'storm') {
+    updateStorm(m);
+    if (m.st >= GEN_STORM_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= GEN_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+
 // Ataque dos chefes comuns: espera, recua, avança e solta uma onda de choque que machuca de verdade.
 function updateBoss(m, alvo) {
-  if (BOSS_SHEETS[m.sheet].still) { updateStillBoss(m, alvo); return; }
+  const sheet = BOSS_SHEETS[m.sheet];
+  if (sheet.still) { updateStillBoss(m, alvo); return; }
+  if (sheet.general) { updateGeneral(m, alvo); return; }
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
   const c = BOSS_SHEETS[m.sheet];
@@ -2542,7 +2685,7 @@ function updateFight() {
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
-      // A cada cinco ondas um chefe surge, alternando entre os quatro.
+      // A cada cinco ondas um chefe surge, alternando entre os cinco.
       const bossIdx = bossForWave(WAVE);
       if (bossIdx >= 0 && !MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead)) spawnBoss(bossIdx);
     }
@@ -3156,7 +3299,7 @@ function drawBoss(m) {
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
   const sf = c.still ? bossStillFrame(m) : null;
   const img = c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img;
-  const fr = c.still ? sf.fr : bossFrame(m, c);
+  const fr = c.still ? sf.fr : c.general ? bossGeneralFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
@@ -3197,10 +3340,10 @@ function drawBoss(m) {
   }
   // âncora dos pés: no quadro espelhado o eixo anda para o outro lado da célula
   const ax = flip ? c.cw - c.footX : c.footX;
-  // O chefe é gigante: os bosses grandes usam suavização, mas o pixel art do caranguejo fica nítido.
+  // O chefe é gigante: os bosses grandes usam suavização; o General mantém os pixels nítidos.
   const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
-  ctx.imageSmoothingEnabled = c.smooth !== false;
-  ctx.imageSmoothingQuality = c.smooth === false ? 'low' : 'high';
+  ctx.imageSmoothingEnabled = c.smooth !== false && !c.general;
+  ctx.imageSmoothingQuality = c.smooth === false || c.general ? 'low' : 'high';
   ctx.drawImage(BOSS_TMP, 0, 0, c.cw, c.ch,
                 px - ax * k, py - c.footY * k * sac + sink, c.cw * k, c.ch * k * sac);
   ctx.imageSmoothingEnabled = suave;
@@ -3513,7 +3656,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.72"></script>
-<script src="ui.js?v=2.72"></script>
+<script src="items.js?v=2.73"></script>
+<script src="ui.js?v=2.73"></script>
 </body>
 </html>
