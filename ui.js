@@ -663,6 +663,27 @@ function renderSkillRoster() {
     <span class="sr-info"><span class="sr-name">${esc(c.short || c.name)}</span><span class="sr-class">${esc(c.classe)}</span></span>
   </button>`).join('');
 }
+// Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
+const PASSIVE_CLASS_ROW = { assassino: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', espadachim: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric' };
+const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
+const PASSIVE_ICONS = {
+  warrior: ['warrior_3', 'warrior_4', 'warrior_1', 'warrior_7', 'warrior_6', 'warrior_9'],
+  mage: ['mage_1', 'mage_2', 'mage_4', 'mage_7', 'mage_6', 'mage_0'],
+  rogue: ['rogue_6', 'rogue_9', 'rogue_4', 'rogue_3', 'rogue_0', 'rogue_7'],
+  cleric: ['cleric_0', 'cleric_6', 'cleric_7', 'cleric_8', 'cleric_4', 'cleric_3'],
+  necromancer: ['necromancer_9', 'necromancer_0', 'necromancer_4', 'necromancer_2', 'necromancer_8', 'necromancer_1']
+};
+const CLASS_CENTER_ICON = { warrior: 'warrior_2', mage: 'mage_8', rogue: 'rogue_2', cleric: 'cleric_9', necromancer: 'necromancer_3' };
+function passiveIconPath(c, p) {
+  const row = PASSIVE_CLASS_ROW[c.id] || 'warrior';
+  const i = Math.max(0, PASSIVE_ICON_ORDER.indexOf(p.key));
+  const list = PASSIVE_ICONS[row] || PASSIVE_ICONS.warrior;
+  return 'icons/abilities2/' + (list[i] || list[0]) + '.png';
+}
+function classCenterIconPath(c) {
+  const row = PASSIVE_CLASS_ROW[c.id] || 'warrior';
+  return 'icons/abilities2/' + (CLASS_CENTER_ICON[row] || CLASS_CENTER_ICON.warrior) + '.png';
+}
 function renderSkillTree() {
   const c = selectedChar();
   const abilities = abilityList(c);
@@ -693,7 +714,7 @@ function renderSkillTree() {
     if (m) mobileLines += mobileLine(m[0], m[1], false);
   }
   const posStyle = (desktop, mobile) => `left:${desktop[0]}px;top:${desktop[1]}px;--mx:${mobile[0]}%;--my:${mobile[1]}%`;
-  let nodes = `<div class="skill-node center" style="${posStyle([cx, cy], [mx, my])}"><span class="node-frame">${iconSvg('skull')}</span><span class="node-name">${esc(c.classe)}</span></div>`;
+  let nodes = `<div class="skill-node center" style="${posStyle([cx, cy], [mx, my])}"><span class="node-frame">${iconMarkup(classCenterIconPath(c))}</span><span class="node-name">${esc(c.classe)}</span></div>`;
   abilities.forEach((ab) => {
     const pos = activePos[ab.key] || [350, 110];
     const m = activeMobile[ab.key] || [50, 20];
@@ -713,7 +734,7 @@ function renderSkillTree() {
     const sel = SKILL_SELECTED === 'passive:' + p.key ? ' selected' : '';
     const pips = Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('');
     nodes += `<button class="skill-node ${cls}${sel}" data-skill="passive:${p.key}" style="${posStyle(pos, m)}">
-      <span class="node-frame">${iconSvg(p.icon)}</span><span class="node-name">${esc(p.name)}</span><span class="rank-pips">${pips}</span>
+      <span class="node-frame">${iconMarkup(passiveIconPath(c, p))}</span><span class="node-name">${esc(p.name)}</span><span class="rank-pips">${pips}</span>
     </button>`;
   }
   els.skillTree.innerHTML = `<svg class="tree-lines desktop-lines" viewBox="0 0 700 540" aria-hidden="true"><defs><linearGradient id="emberLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${lines}</svg><svg class="tree-lines mobile-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="emberLineMobile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${mobileLines}</svg>${nodes}`;

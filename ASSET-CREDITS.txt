@@ -92,9 +92,10 @@ Substitui os ícones das 14 armas: espada, machado, maça, adaga, cajado, lança
 
 Habilidades (ícones)
 --------------------
-Prancha de ícones de habilidades por classe, arte fornecida pelo usuário.
-Guerreiro, Mago, Ladino, Clérigo, Arqueiro e Necromante; cada personagem usa
-quatro ícones da sua classe nas habilidades A/S/D/F.
+Pranchas de ícones de habilidades por classe, arte fornecida pelo usuário.
+A primeira fornece as 4 habilidades ativas de cada personagem; a segunda fornece
+as 6 passivas e o emblema central da classe. Guerreiro, Mago, Ladino, Clérigo,
+Arqueiro e Necromante.
 
 Interface
 ---------
