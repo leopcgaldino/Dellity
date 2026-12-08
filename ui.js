@@ -223,6 +223,8 @@ function openSelect() {
 
 /* ---------- mercado noturno (hub sem combate) ---------- */
 const MARKET_BG = [];
+const CARAVAN_SHEET = new Image();
+const CARAVAN_GUILD = new Image();
 function loadMarketBg() {
   if (MARKET_BG.length) return;
   for (let i = 0; i < 5; i++) {
@@ -230,6 +232,8 @@ function loadMarketBg() {
     im.src = 'scenes/market_' + i + '.jpg';
     MARKET_BG.push(im);
   }
+  CARAVAN_SHEET.src = 'scenes/caravan_idle.png';
+  CARAVAN_GUILD.src = 'scenes/caravan_guild.png';
 }
 const MARKET_NPCS = [
   { ci: 5, name: 'Ferreiro', short: 'Ferro', role: 'Forja e armas', x: 118, y: 812, dir: 1, scale: 2.5, line: 'A forja ainda dorme. Volte quando o martelo cantar.' },
@@ -237,8 +241,7 @@ const MARKET_NPCS = [
   { ci: 7, name: 'Alquimista', short: 'Alq.', role: 'Poções e essências', x: 552, y: 808, dir: -1, scale: 2.5, line: 'Poções frescas, feitas esta noite. Nada aqui explode... quase nada.', actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }] },
   { ci: 0, name: 'Taverneiro', short: 'Tav.', role: 'Hidromel e histórias', x: 718, y: 812, dir: -1, scale: 2.5, line: 'Sente-se. A noite é longa e as histórias são curtas.', actions: [{ label: 'Descansar · 25 ouro', act: 'rest', cost: 25 }] },
   { ci: 1, name: 'Tecelã', short: 'Tec.', role: 'Tecidos e couro', x: 872, y: 806, dir: -1, scale: 2.5, line: 'Tecidos do sul, couro do norte. Nada que um bom ouro não resolva.' },
-  { ci: 8, name: 'Feirante', short: 'Fruta', role: 'Frutas da estrada', x: 1048, y: 808, dir: -1, scale: 2.5, line: 'Frutas colhidas antes do sol. Doces, com um fundo amargo.', actions: [{ label: 'Comprar fruta · 8 ouro', act: 'food', key: 'fruta', cost: 8 }] },
-  { ci: 4, name: 'Armeira', short: 'Arma', role: 'Lâminas e escudos', x: 1188, y: 812, dir: -1, scale: 2.5, line: 'Lâminas que não perdoam. A forja maior abre quando a lua virar.' }
+  { name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto', x: 1110, y: 812, caravan: true, scale: 1.35, portrait: 'scenes/caravan_portrait.png', line: 'O deserto cobra caro, mas traz coisas que a noite não tem.', actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar vinho élfico · 28 ouro', act: 'food', key: 'vinho', cost: 28 }] }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
 
@@ -274,7 +277,8 @@ function hideMarketDialogue() {
 function marketSay(text) { if (els.marketDialogueLine) els.marketDialogueLine.textContent = text; }
 function openMarketDialogue(npc) {
   MARKET.selected = npc;
-  if (els.marketDialogueIcon) els.marketDialogueIcon.innerHTML = `<img src="${portraitSrc(CHARS[npc.ci])}" alt="">`;
+  const portrait = npc.portrait || portraitSrc(CHARS[npc.ci]);
+  if (els.marketDialogueIcon) els.marketDialogueIcon.innerHTML = `<img src="${portrait}" alt="">`;
   if (els.marketDialogueName) els.marketDialogueName.textContent = npc.name;
   if (els.marketDialogueRole) els.marketDialogueRole.textContent = npc.role;
   marketSay(npc.line);
@@ -299,6 +303,16 @@ function marketBuyFood(key, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   marketSay(food.name + ' comprado. Ainda está quente.');
+}
+function marketBuyMaterial(key, cost) {
+  if (GOLD < cost) { marketSay('Ouro insuficiente. O deserto não faz fiado.'); return; }
+  const mat = makeMaterial(key);
+  if (!addToBag(mat, 1)) { marketSay('Bolsa cheia. Nem uma gema cabe.'); return; }
+  GOLD -= cost; markSave(); updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  marketSay(mat.name + ' comprada. Veio de longe.');
 }
 function marketRest(cost) {
   if (!RUN_ACTIVE) { marketSay('A taverna só serve quem está em jornada. Comece uma e volte.'); return; }
@@ -339,25 +353,46 @@ function drawMarket(now) {
   grd.addColorStop(0, 'rgba(4,3,8,0)'); grd.addColorStop(1, 'rgba(4,3,8,.62)');
   g.fillStyle = grd; g.fillRect(0, H * 0.78, W, H * 0.22);
 
+  // guild da caravana no fim da praça
+  if (CARAVAN_GUILD.complete && CARAVAN_GUILD.naturalWidth) {
+    g.drawImage(CARAVAN_GUILD, 960, 512, 300, 300);
+  }
+
   g.imageSmoothingEnabled = false;
   for (const npc of MARKET.npcs) {
-    const c = CHARS[npc.ci];
-    if (!c || !c.img || !c.img.complete || !c.img.naturalWidth) continue;
-    const [f0, f1] = c.tags.idle;
-    const n = f1 - f0 + 1;
-    const fr = f0 + Math.floor(now / 120 + npc.phase * 4) % n;
-    const col = fr % c.cols, row = Math.floor(fr / c.cols);
-    const ss = c.ss || 1;
-    const s = npc.scale || 2.5;
+    let ready = false;
     const bob = Math.sin(now / 900 + npc.phase) * 2;
-    g.fillStyle = 'rgba(0,0,0,.38)';
-    g.beginPath(); g.ellipse(npc.x, npc.y + 1, 26, 6, 0, 0, Math.PI * 2); g.fill();
-    g.save();
-    g.translate(npc.x, npc.y + bob);
-    g.scale(npc.dir, 1);
-    g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh,
-      -c.footX / ss * s, -c.footY / ss * s, c.fw / ss * s, c.fh / ss * s);
-    g.restore();
+    if (npc.caravan) {
+      if (CARAVAN_SHEET.complete && CARAVAN_SHEET.naturalWidth) {
+        const s = npc.scale || 1.35;
+        const fr = Math.floor(now / 100 + npc.phase * 4) % 24;
+        g.fillStyle = 'rgba(0,0,0,.38)';
+        g.beginPath(); g.ellipse(npc.x, npc.y + 1, 34, 7, 0, 0, Math.PI * 2); g.fill();
+        g.drawImage(CARAVAN_SHEET, fr * 256, 0, 256, 256,
+          npc.x - 154.5 * s, npc.y - 187 * s + bob, 256 * s, 256 * s);
+        ready = true;
+      }
+    } else {
+      const c = CHARS[npc.ci];
+      if (c && c.img && c.img.complete && c.img.naturalWidth) {
+        const [f0, f1] = c.tags.idle;
+        const n = f1 - f0 + 1;
+        const fr = f0 + Math.floor(now / 120 + npc.phase * 4) % n;
+        const col = fr % c.cols, row = Math.floor(fr / c.cols);
+        const ss = c.ss || 1;
+        const s = npc.scale || 2.5;
+        g.fillStyle = 'rgba(0,0,0,.38)';
+        g.beginPath(); g.ellipse(npc.x, npc.y + 1, 26, 6, 0, 0, Math.PI * 2); g.fill();
+        g.save();
+        g.translate(npc.x, npc.y + bob);
+        g.scale(npc.dir, 1);
+        g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh,
+          -c.footX / ss * s, -c.footY / ss * s, c.fw / ss * s, c.fh / ss * s);
+        g.restore();
+        ready = true;
+      }
+    }
+    if (!ready) continue;
 
     g.imageSmoothingEnabled = true;
     const fs = 13 * uiScale;
@@ -1464,6 +1499,7 @@ function bindEvents() {
     if (act === 'close') { hideMarketDialogue(); return; }
     if (act === 'potion') { marketBuyPotion(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'food') { marketBuyFood(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'material') { marketBuyMaterial(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
   });
   const mcv = els.marketCanvas;

@@ -70,6 +70,13 @@ Mercado Noturno
 Cinco imagens fornecidas pelo usuário (2000x1500), usadas em crossfade no hub de
 comerciantes. Os NPCs usam as animações de idle dos heróis do próprio jogo.
 
+Caravana do Deserto
+-------------------
+Camel Caravan Master FREE (Caravan Idle 01, 24 quadros, direção sul) — elie automata.
+Licença: uso comercial e não comercial e modificações permitidos; crédito a elie automata;
+proibido revender ou redistribuir os assets originais.
+A construção da guild (Building.zip) foi fornecida pelo usuário.
+
 Efeito de surgimento
 --------------------
 "Reality Rend" — Elie Studio FREE VFX Gift Collection (elie automata).
