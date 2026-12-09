@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.78">
+<link rel="stylesheet" href="ui.css?v=2.79">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.78 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.79 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -336,7 +336,10 @@
     <div class="modal-window">
       <h2>CRÉDITOS</h2>
       <div class="credits-line"><span>Personagens e casas</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Crimson Hood Assassin e Orc Warmaster</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Morvane, o Arconte do Vazio (Necromante)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
@@ -397,16 +400,17 @@ const GRAV = 0.33;
 // Animações que não existem usam o Idle.
 const CHARS = [
   {
-    // Black Assassin (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada pelo jogo.
-    // Os 4 golpes usam a adaga; A arremesso, S bomba de fumaça, D golpe sombrio, F corte ascendente (leste), J reação a dano.
-    id: 'assassino', name: 'Vex', src: 'assassin.png', sul: 'sul_assassino.png',
-    classe: 'FURTIVO', cor: '#8de06a', papel: 'Dano à distância e pelas costas, muito ágil',
-    fw: 97, fh: 84, cols: 16, footX: 43, footY: 81, stepsPerFrame: 4, ss: 1.29, prev: 0.8,
+    // Crimson Hood Assassin (FREE, de elie automata). Atlas de 14 animações em 256px, direção leste espelhada.
+    // Golpes básicos: skill-melee 1/2/3; habilidades: melee1, aoe, melee2 e defense.
+    id: 'crimson', name: 'Crimson', src: 'crimson_sheet.png', sul: 'sul_crimson.png',
+    classe: 'ASSASSINO', cor: '#d63447', papel: 'Assassino encapuzado: cortes rápidos, lâminas e evasão',
+    fw: 160, fh: 160, cols: 16, footX: 72.5, footY: 122.5, stepsPerFrame: 4, ss: 1, prev: 0.85,
     tags: {
-      idle: [0, 7], walk: [8, 15], run: [16, 23], jump: [24, 32],
-      atk1: [33, 41], atk2: [33, 41], atk3: [33, 41], atk4: [33, 41],
-      hit: [42, 57], death: [58, 74],
-      throw: [75, 83], spell: [84, 100], shadow: [101, 116], rising: [117, 124]
+      idle: [0, 14], walk: [15, 26], run: [27, 34], dash: [27, 34], jump: [35, 51],
+      atk1: [52, 67], atk2: [68, 83], atk3: [84, 99], atk4: [100, 116],
+      melee1: [52, 67], melee2: [68, 83], melee3: [84, 99], aoe: [100, 116],
+      buff: [117, 133], defense: [134, 150], heal: [151, 167],
+      hit: [168, 184], death: [185, 201], idle2: [202, 216]
     }
   },
   {
@@ -445,17 +449,16 @@ const CHARS = [
     }
   },
   {
-    // Young Swordswoman (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada.
-    // A planilha tem uma linha por animação: Idle, Walk, Run, Jump, os três cortes, Recoil e Spell_Chant.
-    // Recoil também serve de reação a dano e de morte; Spell_Chant é a bênção da equipe.
-    id: 'espadachim', name: 'Elara', src: 'swordswoman.png', sul: 'sul_swordswoman.png',
-    classe: 'LÂMINA', cor: '#c77dff', papel: 'Cortes de lâmina e bênção que reforça a equipe',
-    fw: 208, fh: 208, cols: 9, footX: 104, footY: 196, stepsPerFrame: 4, ss: 1.37, prev: 0.9,
+    // Orc Warmaster (FREE, de elie automata). Atlas de 14 animações em 256px, direção leste espelhada.
+    id: 'orc', name: 'Orc Warmaster', short: 'Warmaster', src: 'orc_sheet.png', sul: 'sul_orc.png',
+    classe: 'GUERREIRO', cor: '#a8c060', papel: 'Comandante orc: golpes pesados, grito de guerra e segundo fôlego',
+    fw: 160, fh: 160, cols: 16, footX: 74.4, footY: 118.75, stepsPerFrame: 4, ss: 1, prev: 0.85,
     tags: {
-      idle: [0, 8], walk: [9, 16], run: [18, 24], jump: [27, 35],
-      atk1: [36, 44], atk2: [45, 53], atk3: [54, 62], atk4: [45, 53],
-      hit: [63, 71], death: [63, 71], dash: [18, 24],
-      sw1: [36, 44], sw2: [45, 53], sw3: [54, 62], sws: [72, 80]
+      idle: [0, 9], walk: [10, 19], run: [20, 28], dash: [20, 28], jump: [29, 45],
+      atk1: [46, 61], atk2: [62, 77], atk3: [78, 93], atk4: [94, 109],
+      melee1: [46, 61], melee2: [62, 77], melee3: [78, 93], aoe: [94, 109],
+      buff: [110, 126], defense: [127, 143], heal: [144, 160],
+      hit: [161, 177], death: [178, 194], idle2: [195, 205]
     }
   },
   {
@@ -501,6 +504,19 @@ const CHARS = [
       idle: [0, 10], walk: [17, 25], run: [34, 49], dash: [34, 49], jump: [51, 66], death: [68, 84], hit: [85, 100],
       atk1: [102, 117], atk2: [119, 134], atk3: [136, 150], atk4: [102, 117],
       gd_mend: [153, 169], gd_nova: [136, 150], gd_ward: [170, 183], gd_bless: [187, 203]
+    }
+  },
+  {
+    // Arconte do Vazio (necromante): sprite de lado gerado no PixelLab a partir da referência
+    // do usuário. Cada linha da folha tem 8 quadros: idle, walk, run, death, attack e as
+    // quatro habilidades (lança, nova, portal e eclipse). Direção leste; o oeste é espelhado.
+    id: 'necromante', name: 'Morvane', src: 'voidcoil.png', sul: 'sul_voidcoil.png',
+    classe: 'NECROMANTE', cor: '#b47cff', papel: 'Arconte do vazio: lance, nova, portal de demônios e eclipse',
+    fw: 176, fh: 176, cols: 8, footX: 80, footY: 149, stepsPerFrame: 5, ss: 1.35, prev: 0.84,
+    tags: {
+      idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [16, 23], death: [24, 31],
+      atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
+      vd_lance: [40, 47], vd_nova: [48, 55], vd_portal: [56, 63], vd_eclipse: [64, 71]
     }
   }
 ];
@@ -582,7 +598,7 @@ const FRAME_TOP = 100;        // topo da moldura: a fase mostra mais céu acima
 // Empilhamento de baixo para cima: dica, botões de toque, cartões da equipe e a moldura.
 // A moldura fica com todo o espaço que sobra, então a tela do jogo cresce na vertical.
 const CARDS_Y = 470, CARDS_H = 56;
-const PAD2_Y = 532, PAD2_H = 40;   // linha extra (A S D F do Assassino)
+const PAD2_Y = 532, PAD2_H = 40;   // linha extra (A S D F dos personagens)
 const PAD_Y = 578, PAD_H = 44;
 const HINT_Y = 634;
 const FRAME_BOT = CARDS_Y - 6;     // base da moldura encostada nos cartões
@@ -598,7 +614,7 @@ let menuSel = 0;
 
 // ===== Equipe: até 4 personagens, podendo repetir o mesmo personagem =====
 const TEAM_MAX = 4;
-let TEAM = [4, 0, 1, 2];      // índices de CHARS na ordem das vagas (Elara, Vex, Lyra, Nova)
+let TEAM = [4, 0, 1, 2];      // índices de CHARS na ordem das vagas (Orc, Crimson, Lyra, Nova)
 let PLAYER_SLOT = 0;       // vaga controlada pelo jogador
 let teamSel = 0;           // personagem em foco na aba EQUIPE
 let teamSlotSel = 0;       // vaga em foco quando o modo é remover
@@ -1612,6 +1628,7 @@ function initPool() {
   TEAM_HP = TEAM_HP_MAX;
   TEAM_ESS_MAX = 100 * allFighters().length;
   TEAM_ESS = TEAM_ESS_MAX;
+  clearVoidSummons();
   syncPool();
 }
 function damagePool(amount) {
@@ -1647,6 +1664,7 @@ function teamDown() {
   P.atk.t = 0; P.act.t = 0; P.hitT = 0; P.roll.t = 0;
   for (const f of TEAM_AI) { f.atk.t = 0; f.ab = null; f.walking = false; }
   MONSTERS.forEach((m) => { m.target = null; });
+  clearVoidSummons();
   npcSay('A companhia caiu. A noite venceu.');
 }
 
@@ -1658,12 +1676,12 @@ function teamDown() {
 // eff.heal = fração da vida máxima curada na hora; eff.regen = fração da vida máxima por segundo;
 // eff.ticks = duração do efeito em passos de 60 Hz; eff.label = texto que flutua ao conjurar.
 const ABIL = {
-  // Assassino: só dano, com reforço nos próprios atributos
-  assassino: [
-    { key: 'a', tag: 'throw', nome: 'Arremesso', sub: 'arremesso', info: '1d6 · +30% dano', dur: 30, cd: 60, box: [10, -30, 70, -14], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/rogue_0.png', eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
-    { key: 's', tag: 'spell', nome: 'Bomba de Fumaça', sub: 'fumaça', info: '2d4 · +40% agi', dur: 56, cd: 150, box: [-12, -44, 44, -2], from: 0.4, to: 0.7, dice: [2, 4], icon: 'icons/abilities/rogue_2.png', eff: { who: 'self', agi: 1.4, ticks: 300, label: 'AGI +40%' } },
-    { key: 'd', tag: 'shadow', nome: 'Golpe Sombrio', sub: 'sombrio', info: '2d6 · +50% dano', dur: 53, cd: 120, box: [4, -34, 46, -8], from: 0.25, to: 0.75, dice: [2, 6], icon: 'icons/abilities/rogue_1.png', melee: true, eff: { who: 'self', dmg: 1.5, ticks: 360, label: 'DANO +50%' } },
-    { key: 'f', tag: 'rising', nome: 'Corte Ascendente', sub: 'ascendente', info: '1d8 · -30% dano', dur: 27, cd: 90, box: [4, -50, 26, -14], from: 0.2, to: 0.8, dice: [1, 8], icon: 'icons/abilities/rogue_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } }
+  // Crimson: cortes rápidos, dança de lâminas e manto defensivo
+  crimson: [
+    { key: 'a', tag: 'melee1', nome: 'Corte Carmesim', sub: 'corte', info: '1d8 · +30% dano', dur: 48, cd: 90, box: [8, -40, 46, -8], from: 0.25, to: 0.8, dice: [1, 8], icon: 'icons/abilities/rogue_0.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
+    { key: 's', tag: 'aoe', nome: 'Dança das Lâminas', sub: 'dança', info: '2d6 · +40% agi', dur: 60, cd: 140, box: [-14, -44, 54, -4], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities/rogue_2.png', melee: true, eff: { who: 'self', agi: 1.4, ticks: 300, label: 'AGI +40%' } },
+    { key: 'd', tag: 'melee2', nome: 'Golpe Sombrio', sub: 'sombrio', info: '2d6 · +50% dano', dur: 56, cd: 120, box: [4, -36, 48, -6], from: 0.25, to: 0.8, dice: [2, 6], icon: 'icons/abilities/rogue_1.png', melee: true, eff: { who: 'self', dmg: 1.5, ticks: 360, label: 'DANO +50%' } },
+    { key: 'f', tag: 'defense', nome: 'Manto de Sangue', sub: 'manto', info: '1d6 · -30% dano', dur: 60, cd: 180, box: [-12, -46, 44, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/rogue_3.png', eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } }
   ],
   // Caçadora: igual ao Assassino, mas só cuida de si mesma
   huntress: [
@@ -1686,13 +1704,12 @@ const ABIL = {
     { key: 'd', tag: 'hal', nome: 'Halo Inquebrável', sub: 'halo', info: '2d10 · -35% dano', dur: 77, cd: 190, box: [-24, -52, 70, -2], from: 0.4, to: 0.85, dice: [2, 10], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.65, ticks: 480, label: 'EQUIPE DEFESA +35%' } },
     { key: 'f', tag: 'fea', nome: 'Juramento de Plumas', sub: 'plumas', info: '2d8 · regen 2%', dur: 64, cd: 130, box: [4, -40, 46, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities3/cleric_8.png', melee: true, eff: { who: 'team', regen: 0.02, ticks: 360, label: 'EQUIPE REGEN' } }
   ],
-  // Espadachim: os três cortes reforçam a própria lâmina; a bênção reforça a equipe inteira.
-  // Tags próprias (sw1/sw2/sw3/sws) para a recarga não se misturar com as de outros personagens.
-  espadachim: [
-    { key: 'a', tag: 'sw1', nome: 'Corte Descendente', sub: 'descendente', info: '2d6 · +30% dano', dur: 36, cd: 90, box: [8, -40, 46, -8], from: 0.25, to: 0.8, dice: [2, 6], icon: 'icons/abilities/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
-    { key: 's', tag: 'sw2', nome: 'Corte Ascendente', sub: 'ascendente', info: '1d8 · +35% agi', dur: 36, cd: 100, box: [4, -46, 34, -12], from: 0.2, to: 0.8, dice: [1, 8], icon: 'icons/abilities3/warrior_5.png', melee: true, eff: { who: 'self', agi: 1.35, ticks: 300, label: 'AGI +35%' } },
-    { key: 'd', tag: 'sw3', nome: 'Giro de Lâmina', sub: 'giro', info: '2d8 · -30% dano', dur: 45, cd: 140, box: [4, -48, 54, -6], from: 0.3, to: 0.85, dice: [2, 8], icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.7, ticks: 360, label: 'DEFESA +30%' } },
-    { key: 'f', tag: 'sws', nome: 'Bênção da Lâmina', sub: 'bênção', info: '1d6 · +30% dano eq.', dur: 60, cd: 180, box: [-16, -50, 58, -2], from: 0.4, to: 0.8, dice: [1, 6], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+  // Orc Warmaster: golpe pesado, grito de guerra, investida e segundo fôlego
+  orc: [
+    { key: 'a', tag: 'melee1', nome: 'Golpe do Machado', sub: 'machado', info: '1d10 · +30% dano', dur: 54, cd: 100, box: [6, -42, 50, -6], from: 0.25, to: 0.8, dice: [1, 10], icon: 'icons/abilities/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
+    { key: 's', tag: 'buff', nome: 'Grito de Guerra', sub: 'grito', info: '1d4 · equipe +20% dano', dur: 64, cd: 180, box: [-20, -50, 54, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.2, ticks: 480, label: 'EQUIPE DANO +20%' } },
+    { key: 'd', tag: 'melee2', nome: 'Investida Brutal', sub: 'investida', info: '2d8 · atordoa 0,5s', dur: 58, cd: 150, box: [8, -40, 58, -4], from: 0.3, to: 0.8, dice: [2, 8], stun: 30, icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', dmg: 1.4, ticks: 300, label: 'DANO +40%' } },
+    { key: 'f', tag: 'heal', nome: 'Segundo Fôlego', sub: 'fôlego', info: '1d4 · cura 20% e -20% dano', dur: 64, cd: 200, box: [-14, -48, 46, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities3/warrior_5.png', eff: { who: 'team', heal: 0.2, def: 0.8, ticks: 360, label: 'CURA + DEFESA' } }
   ],
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
@@ -1721,6 +1738,15 @@ const ABIL = {
     { key: 's', tag: 'gd_nova', nome: 'Nova de Cristal', sub: 'nova', info: '2d8 · atordoa 0,7s', dur: 50, cd: 135, cost: 24, box: [-18, -50, 72, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 42, icon: 'icons/abilities3/cleric_0.png', eff: { who: 'self', def: 0.85, ticks: 240, label: 'DEFESA +15%' } },
     { key: 'd', tag: 'gd_ward', nome: 'Barreira Hexagonal', sub: 'barreira', info: 'equipe -45% dano · regen 0,8%/s', dur: 55, cd: 215, cost: 30, box: [-18, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 4], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, regen: 0.008, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
     { key: 'f', tag: 'gd_bless', nome: 'Bênção do Santuário', sub: 'bênção', info: 'cura 15% · equipe +20% dano', dur: 62, cd: 280, cost: 46, box: [-18, -52, 66, -2], from: 0.35, to: 0.78, dice: [2, 6], icon: 'icons/abilities/cleric_9.png', eff: { who: 'team', heal: 0.15, dmg: 1.2, ticks: 420, essence: 20, label: 'EQUIPE RENASCIDA' } }
+  ],
+  // Necromante do Vazio: dano em linha, explosão em área, invocação de até três
+  // demônios e um eclipse que reforça a equipe inteira. As quatro magias usam
+  // animações próprias (vd_*) e deixam efeitos roxos desenhados no cenário.
+  necromante: [
+    { key: 'a', tag: 'vd_lance', nome: 'Lança do Vazio', sub: 'lança', info: '3d8 · perfura em linha', dur: 52, cd: 100, cost: 20, box: [0, -54, 112, -4], from: 0.3, to: 0.8, dice: [3, 8], icon: 'icons/abilities3/necromancer_7.png', fx: 'lance', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 's', tag: 'vd_nova', nome: 'Nova do Vazio', sub: 'nova', info: '2d10 · atordoa 0,8s', dur: 60, cd: 155, cost: 30, box: [-46, -62, 126, -2], from: 0.3, to: 0.8, dice: [2, 10], stun: 48, icon: 'icons/abilities3/necromancer_4.png', fx: 'nova', eff: { who: 'self', def: 0.8, ticks: 300, label: 'DEFESA +20%' } },
+    { key: 'd', tag: 'vd_portal', nome: 'Portal do Vazio', sub: 'portal', info: 'invoca até 3 demônios · equipe +15% dano', dur: 76, cd: 280, cost: 40, box: [8, -48, 60, -8], from: 0.35, to: 0.75, dice: [1, 6], summon: 3, icon: 'icons/abilities/necromancer_3.png', fx: 'portal', eff: { who: 'team', dmg: 1.15, ticks: 420, label: 'DEMÔNIOS DO VAZIO' } },
+    { key: 'f', tag: 'vd_eclipse', nome: 'Eclipse do Vazio', sub: 'eclipse', info: '4d10 · atordoa 1,2s · equipe +35% dano', dur: 94, cd: 340, cost: 60, box: [-62, -72, 146, -2], from: 0.35, to: 0.85, dice: [4, 10], stun: 72, icon: 'icons/abilities2/necromancer_5.png', fx: 'eclipse', eff: { who: 'team', dmg: 1.35, ticks: 480, label: 'EQUIPE DANO +35%' } }
   ]
 };
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
@@ -1790,6 +1816,10 @@ function teamEssenceFrac() {
 }
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
+  // Invocações e efeitos de cenário do Necromante saem mesmo quando a
+  // habilidade não tem buff (por exemplo, o portal e o eclipse).
+  if (ab.summon) summonVoidMinions(f, ab.summon);
+  if (ab.fx) spawnVoidFx(ab.fx, f, ab);
   const ef = ab.eff;
   if (!ef) return;
   const alvos = ef.who === 'team' ? allFighters() : [f];
@@ -1959,15 +1989,90 @@ defMon('demon', {
   speed: 0.5, dmg: [1, 6], attackCd: 85, hitAt: 22, attackDur: 48, halfWidth: 10, hover: 26, ranged: true
 });
 
+// ===== Monstros da Floresta (Free Forest Monster Pack, elie automata) =====
+// As tiras usam a direção leste; o jogo espelha para oeste. Cada animação é um PNG separado.
+function forestSheet(folder, cell, footX, footY, anims, files) {
+  const imgs = {};
+  for (const [img, file] of Object.entries(files)) {
+    const im = new Image();
+    im.src = 'monsters/forest/' + folder + '/' + file + '.png';
+    imgs[img] = im;
+  }
+  return { imgs, cw: cell, ch: cell, footX, footY, ss: 1, anims };
+}
+const FOREST_SMALL_FILES = { idle: 'idle', idle2: 'idle-alert', idle3: 'idle-eat', walk: 'walk', sprint: 'sprint', attack: 'attack', hit: 'hit', death: 'death' };
+const FOREST_TREE_FILES = { idle: 'idle', idle2: 'idle-alert', walk: 'awaken', attack: 'attack', hit: 'hit', death: 'death' };
+const forestSmallAnims = (walk, sprint) => ({
+  idle: { img: 'idle', n: 16 }, idle2: { img: 'idle2', n: 17 }, idle3: { img: 'idle3', n: 17 },
+  walk: { img: 'walk', n: walk }, attack: { img: 'attack', n: 16 }, hurt: { img: 'hit', n: 17 },
+  death: { img: 'death', n: 17 }, special: { img: 'sprint', n: sprint }
+});
+const FOREST_TREE_ANIMS = {
+  idle: { img: 'idle', n: 16 }, idle2: { img: 'idle2', n: 17 },
+  walk: { img: 'walk', n: 16 }, attack: { img: 'attack', n: 16 }, hurt: { img: 'hit', n: 17 },
+  death: { img: 'death', n: 17 }
+};
+defMon('sacred_boar', {
+  name: 'Sacred Forest Boar', hp: 14, family: 'forest_sacred', tier: 2, armor: 1,
+  speed: 0.34, dmg: [1, 6], attackCd: 70, hitAt: 18, attackDur: 40, halfWidth: 10, charge: true,
+  sheet: forestSheet('sacred-forest-boar', 160, 78.44, 106.25, forestSmallAnims(10, 13), FOREST_SMALL_FILES)
+});
+defMon('corrupted_boar', {
+  name: 'Corrupted Forest Boar', hp: 12, family: 'forest_corrupted', tier: 2, armor: 1,
+  speed: 0.36, dmg: [1, 6], attackCd: 68, hitAt: 18, attackDur: 40, halfWidth: 10, charge: true,
+  sheet: forestSheet('corrupted-forest-boar', 160, 79.06, 106.25, forestSmallAnims(11, 8), FOREST_SMALL_FILES)
+});
+defMon('corrupted_wolf', {
+  name: 'Corrupted Forest Wolf', hp: 11, family: 'forest_corrupted', tier: 2, armor: 1,
+  speed: 0.42, dmg: [1, 6], attackCd: 62, hitAt: 17, attackDur: 38, halfWidth: 9, charge: true,
+  sheet: forestSheet('corrupted-forest-wolf', 160, 78.44, 105.62, forestSmallAnims(10, 14), FOREST_SMALL_FILES)
+});
+defMon('sacred_bear', {
+  name: 'Sacred Forest Bear', hp: 28, family: 'forest_sacred', tier: 3, armor: 3,
+  speed: 0.25, dmg: [1, 8], attackCd: 82, hitAt: 21, attackDur: 44, halfWidth: 14,
+  sheet: forestSheet('sacred-forest-bear', 146, 73.57, 104.94, forestSmallAnims(15, 8), FOREST_SMALL_FILES)
+});
+defMon('corrupted_bear', {
+  name: 'Corrupted Forest Bear', hp: 32, family: 'forest_corrupted', tier: 3, armor: 3,
+  speed: 0.23, dmg: [1, 8], attackCd: 84, hitAt: 21, attackDur: 44, halfWidth: 14,
+  sheet: forestSheet('corrupted-forest-bear', 146, 72.14, 104.94, forestSmallAnims(15, 8), FOREST_SMALL_FILES)
+});
+defMon('sacred_treant', {
+  name: 'Sacred Forest Treant', hp: 40, family: 'forest_sacred', tier: 4, armor: 5,
+  speed: 0.14, dmg: [2, 6], attackCd: 94, hitAt: 23, attackDur: 48, halfWidth: 16,
+  sheet: forestSheet('sacred-forest-treant', 135, 63.02, 109.16, FOREST_TREE_ANIMS, FOREST_TREE_FILES)
+});
+defMon('fungal_horror', {
+  name: 'Fungal Tree Horror', hp: 44, family: 'forest_corrupted', tier: 4, armor: 5,
+  speed: 0.13, dmg: [2, 8], attackCd: 96, hitAt: 23, attackDur: 50, halfWidth: 16,
+  sheet: forestSheet('fungal-tree-horror', 135, 66.18, 108.11, FOREST_TREE_ANIMS, FOREST_TREE_FILES)
+});
+
 // ===== Famílias e rotação por onda =====
 const MON_FAMILIES = {
   fungal: { label: 'O enxame fungal avança', unlock: 1, weight: 4, keys: ['fungal_0', 'fungal_1', 'fungal_2', 'fungal_3', 'fungal_4', 'fungal_5', 'fungal_6', 'fungal_7', 'fungal_8'] },
   bones: { label: 'Os ossos despertam', unlock: 3, weight: 3, keys: ['skeleton_white', 'skeleton_yellow'] },
-  demon: { label: 'As asas do vazio se abrem', unlock: 4, weight: 2, keys: ['demon'] }
+  demon: { label: 'As asas do vazio se abrem', unlock: 4, weight: 2, keys: ['demon'] },
+  forest_sacred: { label: 'A floresta sagrada se ergue', unlock: 2, weight: 3, keys: ['sacred_boar', 'sacred_bear', 'sacred_treant'] },
+  forest_corrupted: { label: 'A floresta corrompida avança', unlock: 3, weight: 3, keys: ['corrupted_boar', 'corrupted_wolf', 'corrupted_bear', 'fungal_horror'] }
+};
+// Cada cenário tem sua fauna preferida; se nenhuma família preferida estiver liberada, cai no pool geral.
+const SCENE_FAMILIES = {
+  castle: ['fungal', 'bones', 'demon'],
+  eyes: ['forest_sacred', 'forest_corrupted', 'fungal'],
+  ghost: ['forest_corrupted', 'bones', 'fungal'],
+  village: ['forest_corrupted', 'demon', 'bones'],
+  lava: ['demon', 'fungal', 'bones'],
+  unknown: ['fungal', 'bones', 'demon']
 };
 let WAVE_THEME = 'fungal', WAVE_MIX = null;
 function pickWaveTheme(wave) {
-  const unlocked = Object.keys(MON_FAMILIES).filter((k) => wave >= MON_FAMILIES[k].unlock);
+  let unlocked = Object.keys(MON_FAMILIES).filter((k) => wave >= MON_FAMILIES[k].unlock);
+  const preferred = SCENE_FAMILIES[SCENE];
+  if (preferred) {
+    const inScene = unlocked.filter((k) => preferred.includes(k));
+    if (inScene.length) unlocked = inScene;
+  }
   let pool = unlocked.filter((k) => k !== WAVE_THEME);
   if (!pool.length) pool = unlocked;
   let total = 0;
@@ -2736,15 +2841,16 @@ let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, z
 
 // ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
 const ATTR_BASE = {
-  assassino: { for: 3, vit: 2, agi: 5 },
+  crimson: { for: 3, vit: 2, agi: 5 },
   huntress: { for: 4, vit: 3, agi: 4 },
   cyber: { for: 4, vit: 2, agi: 5 },
   santuario: { for: 3, vit: 4, agi: 4 },
-  espadachim: { for: 4, vit: 3, agi: 4 },
+  orc: { for: 5, vit: 4, agi: 2 },
   inquisidor: { for: 4, vit: 5, agi: 2 },
   magister: { for: 3, vit: 2, agi: 4 },
   hierofante: { for: 3, vit: 3, agi: 3 },
-  guardiao: { for: 3, vit: 5, agi: 2 }
+  guardiao: { for: 3, vit: 5, agi: 2 },
+  necromante: { for: 4, vit: 2, agi: 3 }
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -3222,6 +3328,323 @@ function updateProjectiles() {
   MPROJ = MPROJ.filter((p) => !p.dead);
 }
 
+// ===== Necromante: demônios do Vazio, portais e efeitos roxos =====
+// A arte dos demônios é a do Flying Demon recolorida em roxo (monsters/void/*).
+// O portal usa os 30 quadros do "Reality Rend" empacotados em vfx_void.png.
+const VOID_MINION_SHEETS = {};
+const VOID_MINION_COUNTS = { idle: 4, fly: 4, attack: 8, death: 7 };
+for (const key of Object.keys(VOID_MINION_COUNTS)) {
+  const im = new Image();
+  im.src = 'monsters/void/void_demon_' + (key === 'fly' ? 'flying' : key) + '.png';
+  VOID_MINION_SHEETS[key] = im;
+}
+const VOID_MINION_CELL = { fw: 81, fh: 71, footX: 40, footY: 63, scale: 0.78 };
+const VOID_RIFT_IMG = new Image();
+VOID_RIFT_IMG.src = 'vfx_void.png';
+const VOID_RIFT_CELL = { fw: 256, fh: 256, cols: 6, frames: 30, footX: 128, footY: 246, ss: 3.1 };
+const MAX_VOID_MINIONS = 3;
+let VOID_MINIONS = [];
+let VOID_MINION_QUEUE = [];
+let VOID_RIFTS = [];
+let VOID_VFX = [];
+
+// Abre o portal na frente de quem conjurou e agenda a saída dos demônios.
+function summonVoidMinions(f, count) {
+  const dir = f.facing || 1;
+  const px = clamp(f.x + dir * 36, 28, W - 28);
+  VOID_RIFTS.push({ x: px, y: GROUND, t: 0, dur: 86, scale: 1 });
+  const n = Math.max(1, Math.min(MAX_VOID_MINIONS, count || 1));
+  for (let i = 0; i < n; i++) {
+    VOID_MINION_QUEUE.push({
+      t: 16 + i * 11,
+      x: clamp(px + (i - (n - 1) * 0.5) * 15, 18, W - 18),
+      ci: f.ci
+    });
+  }
+}
+
+function spawnVoidMinion(x, ci) {
+  // Nunca passa de três: o mais antigo volta ao Vazio.
+  while (VOID_MINIONS.length >= MAX_VOID_MINIONS) {
+    const old = VOID_MINIONS.shift();
+    VOID_VFX.push({ kind: 'burst', x: old.x, y: GROUND - 30, t: 0, dur: 18 });
+  }
+  VOID_MINIONS.push({
+    x: clamp(x, 18, W - 18), facing: 1, state: 'idle', t: 0,
+    animT: Math.random() * 80, life: 2100, atkCd: 34 + Math.random() * 24,
+    dead: false, deadT: 0, flash: 0, bob: Math.random() * Math.PI * 2, ci: ci || 0
+  });
+  VOID_VFX.push({ kind: 'burst', x: clamp(x, 18, W - 18), y: GROUND - 30, t: 0, dur: 24 });
+  gainEssence(2);
+}
+
+function updateVoidSummons() {
+  for (const q of VOID_MINION_QUEUE) q.t--;
+  const ready = VOID_MINION_QUEUE.filter((q) => q.t <= 0);
+  VOID_MINION_QUEUE = VOID_MINION_QUEUE.filter((q) => q.t > 0);
+  for (const q of ready) spawnVoidMinion(q.x, q.ci);
+
+  for (const s of VOID_MINIONS) {
+    s.animT++;
+    if (s.dead) { s.deadT++; continue; }
+    if (s.life-- <= 0) { s.dead = true; s.deadT = 0; continue; }
+    if (s.flash > 0) s.flash--;
+
+    // O demônio escolhe o monstro vivo mais perto; sem monstros, acompanha o herói.
+    let alvo = null, bd = Infinity;
+    for (const m of MONSTERS) {
+      if (m.dead) continue;
+      const d = Math.abs(m.x - s.x);
+      if (d < bd) { bd = d; alvo = m; }
+    }
+    if (alvo) {
+      s.facing = alvo.x >= s.x ? 1 : -1;
+      if (s.state === 'attack') {
+        s.t++;
+        if (!s.hitDone && s.t >= 5) {
+          s.hitDone = true;
+          if (!alvo.dead && Math.abs(alvo.x - s.x) < 56) {
+            const bruto = 3 + Math.floor(Math.random() * 4) + Math.floor(WAVE / 3);
+            const dmg = hurtMonster(alvo, bruto);
+            alvo.flash = 8;
+            if (alvo.def && alvo.def.sheet && alvo.def.sheet.anims.hurt) alvo.hurtT = 10;
+            DMG_POPS.push({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'vazio', col: '#c9a6ff' });
+            VOID_VFX.push({ kind: 'hit', x: alvo.x, y: GROUND - 38, t: 0, dur: 16 });
+            gainEssence(2);
+            if (!alvo.dead && alvo.hp <= 0) {
+              alvo.dead = true; alvo.deadT = 0; alvo.killer = s.ci;
+              dropLootFor(alvo);
+            }
+          }
+        }
+        if (s.t >= 16) { s.state = 'idle'; s.t = 0; s.atkCd = 44; }
+      } else {
+        const lado = s.x < alvo.x ? -1 : 1;
+        const alvoX = alvo.x + lado * 27;
+        const dx = alvoX - s.x;
+        if (Math.abs(dx) > 2) {
+          s.x = clamp(s.x + Math.sign(dx) * Math.min(1.6, Math.abs(dx)), 14, W - 14);
+          s.state = 'fly';
+        } else {
+          s.state = 'idle';
+        }
+        if (s.atkCd > 0) s.atkCd--;
+        if (Math.abs(alvo.x - s.x) < 42 && s.atkCd <= 0) {
+          s.state = 'attack'; s.t = 0; s.hitDone = false;
+        }
+      }
+    } else {
+      const lado = s.x < P.x ? -1 : 1;
+      const alvoX = P.x + lado * (26 + (s.ci % 2) * 7);
+      const dx = alvoX - s.x;
+      if (Math.abs(dx) > 2) {
+        s.x = clamp(s.x + Math.sign(dx) * Math.min(1.5, Math.abs(dx)), 14, W - 14);
+        s.state = 'fly';
+      } else {
+        s.state = 'idle';
+      }
+      s.facing = P.x >= s.x ? 1 : -1;
+    }
+  }
+  VOID_MINIONS = VOID_MINIONS.filter((s) => !s.dead || s.deadT < 26);
+}
+
+// Cria o efeito visual da habilidade no cenário (independente do sprite do herói).
+function spawnVoidFx(kind, f, ab) {
+  if (kind === 'lance') {
+    VOID_VFX.push({ kind: 'lance', x: f.x, y: GROUND, dir: f.facing || 1, t: 0, dur: (ab && ab.dur ? ab.dur : 52) + 16 });
+  } else if (kind === 'nova') {
+    VOID_VFX.push({ kind: 'nova', x: f.x, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 60) + 24 });
+  } else if (kind === 'portal') {
+    VOID_VFX.push({ kind: 'portal', x: f.x + (f.facing || 1) * 36, y: GROUND - 42, t: 0, dur: (ab && ab.dur ? ab.dur : 76) });
+  } else if (kind === 'eclipse') {
+    VOID_VFX.push({ kind: 'eclipse', x: W / 2, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 94) + 80 });
+    // Cinco fendas se abrem no cenário durante o eclipse.
+    for (let i = 0; i < 5; i++) VOID_RIFTS.push({ x: 36 + i * 72, y: GROUND, t: -i * 8, dur: 74, scale: 0.62 });
+  }
+}
+
+function updateVoidFx() {
+  for (const r of VOID_RIFTS) r.t++;
+  VOID_RIFTS = VOID_RIFTS.filter((r) => r.t < r.dur + 12);
+  for (const e of VOID_VFX) e.t++;
+  VOID_VFX = VOID_VFX.filter((e) => e.t < e.dur);
+}
+
+function clearVoidSummons() {
+  VOID_MINIONS = [];
+  VOID_MINION_QUEUE = [];
+  VOID_RIFTS = [];
+  VOID_VFX = [];
+}
+
+function drawVoidRifts() {
+  if (!(VOID_RIFT_IMG.complete && VOID_RIFT_IMG.naturalWidth)) return;
+  for (const r of VOID_RIFTS) {
+    if (r.t < 0) continue;
+    const n = VOID_RIFT_CELL.frames;
+    const k = Math.min(1, r.t / r.dur);
+    const fr = Math.min(n - 1, Math.floor(k * n));
+    const col = fr % VOID_RIFT_CELL.cols, row = Math.floor(fr / VOID_RIFT_CELL.cols);
+    const ss = VOID_RIFT_CELL.ss / (r.scale || 1);
+    ctx.save();
+    ctx.translate(Math.round(r.x), Math.round(r.y));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(VOID_RIFT_IMG, col * 256, row * 256, 256, 256,
+                  -VOID_RIFT_CELL.footX / ss, -VOID_RIFT_CELL.footY / ss, 256 / ss, 256 / ss);
+    // Anel de energia no chão, pulsando com a abertura.
+    const pulso = Math.sin(Math.min(1, k) * Math.PI);
+    ctx.strokeStyle = 'rgba(196,118,255,0.8)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18 + 28 * pulso, (18 + 28 * pulso) * 0.30, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawVoidMinions() {
+  for (const s of VOID_MINIONS) {
+    const key = s.dead ? 'death' : s.state === 'attack' ? 'attack' : s.state === 'fly' ? 'fly' : 'idle';
+    const img = VOID_MINION_SHEETS[key];
+    if (!(img && img.complete && img.naturalWidth)) continue;
+    const n = VOID_MINION_COUNTS[key];
+    let fr;
+    if (s.dead) fr = Math.min(n - 1, Math.floor(s.deadT / 3));
+    else if (s.state === 'attack') fr = Math.min(n - 1, Math.floor((s.t / 16) * n));
+    else fr = Math.floor(s.animT / 7) % n;
+    const col = fr % n, row = Math.floor(fr / n);   // cada folha do demônio é uma tira única
+    const bob = Math.sin(monTick * 0.09 + s.bob) * 3;
+    const px = Math.round(s.x);
+    const py = Math.round(GROUND - 38 + bob + (s.dead ? Math.min(12, s.deadT * 0.5) : 0));
+    const sc = VOID_MINION_CELL.scale;
+    const alpha = s.dead ? Math.max(0, 1 - s.deadT / 26) : 1;
+    // Aura roxa atrás do corpo.
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(px, py - 8, 3, px, py - 8, 30);
+    gr.addColorStop(0, `rgba(156,72,255,${0.24 * alpha})`);
+    gr.addColorStop(1, 'rgba(156,72,255,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(px, py - 8, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(s.facing, 1);
+    ctx.globalAlpha = alpha;
+    if (s.flash > 0 && s.flash % 2 === 0) ctx.globalAlpha = alpha * 0.55;
+    ctx.drawImage(img, col * VOID_MINION_CELL.fw, row * VOID_MINION_CELL.fh, VOID_MINION_CELL.fw, VOID_MINION_CELL.fh,
+                  -VOID_MINION_CELL.footX * sc, -VOID_MINION_CELL.footY * sc,
+                  VOID_MINION_CELL.fw * sc, VOID_MINION_CELL.fh * sc);
+    ctx.restore();
+  }
+}
+
+// Linhas, anéis e meteoros roxos das quatro habilidades.
+function drawVoidFx() {
+  for (const e of VOID_VFX) {
+    const k = Math.min(1, e.t / e.dur);
+    if (e.kind === 'lance') {
+      if (k < 0.10 || k > 0.82) continue;
+      const grow = Math.min(1, (e.t - 4) / 9);
+      const len = 112 * grow;
+      const fade = 1 - Math.max(0, (k - 0.62) / 0.20);
+      ctx.save();
+      ctx.translate(Math.round(e.x + e.dir * 10), GROUND - 48);
+      ctx.scale(e.dir, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, fade);
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = ['rgba(108,40,255,0.85)', 'rgba(180,92,255,0.9)', 'rgba(245,220,255,0.95)'][i];
+        ctx.lineWidth = [5, 2.4, 1][i];
+        ctx.beginPath();
+        for (let x = 0; x <= len; x += 4) {
+          const y = Math.sin(x * 0.19 + e.t * 0.55 + i * 1.7) * (2.2 - i * 0.6) * (1 - x / (len + 1) * 0.5);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const pulse = 3 + Math.sin(e.t * 0.7) * 1.5;
+      ctx.fillStyle = 'rgba(250,235,255,0.95)';
+      ctx.beginPath(); ctx.arc(len, 0, pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(160,80,255,0.55)';
+      ctx.beginPath(); ctx.arc(len, 0, pulse + 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (e.kind === 'nova') {
+      const abertura = Math.min(1, e.t / 34);
+      const raio = 10 + 66 * abertura;
+      ctx.save();
+      ctx.translate(Math.round(e.x), GROUND - 8);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (k - 0.55) / 0.45));
+      for (let i = 0; i < 3; i++) {
+        const rr = raio * (1 - i * 0.16);
+        ctx.strokeStyle = ['rgba(198,92,255,0.9)', 'rgba(120,36,255,0.55)', 'rgba(255,226,255,0.75)'][i];
+        ctx.lineWidth = 2.4 - i * 0.7;
+        ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      const col = ctx.createLinearGradient(0, -78, 0, 0);
+      col.addColorStop(0, 'rgba(150,60,255,0)');
+      col.addColorStop(0.6, `rgba(170,80,255,${0.42 * (1 - k)})`);
+      col.addColorStop(1, 'rgba(210,140,255,0)');
+      ctx.fillStyle = col;
+      ctx.fillRect(-26, -78, 52, 78);
+      ctx.restore();
+    } else if (e.kind === 'eclipse') {
+      const veil = Math.min(1, e.t / 24) * Math.max(0, 1 - Math.max(0, (k - 0.72) / 0.28));
+      ctx.save();
+      ctx.globalAlpha = veil * 0.36;
+      ctx.fillStyle = '#180226';
+      ctx.fillRect(-40, -100, W + 80, 196);
+      ctx.globalCompositeOperation = 'lighter';
+      // Disco do eclipse no alto.
+      ctx.save();
+      ctx.globalAlpha = veil;
+      ctx.translate(W / 2, -28);
+      ctx.strokeStyle = 'rgba(198,112,255,0.95)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,230,255,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 25, e.t * 0.03, e.t * 0.03 + 4.4); ctx.stroke();
+      ctx.fillStyle = 'rgba(30,4,50,0.95)';
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // Meteoros roxos caindo (coordenadas do mundo, não do disco).
+      ctx.globalAlpha = veil;
+      for (let i = 0; i < 5; i++) {
+        const mx = 32 + i * 72 + Math.sin(i * 2.7 + e.t * 0.02) * 10;
+        const my = -70 + ((e.t * 2.9 + i * 41) % 150);
+        ctx.strokeStyle = 'rgba(170,80,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 3, my - 18); ctx.stroke();
+        ctx.fillStyle = 'rgba(248,226,255,0.95)';
+        ctx.beginPath(); ctx.arc(mx, my, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (e.kind === 'hit' || e.kind === 'burst') {
+      const raio = e.kind === 'burst' ? 16 * k : 9 * k;
+      ctx.save();
+      ctx.translate(Math.round(e.x), Math.round(e.y));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 1 - k;
+      ctx.strokeStyle = 'rgba(210,142,255,0.95)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + e.t * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 2, Math.sin(a) * 2);
+        ctx.lineTo(Math.cos(a) * raio, Math.sin(a) * raio);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(226,182,255,0.9)';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, raio * 0.36), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
 function updateMonsters() {
   monTick++;
   for (const p of DMG_POPS) p.t++;
@@ -3266,8 +3689,15 @@ function updateMonsters() {
       }
     }
   }
-  // o chefe fica mais tempo no cenário; os monstros comuns têm 9 quadros de morte
-  MONSTERS = MONSTERS.filter((m) => !m.dead || m.deadT < (m.boss ? 78 : 56));
+  updateVoidSummons();
+  updateVoidFx();
+  // o chefe fica mais tempo no cenário; monstros com morte longa também.
+  MONSTERS = MONSTERS.filter((m) => {
+    if (!m.dead) return true;
+    if (m.boss) return m.deadT < 78;
+    const n = m.def && m.def.sheet && m.def.sheet.anims && m.def.sheet.anims.death ? m.def.sheet.anims.death.n : 9;
+    return m.deadT < Math.max(56, n * 4 + 24);
+  });
   updateProjectiles();
   for (const s of SHOCKS) s.t++;
   SHOCKS = SHOCKS.filter((s) => s.t < 26);
@@ -3304,7 +3734,8 @@ function monsterFrame(m) {
     return { anim: 'death', frame: Math.min(a.n - 1, Math.floor(m.deadT / 4)) };
   }
   if (m.hurtT > 0 && anims.hurt && m.state !== 'attack') {
-    return { anim: 'hurt', frame: m.hurtT > 5 ? 0 : Math.min(1, anims.hurt.n - 1) };
+    const a = anims.hurt;
+    return { anim: 'hurt', frame: Math.min(a.n - 1, Math.floor((10 - Math.min(10, m.hurtT)) / 10 * a.n)) };
   }
   if (m.state === 'attack' && anims.attack) {
     const a = anims.attack;
@@ -3318,8 +3749,10 @@ function monsterFrame(m) {
     const a = anims.walk;
     return { anim: 'walk', frame: Math.floor(m.animT / 5) % a.n };
   }
-  const a = anims.idle;
-  return { anim: 'idle', frame: Math.floor(monTick / 7) % a.n };
+  const idleKeys = ['idle', 'idle2', 'idle3'].filter((k) => anims[k]);
+  const idleKey = idleKeys[Math.floor((monTick + Math.round(m.x) * 3) / 180) % idleKeys.length];
+  const a = anims[idleKey];
+  return { anim: idleKey, frame: Math.floor(monTick / 7) % a.n };
 }
 
 function drawSpawnRift(m) {
@@ -3370,8 +3803,10 @@ function drawMonster(m) {
     tctx.fillRect(0, 0, cw, ch);
     tctx.globalCompositeOperation = 'source-over';
   }
-  // a morte toca a animação e só depois desaparece aos poucos
-  const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 40) / 16) : 1;
+  // a morte toca a animação inteira e só depois desaparece aos poucos
+  const deathN = sh.anims.death ? sh.anims.death.n : 9;
+  const fadeStart = 40 + Math.max(0, deathN - 9) * 4;
+  const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - fadeStart) / 16) : 1;
   const scale = normalMonsterScale(m);
   const shadowW = Math.round((cw * 0.16) * scale);
   ctx.save();
@@ -3751,12 +4186,15 @@ function render(t) {
 
   ctx.save();
   if (SHAKE > 0) ctx.translate((monTick % 2 ? 1 : -1) * SHAKE * 0.3, (monTick % 2 ? -1 : 1) * SHAKE * 0.18);
+  drawVoidRifts();     // fendas do portal atrás dos corpos
   drawMonsters();
+  drawVoidMinions();   // demônios invocados pelo Necromante
   for (const f of TEAM_AI) drawFighter(f);
   drawPlayer();
   if (mode === 'game') {
     for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
     drawPlayerVfx();
+    drawVoidFx();      // lance, nova e eclipse por cima da cena
     if (typeof drawLoot === 'function') drawLoot();
     for (const p of MPROJ) drawProjectile(p);
     drawShocks();
@@ -3772,7 +4210,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.78"></script>
-<script src="ui.js?v=2.78"></script>
+<script src="items.js?v=2.79"></script>
+<script src="ui.js?v=2.79"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ const BAG_STACK_MAX = 999;
 const SAVE_KEY = 'castelo_sombrio_save_v3';
 // Ordem dos personagens nas versões anteriores, para migrar saves por índice.
 const LEGACY_CHAR_IDS = ['cavaleiro', 'assassino', 'huntress', 'cyber', 'santuario', 'espadachim', 'inquisidor', 'magister', 'hierofante', 'guardiao', 'caranguejo'];
-const DEFAULT_TEAM_IDS = ['espadachim', 'assassino', 'huntress', 'cyber'];
+const DEFAULT_TEAM_IDS = ['orc', 'crimson', 'huntress', 'cyber'];
 function defaultTeam() {
   return DEFAULT_TEAM_IDS.map((id) => CHARS.findIndex((c) => c.id === id)).filter((i) => i >= 0).slice(0, 4);
 }
@@ -391,7 +391,7 @@ function makeLootItem(ci, level, bias, opts = {}) {
 
 function makeStarterWeapon(ci) {
   const id = CHARS[ci].id;
-  const keys = { assassino: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', espadachim: 'espada', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca' };
+  const keys = { crimson: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', orc: 'machado', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', necromante: 'cajado' };
   const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
   const it = makeItem(base, 'common', 1);
   it.name = base.name + ' de Treino';
@@ -446,7 +446,8 @@ function loadSave() {
     BAG.length = BAG_SIZE;
     compactBag();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
-    const indexById = (id) => CHARS.findIndex((c) => c.id === id);
+    const CHAR_ALIASES = { assassino: 'crimson', espadachim: 'orc' };
+    const indexById = (id) => CHARS.findIndex((c) => c.id === (CHAR_ALIASES[id] || id));
     const legacyIndex = (id) => LEGACY_CHAR_IDS.indexOf(id);
     const normLevel = (v) => ({ lvl: Math.max(0, Math.floor(Number(v && v.lvl) || 0)), xp: Math.max(0, Math.floor(Number(v && v.xp) || 0)) });
     if (data.levelsById && typeof data.levelsById === 'object') {

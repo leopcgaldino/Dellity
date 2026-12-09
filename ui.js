@@ -93,15 +93,16 @@ let lastBossHtml = '', lastNoticeHtml = '';
 const previewBoxes = new Map();
 const TOASTS = [];
 const DESC = {
-  assassino: 'Lâmina das sombras. Adaga, fumaça e ataques à distância.',
+  crimson: 'Assassino encapuzado. Cortes rápidos, dança de lâminas e um manto de sangue.',
   huntress: 'Duelista ciborgue com lâmina de plasma. Cortes rápidos de energia.',
   cyber: 'Assassino das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
   santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.',
-  espadachim: 'Jovem espadachim. Três cortes de lâmina e uma bênção para a equipe.',
+  orc: 'Comandante orc. Golpe de machado, grito de guerra e segundo fôlego para a equipe.',
   inquisidor: 'Cruzado de armadura pesada. Julga em área, ergue um santuário de ferro e abençoa o zelo da equipe.',
   magister: 'Mago da Academia de Raios. Descargas elétricas, atordoamento e um relé que acelera a recarga de todos.',
   hierofante: 'Hierofante do vazio. Dardos abissais, tríades umbrais e portais que devolvem essência à equipe.',
-  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.'
+  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.',
+  necromante: 'Arconte necromante do vazio. Lance perfurante, nova umbral, portal que invoca demônios e um eclipse que fortalece a equipe.'
 };
 
 /* ---------- inicialização visual ---------- */
@@ -1038,7 +1039,7 @@ function renderSkillRoster() {
   </button>`).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
-const PASSIVE_CLASS_ROW = { assassino: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', espadachim: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric' };
+const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer' };
 const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
 const PASSIVE_ICONS = {
   warrior: ['icons/abilities3/warrior_0.png', 'icons/abilities3/warrior_4.png', 'icons/abilities3/warrior_6.png', 'icons/abilities3/warrior_9.png', 'icons/abilities2/warrior_6.png', 'icons/abilities3/warrior_7.png'],
