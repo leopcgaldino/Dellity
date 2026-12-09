@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.77">
+<link rel="stylesheet" href="ui.css?v=2.78">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.77 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.78 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2123,12 +2123,12 @@ for (const b of BOSS_SHEETS) {
   if (b.srcAtk) { b.imgAtk = new Image(); b.imgAtk.src = b.srcAtk; }
 }
 const BOSS_DEFS = [
-  { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 1400, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
-  { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
-  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
-  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 2600, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
-  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 3200, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
-  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 1800, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' }
+  { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
+  { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 20000, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
+  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
+  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
+  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
+  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
@@ -3772,7 +3772,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.77"></script>
-<script src="ui.js?v=2.77"></script>
+<script src="items.js?v=2.78"></script>
+<script src="ui.js?v=2.78"></script>
 </body>
 </html>
