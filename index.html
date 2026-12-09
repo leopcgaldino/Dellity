@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.85">
+<link rel="stylesheet" href="ui.css?v=2.86">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.85 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.86 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -598,7 +598,7 @@ CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
-  const url = src + '?v=2.85';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
+  const url = src + '?v=2.86';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
   if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
@@ -1255,7 +1255,7 @@ const OBELISK = { x: W / 2, t: 0, flash: 0 };
 const OB_IMG = new Image();
 OB_IMG.src = 'obelisk/obelisk.png';
 const OB_FRAME_W = 200, OB_FRAME_H = 400, OB_FRAMES = 13;
-const OB_ART_H = 328, OB_ART_BASE = 384, OB_ART_CX = 102, OB_HEIGHT = 92;
+const OB_ART_H = 328, OB_ART_BASE = 384, OB_ART_CX = 102, OB_HEIGHT = 128;
 const OB_TARGET = { x: W / 2, obelisk: true };
 const OB_TMP = document.createElement('canvas');
 OB_TMP.width = OB_FRAME_W; OB_TMP.height = OB_FRAME_H;
@@ -1282,7 +1282,7 @@ function drawObelisk() {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
-  ctx.ellipse(OBELISK.x, GROUND + 1, 16, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(OBELISK.x, GROUND + 1, 22, 4, 0, 0, Math.PI * 2);
   ctx.fill();
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = true;
@@ -1291,11 +1291,12 @@ function drawObelisk() {
   ctx.restore();
   // barra de vida do pilar (é a vida da equipe)
   const frac = TEAM_HP_MAX > 0 ? Math.max(0, TEAM_HP / TEAM_HP_MAX) : 0;
-  const bw = 46;
+  const bw = 54;
   const bx = Math.round(OBELISK.x - bw / 2);
-  R(ctx, bx - 1, 45, bw + 2, 5, 'rgba(0,0,0,0.75)');
-  R(ctx, bx, 46, bw, 3, '#2a0d0d');
-  R(ctx, bx, 46, Math.max(1, Math.round(bw * frac)), 3, frac > 0.3 ? '#7ad46f' : '#e0484c');
+  const by = Math.max(12, GROUND - OB_HEIGHT - 10);
+  R(ctx, bx - 1, by - 1, bw + 2, 5, 'rgba(0,0,0,0.75)');
+  R(ctx, bx, by, bw, 3, '#2a0d0d');
+  R(ctx, bx, by, Math.max(1, Math.round(bw * frac)), 3, frac > 0.3 ? '#7ad46f' : '#e0484c');
 }
 // Golpe de um monstro no pilar: dano direto no pool da equipe.
 function hitObelisk(m) {
@@ -4846,7 +4847,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.85"></script>
-<script src="ui.js?v=2.85"></script>
+<script src="items.js?v=2.86"></script>
+<script src="ui.js?v=2.86"></script>
 </body>
 </html>
