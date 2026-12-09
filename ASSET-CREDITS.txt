@@ -33,6 +33,14 @@ branco longo, asas negras e katana. Folha lateral de 192x192 com idle, walk,
 run, morte, golpe rápido, guardar a espada e quatro habilidades de sangue.
 Efeitos de sangue desenhados em código pelo próprio projeto.
 
+Samurai Relâmpago e Samurai Sombrio
+-----------------------------------
+Dois heróis samurai gerados no PixelLab. Relâmpago usa folha lateral de
+216x216 (ninja de katana com aura elétrica) e Sombrio usa folha lateral de
+180x180 (elfo de cabelo prateado e katana violeta), com idle, caminhada,
+corrida, ataque, morte e habilidades próprias. Os retratos frontais usados
+na seleção foram gerados no PixelLab por rotação da arte original.
+
 Caranguejo Obsidiano
 --------------------
 Obsidian Crab Pixel Art v1.0 - All Colors (pacote free).
