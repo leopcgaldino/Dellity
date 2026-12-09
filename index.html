@@ -552,6 +552,20 @@ const CHARS = [
     }
   },
   {
+    // Samurai Sombrio (PixelLab, elfo de cabelo prateado e katana com brilho violeta). Folha de 9 colunas
+    // de 180px: walk 0-5, correr 9-17, morte 18-26, corte 27-35. Idle reaproveita o primeiro frame do andar,
+    // e os golpes usam o corte de cima; o Crescente ainda não tem animação própria. Direção leste.
+    id: 'sombrio', name: 'Samurai Sombrio', short: 'Sombrio', src: 'samurai_sombrio_sheet.png', sul: 'sul_relampago.png',
+    classe: 'SAMURAI', cor: '#7b2cbf', papel: 'Elfo sombrio: corte rápido e golpe de chamas negras em área',
+    fw: 180, fh: 180, cols: 9, footX: 90, footY: 157, stepsPerFrame: 4, ss: 1.3, prev: 0.86,
+    tags: {
+      idle: [0, 0], walk: [0, 5], run: [9, 17], dash: [9, 17],
+      atk1: [27, 35], atk2: [27, 35], atk3: [27, 35], atk4: [27, 35],
+      hit: [18, 18], death: [18, 26], sheathe: [27, 35],
+      sk_dash: [27, 35], sk_rain: [27, 35]
+    }
+  },
+  {
     // Combat Walker (FREE, elie automata): quadrúpede blindado, 256px, direção leste espelhada.
     // 5 animações: idle, walk, hydraulic slam, reactor charge e death.
     id: 'walker', name: 'Combat Walker', short: 'Walker', src: 'walker_sheet.png', sul: 'sul_walker.png',
@@ -1826,6 +1840,11 @@ const ABIL = {
     { key: 's', tag: 'sk_rain', nome: 'Tornado de Relâmpago', sub: 'tornado', info: '2d6 · raios giratórios ao redor', dur: 64, cd: 150, cost: 25, box: [-44, -70, 56, -4], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities2/necromancer_9.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
     { key: 'd', tag: 'sk_seal', nome: 'Relâmpago Descendente', sub: 'descida', info: '3d8 · raio no chão, atordoa 0,6s', dur: 64, cd: 200, cost: 35, box: [-20, -70, 90, -2], from: 0.35, to: 0.8, dice: [3, 8], stun: 36, icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.15, ticks: 360, label: 'EQUIPE DANO +15%' } },
     { key: 'f', tag: 'sk_exec', nome: 'Trovão Final', sub: 'trovão', info: '4d8 · atordoa 1s · equipe +30% dano', dur: 96, cd: 320, cost: 50, box: [-72, -80, 152, -2], from: 0.35, to: 0.85, dice: [4, 8], stun: 60, icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+  ],
+  // Samurai Sombrio: corte rápido e golpe de chamas negras com caixa larga (dano em área).
+  sombrio: [
+    { key: 'a', tag: 'sk_dash', nome: 'Corte Sombrio', sub: 'corte', info: '2d8 · corte rápido com a katana', dur: 40, cd: 70, box: [6, -48, 60, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities/rogue_7.png', melee: true, eff: { who: 'self', agi: 1.2, ticks: 240, label: 'AGI +20%' } },
+    { key: 's', tag: 'sk_rain', nome: 'Golpe Sombrio', sub: 'chamas', info: '3d6 · chamas negras em área ao redor', dur: 64, cd: 150, cost: 25, box: [-60, -80, 140, -4], from: 0.4, to: 0.9, dice: [3, 6], icon: 'icons/abilities2/necromancer_9.png', melee: true, eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } }
   ],
   // Combat Walker: pisão hidráulico, sobrecarga e blindagem reativa.
   walker: [
