@@ -553,16 +553,16 @@ const CHARS = [
   },
   {
     // Samurai Sombrio (PixelLab, elfo de cabelo prateado e katana com brilho violeta). Folha de 9 colunas
-    // de 180px: walk 0-5, correr 9-17, morte 18-26, corte 27-35. Idle reaproveita o primeiro frame do andar,
-    // e os golpes usam o corte de cima; o Crescente ainda não tem animação própria. Direção leste.
+    // de 180px, 9 linhas: idle 0-3, walk 9-14, correr 18-26, morte 27-35, attack_real 36-44, attack_v3 45-53,
+    // corte de cima 54-62, Crescente v3 63-71 e Crescente v2 72-80. Direção leste; o oeste é espelhado.
     id: 'sombrio', name: 'Samurai Sombrio', short: 'Sombrio', src: 'samurai_sombrio_sheet.png', sul: 'sul_relampago.png',
     classe: 'SAMURAI', cor: '#7b2cbf', papel: 'Elfo sombrio: corte rápido e golpe de chamas negras em área',
     fw: 180, fh: 180, cols: 9, footX: 90, footY: 157, stepsPerFrame: 4, ss: 1.3, prev: 0.86,
     tags: {
-      idle: [0, 0], walk: [0, 5], run: [9, 17], dash: [9, 17],
-      atk1: [27, 35], atk2: [27, 35], atk3: [27, 35], atk4: [27, 35],
-      hit: [18, 18], death: [18, 26], sheathe: [27, 35],
-      sk_dash: [27, 35], sk_rain: [27, 35]
+      idle: [0, 3], walk: [9, 14], run: [18, 26], dash: [18, 26],
+      atk1: [45, 53], atk2: [36, 44], atk3: [45, 53], atk4: [36, 44],
+      hit: [27, 27], death: [27, 35], sheathe: [54, 62],
+      sk_dash: [54, 62], sk_rain: [63, 71], sk_seal: [72, 80]
     }
   },
   {
