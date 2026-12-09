@@ -33,6 +33,12 @@ Atlas 9x6 de 256x256 (andar, ataque, pisão, cura, corte e morte ajoelhada),
 arte fornecida pelo usuário (gerada no PixelLab). Usado como o BOSS V no
 rodízio de chefes, com tempestade negra, chamas e cura.
 
+Bebê Monstruoso
+---------------
+Atlas 9x4 de 192x192 (engatinhar, ataque com a garra, vômito de ácido e
+explosão), arte fornecida pelo usuário. Usado como o BOSS VI, com poças de
+ácido que queimam a equipe.
+
 Esqueletos
 ----------
 Skeletons Free Pack (Skeleton_Sword, variantes White e Yellow).

@@ -46,7 +46,7 @@ const els = {
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
-  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuMarket: $('#menu-market'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuMarket: $('#menu-market'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
   marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
   marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
@@ -56,7 +56,7 @@ const els = {
   selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
   selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
   panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'),
-  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'),
+  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
   charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'),
@@ -65,6 +65,7 @@ const els = {
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
   bagBody: $('.bag-body'), bagScrollHint: $('#bag-scroll-hint'),
   bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'), bagDestroy: $('#bag-destroy'), buyHealth: $('#buy-health'), buyEssence: $('#buy-essence'),
+  bossPicker: $('#boss-picker'), bossClear: $('#boss-clear'),
   skillPoints: $('#skill-points'), skillRoster: $('#skill-roster'), skillTree: $('#skill-tree'), skillDetail: $('#skill-detail'),
   optionsList: $('#options-list'), tooltip: $('#tooltip'), toasts: $('#toasts'), btnOpenBag: $('#btn-open-bag')
 };
@@ -174,7 +175,7 @@ function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
 function hidePanels() {
-  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.modalOptions, els.modalCredits]) el.classList.add('hidden');
+  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.modalOptions, els.modalCredits, els.modalBosses]) el.classList.add('hidden');
   els.tooltip.classList.add('hidden');
 }
 function setScreen(name) {
@@ -1240,7 +1241,7 @@ function renderOptions() {
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
       A/S/D/F habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
-      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ' / ; chefes
+      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ' / ; \ chefes
     </div>`;
 }
 function toggleOption(key) {
@@ -1260,6 +1261,62 @@ function toggleOption(key) {
   markSave();
   renderOptions();
   updateHUD(performance.now(), true);
+}
+
+/* ---------- testar bosses ---------- */
+function bossPreviewFrame(c) {
+  if (c.still || c.general || c.baby) return 0;
+  return c.tags && c.tags.idle ? c.tags.idle[0] : 0;
+}
+function renderBossPicker() {
+  if (!els.bossPicker) return;
+  els.bossPicker.innerHTML = BOSS_DEFS.map((d, i) => {
+    const parts = d.name.split(' · ');
+    const kicker = parts[0] || 'BOSS';
+    const name = parts.slice(1).join(' · ') || d.name;
+    return `<button class="boss-card" data-boss="${i}" style="--boss-color:${d.color}">
+      <canvas width="72" height="72" data-boss-preview="${i}"></canvas>
+      <span class="boss-card-kicker">${esc(kicker)}</span>
+      <span class="boss-card-name">${esc(name)}</span>
+      <span class="boss-card-hp">${d.hp} PV</span>
+    </button>`;
+  }).join('');
+  els.bossPicker.querySelectorAll('canvas[data-boss-preview]').forEach((cv) => {
+    const i = +cv.dataset.bossPreview;
+    const d = BOSS_DEFS[i];
+    const c = BOSS_SHEETS[d.sheet];
+    const g = cv.getContext('2d');
+    const draw = () => {
+      if (!c.img.complete || !c.img.naturalWidth) return;
+      const fr = bossPreviewFrame(c);
+      const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
+      const s = Math.min(72 / c.cw, 72 / c.ch);
+      g.clearRect(0, 0, 72, 72);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(c.img, sx, sy, c.cw, c.ch,
+        (72 - c.cw * s) / 2, (72 - c.ch * s) / 2, c.cw * s, c.ch * s);
+    };
+    if (c.img.complete) draw(); else c.img.addEventListener('load', draw, { once: true });
+  });
+}
+function clearBossArena() {
+  MONSTERS = [];
+  ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
+  DMG_POPS = []; SHAKE = 0;
+  showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
+}
+function summonBossForTest(i) {
+  const d = BOSS_DEFS[i];
+  if (!d) return;
+  closePanel();
+  if (!RUN_ACTIVE || TEAM_DOWN) startRun();
+  else if (UI_SCREEN !== 'game') resumeGame();
+  MONSTERS = [];
+  waveSpawned = 99999;   // arena de teste: sem monstros comuns
+  ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
+  DMG_POPS = []; SHAKE = 0;
+  spawnBoss(i);
+  showToast('Chefe invocado', d.name, 'skull');
 }
 
 /* ---------- painéis ---------- */
@@ -1287,6 +1344,7 @@ function openPanel(name) {
   if (name === 'skills') { els.panelSkills.classList.remove('hidden'); renderSkills(); }
   if (name === 'options') { els.modalOptions.classList.remove('hidden'); renderOptions(); }
   if (name === 'credits') { els.modalCredits.classList.remove('hidden'); }
+  if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
 }
 function closePanel() {
   const ret = PAUSE_RETURN || 'menu';
@@ -1651,6 +1709,12 @@ function bindEvents() {
   els.menuOptions.addEventListener('click', () => openPanel('options'));
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
   els.menuMarket.addEventListener('click', openMarket);
+  els.menuBosses.addEventListener('click', () => openPanel('bosses'));
+  els.bossPicker.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-boss]');
+    if (card) summonBossForTest(+card.dataset.boss);
+  });
+  els.bossClear.addEventListener('click', clearBossArena);
   els.marketBack.addEventListener('click', closeMarket);
   els.marketShopClose.addEventListener('click', hideMarketShop);
   els.marketShop.addEventListener('click', (e) => {

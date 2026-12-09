@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.75">
+<link rel="stylesheet" href="ui.css?v=2.76">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -140,10 +140,11 @@
         <button class="btn primary big" id="menu-play">NOVO JOGO</button>
         <button class="btn big" id="menu-select">PERSONAGENS</button>
         <button class="btn big" id="menu-market">MERCADO</button>
+        <button class="btn big" id="menu-bosses">TESTAR BOSSES</button>
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.75 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.76 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -339,6 +340,7 @@
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
+      <div class="credits-line"><span>Bebê Monstruoso (BOSS VI)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
@@ -359,6 +361,19 @@
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
       <div class="credits-note">Esta interface é uma homenagem original ao estilo dark fantasy de ARPGs. Nenhum asset de Diablo foi utilizado.</div>
       <div class="modal-actions"><button class="btn" data-close="credits">FECHAR</button></div>
+    </div>
+  </section>
+
+  <!-- TESTAR BOSSES -->
+  <section id="modal-bosses" class="modal-screen hidden">
+    <div class="modal-window">
+      <h2>TESTAR BOSSES</h2>
+      <p>Escolha um chefe para invocar. A arena é limpa e ele entra sozinho para você ver as animações.</p>
+      <div class="boss-picker" id="boss-picker"></div>
+      <div class="modal-actions">
+        <button class="btn small ghost" id="boss-clear">LIMPAR ARENA</button>
+        <button class="btn" data-close="bosses">FECHAR</button>
+      </div>
     </div>
   </section>
 
@@ -609,6 +624,7 @@ window.addEventListener('keydown', (e) => {
   if (k === "'" || k === '"') spawnBoss(2);                          // ': invoca o BOSS III (Caranguejo)
   if (k === '/' || k === '?') spawnBoss(3);                          // /: invoca o BOSS IV (Serafim)
   if (k === ';' || k === ':') spawnBoss(4);                          // ;: invoca o BOSS V (General)
+  if (k === '\\') spawnBoss(5);                                      // \: invoca o BOSS VI (Bebê)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -2095,6 +2111,11 @@ const BOSS_SHEETS = [
     // Olha para a direita; a oeste é espelhado. O pixel art fica nítido, sem suavização.
     general: true, src: 'general_sheet.png', cols: 9, cw: 256, ch: 256, footX: 140, footY: 221, bwL: 90, bwR: 90,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [45, 53] }
+  },
+  {
+    // Bebê monstruoso: atlas 9x4 (engatinhar, ataque com a garra, vômito de ácido, explosão), 192 px por quadro.
+    baby: true, src: 'bebe_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 80, bwR: 80,
+    tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [27, 35] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2106,10 +2127,11 @@ const BOSS_DEFS = [
   { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 1800, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
   { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 2200, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
   { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 2600, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
-  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 3200, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' }
+  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 3200, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
+  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 1800, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
-// onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS I de novo, e assim por diante.
+// onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % BOSS_DEFS.length + BOSS_DEFS.length) % BOSS_DEFS.length;
@@ -2132,7 +2154,7 @@ function spawnBoss(i) {
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -2261,6 +2283,7 @@ function updateBloodFx() {
   for (const fl of FLAMES) fl.t++;
   for (const fl of FLAMES) if (fl.t === 12) flameStrike(fl.x);
   FLAMES = FLAMES.filter((fl) => fl.t < 40);
+  updateAcid();
   if (THUNDER > 0) THUNDER--;
 }
 // Onda de tela cheia: atinge toda a equipe, perto ou longe.
@@ -2432,6 +2455,31 @@ function drawBloodFx() {
       ctx.stroke();
     }
   }
+  // ácido do Bebê: poças verdes com bolhas e o jato do vômito
+  for (const a of ACID) {
+    const fade = a.t > 150 ? 1 - (a.t - 150) / 30 : 1;
+    ctx.globalAlpha = Math.max(0, fade) * 0.85;
+    ctx.fillStyle = '#4aa02a';
+    ctx.beginPath();
+    ctx.ellipse(Math.round(a.x), GROUND + 1, 13 + Math.sin(a.t * 0.2) * 1.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c8ff8a';
+    ctx.fillRect(Math.round(a.x) - 4 + Math.round(Math.sin(a.t * 0.3) * 3), GROUND, 2, 2);
+  }
+  for (const m of MONSTERS) {
+    if (m.dead || m.state !== 'vomit' || m.st < 18 || m.st > 40) continue;
+    const sx = m.x + m.facing * 34, sy = GROUND - 92;
+    const ex = sx + m.facing * (30 + (m.st - 18) * 3), ey = GROUND - 2 - Math.sin((m.st - 18) * 0.15) * 6;
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = '#7dff3a';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) / 2, sy + 30, ex, ey); ctx.stroke();
+    ctx.strokeStyle = '#d8ffb0';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) / 2, sy + 30, ex, ey); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
   if (THUNDER > 0) {
     ctx.globalAlpha = (THUNDER / 7) * 0.35;
     ctx.fillStyle = '#ffe6ea';
@@ -2549,11 +2597,78 @@ function updateGeneral(m, alvo) {
   }
 }
 
+// ===== BOSS VI · Bebê Monstruoso =====
+// Atlas 9x4: engatinhar, ataque com a garra, vômito de ácido e explosão.
+// Engatinha atrás da equipe, alterna garrada e três poças de ácido.
+const BABY_ACT_T = 54, BABY_RECOVER_T = 24;
+let ACID = [];                 // poças de ácido no chão { x, t }
+
+// Quadro do atlas: linha 0 engatinhar, 1 ataque, 2 vômito, 3 explosão.
+function bossBabyFrame(m) {
+  if (m.dead) return 27 + Math.min(8, Math.floor(m.deadT / 3));
+  const seq = (base) => base + Math.min(8, Math.floor(m.st / 6));
+  switch (m.state) {
+    case 'idle': return m.moving ? Math.floor(m.animT / 4) % 9 : 0;
+    case 'attack': return seq(9);
+    case 'vomit': return seq(18);
+    default: return 0;
+  }
+}
+// Ácido: poça que queima quem estiver em cima a cada meio segundo.
+function acidHit(x) {
+  for (const f of allFighters()) {
+    if (Math.abs(f.x - x) > 14) continue;
+    serafDamage(f, rollDice(1, 4) + Math.floor(WAVE / 2), '1d4', x);
+  }
+}
+function updateAcid() {
+  for (const a of ACID) {
+    a.t++;
+    if (a.t % 30 === 0 && a.t < 180) acidHit(a.x);
+  }
+  ACID = ACID.filter((a) => a.t < 180);
+}
+function updateBaby(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = Math.max(c.bwL, c.bwR) * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    if (Math.abs(dist) > 110) { m.facing = dir; m.x = clamp(m.x + dir * 0.6, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      m.facing = dir;
+      m.state = m.cycle % 2 === 0 ? 'vomit' : 'attack';
+    }
+  } else if (m.state === 'attack') {
+    if (m.st === 36) {
+      addShock(m.x + m.facing * BOSS_IMPACT_X, m.color);
+      SHAKE = 7;
+      bossSmash(m);
+    }
+    if (m.st >= BABY_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'vomit') {
+    // Cospe três poças de ácido à frente, uma atrás da outra.
+    if (m.st === 24 || m.st === 30 || m.st === 36) {
+      ACID.push({ x: clamp(m.x + m.facing * (50 + (m.st - 24) * 10), 10, W - 10), t: 0 });
+    }
+    if (m.st >= BABY_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= BABY_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+
 // Ataque dos chefes comuns: espera, recua, avança e solta uma onda de choque que machuca de verdade.
 function updateBoss(m, alvo) {
   const sheet = BOSS_SHEETS[m.sheet];
   if (sheet.still) { updateStillBoss(m, alvo); return; }
   if (sheet.general) { updateGeneral(m, alvo); return; }
+  if (sheet.baby) { updateBaby(m, alvo); return; }
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
   const c = BOSS_SHEETS[m.sheet];
@@ -3124,8 +3239,8 @@ function updateMonsters() {
       m.stunT--;
       m.st = 0;
     } else if (m.boss) {
-      // O General caça o lutador mais próximo; os demais chefes atacam o pilar.
-      updateBoss(m, BOSS_SHEETS[m.sheet].general ? nearestFighter(m) : OB_TARGET);
+      // General e Bebê caçam o lutador mais próximo; os demais chefes atacam o pilar.
+      updateBoss(m, (BOSS_SHEETS[m.sheet].general || BOSS_SHEETS[m.sheet].baby) ? nearestFighter(m) : OB_TARGET);
     } else {
       updateMonster(m);
     }
@@ -3300,7 +3415,7 @@ function drawBoss(m) {
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
   const sf = c.still ? bossStillFrame(m) : null;
   const img = c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img;
-  const fr = c.still ? sf.fr : c.general ? bossGeneralFrame(m) : bossFrame(m, c);
+  const fr = c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
@@ -3341,10 +3456,10 @@ function drawBoss(m) {
   }
   // âncora dos pés: no quadro espelhado o eixo anda para o outro lado da célula
   const ax = flip ? c.cw - c.footX : c.footX;
-  // O chefe é gigante: os bosses grandes usam suavização; o General mantém os pixels nítidos.
+  // O chefe é gigante: os bosses grandes usam suavização; General e Bebê mantêm os pixels nítidos.
   const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
-  ctx.imageSmoothingEnabled = c.smooth !== false && !c.general;
-  ctx.imageSmoothingQuality = c.smooth === false || c.general ? 'low' : 'high';
+  ctx.imageSmoothingEnabled = c.smooth !== false && !c.general && !c.baby;
+  ctx.imageSmoothingQuality = c.smooth === false || c.general || c.baby ? 'low' : 'high';
   ctx.drawImage(BOSS_TMP, 0, 0, c.cw, c.ch,
                 px - ax * k, py - c.footY * k * sac + sink, c.cw * k, c.ch * k * sac);
   ctx.imageSmoothingEnabled = suave;
@@ -3657,7 +3772,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.75"></script>
-<script src="ui.js?v=2.75"></script>
+<script src="items.js?v=2.76"></script>
+<script src="ui.js?v=2.76"></script>
 </body>
 </html>

@@ -946,6 +946,19 @@ body.panel-open .toasts, body.mode-menu .toasts { display: none; }
 .scene-card.active span { color: var(--gold-2); }
 @media (max-width: 560px) { .scene-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* ---------- testar bosses ---------- */
+.boss-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; }
+.boss-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 7px; border: 1px solid #3e2d24; border-top: 2px solid var(--boss-color, #6d4b33); background: linear-gradient(180deg, rgba(33, 22, 26, .92), rgba(9, 6, 8, .94)); color: var(--bone); font: inherit; text-align: center; cursor: pointer; transition: border-color .14s, background .14s, transform .1s; }
+.boss-card:hover { border-color: var(--gold-2); background: linear-gradient(180deg, rgba(50, 31, 35, .96), rgba(12, 8, 10, .96)); transform: translateY(-1px); }
+.boss-card:active { transform: translateY(1px); }
+.boss-card canvas { width: 72px; height: 72px; image-rendering: pixelated; filter: drop-shadow(0 3px 4px #000); }
+.boss-card-kicker { font: 700 8px/1 var(--font-title); letter-spacing: .12em; color: var(--gold-2); }
+.boss-card-name { font: 700 10px/1.15 var(--font-title); letter-spacing: .04em; color: var(--bone); }
+.boss-card-hp { font: 9px/1 var(--font-title); letter-spacing: .06em; color: var(--bone-dim); }
+@media (max-width: 560px) {
+  .boss-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boss-card canvas { width: 64px; height: 64px; }
+}
 .credits-line { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(201, 163, 92, .08); font-size: 14px; color: var(--bone-dim); }
 .credits-line b { color: var(--gold-2); font-family: var(--font-title); font-size: 12px; letter-spacing: .05em; }
 .credits-note { margin-top: 12px; font-size: 14px; font-style: italic; color: var(--bone-dim); line-height: 1.45; }
