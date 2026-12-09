@@ -1,0 +1,17 @@
+LICENSE
+=======
+
+100% FREE. No purchase required.
+
+Dark Fantasy Orchestral Music - by Elie Automata (eliegs.com / elie-automata.itch.io)
+
+The recipient receives a non-exclusive, worldwide, perpetual licence to use the music in this pack in their own
+projects, including commercial games, apps, videos and live streams.
+
+1. You may edit, cut, loop and remix the music for use inside your projects.
+2. You may not resell, redistribute or sublicense the music files themselves, alone or as part of another
+   music or asset pack, and you may not register them with music libraries or content-ID systems.
+3. Credit is appreciated but not required: "Music by Elie Automata".
+4. The music is provided "as is", without warranty of any kind.
+
+Third-party components are covered by their own licences: see THIRD_PARTY_LICENSES.txt.
