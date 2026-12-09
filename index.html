@@ -3321,11 +3321,44 @@ function nearestFighter(m) {
   return best;
 }
 
+// Ataques que vão cair no chão: raios (aviso de 16 quadros) e chamas (aviso de 12).
+// Devolve a posição do aviso mais próximo de x, ou null.
+function nearestThreat(x) {
+  let best = null, bd = 26;
+  for (const b of BOLTS) {
+    if (b.t >= 16) continue;
+    const d = Math.abs(b.x - x);
+    if (d < bd) { bd = d; best = b.x; }
+  }
+  for (const fl of FLAMES) {
+    if (fl.t >= 12) continue;
+    const d = Math.abs(fl.x - x);
+    if (d < bd) { bd = d; best = fl.x; }
+  }
+  return best;
+}
+// Desvio: o herói sai da área do aviso, andando para o lado oposto do ataque.
+// Só age quando ele não está no meio de um golpe nem de uma habilidade.
+function dodgeStep(f) {
+  if (f.dodgeT > 0) {
+    f.dodgeT--;
+    f.x = clamp(f.x + f.dodgeDir * 2.4, 14, W - 14);
+    f.walking = true;
+    return true;
+  }
+  if (f.atk.t > 0 || f.ab) return false;
+  const th = nearestThreat(f.x);
+  if (th === null) return false;
+  f.dodgeDir = Math.sign(f.x - th) || (f.slot % 2 === 0 ? -1 : 1);
+  f.dodgeT = 12;
+  return true;
+}
 function updateTeam() {
   if (TEAM_DOWN) return;
   for (const f of TEAM_AI) {
     if (f.flash > 0) f.flash--;
     f.walking = false;
+    if (dodgeStep(f)) continue;
     updateFighter(f);
   }
 }
@@ -4168,7 +4201,7 @@ function updateMonsters() {
       m.st = 0;
     } else if (m.boss) {
       // General e Bebê caçam o lutador mais próximo; os demais chefes atacam o pilar.
-      updateBoss(m, (BOSS_SHEETS[m.sheet].general || BOSS_SHEETS[m.sheet].baby) ? nearestFighter(m) : OB_TARGET);
+      updateBoss(m, nearestFighter(m));   // todo chefe anda até o personagem mais próximo e ataca ele
     } else {
       updateMonster(m);
     }
