@@ -523,17 +523,18 @@ const CHARS = [
     }
   },
   {
-    // Anjo samurai caído: sprite de lado gerado no PixelLab a partir da referência do
-    // usuário. Asas negras, cabelo branco, katana e armadura roxa/dourada. Cada linha
-    // tem 8 quadros: idle, walk, run, death, golpe rápido, guardar a espada e as quatro
-    // habilidades de sangue. Direção leste; o oeste é espelhado pelo jogo.
+    // Anjo samurai caído (Fallen Blood Samurai): folha PixelLab de 8 colunas, 11 linhas, 192px.
+    // Ordem dos quadros: idle 0-7, walk 8-15, run 16-23, attack_v2 24-32, grito_trovão 33-41,
+    // esquiva 42-50, asa_golpe 51-59, pulo_aéreo 60-68, sk_exec2 69-76, death 77-84.
+    // Direção leste; o oeste é espelhado pelo jogo.
     id: 'samurai', name: 'Kael', src: 'samurai.png', sul: 'sul_samurai.png',
     classe: 'SAMURAI', cor: '#ff4d5e', papel: 'Anjo caído: cortes rápidos de katana, dash sangrento e magias de sangue',
     fw: 192, fh: 192, cols: 8, footX: 90, footY: 155, stepsPerFrame: 4, ss: 1.3, prev: 0.86,
     tags: {
-      idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [48, 55], death: [24, 31],
-      atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
-      sheathe: [40, 47], sk_dash: [48, 55], sk_rain: [56, 63], sk_seal: [64, 71], sk_exec: [72, 79]
+      idle: [0, 7], walk: [8, 15], run: [16, 23], death: [77, 84],
+      atk1: [24, 32], atk2: [24, 32], atk3: [24, 32], atk4: [24, 32],
+      sheathe: [42, 50], dash: [42, 50], jump: [60, 68],
+      sk_dash: [51, 59], sk_rain: [33, 41], sk_seal: [69, 76], sk_exec: [60, 68]
     }
   },
   {
