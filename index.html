@@ -1762,7 +1762,7 @@ const ABIL = {
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
     { key: 'a', tag: 'inq_judge', nome: 'Julgamento de Ferro', sub: 'julgamento', info: '2d8 · atordoa 0,7s', dur: 48, cd: 130, cost: 24, box: [-12, -48, 74, -4], from: 0.35, to: 0.78, dice: [2, 8], stun: 42, icon: 'icons/abilities/cleric_8.png', eff: { who: 'self', def: 0.8, ticks: 300, label: 'DEFESA +20%' } },
-    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano', dur: 58, cd: 220, cost: 30, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano', dur: 58, cd: 220, cost: 30, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, agro: 45, label: 'EQUIPE DEFESA +45% · AGRO' } },
     { key: 'd', tag: 'inq_zeal', nome: 'Bênção do Zelote', sub: 'bênção', info: 'equipe +25% dano · +20 essência', dur: 60, cd: 250, cost: 36, box: [-14, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_4.png', eff: { who: 'team', dmg: 1.25, ticks: 420, essence: 20, label: 'EQUIPE DANO +25%' } },
     { key: 'f', tag: 'inq_smite', nome: 'Martelo da Fé', sub: 'martelo', info: '3d6 · atordoa 1s', dur: 42, cd: 160, cost: 42, box: [0, -46, 40, -6], from: 0.2, to: 0.8, dice: [3, 6], melee: true, stun: 60, icon: 'icons/abilities/cleric_1.png', eff: { who: 'self', dmg: 1.35, ticks: 300, label: 'DANO +35%' } }
   ],
@@ -1784,7 +1784,7 @@ const ABIL = {
   guardiao: [
     { key: 'a', tag: 'gd_mend', nome: 'Cura de Cristal', sub: 'cura', info: 'cura 30% · regen 1%/s', dur: 55, cd: 190, cost: 32, box: [-10, -46, 48, -4], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_0.png', eff: { who: 'team', heal: 0.3, regen: 0.01, ticks: 360, label: 'EQUIPE CURA' } },
     { key: 's', tag: 'gd_nova', nome: 'Nova de Cristal', sub: 'nova', info: '2d8 · atordoa 0,7s', dur: 50, cd: 135, cost: 24, box: [-18, -50, 72, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 42, icon: 'icons/abilities3/cleric_0.png', eff: { who: 'self', def: 0.85, ticks: 240, label: 'DEFESA +15%' } },
-    { key: 'd', tag: 'gd_ward', nome: 'Barreira Hexagonal', sub: 'barreira', info: 'equipe -45% dano · regen 0,8%/s', dur: 55, cd: 215, cost: 30, box: [-18, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 4], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, regen: 0.008, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 'd', tag: 'gd_ward', nome: 'Barreira Hexagonal', sub: 'barreira', info: 'equipe -45% dano · regen 0,8%/s', dur: 55, cd: 215, cost: 30, box: [-18, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 4], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, regen: 0.008, ticks: 480, agro: 45, label: 'EQUIPE DEFESA +45% · AGRO' } },
     { key: 'f', tag: 'gd_bless', nome: 'Bênção do Santuário', sub: 'bênção', info: 'cura 15% · equipe +20% dano', dur: 62, cd: 280, cost: 46, box: [-18, -52, 66, -2], from: 0.35, to: 0.78, dice: [2, 6], icon: 'icons/abilities/cleric_9.png', eff: { who: 'team', heal: 0.15, dmg: 1.2, ticks: 420, essence: 20, label: 'EQUIPE RENASCIDA' } }
   ],
   // Necromante do Vazio: dano em linha, explosão em área, invocação de até três
@@ -1824,9 +1824,14 @@ const abilityList = (c) => ABIL[(c || CUR).id] || [];
 
 // ===== Efeitos (buffs) das habilidades =====
 // Cada lutador guarda os efeitos ativos em f.fx: t = passos restantes, mul = multiplicador, per = vida por segundo.
-function newFx() { return { dmg: { t: 0, mul: 1 }, agi: { t: 0, mul: 1 }, def: { t: 0, mul: 1 }, regen: { t: 0, per: 0 } }; }
+function newFx() { return { dmg: { t: 0, mul: 1 }, agi: { t: 0, mul: 1 }, def: { t: 0, mul: 1 }, regen: { t: 0, per: 0 }, agro: { t: 0, mul: 0 } }; }
 function newFoodFx() { return { wave: 0, dmg: 1, agi: 1, def: 1 }; }
 const allFighters = () => [P].concat(TEAM_AI);
+// Tanques: quem tem AGRO é mais escolhido pelos chefes (além do pilar).
+const TANK_IDS = ['guardiao', 'inquisidor', 'guerreiro'];
+function isTank(f) { return !!f && f !== P && f.ci !== undefined && TANK_IDS.includes(CHARS[f.ci] && CHARS[f.ci].id); }
+// AGRO total: medidor passivo (cresce quando o tanque está na luta) + buff da habilidade
+function agroScore(f) { return (f.agro || 0) + (f.fx && f.fx.agro && f.fx.agro.t > 0 ? f.fx.agro.mul : 0); }
 // Comida não entra no fx comum: assim o buff expira sozinho quando a onda vira.
 function giveFoodFx(f, kind, mul) {
   if (!f || !(mul > 0) || !['dmg', 'agi', 'def'].includes(kind)) return;
@@ -1906,6 +1911,7 @@ function applyAbilityEffect(ab, f) {
     if (ef.agi) giveFx(t, 'agi', ef.agi, ef.ticks || 300);
     if (ef.def) giveFx(t, 'def', ef.def, ef.ticks || 300);
   }
+  if (ef.agro) giveFx(f, 'agro', ef.agro, ef.ticks || 300);   // AGRO: vale só para quem usa a habilidade
   if (ef.label) DMG_POPS.push({ x: f.x, t: 0, text: ef.label, dice: '', col: '#8fd9ff' });
 }
 // Escolhe a habilidade que faz mais sentido agora: cura se a equipe está ferida, depois reforços, depois dano
@@ -2758,7 +2764,7 @@ function updateGeneral(m, alvo) {
   m.animT++;
   m.moving = false;
   if (m.state === 'idle') {
-    if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.45, lo, hi); m.moving = true; }
+    if (Math.abs(dist) > (alvo.obelisk ? 46 : 120)) { m.facing = dir; m.x = clamp(m.x + dir * 0.45, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
@@ -2885,7 +2891,7 @@ function updateSamurai(m, alvo) {
   m.animT++;
   m.moving = false;
   if (m.state === 'idle') {
-    if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.7, lo, hi); m.moving = true; }
+    if (Math.abs(dist) > (alvo.obelisk ? 46 : 120)) { m.facing = dir; m.x = clamp(m.x + dir * 0.7, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
@@ -2986,7 +2992,7 @@ function updateOgre(m, alvo) {
   m.animT++;
   m.moving = false;
   if (m.state === 'idle') {
-    if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
+    if (Math.abs(dist) > (alvo.obelisk ? 46 : 120)) { m.facing = dir; m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
@@ -3312,6 +3318,24 @@ function makeFighter(ci, x, slot) {
 function animTag(c, name) { return c.tags[name] || c.tags.idle; }
 
 // Monstro escolhe o personagem da equipe mais perto (inclui o controlado)
+// Alvo do chefe: o pilar por padrão. Um personagem com AGRO pode puxar o chefe para si.
+function bossTarget(m) {
+  if (m.aggroT === undefined) m.aggroT = 0;
+  if (m.aggroFoco && (m.aggroFoco.dead || Math.abs(m.aggroFoco.x - m.x) > 230)) m.aggroFoco = null;
+  if (--m.aggroT <= 0) {
+    m.aggroT = 120;                        // reavalia a cada 2 s
+    m.aggroFoco = null;
+    let best = null, bs = 0;
+    for (const f of allFighters()) {
+      if (f.dead || Math.abs(f.x - m.x) > 170) continue;
+      const sc = agroScore(f);
+      if (sc > bs) { bs = sc; best = f; }
+    }
+    // Chance pequena: 0 com AGRO zero, até 50% com AGRO alto
+    if (best && Math.random() < Math.min(0.5, bs / 200)) m.aggroFoco = best;
+  }
+  return m.aggroFoco || OB_TARGET;
+}
 function nearestFighter(m) {
   let best = P, bd = Math.abs(m.x - P.x);
   for (const f of TEAM_AI) {
@@ -3358,6 +3382,11 @@ function updateTeam() {
   for (const f of TEAM_AI) {
     if (f.flash > 0) f.flash--;
     f.walking = false;
+    if (isTank(f)) {
+      // Tanque na luta acumula AGRO devagar; longe de inimigos, o medidor esvazia
+      const perto = MONSTERS.some((m) => !m.dead && Math.abs(m.x - f.x) < 200);
+      f.agro = clamp((f.agro || 0) + (perto ? 0.03 : -0.05), 0, 40);
+    }
     if (dodgeStep(f)) continue;
     updateFighter(f);
   }
@@ -3395,6 +3424,7 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
       const [n, sides] = dice;
       const hit = rollHit(A, n, sides);
       const roll = hurtMonster(m, hit.roll);
+      if (isTank(A)) A.agro = Math.min(40, (A.agro || 0) + roll * 0.4);   // bater no inimigo gera AGRO
       m.flash = 8;
       if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
       if (!m.boss) m.kx = (m.x >= A.x ? 1 : -1) * 2;
@@ -4201,7 +4231,7 @@ function updateMonsters() {
       m.st = 0;
     } else if (m.boss) {
       // General e Bebê caçam o lutador mais próximo; os demais chefes atacam o pilar.
-      updateBoss(m, nearestFighter(m));   // todo chefe anda até o personagem mais próximo e ataca ele
+      updateBoss(m, bossTarget(m));       // chefes atacam o pilar; tanques com AGRO podem puxar o chefe
     } else {
       updateMonster(m);
     }
