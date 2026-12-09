@@ -228,7 +228,7 @@ let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
-let OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado' };
+let OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
@@ -487,6 +487,7 @@ function loadSave() {
       delete OPTIONS.antiLock;
       delete OPTIONS.debug;
       delete OPTIONS.skin;
+      if (OPTIONS.music === undefined) OPTIONS.music = true;
     }
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
@@ -548,7 +549,7 @@ function resetProgress() {
   SKILL_RANKS = defaultSkills();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado' };
+  OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true };
   applyEquipmentDefaults(true);
   saveGame();
 }

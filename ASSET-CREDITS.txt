@@ -163,6 +163,16 @@ central; a terceira fica como banco de ícones extras e substitui alguns ícones
 que não combinavam com a descrição. Guerreiro, Mago, Ladino, Clérigo, Arqueiro
 e Necromante.
 
+Trilha sonora
+-------------
+Dark Fantasy Orchestral Music (versões em loop) — Elie Automata.
+Faixas usadas: 04 Lanterns on Dark Water (menu, mercado e seleção),
+01 The Black Comet (combate no castelo), 02 Corpse-Candle Chase
+(combate nas áreas de floresta/pântano) e 03 Masquerade of the Unburied
+(chefes). Licença: uso em projetos próprios, incluindo jogos comerciais;
+não revender ou redistribuir as músicas como pack. Crédito apreciado.
+Os instrumentos usam o MuseScore_General SoundFont (MIT).
+
 Interface
 ---------
 Arte, CSS e ornamentos originais do projeto.

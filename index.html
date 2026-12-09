@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.79">
+<link rel="stylesheet" href="ui.css?v=2.80">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.79 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.80 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -512,7 +512,7 @@ const CHARS = [
     // quatro habilidades (lança, nova, portal e eclipse). Direção leste; o oeste é espelhado.
     id: 'necromante', name: 'Morvane', src: 'voidcoil.png', sul: 'sul_voidcoil.png',
     classe: 'NECROMANTE', cor: '#b47cff', papel: 'Arconte do vazio: lance, nova, portal de demônios e eclipse',
-    fw: 176, fh: 176, cols: 8, footX: 80, footY: 149, stepsPerFrame: 5, ss: 1.35, prev: 0.84,
+    fw: 176, fh: 176, cols: 8, footX: 80, footY: 149, stepsPerFrame: 4, ss: 1.35, prev: 0.84,
     tags: {
       idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [16, 23], death: [24, 31],
       atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
@@ -1858,6 +1858,11 @@ function startAttack(type, combo) {
   A.type = type; A.combo = combo; A.dur = d.dur; A.t = 1;
   A.lastType = type; A.lastCombo = combo;
   A.serial = ++HIT_SEQ;
+  // O Necromante deixa um rastro de vazio na ponta do cajado em cada golpe.
+  if (CUR.id === 'necromante' && typeof VOID_VFX !== 'undefined') {
+    const sy = type === 'up' ? GROUND - 72 : type === 'down' ? GROUND - 20 : GROUND - 46;
+    VOID_VFX.push({ kind: 'slash', x: P.x, y: sy, dir: P.facing, t: 0, dur: 20 });
+  }
 }
 
 // Alcance visível de cada frame de ataque (unidades lógicas, a partir dos pés), por personagem.
@@ -3493,12 +3498,13 @@ function drawVoidRifts() {
     ctx.globalAlpha = 0.92;
     ctx.drawImage(VOID_RIFT_IMG, col * 256, row * 256, 256, 256,
                   -VOID_RIFT_CELL.footX / ss, -VOID_RIFT_CELL.footY / ss, 256 / ss, 256 / ss);
-    // Anel de energia no chão, pulsando com a abertura.
+    // Anel de energia no chão, pulsando com a abertura (menor nas fendas do eclipse).
     const pulso = Math.sin(Math.min(1, k) * Math.PI);
+    const anel = (r.scale || 1);
     ctx.strokeStyle = 'rgba(196,118,255,0.8)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 18 + 28 * pulso, (18 + 28 * pulso) * 0.30, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, (18 + 28 * pulso) * anel, (18 + 28 * pulso) * anel * 0.30, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -3523,11 +3529,11 @@ function drawVoidMinions() {
     // Aura roxa atrás do corpo.
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const gr = ctx.createRadialGradient(px, py - 8, 3, px, py - 8, 30);
-    gr.addColorStop(0, `rgba(156,72,255,${0.24 * alpha})`);
+    const gr = ctx.createRadialGradient(px, py - 8, 3, px, py - 8, 24);
+    gr.addColorStop(0, `rgba(156,72,255,${0.16 * alpha})`);
     gr.addColorStop(1, 'rgba(156,72,255,0)');
     ctx.fillStyle = gr;
-    ctx.beginPath(); ctx.arc(px, py - 8, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py - 8, 24, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.save();
     ctx.translate(px, py);
@@ -3621,6 +3627,26 @@ function drawVoidFx() {
         ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 3, my - 18); ctx.stroke();
         ctx.fillStyle = 'rgba(248,226,255,0.95)';
         ctx.beginPath(); ctx.arc(mx, my, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (e.kind === 'slash') {
+      const kk = e.t / e.dur;
+      const raio = 20 + 18 * Math.min(1, e.t / 6);
+      ctx.save();
+      ctx.translate(Math.round(e.x + e.dir * 14), Math.round(e.y));
+      ctx.scale(e.dir, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, 1 - kk);
+      ctx.strokeStyle = 'rgba(198,112,255,0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, raio, -0.8, 1.0); ctx.stroke();
+      ctx.strokeStyle = 'rgba(250,232,255,0.95)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, raio - 2.5, -0.72, 0.92); ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = -0.6 + i * 0.5;
+        ctx.fillStyle = 'rgba(220,170,255,0.9)';
+        ctx.fillRect(Math.cos(a) * (raio + 1) - 1, Math.sin(a) * (raio + 1) - 1, 2, 2);
       }
       ctx.restore();
     } else if (e.kind === 'hit' || e.kind === 'burst') {
@@ -4210,7 +4236,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.79"></script>
-<script src="ui.js?v=2.79"></script>
+<script src="items.js?v=2.80"></script>
+<script src="ui.js?v=2.80"></script>
 </body>
 </html>

@@ -92,6 +92,97 @@ let lastPartyAt = 0, lastQuickAt = 0, lastBossAt = 0, lastHudAt = 0, lastNoticeA
 let lastBossHtml = '', lastNoticeHtml = '';
 const previewBoxes = new Map();
 const TOASTS = [];
+/* ---------- trilha sonora ---------- */
+// Menu: funeral march · Castelo: batalha · Floresta/pântano: caçada · Chefes: valsa macabra.
+function desiredMusic() {
+  if (!RUN_ACTIVE || UI_SCREEN === 'menu' || UI_SCREEN === 'select' || UI_SCREEN === 'market' || TEAM_DOWN) return 'menu';
+  if (MONSTERS.some((m) => m.boss && !m.dead)) return 'boss';
+  if (SCENE === 'eyes' || SCENE === 'ghost' || SCENE === 'village') return 'forest';
+  return 'combat';
+}
+const Music = {
+  baseVolume: 0.45,
+  fadeDur: 1500,
+  players: [],
+  active: 1,
+  currentKey: null,
+  desiredKey: 'menu',
+  enabled: true,
+  unlocked: false,
+  fade: null,
+  ext: 'mp3',
+  init() {
+    const probe = document.createElement('audio');
+    this.ext = probe.canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+    for (let i = 0; i < 2; i++) {
+      const a = new Audio();
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = 0;
+      this.players.push(a);
+    }
+    this.players[0].src = this.url('menu');
+    this.players[0].load();
+    const unlock = () => this.unlock();
+    document.addEventListener('pointerdown', unlock, { once: true });
+    document.addEventListener('keydown', unlock, { once: true });
+    setInterval(() => this.tick(), 100);
+  },
+  unlock() {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    this.tick();
+  },
+  url(key) { return 'audio/' + key + '.' + this.ext; },
+  startTrack(key) {
+    if (!this.unlocked || !this.enabled || this.currentKey === key) return;
+    const idx = this.active === 0 ? 1 : 0;
+    const next = this.players[idx];
+    const prev = this.players[this.active];
+    const url = this.url(key);
+    if (next.getAttribute('src') !== url) { next.src = url; next.load(); }
+    try { next.currentTime = 0; } catch (e) { /* ainda carregando */ }
+    next.volume = 0;
+    const p = next.play();
+    if (p && p.catch) p.catch(() => { /* autoplay bloqueado; tenta no próximo gesto */ });
+    this.fade = { from: prev, fromVol: prev.volume, to: next, t: 0 };
+    this.active = idx;
+    this.currentKey = key;
+  },
+  tick() {
+    this.enabled = !(typeof OPTIONS !== 'undefined' && OPTIONS.music === false);
+    this.desiredKey = desiredMusic();
+    if (!this.unlocked) return;
+    if (!this.enabled) {
+      for (const p of this.players) {
+        p.volume = Math.max(0, p.volume * 0.8);
+        if (p.volume < 0.01) p.pause();
+      }
+      this.currentKey = null;
+      this.fade = null;
+      return;
+    }
+    if (this.currentKey !== this.desiredKey) this.startTrack(this.desiredKey);
+    const duck = (UI_SCREEN === 'game' && UI_PANEL) ? 0.35 : 1;
+    const target = this.baseVolume * duck;
+    if (this.fade) {
+      this.fade.t += 100 / this.fadeDur;
+      const k = Math.min(1, this.fade.t);
+      this.fade.to.volume = target * k;
+      this.fade.from.volume = this.fade.fromVol * (1 - k);
+      if (k >= 1) {
+        this.fade.from.pause();
+        try { this.fade.from.currentTime = 0; } catch (e) { /* sem mídia */ }
+        this.fade.from.volume = 0;
+        this.fade = null;
+      }
+    } else {
+      const p = this.players[this.active];
+      if (p) p.volume += (target - p.volume) * 0.2;
+    }
+  }
+};
+
 const DESC = {
   crimson: 'Assassino encapuzado. Cortes rápidos, dança de lâminas e um manto de sangue.',
   huntress: 'Duelista ciborgue com lâmina de plasma. Cortes rápidos de energia.',
@@ -1238,6 +1329,7 @@ function renderOptions() {
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
+    row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
@@ -1246,7 +1338,8 @@ function renderOptions() {
     </div>`;
 }
 function toggleOption(key) {
-  if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  if (key === 'music') OPTIONS.music = OPTIONS.music === false;
+  else if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
   else if (key === 'scene') {
     const ordem = ['castle', 'lava', 'unknown'];
     const i = Math.max(0, ordem.indexOf(OPTIONS.scene));
@@ -2122,6 +2215,7 @@ function initUI() {
   initPool();
   buildEmbers();
   bindEvents();
+  Music.init();
   renderMenu();
   setScreen('menu');
   updateHUD(performance.now(), true);
