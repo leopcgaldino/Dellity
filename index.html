@@ -523,17 +523,32 @@ const CHARS = [
     }
   },
   {
-    // Anjo samurai caído: sprite de lado gerado no PixelLab a partir da referência do
-    // usuário. Asas negras, cabelo branco, katana e armadura roxa/dourada. Cada linha
-    // tem 8 quadros: idle, walk, run, death, golpe rápido, guardar a espada e as quatro
-    // habilidades de sangue. Direção leste; o oeste é espelhado pelo jogo.
+    // Anjo samurai caído (Fallen Blood Samurai): folha PixelLab de 8 colunas, 11 linhas, 192px.
+    // Ordem dos quadros: idle 0-7, walk 8-15, run 16-23, attack_v2 24-32, grito_trovão 33-41,
+    // esquiva 42-50, asa_golpe 51-59, pulo_aéreo 60-68, sk_exec2 69-76, death 77-84.
+    // Direção leste; o oeste é espelhado pelo jogo.
     id: 'samurai', name: 'Kael', src: 'samurai.png', sul: 'sul_samurai.png',
     classe: 'SAMURAI', cor: '#ff4d5e', papel: 'Anjo caído: cortes rápidos de katana, dash sangrento e magias de sangue',
     fw: 192, fh: 192, cols: 8, footX: 90, footY: 155, stepsPerFrame: 4, ss: 1.3, prev: 0.86,
     tags: {
-      idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [48, 55], death: [24, 31],
-      atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
-      sheathe: [40, 47], sk_dash: [48, 55], sk_rain: [56, 63], sk_seal: [64, 71], sk_exec: [72, 79]
+      idle: [0, 7], walk: [8, 15], run: [16, 23], death: [77, 84],
+      atk1: [24, 32], atk2: [24, 32], atk3: [24, 32], atk4: [24, 32],
+      sheathe: [42, 50], dash: [42, 50], jump: [60, 68],
+      sk_dash: [51, 59], sk_rain: [33, 41], sk_seal: [69, 76], sk_exec: [60, 68]
+    }
+  },
+  {
+    // Samurai Relâmpago (PixelLab, 216px): ninja de katana com raios amarelos. Folha de 8 colunas,
+    // 9 quadros por linha: idle 0-8, walk 9-17, golpe 18-26, hit 27-35, death 36-44,
+    // Relâmpago Descendente 45-57 e Tornado de Relâmpago 58-70. Direção leste; o oeste é espelhado.
+    id: 'relampago', name: 'Samurai Relâmpago', short: 'Relâmpago', src: 'relampago_sheet.png', sul: 'sul_relampago.png',
+    classe: 'SAMURAI', cor: '#ffd23f', papel: 'Ninja de relâmpago: katana veloz, descida elétrica e tornado de raios',
+    fw: 216, fh: 216, cols: 8, footX: 100, footY: 185, stepsPerFrame: 4, ss: 1.65, prev: 0.86,
+    tags: {
+      idle: [0, 8], walk: [9, 17], run: [9, 17], dash: [9, 17],
+      atk1: [18, 26], atk2: [18, 26], atk3: [18, 26], atk4: [18, 26],
+      hit: [27, 35], death: [36, 44],
+      sk_dash: [18, 26], sk_rain: [58, 70], sk_seal: [45, 57], sk_exec: [45, 57]
     }
   },
   {
@@ -1804,6 +1819,13 @@ const ABIL = {
     { key: 's', tag: 'sk_rain', nome: 'Chuva de Sangue', sub: 'chuva', info: '2d8 · chuva de sangue por 3s', dur: 70, cd: 165, cost: 30, box: [-48, -64, 128, -2], from: 0.35, to: 0.8, dice: [2, 8], stun: 24, icon: 'icons/abilities2/necromancer_9.png', bloodFx: 'rain', bloodZone: { radius: 92, dur: 180, tick: 30, dice: [2, 6] }, eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
     { key: 'd', tag: 'sk_seal', nome: 'Selo de Sangue', sub: 'selo', info: '2d10 · cura 18% · equipe +20% dano', dur: 64, cd: 230, cost: 38, box: [-40, -66, 120, -2], from: 0.35, to: 0.78, dice: [2, 10], stun: 36, icon: 'icons/abilities/necromancer_7.png', bloodFx: 'seal', eff: { who: 'team', heal: 0.18, dmg: 1.2, ticks: 360, label: 'SELO DE SANGUE' } },
     { key: 'f', tag: 'sk_exec', nome: 'Execução Escarlate', sub: 'execução', info: '5d10 · atordoa 1,2s · equipe +30% dano', dur: 96, cd: 340, cost: 55, box: [-72, -80, 152, -2], from: 0.35, to: 0.85, dice: [5, 10], stun: 72, icon: 'icons/abilities3/warrior_7.png', bloodFx: 'execute', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+  ],
+  // Samurai Relâmpago: corte veloz, raio de sangue elétrico, descida do relâmpago e tornado.
+  relampago: [
+    { key: 'a', tag: 'sk_dash', nome: 'Corte Veloz', sub: 'corte', info: '2d8 · golpe rápido com a katana', dur: 40, cd: 70, box: [6, -48, 60, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities/rogue_7.png', melee: true, eff: { who: 'self', agi: 1.25, ticks: 240, label: 'AGI +25%' } },
+    { key: 's', tag: 'sk_rain', nome: 'Tornado de Relâmpago', sub: 'tornado', info: '2d6 · raios giratórios ao redor', dur: 64, cd: 150, cost: 25, box: [-44, -70, 56, -4], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities2/necromancer_9.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
+    { key: 'd', tag: 'sk_seal', nome: 'Relâmpago Descendente', sub: 'descida', info: '3d8 · raio no chão, atordoa 0,6s', dur: 64, cd: 200, cost: 35, box: [-20, -70, 90, -2], from: 0.35, to: 0.8, dice: [3, 8], stun: 36, icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.15, ticks: 360, label: 'EQUIPE DANO +15%' } },
+    { key: 'f', tag: 'sk_exec', nome: 'Trovão Final', sub: 'trovão', info: '4d8 · atordoa 1s · equipe +30% dano', dur: 96, cd: 320, cost: 50, box: [-72, -80, 152, -2], from: 0.35, to: 0.85, dice: [4, 8], stun: 60, icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
   ],
   // Combat Walker: pisão hidráulico, sobrecarga e blindagem reativa.
   walker: [
