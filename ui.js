@@ -1265,7 +1265,8 @@ function toggleOption(key) {
 
 /* ---------- testar bosses ---------- */
 function bossPreviewFrame(c) {
-  if (c.still || c.general || c.baby) return 0;
+  if (c.general) return 40;   // pose frontal do corte, mais legível que a asa do idle
+  if (c.still || c.baby) return 0;
   return c.tags && c.tags.idle ? c.tags.idle[0] : 0;
 }
 function renderBossPicker() {
