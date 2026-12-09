@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.80">
+<link rel="stylesheet" href="ui.css?v=2.81">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.80 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.81 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -337,9 +337,11 @@
       <h2>CRÉDITOS</h2>
       <div class="credits-line"><span>Personagens e casas</span><b>elie automata</b></div>
       <div class="credits-line"><span>Crimson Hood Assassin e Orc Warmaster</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Combat Walker e Recon Drone</span><b>elie automata</b></div>
       <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Morvane, o Arconte do Vazio (Necromante)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
+      <div class="credits-line"><span>Kael, o Anjo Samurai Caído (Samurai)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
@@ -517,6 +519,45 @@ const CHARS = [
       idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [16, 23], death: [24, 31],
       atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
       vd_lance: [40, 47], vd_nova: [48, 55], vd_portal: [56, 63], vd_eclipse: [64, 71]
+    }
+  },
+  {
+    // Anjo samurai caído: sprite de lado gerado no PixelLab a partir da referência do
+    // usuário. Asas negras, cabelo branco, katana e armadura roxa/dourada. Cada linha
+    // tem 8 quadros: idle, walk, run, death, golpe rápido, guardar a espada e as quatro
+    // habilidades de sangue. Direção leste; o oeste é espelhado pelo jogo.
+    id: 'samurai', name: 'Kael', src: 'samurai.png', sul: 'sul_samurai.png',
+    classe: 'SAMURAI', cor: '#ff4d5e', papel: 'Anjo caído: cortes rápidos de katana, dash sangrento e magias de sangue',
+    fw: 192, fh: 192, cols: 8, footX: 96, footY: 170, stepsPerFrame: 4, ss: 1.55, prev: 0.86,
+    tags: {
+      idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [48, 55], death: [24, 31],
+      atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
+      sheathe: [40, 47], sk_dash: [48, 55], sk_rain: [56, 63], sk_seal: [64, 71], sk_exec: [72, 79]
+    }
+  },
+  {
+    // Combat Walker (FREE, elie automata): quadrúpede blindado, 256px, direção leste espelhada.
+    // 5 animações: idle, walk, hydraulic slam, reactor charge e death.
+    id: 'walker', name: 'Combat Walker', short: 'Walker', src: 'walker_sheet.png', sul: 'sul_walker.png',
+    classe: 'MÁQUINA', cor: '#d9a441', papel: 'Máquina de guerra quadrúpede: pisão hidráulico e sobrecarga do reator',
+    fw: 160, fh: 160, cols: 16, footX: 75.5, footY: 113, stepsPerFrame: 4, ss: 0.9, prev: 0.85,
+    tags: {
+      idle: [0, 14], walk: [15, 29], run: [15, 29], dash: [15, 29], jump: [0, 14],
+      atk1: [30, 45], atk2: [30, 45], atk3: [30, 45], atk4: [30, 45],
+      slam: [30, 45], reactor: [46, 61], hit: [0, 14], death: [62, 77]
+    }
+  },
+  {
+    // Recon Drone (FREE, elie automata): quadrúpede de reconhecimento, 256px, direção leste espelhada.
+    // 9 animações: idle, walk, jump, optic pulse, recon, anchored signal, dominion, tri-lens e death.
+    id: 'drone', name: 'Recon Drone', short: 'Drone', src: 'drone_sheet.png', sul: 'sul_drone.png',
+    classe: 'BATEDOR', cor: '#8fd8ff', papel: 'Drone quadrúpede: pulso óptico, sensores e matriz de vigilância',
+    fw: 160, fh: 160, cols: 16, footX: 79, footY: 114, stepsPerFrame: 4, ss: 0.9, prev: 0.85,
+    tags: {
+      idle: [0, 13], walk: [14, 24], run: [14, 24], dash: [14, 24], jump: [25, 34],
+      atk1: [35, 50], atk2: [67, 82], atk3: [99, 114], atk4: [83, 98],
+      optic: [35, 50], recon: [51, 66], signal: [67, 82], dominion: [83, 98], trilens: [99, 114],
+      hit: [0, 13], death: [115, 130]
     }
   }
 ];
@@ -1582,6 +1623,7 @@ function makePlayer() {
     roll: { t: 0, cd: 0 },
     atk: { t: 0, dur: 0, type: 'stand', combo: 0, lastType: null, lastCombo: 0, window: 0 },
     act: { name: null, t: 0, dur: 0 },     // ações extras (arremesso, bomba de fumaça, golpe sombrio, corte ascendente)
+    sheatheT: 0,                           // floritura de guardar a katana (samurai)
     hitT: 0,                               // tempo restante da reação a dano
     hp: 100, maxHp: 100,                   // imortal: o dano nunca leva abaixo de 1
     lockT: 0, freeT: 0, immuneT: 0,        // anti-travamento: tempo preso, tempo livre, imunidade
@@ -1629,6 +1671,7 @@ function initPool() {
   TEAM_ESS_MAX = 100 * allFighters().length;
   TEAM_ESS = TEAM_ESS_MAX;
   clearVoidSummons();
+  clearSamuraiFx();
   syncPool();
 }
 function damagePool(amount) {
@@ -1665,6 +1708,7 @@ function teamDown() {
   for (const f of TEAM_AI) { f.atk.t = 0; f.ab = null; f.walking = false; }
   MONSTERS.forEach((m) => { m.target = null; });
   clearVoidSummons();
+  clearSamuraiFx();
   npcSay('A companhia caiu. A noite venceu.');
 }
 
@@ -1747,6 +1791,29 @@ const ABIL = {
     { key: 's', tag: 'vd_nova', nome: 'Nova do Vazio', sub: 'nova', info: '2d10 · atordoa 0,8s', dur: 60, cd: 155, cost: 30, box: [-46, -62, 126, -2], from: 0.3, to: 0.8, dice: [2, 10], stun: 48, icon: 'icons/abilities3/necromancer_4.png', fx: 'nova', eff: { who: 'self', def: 0.8, ticks: 300, label: 'DEFESA +20%' } },
     { key: 'd', tag: 'vd_portal', nome: 'Portal do Vazio', sub: 'portal', info: 'invoca até 3 demônios · equipe +15% dano', dur: 76, cd: 280, cost: 40, box: [8, -48, 60, -8], from: 0.35, to: 0.75, dice: [1, 6], summon: 3, icon: 'icons/abilities/necromancer_3.png', fx: 'portal', eff: { who: 'team', dmg: 1.15, ticks: 420, label: 'DEMÔNIOS DO VAZIO' } },
     { key: 'f', tag: 'vd_eclipse', nome: 'Eclipse do Vazio', sub: 'eclipse', info: '4d10 · atordoa 1,2s · equipe +35% dano', dur: 94, cd: 340, cost: 60, box: [-62, -72, 146, -2], from: 0.35, to: 0.85, dice: [4, 10], stun: 72, icon: 'icons/abilities2/necromancer_5.png', fx: 'eclipse', eff: { who: 'team', dmg: 1.35, ticks: 480, label: 'EQUIPE DANO +35%' } }
+  ],
+  // Anjo samurai caído: cortes rápidos de katana e quatro artes de sangue.
+  // O Corte Relâmpago avança em dash, atravessa vários inimigos e termina
+  // guardando a espada (a animação de sheathe roda logo depois do golpe).
+  samurai: [
+    { key: 'a', tag: 'sk_dash', nome: 'Corte Relâmpago', sub: 'relâmpago', info: '3d8 em dash · atinge vários · guarda a espada', dur: 64, cd: 110, cost: 20, box: [-12, -58, 70, -4], from: 0.16, to: 0.68, dice: [3, 8], dash: 3.1, sheathe: true, icon: 'icons/abilities/rogue_7.png', bloodFx: 'dash', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 's', tag: 'sk_rain', nome: 'Chuva de Sangue', sub: 'chuva', info: '2d8 · chuva de sangue por 3s', dur: 70, cd: 165, cost: 30, box: [-48, -64, 128, -2], from: 0.35, to: 0.8, dice: [2, 8], stun: 24, icon: 'icons/abilities2/necromancer_9.png', bloodFx: 'rain', bloodZone: { radius: 92, dur: 180, tick: 30, dice: [2, 6] }, eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
+    { key: 'd', tag: 'sk_seal', nome: 'Selo de Sangue', sub: 'selo', info: '2d10 · cura 18% · equipe +20% dano', dur: 64, cd: 230, cost: 38, box: [-40, -66, 120, -2], from: 0.35, to: 0.78, dice: [2, 10], stun: 36, icon: 'icons/abilities/necromancer_7.png', bloodFx: 'seal', eff: { who: 'team', heal: 0.18, dmg: 1.2, ticks: 360, label: 'SELO DE SANGUE' } },
+    { key: 'f', tag: 'sk_exec', nome: 'Execução Escarlate', sub: 'execução', info: '5d10 · atordoa 1,2s · equipe +30% dano', dur: 96, cd: 340, cost: 55, box: [-72, -80, 152, -2], from: 0.35, to: 0.85, dice: [5, 10], stun: 72, icon: 'icons/abilities3/warrior_7.png', bloodFx: 'execute', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+  ],
+  // Combat Walker: pisão hidráulico, sobrecarga e blindagem reativa.
+  walker: [
+    { key: 'a', tag: 'slam', nome: 'Pisão Hidráulico', sub: 'pisão', info: '2d8 · atordoa 0,6s', dur: 48, cd: 90, box: [4, -40, 52, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 36, icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.85, ticks: 300, label: 'DEFESA +15%' } },
+    { key: 's', tag: 'reactor', nome: 'Sobrecarga do Reator', sub: 'reator', info: '1d10 · equipe +20% dano', dur: 50, cd: 160, box: [-12, -50, 50, -2], from: 0.3, to: 0.8, dice: [1, 10], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.2, ticks: 420, label: 'EQUIPE DANO +20%' } },
+    { key: 'd', tag: 'slam', nome: 'Impacto Sísmico', sub: 'sísmico', info: '3d8 · atordoa 0,9s', dur: 54, cd: 150, box: [-8, -46, 64, -2], from: 0.3, to: 0.82, dice: [3, 8], stun: 54, icon: 'icons/abilities/warrior_5.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 300, label: 'DANO +30%' } },
+    { key: 'f', tag: 'reactor', nome: 'Blindagem Reativa', sub: 'blindagem', info: '1d6 · equipe -20% dano', dur: 58, cd: 210, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'EQUIPE DEFESA +20%' } }
+  ],
+  // Recon Drone: pulso óptico, sensores, rajada ancorada e domínio de vigilância.
+  drone: [
+    { key: 'a', tag: 'optic', nome: 'Pulso Óptico', sub: 'pulso', info: '2d6 · perfura à distância', dur: 48, cd: 80, box: [-6, -52, 96, -2], from: 0.25, to: 0.8, dice: [2, 6], icon: 'icons/abilities2/necromancer_7.png', eff: { who: 'self', dmg: 1.15, ticks: 300, label: 'DANO +15%' } },
+    { key: 's', tag: 'recon', nome: 'Calibração de Sensores', sub: 'sensores', info: '1d4 · equipe +25% agi · +20 essência', dur: 52, cd: 150, box: [-20, -50, 48, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities/rogue_5.png', eff: { who: 'team', agi: 1.25, essence: 20, ticks: 360, label: 'EQUIPE AGI +25%' } },
+    { key: 'd', tag: 'signal', nome: 'Rajada Ancorada', sub: 'rajada', info: '2d8 · atordoa 0,5s', dur: 56, cd: 150, box: [-24, -56, 76, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 30, icon: 'icons/abilities/necromancer_4.png', eff: { who: 'self', def: 0.85, ticks: 300, label: 'DEFESA +15%' } },
+    { key: 'f', tag: 'dominion', nome: 'Domínio de Vigilância', sub: 'vigilância', info: '3d8 · equipe +25% dano', dur: 62, cd: 260, box: [-36, -60, 100, -2], from: 0.3, to: 0.82, dice: [3, 8], icon: 'icons/abilities3/necromancer_5.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
   ]
 };
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
@@ -1820,6 +1887,8 @@ function applyAbilityEffect(ab, f) {
   // habilidade não tem buff (por exemplo, o portal e o eclipse).
   if (ab.summon) summonVoidMinions(f, ab.summon);
   if (ab.fx) spawnVoidFx(ab.fx, f, ab);
+  if (ab.bloodFx) spawnSamuraiFx(ab.bloodFx, f, ab);
+  if (ab.bloodZone) spawnBloodZone(f.x, f.facing || 1, ab.bloodZone, f.ci);
   const ef = ab.eff;
   if (!ef) return;
   const alvos = ef.who === 'team' ? allFighters() : [f];
@@ -1858,10 +1927,10 @@ function startAttack(type, combo) {
   A.type = type; A.combo = combo; A.dur = d.dur; A.t = 1;
   A.lastType = type; A.lastCombo = combo;
   A.serial = ++HIT_SEQ;
-  // O Necromante deixa um rastro de vazio na ponta do cajado em cada golpe.
-  if (CUR.id === 'necromante' && typeof VOID_VFX !== 'undefined') {
+  // O Necromante deixa um rastro de vazio; o samurai, um corte de sangue.
+  if (typeof VOID_VFX !== 'undefined' && (CUR.id === 'necromante' || CUR.id === 'samurai')) {
     const sy = type === 'up' ? GROUND - 72 : type === 'down' ? GROUND - 20 : GROUND - 46;
-    VOID_VFX.push({ kind: 'slash', x: P.x, y: sy, dir: P.facing, t: 0, dur: 20 });
+    VOID_VFX.push({ kind: 'slash', blood: CUR.id === 'samurai', x: P.x, y: sy, dir: P.facing, t: 0, dur: 20 });
   }
 }
 
@@ -2304,7 +2373,7 @@ function bossSmash(m) {
     gainEssence(6);
     DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '3d8', col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
     if (f === P) {
-      P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
+      P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
     } else {
       f.flash = 10; f.ab = null; f.atk.t = 0;
     }
@@ -2367,7 +2436,7 @@ function serafDamage(f, base, dice, srcX) {
   damagePool(dmg);
   DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
   if (f === P) {
-    P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
+    P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
   } else {
     f.flash = 10; f.ab = null; f.atk.t = 0;
   }
@@ -2855,7 +2924,10 @@ const ATTR_BASE = {
   magister: { for: 3, vit: 2, agi: 4 },
   hierofante: { for: 3, vit: 3, agi: 3 },
   guardiao: { for: 3, vit: 5, agi: 2 },
-  necromante: { for: 4, vit: 2, agi: 3 }
+  necromante: { for: 4, vit: 2, agi: 3 },
+  samurai: { for: 5, vit: 3, agi: 3 },
+  walker: { for: 5, vit: 5, agi: 1 },
+  drone: { for: 2, vit: 3, agi: 6 }
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -3024,6 +3096,7 @@ function toggleFight() {
 // ===== Equipe: personagens controlados pelo computador =====
 // O personagem controlado pelo jogador é P; os outros da equipe ficam em TEAM_AI.
 const ALLY_DUR = 36, ALLY_HIT_AT = 18, ALLY_COOLDOWN = 50;
+const SHEATHE_DUR = 26;   // duração da floritura de guardar a katana do samurai
 let ALLY_SERIAL = 0;
 let TEAM_AI = [];
 function makeFighter(ci, x, slot) {
@@ -3032,6 +3105,7 @@ function makeFighter(ci, x, slot) {
     ci, slot, x, facing: -1, hp: mx, maxHp: mx, essence: 100, essenceMax: 100,
     cd: 0, walking: false, walkT: 0, flash: 0,
     atk: { t: 0, serial: 0 },
+    sheatheT: 0,     // floritura de guardar a katana (samurai)
     ab: null,        // conjuração de habilidade em andamento
     cool: {},        // recarga de cada habilidade
     fx: newFx(),     // efeitos ativos (dano, velocidade, defesa, regeneração)
@@ -3108,13 +3182,22 @@ function updateFighter(A) {
   // Habilidade em conjuração: o dano sai no meio da animação
   if (A.ab) {
     A.ab.t++;
-    if (A.ab.t === Math.round(A.ab.dur * 0.5)) {
-      const ab = A.ab.ab;
+    const ab = A.ab.ab;
+    // Corte Relâmpago do samurai: o aliado também avança e corta quem encontra.
+    if (ab.dash && A.ab.t > A.ab.dur * 0.15 && A.ab.t < A.ab.dur * 0.62) {
+      A.x = clamp(A.x + A.facing * ab.dash, 14, W - 14);
       allyHit(A, A.ab.serial, ab.box[0], ab.box[2], ab.dice, ab.melee, ab.stun || 0);
     }
-    if (A.ab.t >= A.ab.dur) A.ab = null;
+    if (A.ab.t === Math.round(A.ab.dur * 0.5)) {
+      allyHit(A, A.ab.serial, ab.box[0], ab.box[2], ab.dice, ab.melee, ab.stun || 0);
+    }
+    if (A.ab.t >= A.ab.dur) {
+      if (ab.sheathe) A.sheatheT = SHEATHE_DUR;
+      A.ab = null;
+    }
     return;
   }
+  if (A.sheatheT > 0) { A.sheatheT--; return; }
   if (A.atk.t > 0) {
     A.atk.t++;
     if (A.atk.t === ALLY_HIT_AT) allyHit(A, A.atk.serial, -4, 30, [1, 6]);
@@ -3166,7 +3249,11 @@ function drawFighter(A) {
   const c = CHARS[A.ci];
   if (!(c.img.complete && c.img.naturalWidth)) return;
   let fr;
-  if (A.ab) {
+  if (A.sheatheT > 0 && c.tags.sheathe) {
+    const t = animTag(c, 'sheathe'), n = t[1] - t[0] + 1;
+    const k = 1 - A.sheatheT / SHEATHE_DUR;
+    fr = t[0] + Math.min(n - 1, Math.floor(Math.max(0, k) * n));
+  } else if (A.ab) {
     const t = animTag(c, A.ab.tag), n = t[1] - t[0] + 1;
     fr = t[0] + Math.min(n - 1, Math.floor(A.ab.t / A.ab.dur * n));
   } else if (A.atk.t > 0) {
@@ -3228,7 +3315,7 @@ function monsterStrike(m, alvo) {
     const guard = guardMul(m.x);
     const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(P, 'def') * guard));
     damagePool(dmg);
-    P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
+    P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
     gainEssence(4);
     DMG_POPS.push({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
     return true;
@@ -3314,7 +3401,7 @@ function updateProjectiles() {
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(f, 'def')));
       damagePool(dmg);
       f.flash = 6;
-      if (f === P) { P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0; }
+      if (f === P) { P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0; }
       DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
       p.dead = true;
       break;
@@ -3637,15 +3724,18 @@ function drawVoidFx() {
       ctx.scale(e.dir, 1);
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = Math.max(0, 1 - kk);
-      ctx.strokeStyle = 'rgba(198,112,255,0.9)';
+      const c1 = e.blood ? 'rgba(255,42,58,0.92)' : 'rgba(198,112,255,0.9)';
+      const c2 = e.blood ? 'rgba(255,214,216,0.95)' : 'rgba(250,232,255,0.95)';
+      const c3 = e.blood ? 'rgba(255,120,128,0.9)' : 'rgba(220,170,255,0.9)';
+      ctx.strokeStyle = c1;
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, raio, -0.8, 1.0); ctx.stroke();
-      ctx.strokeStyle = 'rgba(250,232,255,0.95)';
+      ctx.strokeStyle = c2;
       ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(0, 0, raio - 2.5, -0.72, 0.92); ctx.stroke();
       for (let i = 0; i < 4; i++) {
         const a = -0.6 + i * 0.5;
-        ctx.fillStyle = 'rgba(220,170,255,0.9)';
+        ctx.fillStyle = c3;
         ctx.fillRect(Math.cos(a) * (raio + 1) - 1, Math.sin(a) * (raio + 1) - 1, 2, 2);
       }
       ctx.restore();
@@ -3666,6 +3756,199 @@ function drawVoidFx() {
       }
       ctx.fillStyle = 'rgba(226,182,255,0.9)';
       ctx.beginPath(); ctx.arc(0, 0, Math.max(1, raio * 0.36), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+// ===== Anjo Samurai: efeitos e zonas de sangue =====
+let SAMURAI_FX = [];
+let BLOOD_ZONES = [];
+
+function spawnSamuraiFx(kind, f, ab) {
+  const base = { x: f.x, y: GROUND, dir: f.facing || 1, t: 0 };
+  if (kind === 'dash') SAMURAI_FX.push({ ...base, kind, dur: 40 });
+  else if (kind === 'rain') SAMURAI_FX.push({ ...base, kind, dur: 196 });
+  else if (kind === 'seal') SAMURAI_FX.push({ ...base, kind, dur: 90 });
+  else if (kind === 'execute') SAMURAI_FX.push({ ...base, kind, dur: 124 });
+}
+
+// A Chuva de Sangue deixa uma poça que fere os inimigos a cada 0,5 s.
+function spawnBloodZone(x, dir, z, ci) {
+  BLOOD_ZONES.push({
+    x: clamp(x + (dir || 1) * 24, 38, W - 38), t: 0,
+    dur: z.dur || 180, radius: z.radius || 90, tick: z.tick || 30,
+    next: 0, dice: z.dice || [2, 6], ci: ci !== undefined ? ci : P.ci
+  });
+}
+
+function updateSamuraiFx() {
+  for (const e of SAMURAI_FX) e.t++;
+  SAMURAI_FX = SAMURAI_FX.filter((e) => e.t < e.dur);
+  for (const z of BLOOD_ZONES) {
+    z.t++;
+    if (z.t >= z.next) {
+      z.next += z.tick;
+      for (const m of MONSTERS) {
+        if (m.dead || Math.abs(m.x - z.x) > z.radius) continue;
+        const dmg = hurtMonster(m, rollDice(z.dice[0], z.dice[1]));
+        m.flash = 8;
+        if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
+        DMG_POPS.push({ x: m.x, t: 0, text: `-${dmg}`, dice: 'sangue', col: '#ff6b7a' });
+        gainEssence(2);
+        if (!m.dead && m.hp <= 0) {
+          m.dead = true; m.deadT = 0; m.killer = z.ci;
+          dropLootFor(m);
+        }
+      }
+    }
+  }
+  BLOOD_ZONES = BLOOD_ZONES.filter((z) => z.t < z.dur);
+}
+
+function clearSamuraiFx() {
+  SAMURAI_FX = [];
+  BLOOD_ZONES = [];
+}
+
+function drawBloodPools() {
+  for (const z of BLOOD_ZONES) {
+    const k = Math.min(1, z.t / z.dur);
+    ctx.save();
+    ctx.translate(Math.round(z.x), GROUND);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(120,0,22,${0.34 * (1 - k * 0.55)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, z.radius * 0.86, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const rr = z.radius * 0.35 + ((z.t * 0.9 + i * 23) % (z.radius * 0.6));
+      ctx.strokeStyle = `rgba(255,52,68,${0.28 * (1 - rr / (z.radius * 0.95)) * (1 - k)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, -2, rr, rr * 0.12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawSamuraiFx() {
+  for (const e of SAMURAI_FX) {
+    const k = Math.min(1, e.t / e.dur);
+    if (e.kind === 'dash') {
+      ctx.save();
+      ctx.translate(Math.round(e.x), GROUND - 48);
+      ctx.scale(e.dir, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = ['rgba(150,0,28,0.8)', 'rgba(255,48,64,0.9)', 'rgba(255,210,214,0.95)'][i];
+        ctx.lineWidth = [5, 2.4, 1][i];
+        ctx.beginPath();
+        for (let x = -76; x <= 70; x += 4) {
+          const y = Math.sin(x * 0.2 + e.t * 0.6 + i * 1.4) * (2 - i * 0.5);
+          if (x === -76) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,76,88,0.95)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(20, 0, 36, -1.0, 1.05); ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = -0.7 + i * 0.3;
+        ctx.fillStyle = 'rgba(255,178,182,0.9)';
+        ctx.fillRect(Math.cos(a) * (42 + (e.t + i * 7) % 26), Math.sin(a) * (30 + (e.t + i * 5) % 18), 2, 2);
+      }
+      ctx.restore();
+    } else if (e.kind === 'rain') {
+      const fade = Math.min(1, e.t / 18) * Math.max(0, 1 - Math.max(0, (k - 0.75) / 0.25));
+      ctx.save();
+      ctx.globalAlpha = fade * 0.22;
+      ctx.fillStyle = '#3a000c';
+      ctx.fillRect(0, -100, W, 196);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade;
+      for (let i = 0; i < 34; i++) {
+        const x = e.x + Math.sin(i * 1.73) * 92 + ((i * 31) % 17);
+        const y = -70 + ((e.t * 3.4 + i * 37) % 190);
+        ctx.strokeStyle = i % 3 ? 'rgba(170,0,26,0.8)' : 'rgba(255,70,86,0.9)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 1, y + 10); ctx.stroke();
+      }
+      // respingos no chão
+      for (let i = 0; i < 7; i++) {
+        const x = e.x + Math.sin(i * 2.1 + e.t * 0.02) * 66;
+        ctx.fillStyle = 'rgba(255,44,62,0.6)';
+        ctx.beginPath(); ctx.ellipse(x, GROUND - 1, 4 + (e.t + i * 5) % 7, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (e.kind === 'seal') {
+      const fade = Math.max(0, 1 - k);
+      ctx.save();
+      ctx.translate(Math.round(e.x), GROUND - 4);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = 'rgba(255,44,62,0.95)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 42, 13, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(160,0,26,0.85)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 28, 8.5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.save();
+      ctx.rotate(e.t * 0.02);
+      ctx.strokeStyle = 'rgba(255,86,98,0.9)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 5; i++) {
+        const a = i * (Math.PI * 2 / 5) - Math.PI / 2;
+        const b = (i + 2) % 5 * (Math.PI * 2 / 5) - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 34, Math.sin(a) * 10);
+        ctx.lineTo(Math.cos(b) * 34, Math.sin(b) * 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+      for (let i = 0; i < 5; i++) {
+        const x = Math.sin(i * 1.9) * 38;
+        const hgt = 10 + 26 * Math.sin(Math.min(1, e.t / 24) * Math.PI) * (0.5 + i * 0.12);
+        ctx.fillStyle = `rgba(190,0,30,${0.55 * fade})`;
+        ctx.fillRect(x - 2, -hgt, 4, hgt);
+        ctx.fillStyle = `rgba(255,96,108,${0.8 * fade})`;
+        ctx.fillRect(x, -hgt, 1.5, hgt);
+      }
+      ctx.restore();
+    } else if (e.kind === 'execute') {
+      const fade = Math.max(0, 1 - k);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, e.t / 10) * fade * 0.30;
+      ctx.fillStyle = '#4a000d';
+      ctx.fillRect(0, -100, W, 196);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(1, e.t / 8) * fade;
+      ctx.translate(Math.round(e.x), GROUND - 55);
+      ctx.scale(e.dir, 1);
+      // asas negras/vermelhas estilizadas
+      ctx.fillStyle = 'rgba(32,0,12,0.9)';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 8, 8);
+        ctx.quadraticCurveTo(side * 54, -18, side * 78, 16);
+        ctx.quadraticCurveTo(side * 48, 18, side * 32, 34);
+        ctx.quadraticCurveTo(side * 22, 18, side * 8, 8);
+        ctx.fill();
+      }
+      for (let i = 0; i < 3; i++) {
+        const r = 34 + i * 13 + (e.t % 7);
+        ctx.strokeStyle = ['rgba(160,0,26,0.85)', 'rgba(255,48,64,0.9)', 'rgba(255,210,214,0.9)'][i];
+        ctx.lineWidth = [5, 2.6, 1.2][i];
+        ctx.beginPath(); ctx.arc(0, 0, r, -1.5, 1.5); ctx.stroke();
+      }
+      for (let i = 0; i < 8; i++) {
+        const x = (i - 3.5) * 17;
+        const y = 40 + ((e.t * 4 + i * 23) % 50);
+        ctx.fillStyle = 'rgba(255,36,54,0.75)';
+        ctx.fillRect(x, y, 2, 10);
+      }
       ctx.restore();
     }
   }
@@ -3717,6 +4000,7 @@ function updateMonsters() {
   }
   updateVoidSummons();
   updateVoidFx();
+  updateSamuraiFx();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
   MONSTERS = MONSTERS.filter((m) => {
     if (!m.dead) return true;
@@ -3992,8 +4276,23 @@ function update(e) {
   // Reação a dano e ações extras bloqueiam o movimento
   const stunned = P.hitT > 0;
   if (stunned) P.hitT--;
-  if (P.act.t > 0) { P.act.t++; if (P.act.t > P.act.dur) P.act.t = 0; }
-  const busy = stunned || P.act.t > 0;
+  if (P.act.t > 0) {
+    const actAb = P.act.ab;
+    P.act.t++;
+    // Corte Relâmpago: avança em dash enquanto a lâmina está ativa.
+    if (actAb && actAb.dash && P.act.t > P.act.dur * 0.15 && P.act.t < P.act.dur * 0.62) {
+      P.x = clamp(P.x + P.facing * actAb.dash, 12, W - 12);
+      if (P.act.t % 4 === 0) {
+        VOID_VFX.push({ kind: 'slash', blood: true, x: P.x, y: GROUND - 48, dir: P.facing, t: 0, dur: 18 });
+      }
+    }
+    if (P.act.t > P.act.dur) {
+      P.act.t = 0;
+      if (actAb && actAb.sheathe) P.sheatheT = SHEATHE_DUR;
+    }
+  }
+  if (P.sheatheT > 0) P.sheatheT--;
+  const busy = stunned || P.act.t > 0 || P.sheatheT > 0;
 
   const left = !busy && !!keys.ArrowLeft, right = !busy && !!keys.ArrowRight;
   const up = !!keys.ArrowUp;
@@ -4008,8 +4307,11 @@ function update(e) {
   if (A.t > 0) {
     A.t++;
     if (A.t > A.dur) {
+      const finishedCombo = A.type === 'stand' && A.combo === 2;
       A.t = 0;
       A.window = (A.type === 'stand' && A.combo < 2) ? 40 : 0;
+      // O samurai encerra o combo guardando a katana.
+      if (finishedCombo && CUR.id === 'samurai') P.sheatheT = SHEATHE_DUR;
     }
   }
 
@@ -4115,6 +4417,11 @@ function currentFrame() {
     const t = tagOf(P.act.name), n = t[1] - t[0] + 1;
     return t[0] + Math.min(n - 1, Math.floor(Math.min(1, P.act.t / P.act.dur) * n));
   }
+  if (P.sheatheT > 0 && CUR.tags.sheathe) {
+    const t = tagOf('sheathe'), n = t[1] - t[0] + 1;
+    const k = 1 - P.sheatheT / SHEATHE_DUR;
+    return t[0] + Math.min(n - 1, Math.floor(Math.max(0, k) * n));
+  }
   if (A.t > 0) {
     const d = ATK[A.type][A.combo], t = tagOf(d.tag);
     const k = Math.min(1, A.t / d.dur), n = t[1] - t[0] + 1;
@@ -4213,6 +4520,7 @@ function render(t) {
   ctx.save();
   if (SHAKE > 0) ctx.translate((monTick % 2 ? 1 : -1) * SHAKE * 0.3, (monTick % 2 ? -1 : 1) * SHAKE * 0.18);
   drawVoidRifts();     // fendas do portal atrás dos corpos
+  drawBloodPools();    // poças da Chuva de Sangue
   drawMonsters();
   drawVoidMinions();   // demônios invocados pelo Necromante
   for (const f of TEAM_AI) drawFighter(f);
@@ -4221,6 +4529,7 @@ function render(t) {
     for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
     drawPlayerVfx();
     drawVoidFx();      // lance, nova e eclipse por cima da cena
+    drawSamuraiFx();   // dash, chuva, selo e execução de sangue
     if (typeof drawLoot === 'function') drawLoot();
     for (const p of MPROJ) drawProjectile(p);
     drawShocks();
@@ -4236,7 +4545,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.80"></script>
-<script src="ui.js?v=2.80"></script>
+<script src="items.js?v=2.81"></script>
+<script src="ui.js?v=2.81"></script>
 </body>
 </html>

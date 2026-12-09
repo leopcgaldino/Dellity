@@ -193,7 +193,10 @@ const DESC = {
   magister: 'Mago da Academia de Raios. Descargas elétricas, atordoamento e um relé que acelera a recarga de todos.',
   hierofante: 'Hierofante do vazio. Dardos abissais, tríades umbrais e portais que devolvem essência à equipe.',
   guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.',
-  necromante: 'Arconte necromante do vazio. Lance perfurante, nova umbral, portal que invoca demônios e um eclipse que fortalece a equipe.'
+  necromante: 'Arconte necromante do vazio. Lance perfurante, nova umbral, portal que invoca demônios e um eclipse que fortalece a equipe.',
+  samurai: 'Anjo samurai caído. Cortes de katana em dash, chuva de sangue, selo vital e uma execução escarlate.',
+  walker: 'Máquina de guerra quadrúpede. Pisão hidráulico, impacto sísmico e blindagem reativa.',
+  drone: 'Drone de reconhecimento quadrúpede. Pulso óptico, sensores e domínio de vigilância.'
 };
 
 /* ---------- inicialização visual ---------- */
@@ -1130,7 +1133,7 @@ function renderSkillRoster() {
   </button>`).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
-const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer' };
+const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', walker: 'warrior', drone: 'rogue' };
 const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
 const PASSIVE_ICONS = {
   warrior: ['icons/abilities3/warrior_0.png', 'icons/abilities3/warrior_4.png', 'icons/abilities3/warrior_6.png', 'icons/abilities3/warrior_9.png', 'icons/abilities2/warrior_6.png', 'icons/abilities3/warrior_7.png'],

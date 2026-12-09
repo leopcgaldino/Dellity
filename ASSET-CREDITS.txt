@@ -5,6 +5,7 @@ Personagens, monstros e chefes
 ------------------------------
 elie automata
 - Crimson Hood Assassin, Orc Warmaster, Caçadora, Cyberpunk e Serafim do Santuário
+- Combat Walker e Recon Drone
 - Inquisidor de Ferro (Ironclad Inquisitor)
 - Magister da Academia (Lightning Academy Magister)
 - Hierofante Abissal (Abyssal Hierophant, pacote Arcane Duo)
@@ -23,6 +24,14 @@ run, morte, ataque e quatro habilidades próprias. Os demônios invocados usam
 o Flying Demon 2D Pixel Art recolorido em roxo; o portal usa os quadros do
 "Reality Rend" (Elie Studio FREE VFX Gift Collection, elie automata).
 Uso no projeto conforme as licenças das respectivas fontes.
+
+Kael, o Anjo Samurai Caído
+--------------------------
+Herói samurai alado gerado no PixelLab a partir da referência visual fornecida
+pelo usuário (Fallen Gothic Archangel), adaptado sem capacete, com cabelo
+branco longo, asas negras e katana. Folha lateral de 192x192 com idle, walk,
+run, morte, golpe rápido, guardar a espada e quatro habilidades de sangue.
+Efeitos de sangue desenhados em código pelo próprio projeto.
 
 Caranguejo Obsidiano
 --------------------
@@ -63,6 +72,15 @@ Free Forest Monster Pack
 O jogo usa as tiras leste: javalis, lobo, ursos e as árvores sagrada/horror.
 Arte criada com IA generativa e editada manualmente. Crédito a elie automata;
 proibido revender ou redistribuir os arquivos como pack.
+
+Combat Walker e Recon Drone
+---------------------------
+Pacotes COMPLETE-FREE da elie automata. O Combat Walker tem 5 animações
+(idle, walk, pisão hidráulico, sobrecarga do reator e morte) e o Recon Drone
+tem 9 (idle, walk, jump, pulso óptico, sensores, rajada ancorada, domínio,
+tri-lens e morte). Quadros de 256x256, 8 direções; o jogo usa a direção leste
+espelhada. Crédito obrigatório a elie automata; proibido revender ou
+redistribuir os arquivos como pack.
 
 Esqueletos
 ----------
