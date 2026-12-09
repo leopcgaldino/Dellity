@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.86">
+<link rel="stylesheet" href="ui.css?v=2.87">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.86 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.87 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -598,7 +598,7 @@ CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
-  const url = src + '?v=2.86';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
+  const url = src + '?v=2.87';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
   if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
@@ -2094,6 +2094,7 @@ for (let i = 0; i < MON_DEFS.length; i++) {
   d.sheet = SHEET_FUNGAL;
   d.rowIndex = i;
   d.armor = 1;
+  d.sizeMul = 1.9;   // cogumelos são pequenos: aproxima do tamanho dos heróis
   MON_DB[d.key] = d;
 }
 function defMon(key, cfg) {
@@ -2108,7 +2109,8 @@ defMon('skeleton_white', { name: 'Skeleton Sword', hp: 18, sheet: skelSheet('whi
 defMon('skeleton_yellow', { name: 'Skeleton Champion', hp: 26, sheet: skelSheet('yellow'), tier: 3, armor: 5, speed: 0.34, dmg: [1, 8], halfWidth: 11 });
 defMon('demon', {
   name: 'Flying Demon', hp: 14, family: 'demon', sheet: DEMON_SHEET, tier: 3, armor: 1,
-  speed: 0.5, dmg: [1, 6], attackCd: 85, hitAt: 22, attackDur: 48, halfWidth: 10, hover: 26, ranged: true
+  speed: 0.5, dmg: [1, 6], attackCd: 85, hitAt: 22, attackDur: 48, halfWidth: 10, hover: 26, ranged: true,
+  sizeMul: 1.22
 });
 
 // ===== Monstros da Floresta (Free Forest Monster Pack, elie automata) =====
@@ -3408,7 +3410,10 @@ function updateTeam() {
 }
 
 // Monstros normais são desenhados no tamanho dos personagens.
-function normalMonsterScale(m) { return MON_SCALE * (m && m.elite ? 1.1 : 1); }
+function normalMonsterScale(m) {
+  const extra = m && m.def && m.def.sizeMul ? m.def.sizeMul : 1;
+  return MON_SCALE * extra * (m && m.elite ? 1.1 : 1);
+}
 // Meia-largura do corpo para acerto. O chefe é gigante: a área de acerto acompanha o corpo dele.
 function bodyHalfWidth(m) {
   if (!m.boss) {
@@ -4847,7 +4852,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.86"></script>
-<script src="ui.js?v=2.86"></script>
+<script src="items.js?v=2.87"></script>
+<script src="ui.js?v=2.87"></script>
 </body>
 </html>
