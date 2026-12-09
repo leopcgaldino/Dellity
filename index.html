@@ -683,7 +683,9 @@ window.addEventListener('keydown', (e) => {
   if (k === "'" || k === '"') spawnBoss(2);                          // ': invoca o BOSS III (Caranguejo)
   if (k === '/' || k === '?') spawnBoss(3);                          // /: invoca o BOSS IV (Serafim)
   if (k === ';' || k === ':') spawnBoss(4);                          // ;: invoca o BOSS V (General)
-  if (k === '\\') spawnBoss(5);                                      // \: invoca o BOSS VI (Bebê)
+  if (k === '\\') spawnBoss(5);
+  if (k === '=') spawnBoss(6);                                      // =: invoca o BOSS VII (ogro de guerra)
+  if (k === '-') spawnBoss(7);                                      // -: invoca o BOSS VIII (samurai caído)                                      // \: invoca o BOSS VI (Bebê)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -2297,6 +2299,16 @@ const BOSS_SHEETS = [
     // Bebê monstruoso: atlas 9x4 (engatinhar, ataque com a garra, vômito de ácido, explosão), 192 px por quadro.
     baby: true, src: 'bebe_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 80, bwR: 80,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [27, 35] }
+  },
+  {
+    // Ogro de guerra: atlas 9x8 de 192 px (andar, pisão com espinhos, chute, soco, porrada, pisão com chamas, grito com trovão, queda)
+    ogre: true, src: 'ogre_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 84, bwR: 84,
+    tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [36, 44], shout: [45, 53], smash: [54, 62], stomp: [63, 71] }
+  },
+  {
+    // Samurai caído: atlas 9x8 de 192 px (idle, andar, ataque, asas, mergulho, esquiva, grito, morte)
+    samurai: true, src: 'samurai_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
+    tags: { idle: [0, 7], move: [9, 16], attack: [18, 26], wings: [27, 35], dive: [36, 44], dodge: [45, 53], shout: [54, 62], death: [63, 70] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2309,7 +2321,9 @@ const BOSS_DEFS = [
   { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
   { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
   { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
-  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' }
+  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
+  { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 2.8, hover: 0, color: 'rgb(170,120,60)' },
+  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 3.2, hover: 0, color: 'rgb(225,30,70)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
@@ -2845,11 +2859,191 @@ function updateBaby(m, alvo) {
 }
 
 // Ataque dos chefes comuns: espera, recua, avança e solta uma onda de choque que machuca de verdade.
+// ===== Chefe VII · Samurai caído: katana, asas, mergulho, esquiva e grito com trovão =====
+const SAM_ACT_T = 50, SAM_RECOVER_T = 22, SAM_DODGE_T = 40;
+// Quadro do atlas: 0 idle, 1 andar, 2 ataque, 3 asas, 4 mergulho, 5 esquiva, 6 grito, 7 morte
+function bossSamuraiFrame(m) {
+  if (m.dead) return 63 + Math.min(7, Math.floor(m.deadT / 3));
+  const seq = (base) => base + Math.min(8, Math.floor(m.st / 6));
+  switch (m.state) {
+    case 'idle': return m.moving ? 9 + Math.floor(m.animT / 4) % 8 : Math.floor(m.animT / 8) % 8;
+    case 'attack': return seq(18);
+    case 'wings': return seq(27);
+    case 'dive': return seq(36);
+    case 'dodge': return seq(45);
+    case 'shout': return seq(54);
+    default: return 0;
+  }
+}
+function updateSamurai(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = c.bwL * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.7, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      m.facing = dir;
+      const raivoso = m.hp < m.maxHp * 0.5;          // abaixo de metade da vida, o grito com trovão aparece mais cedo
+      const k = m.cycle % 5;
+      if (k === 4 || (raivoso && k === 1)) { m.state = 'shout'; m.rage = raivoso; }
+      else m.state = k === 0 ? 'attack' : k === 1 ? 'wings' : k === 2 ? 'dive' : 'dodge';
+    }
+  } else if (m.state === 'attack') {
+    if (m.st === 22) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); spawnBloodArc(m.x, m.facing); bossSmash(m); }
+    if (m.st >= SAM_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'wings') {
+    // Golpe com as asas: arco de sangue e corte à frente
+    if (m.st === 40) { spawnBloodArc(m.x, m.facing); spawnBloodDrops(m.x, m.facing); meleeImpact(m); }
+    if (m.st >= SAM_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'dive') {
+    // Mergulho: a katana cai do alto e racha o chão à frente
+    if (m.st === 40) { addShock(m.x + m.facing * 20, m.color); SHAKE = 10; bossSmash(m); spawnBloodDrops(m.x + m.facing * 20, 1); }
+    if (m.st >= SAM_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'dodge') {
+    // Esquiva: recua com as asas abertas, para longe do herói
+    if (m.st < SAM_DODGE_T) m.x = clamp(m.x - m.facing * 1.6, lo, hi);
+    if (m.st >= SAM_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'shout') {
+    // Grito de guerra: raios caem ao redor do herói (cinco quando está com raiva)
+    if (m.st === 30) {
+      const alvo0 = clamp(alvo.x, 10, W - 10);
+      const xs = m.rage ? [-44, -22, 0, 22, 44] : [-24, 0, 24];
+      for (const dx of xs) BOLTS.push({ x: clamp(alvo0 + dx + (Math.random() - 0.5) * 6, 10, W - 10), t: 0 });
+      addShock(m.x, m.color);
+      SHAKE = m.rage ? 14 : 10;
+    }
+    if (m.st >= SAM_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= SAM_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+
+// ===== Chefe VI · Ogro de guerra: pisão com o tronco de espinhos, chute, soco e espinhos que brotam do chão =====
+const OGRE_ACT_T = 54, OGRE_RECOVER_T = 24, OGRE_THUNDER_AT = 30;
+let SPIKES = [];               // espinhos que brotam do chão { x, t } (t < 0 = ainda não saíram)
+// Quadro do atlas: linhas 0 andar, 1 pisão, 2 chute, 3 soco, 4 queda
+function bossOgreFrame(m) {
+  if (m.dead) return 36 + Math.min(8, Math.floor(m.deadT / 3));
+  const seq = (base) => base + Math.min(8, Math.floor(m.st / 6));
+  switch (m.state) {
+    case 'idle': return m.moving ? Math.floor(m.animT / 4) % 9 : 0;
+    case 'slam': return seq(9);
+    case 'kick': return seq(18);
+    case 'punch': return seq(27);
+    case 'smash': return seq(54);                                 // arma no chão
+    case 'stomp': return seq(63);                                 // pisão com a perna
+    case 'thunder': return 45 + Math.min(8, Math.floor(m.st / 6)); // grito de guerra antes do trovão
+    default: return 0;
+  }
+}
+// Espinhos: perfuram quem estiver em cima deles a cada meio segundo
+function spikeHit(x) {
+  for (const f of allFighters()) {
+    if (Math.abs(f.x - x) > 12) continue;
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    const dmg = Math.max(2, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * fxMul(f, 'def')));
+    f.hp = Math.max(1, f.hp - dmg);
+    DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: '1d8', col: '#d0d6e6' });
+    if (f === P) {
+      P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
+    } else {
+      f.flash = 8; f.ab = null; f.atk.t = 0;
+    }
+  }
+}
+// Golpe no cenário: o pisão faz uma fileira de espinhos brotar do chão na direção do herói
+function spawnSpikeRow(m) {
+  for (let i = 0; i < 5; i++) SPIKES.push({ x: clamp(m.x + m.facing * (40 + i * 28), 10, W - 10), t: -i * 5 });
+}
+function updateSpikes() {
+  for (const s of SPIKES) {
+    s.t++;
+    if (s.t >= 0 && s.t % 30 === 0 && s.t < 150) spikeHit(s.x);
+  }
+  SPIKES = SPIKES.filter((s) => s.t < 150);
+}
+function slamImpact(m) {
+  addShock(m.x + m.facing * BOSS_IMPACT_X, m.color);
+  SHAKE = 12;
+  bossSmash(m);
+  spawnSpikeRow(m);
+  spawnBloodDrops(m.x, m.facing);
+}
+function updateOgre(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = c.bwL * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      m.facing = dir;
+      const k = m.cycle % 6;
+      const raivoso = m.hp < m.maxHp * 0.5;          // abaixo de metade da vida, o trovão vem mais cedo e mais forte
+      if (k === 5 || (raivoso && k === 1)) { m.state = 'thunder'; m.rage = raivoso; }
+      else m.state = k === 0 ? 'slam' : k === 2 ? 'punch' : k === 3 ? 'smash' : k === 4 ? 'stomp' : 'kick';
+    }
+  } else if (m.state === 'slam') {
+    if (m.st === 36) slamImpact(m);
+    if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'kick') {
+    if (m.st === 30) meleeImpact(m);
+    if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'punch') {
+    if (m.st === 42) meleeImpact(m);
+    if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'stomp') {
+    // Pisão: a perna cai com força, o chão racha e chamas negras longas saem do chão
+    if (m.st === 36) {
+      addShock(m.x, m.color);
+      SHAKE = 14;
+      bossSmash(m);
+      spawnFlamesAround(m.x);
+      spawnFlamesAround(m.x + m.facing * 90);
+      spawnBloodDrops(m.x, 1);
+    }
+    if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'smash') {
+    // Porrada no chão: a arma desce com força, a onda de choque corre e os espinhos brotam
+    if (m.st === 36) { slamImpact(m); SHAKE = 16; }
+    if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'thunder') {
+    // Trovão do tronco: três raios no herói (cinco e espinhos quando está com raiva)
+    if (m.st === OGRE_THUNDER_AT) {
+      const alvo0 = clamp(alvo.x, 10, W - 10);
+      const xs = m.rage ? [-44, -22, 0, 22, 44] : [-24, 0, 24];
+      for (const dx of xs) BOLTS.push({ x: clamp(alvo0 + dx + (Math.random() - 0.5) * 6, 10, W - 10), t: 0 });
+      addShock(m.x, m.color);
+      SHAKE = m.rage ? 14 : 10;
+      if (m.rage) spawnSpikeRow(m);
+    }
+    if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= OGRE_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+
+
 function updateBoss(m, alvo) {
   const sheet = BOSS_SHEETS[m.sheet];
   if (sheet.still) { updateStillBoss(m, alvo); return; }
   if (sheet.general) { updateGeneral(m, alvo); return; }
   if (sheet.baby) { updateBaby(m, alvo); return; }
+  if (sheet.ogre) { updateOgre(m, alvo); return; }
+  if (sheet.samurai) { updateSamurai(m, alvo); return; }
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
   const c = BOSS_SHEETS[m.sheet];
@@ -4162,7 +4356,7 @@ function drawBoss(m) {
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
   const sf = c.still ? bossStillFrame(m) : null;
   const img = c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img;
-  const fr = c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : bossFrame(m, c);
+  const fr = c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
