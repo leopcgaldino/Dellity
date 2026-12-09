@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.81">
+<link rel="stylesheet" href="ui.css?v=2.82">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.81 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.82 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -428,15 +428,16 @@ const CHARS = [
     }
   },
   {
-    // Cyberpunk Street Assassin (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada.
-    // Combo no chão = Smokestrike_Jab; A/S/D/F = as 4 técnicas do pacote, cada uma com o seu VFX.
-    id: 'cyber', name: 'Nova', src: 'cyber.png', sul: 'sul_cyber.png',
+    // Cyberpunk Street Assassin (FREE, elie automata), atlas completo de 8 animações em 256px.
+    // Combo = Smokestrike_Jab; A/S/D/F = Violet Vein, Last Breath, Cindertrace e Crimson Smokescreen.
+    id: 'cyber', name: 'Nova', src: 'cyber_sheet.png', sul: 'sul_cyber.png',
     classe: 'FURTIVO', cor: '#ff4d7a', papel: 'Combo de adaga e quatro técnicas com efeitos próprios',
-    fw: 143, fh: 101, cols: 16, footX: 53, footY: 94, stepsPerFrame: 4, ss: 1.47, prev: 0.86,
+    fw: 160, fh: 160, cols: 16, footX: 74.5, footY: 118, stepsPerFrame: 4, ss: 1, prev: 0.85,
     tags: {
-      idle: [0, 18], walk: [19, 28], run: [19, 28], death: [29, 44],
-      atk1: [45, 60], atk2: [45, 60], atk3: [45, 60], atk4: [45, 60],
-      vio: [61, 80], lbt: [81, 104], cin: [105, 124], cso: [125, 144]
+      idle: [0, 18], walk: [19, 28], run: [19, 28], dash: [19, 28], jump: [0, 18],
+      atk1: [29, 44], atk2: [29, 44], atk3: [29, 44], atk4: [29, 44],
+      vio: [45, 64], lbt: [65, 88], cin: [89, 108], cso: [109, 128],
+      hit: [0, 18], death: [129, 144]
     }
   },
   {
@@ -528,7 +529,7 @@ const CHARS = [
     // habilidades de sangue. Direção leste; o oeste é espelhado pelo jogo.
     id: 'samurai', name: 'Kael', src: 'samurai.png', sul: 'sul_samurai.png',
     classe: 'SAMURAI', cor: '#ff4d5e', papel: 'Anjo caído: cortes rápidos de katana, dash sangrento e magias de sangue',
-    fw: 192, fh: 192, cols: 8, footX: 96, footY: 170, stepsPerFrame: 4, ss: 1.55, prev: 0.86,
+    fw: 192, fh: 192, cols: 8, footX: 90, footY: 155, stepsPerFrame: 4, ss: 1.3, prev: 0.86,
     tags: {
       idle: [0, 7], walk: [8, 15], run: [16, 23], dash: [48, 55], death: [24, 31],
       atk1: [32, 39], atk2: [32, 39], atk3: [32, 39], atk4: [32, 39],
@@ -4545,7 +4546,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.81"></script>
-<script src="ui.js?v=2.81"></script>
+<script src="items.js?v=2.82"></script>
+<script src="ui.js?v=2.82"></script>
 </body>
 </html>
