@@ -41,6 +41,14 @@ Dois heróis samurai gerados no PixelLab. Relâmpago usa folha lateral de
 corrida, ataque, morte e habilidades próprias. Os retratos frontais usados
 na seleção foram gerados no PixelLab por rotação da arte original.
 
+PVFX Foundry 1.3 - Efeitos de cenário
+-------------------------------------
+Meteoro, relâmpago, espinhos de terra, runas explosivas e chamas no chão.
+VFX from PVFX Foundry by Studio Deimos, licença CC0 1.0 Universal.
+https://nerijs.itch.io/pvfx-foundry
+Apenas os spritesheets lit/grid usados pelo jogo foram incluídos em
+vfx/hazards; o pacote completo não é redistribuído.
+
 Caranguejo Obsidiano
 --------------------
 Obsidian Crab Pixel Art v1.0 - All Colors (pacote free).

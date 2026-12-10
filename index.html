@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.87">
+<link rel="stylesheet" href="ui.css?v=2.88">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.87 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.88 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -343,6 +343,7 @@
       <div class="credits-line"><span>Morvane, o Arconte do Vazio (Necromante)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Kael, o Anjo Samurai Caído (Samurai)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Samurai Relâmpago e Samurai Sombrio</span><b>arte gerada no PixelLab</b></div>
+      <div class="credits-line"><span>Efeitos de cenário (PVFX Foundry)</span><b>VFX from PVFX Foundry by Studio Deimos · CC0</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
@@ -598,7 +599,7 @@ CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
-  const url = src + '?v=2.87';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
+  const url = src + '?v=2.88';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
   if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
@@ -1708,6 +1709,7 @@ function initPool() {
   TEAM_ESS = TEAM_ESS_MAX;
   clearVoidSummons();
   clearSamuraiFx();
+  clearHazards();
   syncPool();
 }
 function damagePool(amount) {
@@ -1745,6 +1747,7 @@ function teamDown() {
   MONSTERS.forEach((m) => { m.target = null; });
   clearVoidSummons();
   clearSamuraiFx();
+  clearHazards();
   npcSay('A companhia caiu. A noite venceu.');
 }
 
@@ -2209,6 +2212,7 @@ function pickWaveTheme(wave) {
   return escolhido;
 }
 function beginWave(wave) {
+  resetHazards();
   pickWaveTheme(wave);
   npcSay(MON_FAMILIES[WAVE_THEME].label + '.');
 }
@@ -2395,6 +2399,7 @@ function spawnBoss(i) {
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
+  hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
   const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…'];
   npcSay(frases[i] || frases[0]);
 }
@@ -3184,6 +3189,208 @@ const agiMul = (ci) => 1 + 0.03 * attrOf(ci, 'agi');                  // velocid
 function resetMatch() {
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
+  resetHazards();
+}
+
+// ===== Perigos de cenário (PVFX Foundry, CC0) =====
+// Avisos desenhados no chão e impactos que ferem a equipe. Cada evento causa
+// dano uma única vez, mesmo que vários heróis estejam na área.
+const HAZARD_STEP = 1000 / 60;
+const HAZARD_ART = {
+  meteorShadow: { src: 'vfx/hazards/meteor-shadow.png', w: 64, h: 44, frames: 19, frameMs: 65, pivotX: 32, pivotY: 22 },
+  meteorStrike: { src: 'vfx/hazards/meteor-strike.png', w: 96, h: 96, frames: 26, frameMs: 60, pivotX: 47, pivotY: 82 },
+  aoeCircle: { src: 'vfx/hazards/aoe-circle-warn.png', w: 96, h: 64, frames: 19, frameMs: 65, pivotX: 48, pivotY: 32 },
+  lightningStrike: { src: 'vfx/hazards/lightning-strike.png', w: 96, h: 128, frames: 18, frameMs: 80, pivotX: 38, pivotY: 118 },
+  groundCrack: { src: 'vfx/hazards/ground-crack-warn.png', w: 84, h: 56, frames: 16, frameMs: 70, pivotX: 42, pivotY: 34 },
+  earthSpike: { src: 'vfx/hazards/earth-spike.png', w: 128, h: 64, frames: 22, frameMs: 70, pivotX: 62, pivotY: 54 },
+  runeTrap: { src: 'vfx/hazards/rune-trap.png', w: 64, h: 48, frames: 19, frameMs: 65, pivotX: 32, pivotY: 39 },
+  firePillar: { src: 'vfx/hazards/fire-pillar.png', w: 64, h: 112, frames: 24, frameMs: 70, pivotX: 32, pivotY: 102 },
+  groundFlames: { src: 'vfx/hazards/ground-flames.png', w: 64, h: 40, frames: 16, frameMs: 75, pivotX: 32, pivotY: 33, loop: true, scale: 1.35 }
+};
+for (const a of Object.values(HAZARD_ART)) { a.img = new Image(); a.img.src = a.src; }
+const HAZARD_DEFS = {
+  meteor: {
+    warn: HAZARD_ART.meteorShadow,
+    strike: { art: HAZARD_ART.meteorStrike, start: 420, hit: 780 },
+    area: { type: 'circle', radius: 30 },
+    label: 'meteoro', shake: 9, shock: '#ff7a1f', maxLife: 2100
+  },
+  lightning: {
+    warn: HAZARD_ART.aoeCircle,
+    strike: { art: HAZARD_ART.lightningStrike, start: 600, hit: 780 },
+    area: { type: 'circle', radius: 36 },
+    label: 'raio', shake: 7, thunder: true, maxLife: 2150
+  },
+  earth: {
+    warn: HAZARD_ART.groundCrack,
+    strike: { art: HAZARD_ART.earthSpike, start: 633, hit: 700 },
+    area: { type: 'line', halfWidth: 54 },
+    label: 'terra', shake: 8, shock: '#d8b48a', maxLife: 2300
+  },
+  rune: {
+    strike: { art: HAZARD_ART.runeTrap, start: 0, hit: 325 },
+    area: { type: 'circle', radius: 24 },
+    label: 'runa', shake: 6, shock: '#7fe3ff', maxLife: 1300
+  },
+  fire: {
+    warn: HAZARD_ART.groundCrack,
+    strike: { art: HAZARD_ART.firePillar, start: 490, hit: 700 },
+    area: { type: 'circle', radius: 42 },
+    label: 'fogo', shake: 8, shock: '#ff7a1f',
+    flames: { art: HAZARD_ART.groundFlames, start: 700, duration: 2800, tickEvery: 700, ticks: 3, spread: 36, copies: 3 },
+    maxLife: 3600
+  }
+};
+const HAZARD_POOLS = {
+  castle: ['meteor', 'rune', 'fire'],
+  eyes: ['earth', 'meteor'],
+  ghost: ['earth', 'lightning', 'rune'],
+  village: ['lightning', 'rune'],
+  lava: ['meteor', 'fire'],
+  unknown: ['meteor', 'lightning', 'earth', 'rune', 'fire']
+};
+let HAZARDS = [];
+let hazardT = 0, hazardNext = 210, hazardGrace = 0, lastHazardKind = null;
+
+function clearHazards() { HAZARDS = []; }
+function resetHazards() {
+  clearHazards();
+  hazardT = 0; hazardNext = 210; hazardGrace = 0; lastHazardKind = null;
+}
+function hazardBaseDamage() {
+  const frac = Math.min(0.20, 0.08 + 0.008 * Math.max(0, WAVE - 1));
+  return Math.max(1, Math.round(TEAM_HP_MAX * frac));
+}
+function hazardFlameDamage() {
+  const frac = Math.min(0.06, 0.025 + 0.002 * Math.max(0, WAVE - 1));
+  return Math.max(1, Math.round(TEAM_HP_MAX * frac));
+}
+function pickHazardKind() {
+  const pool = HAZARD_POOLS[SCENE] || HAZARD_POOLS.unknown;
+  let choices = pool.filter((k) => k !== lastHazardKind && !HAZARDS.some((h) => h.kind === k));
+  if (!choices.length) choices = pool.filter((k) => !HAZARDS.some((h) => h.kind === k));
+  if (!choices.length) choices = pool;
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+function hazardTarget() {
+  const fs = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
+  if (!fs.length) return null;
+  if (fs.includes(P) && Math.random() < 0.55) return P;
+  const others = fs.filter((f) => f !== P);
+  const pool = others.length ? others : fs;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function hazardDelay() {
+  const base = clamp(330 - WAVE * 8, 170, 330);
+  const bossMul = bossForWave(WAVE) >= 0 ? 1.2 : 1;
+  return Math.round(base * bossMul * (0.85 + Math.random() * 0.3));
+}
+function spawnHazard() {
+  if (HAZARDS.length >= 2) return;
+  const kind = pickHazardKind();
+  const d = HAZARD_DEFS[kind];
+  const target = hazardTarget();
+  if (!d || !target) return;
+  const minX = d.area.type === 'line' ? 60 : 22;
+  const maxX = d.area.type === 'line' ? W - 60 : W - 22;
+  HAZARDS.push({ kind, t: 0, x: clamp(target.x, minX, maxX), hitDone: false, flameTicks: 0 });
+  lastHazardKind = kind;
+}
+function hazardStrike(h, flame) {
+  const d = HAZARD_DEFS[h.kind];
+  if (!d) return;
+  const fighters = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
+  const reach = d.area.type === 'line' ? d.area.halfWidth : d.area.radius;
+  const hit = fighters.filter((f) => Math.abs(f.x - h.x) <= reach);
+  if (!hit.length) return;
+  hit.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+  const target = hit[0];
+  const guard = target === P ? guardMul(h.x) : 1;
+  const base = flame ? hazardFlameDamage() : hazardBaseDamage();
+  const dmg = Math.max(1, Math.round(base * fxMul(target, 'def') * guard));
+  damagePool(dmg);
+  DMG_POPS.push({ x: target.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: flame ? 'fogo' : d.label, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
+  if (target === P) {
+    P.hitT = Math.max(P.hitT, 24); P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
+  } else {
+    target.flash = 10; target.ab = null; target.atk.t = 0;
+  }
+  for (const f of hit) if (f !== target) f.flash = Math.max(f.flash || 0, 8);
+  SHAKE = Math.max(SHAKE, flame ? 3 : (d.shake || 7));
+  if (!flame && d.thunder) THUNDER = 8;
+  if (!flame && d.shock) addShock(h.x, d.shock);
+}
+function updateHazards() {
+  if (!RUN_ACTIVE || TEAM_DOWN) return;
+  HAZARDS = HAZARDS.filter((h) => {
+    h.t += HAZARD_STEP;
+    const d = HAZARD_DEFS[h.kind];
+    if (!d) return false;
+    if (!h.hitDone && h.t >= d.strike.hit) {
+      h.hitDone = true;
+      hazardStrike(h, false);
+    }
+    if (d.flames) {
+      while (h.flameTicks < d.flames.ticks && h.t >= d.flames.start + d.flames.tickEvery * (h.flameTicks + 1)) {
+        h.flameTicks++;
+        hazardStrike(h, true);
+      }
+    }
+    return h.t < d.maxLife;
+  });
+  if (waveEnding || WAVE < 2) return;
+  if (hazardGrace > 0) { hazardGrace--; return; }
+  if (HAZARDS.length >= 2) return;
+  hazardT++;
+  if (hazardT >= hazardNext) {
+    hazardT = 0;
+    hazardNext = hazardDelay();
+    spawnHazard();
+  }
+}
+function drawHazardArt(a, elapsed, x, alpha) {
+  if (!a || !a.img.complete || !a.img.naturalWidth) return;
+  const total = a.frames * a.frameMs;
+  if (total <= 0) return;
+  let t = elapsed;
+  if (a.loop) t = ((t % total) + total) % total;
+  else if (t < 0 || t >= total) return;
+  const frame = Math.min(a.frames - 1, Math.floor(t / a.frameMs));
+  const col = frame % 8, row = Math.floor(frame / 8);
+  const sc = a.scale || 1;
+  ctx.save();
+  ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(a.img, col * a.w, row * a.h, a.w, a.h,
+                x - a.pivotX * sc, GROUND - a.pivotY * sc, a.w * sc, a.h * sc);
+  ctx.restore();
+}
+function drawHazardsBack() {
+  for (const h of HAZARDS) {
+    const d = HAZARD_DEFS[h.kind];
+    if (!d) continue;
+    if (d.warn) drawHazardArt(d.warn, h.t, h.x, 0.95);
+    if (d.flames && h.t >= d.flames.start) {
+      const e = h.t - d.flames.start;
+      if (e <= d.flames.duration) {
+        const fade = Math.min(1, Math.max(0, (d.flames.duration - e) / 280));
+        const copies = d.flames.copies || 1;
+        const spread = d.flames.spread || 0;
+        for (let i = 0; i < copies; i++) {
+          const off = (i - (copies - 1) / 2) * spread;
+          drawHazardArt(d.flames.art, e + i * 170, h.x + off, 0.9 * fade);
+        }
+      }
+    }
+  }
+}
+function drawHazardsFront() {
+  for (const h of HAZARDS) {
+    const d = HAZARD_DEFS[h.kind];
+    if (!d || !d.strike) continue;
+    const e = h.t - d.strike.start;
+    if (e >= 0) drawHazardArt(d.strike.art, e, h.x, 1);
+  }
 }
 
 // Aplica o novo máximo de vida e cura um pouco ao subir de nível
@@ -3380,6 +3587,14 @@ function nearestThreat(x) {
     if (fl.t >= 12) continue;
     const d = Math.abs(fl.x - x);
     if (d < bd) { bd = d; best = fl.x; }
+  }
+  for (const h of HAZARDS) {
+    const d = HAZARD_DEFS[h.kind];
+    if (!d) continue;
+    const until = d.flames ? d.flames.start + d.flames.duration : d.strike.hit + 300;
+    if (h.t > until) continue;
+    const reach = d.area.type === 'line' ? d.area.halfWidth : d.area.radius;
+    if (Math.abs(h.x - x) <= reach + 14) return h.x;
   }
   return best;
 }
@@ -4571,6 +4786,7 @@ function update(e) {
   updatePeekSkull();
   updateObelisk();
   updateDemon();
+  updateHazards();
   const A = P.atk;
 
   if (P.dead) {
@@ -4828,6 +5044,7 @@ function render(t) {
   if (SHAKE > 0) ctx.translate((monTick % 2 ? 1 : -1) * SHAKE * 0.3, (monTick % 2 ? -1 : 1) * SHAKE * 0.18);
   drawVoidRifts();     // fendas do portal atrás dos corpos
   drawBloodPools();    // poças da Chuva de Sangue
+  drawHazardsBack();   // avisos e chamas dos perigos de cenário
   drawMonsters();
   drawVoidMinions();   // demônios invocados pelo Necromante
   for (const f of TEAM_AI) drawFighter(f);
@@ -4837,6 +5054,7 @@ function render(t) {
     drawPlayerVfx();
     drawVoidFx();      // lance, nova e eclipse por cima da cena
     drawSamuraiFx();   // dash, chuva, selo e execução de sangue
+    drawHazardsFront(); // meteoros, raios, espinhos e pilares
     if (typeof drawLoot === 'function') drawLoot();
     for (const p of MPROJ) drawProjectile(p);
     drawShocks();
@@ -4852,7 +5070,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.87"></script>
-<script src="ui.js?v=2.87"></script>
+<script src="items.js?v=2.88"></script>
+<script src="ui.js?v=2.88"></script>
 </body>
 </html>
