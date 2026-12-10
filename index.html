@@ -2303,7 +2303,7 @@ const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
 });
 // canvas temporário dos chefes, do tamanho da maior célula (448 x 256)
 const BOSS_TMP = document.createElement('canvas');
-BOSS_TMP.width = 560; BOSS_TMP.height = 256;   // cabe a maior célula (dragão: 560 px)
+BOSS_TMP.width = 448; BOSS_TMP.height = 256;   // cabe a maior célula (dragão: 448 px)
 const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
 let MONSTERS = [];
 let monTick = 0;
@@ -2430,8 +2430,8 @@ const BOSS_SHEETS = [
   {
     // Dragão sangrento: 5 quadros de 448x252 (4 de voo com as asas e 1 com a boca brilhando), arte fornecida pelo usuário.
     // Olha para a esquerda, onde sai o sopro; quando anda para a direita, é espelhado.
-    dragon: true, src: 'dragao_sheet.png', cols: 10, cw: 560, ch: 252, footX: 307, footY: 236, bwL: 127, bwR: 127,
-    tags: { idle: [0, 9], move: [0, 9], attack: [0, 9], death: [0, 0] }
+    dragon: true, src: 'dragao_sheet.png', cols: 5, cw: 448, ch: 252, footX: 224, footY: 236, bwL: 137, bwR: 134,
+    tags: { idle: [0, 3], move: [0, 3], attack: [4, 4], death: [0, 0] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2447,7 +2447,7 @@ const BOSS_DEFS = [
   { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
   { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
   { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 0.95, hover: -70, color: 'rgb(255,90,30)' }
+  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 1.25, hover: -70, color: 'rgb(255,90,30)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
@@ -3165,7 +3165,7 @@ function updateOgre(m, alvo) {
 // ===== BOSS IX · Dragão sangrento: voa de um lado ao outro, machuca quem está embaixo e cospe fogo para baixo =====
 const DRAGON_FLY_SPEED = 1.4, DRAGON_BODY_EVERY = 30, DRAGON_SPIT_EVERY = 80, DRAGON_FIRE_T = 96;
 const DRAGON_FIRE_LEN = 130;               // alcance do sopro, em unidades da arena
-const DRAGON_MOUTH = { x: 144, y: 54 };    // boca na planilha (escala 1): distância do centro e dos pés
+const DRAGON_MOUTH = { x: 107, y: 82 };    // boca na planilha (escala 1): distância do centro e dos pés
 
 function dragonMouth(m) {
   return { x: m.x + m.facing * DRAGON_MOUTH.x * m.scale, y: GROUND + (m.hover || 0) - DRAGON_MOUTH.y * m.scale };
@@ -3179,8 +3179,8 @@ function dragonFireSpan(m) {
 // Quadro: 0-3 batem as asas (parado ou andando), 4 com a boca brilhando (aviso e sopro), 0 ao recuar
 function dragonFrame(m) {
   if (m.dead) return 0;
-  // 10 quadros da arte nova (com fogo embutido): ciclo de voo contínuo
-  return Math.floor(m.animT / (m.moving ? 3 : 5)) % 10;
+  if (m.state === 'breathe') return 4;
+  return Math.floor(m.animT / (m.moving ? 5 : 9)) % 4;
 }
 // Fogo: fere cada personagem que estiver dentro da faixa do sopro (rolagem própria por personagem)
 function dragonBurn(m, n, s, bonus, dice) {
@@ -3216,14 +3216,13 @@ function updateDragon(m) {
     m.spitCd = (m.spitCd === undefined ? 40 : m.spitCd) - 1;
     if (m.spitCd <= 0) { m.spitCd = DRAGON_SPIT_EVERY; m.st = 0; m.state = 'breathe'; addShock(dragonMouth(m).x, m.color); }
   } else if (m.state === 'breathe') {
-    if (m.st === 10) { SHAKE = Math.max(SHAKE, 9); dragonBurn(m, 6, 6, WAVE * 2, '6d6'); }                 // rajada inicial
-    if (m.st > 10 && m.st % 16 === 2 && m.st < DRAGON_FIRE_T - 8) dragonBurn(m, 2, 6, WAVE, '2d6');   // queimadura
+    if (m.st === 10) { SHAKE = Math.max(SHAKE, 9); dragonBurn(m, 3, 6, WAVE, '3d6'); }                 // rajada inicial
+    if (m.st > 10 && m.st % 16 === 2 && m.st < DRAGON_FIRE_T - 8) dragonBurn(m, 1, 6, Math.floor(WAVE / 2), '1d6');   // queimadura
     if (m.st >= DRAGON_FIRE_T) { m.st = 0; m.state = 'fly'; if (m.pass) m.spitCd = 99999; }
   }
 }
 // Passagem: o dragão surge do lado direito, voa pela arena cuspindo fogo e some do lado esquerdo.
 let DRAGON_PASS_T = 0;
-let DRAGON_WARN = 0;   // quadros restantes do aviso vermelho na tela
 // Passagens ficam fora de MONSTERS: heróis, armadilhas e aliados não os escolhem como alvo.
 let DRAGON_PASSES = [];
 function spawnDragonPass() {
@@ -3237,9 +3236,7 @@ function spawnDragonPass() {
 function updateDragonPasses() {
   if (!FIGHT || waveEnding) return;
   DRAGON_PASS_T++;
-  if (DRAGON_PASS_T === 17 * 60 * SPEED) DRAGON_WARN = 3 * 60 * SPEED;
-  if (DRAGON_WARN > 0) DRAGON_WARN--;
-  if (DRAGON_PASS_T >= 20 * 60 * SPEED) { DRAGON_PASS_T = 0; spawnDragonPass(); }
+  if (DRAGON_PASS_T >= 10 * 60 * SPEED) { DRAGON_PASS_T = 0; spawnDragonPass(); }
   for (const p of DRAGON_PASSES) updateDragon(p);
   DRAGON_PASSES = DRAGON_PASSES.filter((p) => !p.gone);
 }
@@ -3262,7 +3259,7 @@ function drawDragonFire(m) {
       ctx.beginPath(); ctx.ellipse(x, GROUND - h * 0.2, 2, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
-    return;   // a arte já tem o fogo saindo da boca: só o chão queima
+    // o jato continua saindo da boca até o chão, como antes
   }
   const { o } = dragonFireSpan(m);
   const dir = m.facing;
@@ -5253,18 +5250,7 @@ function render(t) {
   drawBloodPools();    // poças da Chuva de Sangue
   drawHazardsBack();   // avisos e chamas dos perigos de cenário
   drawMonsters();
-  for (const p of DRAGON_PASSES) { drawBoss(p); drawDragonFire(p); }
-  if (DRAGON_WARN > 0 && mode === 'game') {
-    ctx.save();
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff2a2a';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-    const lines = ['AVISO: O DRAGÃO VAI PASSAR CUSPINDO FOGO', 'DANO MUITO ELEVADO A CADA 20 SEGUNDOS'];
-    lines.forEach((t, i) => { ctx.strokeText(t, W / 2, 30 + i * 14); ctx.fillText(t, W / 2, 30 + i * 14); });
-    ctx.restore();
-  }   // passagens do dragão, fora da lista de alvos
+  for (const p of DRAGON_PASSES) { drawBoss(p); drawDragonFire(p); }   // passagens do dragão, fora da lista de alvos
   drawVoidMinions();   // demônios invocados pelo Necromante
   for (const f of TEAM_AI) drawFighter(f);
   drawPlayer();
