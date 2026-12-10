@@ -3200,11 +3200,7 @@ function updateDragon(m) {
   if (m.state !== 'breathe') m.state = 'fly';
   // voa em linha reta pela arena e vira nas bordas
   m.x += m.facing * DRAGON_FLY_SPEED;
-  if (m.pass) {
-    // passagem: quando a boca chega perto da borda esquerda, o dragão some aos poucos (o fogo não é cortado de repente)
-    if (dragonMouth(m).x < 260) m.fade = Math.max(0, (m.fade === undefined ? 1 : m.fade) - 0.015);
-    if ((m.fade !== undefined && m.fade <= 0) || m.x < -200) m.gone = true;
-  }
+  if (m.pass) { if (m.x < -100) m.gone = true; }   // passagem: atravessa e some
   else {
     if (m.x <= mw) { m.x = mw; m.facing = 1; }
     if (m.x >= W - mw) { m.x = W - mw; m.facing = -1; }
@@ -5257,7 +5253,7 @@ function render(t) {
   drawBloodPools();    // poças da Chuva de Sangue
   drawHazardsBack();   // avisos e chamas dos perigos de cenário
   drawMonsters();
-  for (const p of DRAGON_PASSES) { ctx.save(); ctx.globalAlpha = p.fade === undefined ? 1 : p.fade; drawBoss(p); drawDragonFire(p); ctx.restore(); }
+  for (const p of DRAGON_PASSES) { drawBoss(p); drawDragonFire(p); }
   if (DRAGON_WARN > 0 && mode === 'game') {
     ctx.save();
     ctx.font = 'bold 11px monospace';
