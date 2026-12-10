@@ -1959,16 +1959,21 @@ function updateStomp() {
 function drawStomp() {
   if (!STOMP.active) return;
   const { w, h, cols } = STOMP_CELL;
-  if (STOMP.f < STOMP_IMPACT) {   // sombra de aviso crescendo onde o pé vai cair
-    const k = (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T);
-    ctx.save();
-    ctx.globalAlpha = 0.25 + 0.35 * k;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(STOMP.x, GROUND + 2, STOMP_RADIUS * (0.4 + 0.6 * k), 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
+  // Área de dano marcada no chão durante toda a pisada: escurece até o impacto e some devagar depois.
+  const k = Math.min(1, (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T));
+  const fade = STOMP.f >= STOMP_IMPACT ? Math.max(0, 1 - (STOMP.f - STOMP_IMPACT) / 3) : 1;
+  ctx.save();
+  ctx.globalAlpha = (0.3 + 0.4 * k) * fade;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(STOMP.x, GROUND + 2, STOMP_RADIUS, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = (0.6 + 0.4 * k) * fade;
+  ctx.strokeStyle = '#ff5a3c';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  ctx.stroke();
+  ctx.restore();
   if (!STOMP_IMG.complete || !STOMP_IMG.naturalWidth) return;
   const f = Math.min(STOMP.f, STOMP_CELL.frames - 1);
   const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
