@@ -2447,7 +2447,7 @@ const BOSS_DEFS = [
   { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
   { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
   { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 0.5, hover: -36, color: 'rgb(255,90,30)' }
+  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 1.0, hover: 0, color: 'rgb(255,90,30)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
@@ -3184,7 +3184,7 @@ function dragonFrame(m) {
 }
 // Fogo: fere cada personagem que estiver dentro da faixa do sopro (rolagem própria por personagem)
 function dragonBurn(m, n, s, bonus, dice) {
-  const { a, b, o } = dragonFireSpan(m);
+  const { a, b, o } = m.pass ? { a: 0, b: W, o: dragonMouth(m) } : dragonFireSpan(m);
   for (const f of allFighters()) {
     if (!f) continue;
     if (f.x < a - 4 || f.x > b + 4) continue;
@@ -3218,7 +3218,7 @@ function updateDragon(m) {
   } else if (m.state === 'breathe') {
     if (m.st === 10) { SHAKE = Math.max(SHAKE, 9); dragonBurn(m, 3, 6, WAVE, '3d6'); }                 // rajada inicial
     if (m.st > 10 && m.st % 16 === 2 && m.st < DRAGON_FIRE_T - 8) dragonBurn(m, 1, 6, Math.floor(WAVE / 2), '1d6');   // queimadura
-    if (m.st >= DRAGON_FIRE_T) { m.st = 0; m.state = 'fly'; }
+    if (m.st >= DRAGON_FIRE_T) { m.st = 0; m.state = 'fly'; if (m.pass) m.spitCd = 99999; }
   }
 }
 // Passagem: o dragão surge do lado direito, voa pela arena cuspindo fogo e some do lado esquerdo.
@@ -3239,6 +3239,24 @@ function updateDragonPasses() {
 // Chamas do sopro, desenhadas em camadas (vermelho, laranja, amarelo) ao longo da faixa
 function drawDragonFire(m) {
   if (m.state !== 'breathe' || m.dead) return;
+  if (m.pass) {
+    // fogo de campo: línguas de fogo cobrindo o chão inteiro
+    const k = Math.min(1, m.st / 12) * (m.st > DRAGON_FIRE_T - 12 ? Math.max(0, (DRAGON_FIRE_T - m.st) / 12) : 1);
+    ctx.save();
+    ctx.globalAlpha = k;
+    for (let j = 0; j < 40; j++) {
+      const x = (j + 0.5) * W / 40;
+      const h = (10 + 10 * Math.abs(Math.sin(monTick * 0.25 + j * 1.7))) * k;
+      ctx.fillStyle = 'rgba(190,20,10,0.6)';
+      ctx.beginPath(); ctx.ellipse(x, GROUND - h * 0.5, 7, h * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,120,30,0.85)';
+      ctx.beginPath(); ctx.ellipse(x, GROUND - h * 0.35, 4.5, h * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,235,150,0.95)';
+      ctx.beginPath(); ctx.ellipse(x, GROUND - h * 0.2, 2, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
   const { o } = dragonFireSpan(m);
   const dir = m.facing;
   const ramp = Math.min(1, m.st / 12);
