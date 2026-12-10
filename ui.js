@@ -2187,6 +2187,7 @@ function loop(now) {
         updateLock();
         updateFx();
         updateStomp();
+        updateDragonPasses();
         updateLoot();
         autoUseTick();   // poções e comidas: cura crítica, essência e buffs
       }

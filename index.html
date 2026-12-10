@@ -348,6 +348,7 @@
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>Bebê Monstruoso (BOSS VI)</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Dragão Sangrento (BOSS IX)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
@@ -717,6 +718,7 @@ window.addEventListener('keydown', (e) => {
   if (k === ';' || k === ':') spawnBoss(4);                          // ;: invoca o BOSS V (General)
   if (k === '\\') spawnBoss(5);
   if (k === '=') spawnBoss(6);                                      // =: invoca o BOSS VII (ogro de guerra)
+  if (k === '`') spawnBoss(8);                                      // `: invoca o BOSS IX (dragão sangrento)
   if (k === '-') spawnBoss(7);                                      // -: invoca o BOSS VIII (samurai caído)                                      // \: invoca o BOSS VI (Bebê)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
@@ -1941,8 +1943,9 @@ function pisadaGigante() {
   }
   SHAKE = Math.max(SHAKE, 26);
 }
+const PISADA_ATIVA = false;   // pé gigante desativado temporariamente (interruptor)
 function updateStomp() {
-  if (waveEnding) return;      // tela de nova onda: a contagem para
+  if (!PISADA_ATIVA || waveEnding) return;      // tela de nova onda: a contagem para
   STOMP.timer++;
   if (!STOMP.active) {
     if (STOMP.timer < STOMP_EVERY * 60 * SPEED) return;
@@ -1957,7 +1960,7 @@ function updateStomp() {
   if (STOMP.f >= STOMP_CELL.frames) STOMP.active = false;
 }
 function drawStomp() {
-  if (!STOMP.active) return;
+  if (!PISADA_ATIVA || !STOMP.active) return;
   const { w, h, cols } = STOMP_CELL;
   // Área de dano marcada no chão durante toda a pisada: escurece até o impacto e some devagar depois.
   const k = Math.min(1, (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T));
@@ -2423,6 +2426,12 @@ const BOSS_SHEETS = [
     // Samurai caído: atlas 9x8 de 192 px (idle, andar, ataque, asas, mergulho, esquiva, grito, morte)
     samurai: true, src: 'samurai_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
     tags: { idle: [0, 7], move: [9, 16], attack: [18, 26], wings: [27, 35], dive: [36, 44], dodge: [45, 53], shout: [54, 62], death: [63, 70] }
+  },
+  {
+    // Dragão sangrento: 5 quadros de 448x252 (4 de voo com as asas e 1 com a boca brilhando), arte fornecida pelo usuário.
+    // Olha para a esquerda, onde sai o sopro; quando anda para a direita, é espelhado.
+    dragon: true, src: 'dragao_sheet.png', cols: 5, cw: 448, ch: 252, footX: 224, footY: 236, bwL: 137, bwR: 134,
+    tags: { idle: [0, 3], move: [0, 3], attack: [4, 4], death: [0, 0] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2437,7 +2446,8 @@ const BOSS_DEFS = [
   { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
   { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
   { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
-  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' }
+  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
+  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 0.6, hover: -58, color: 'rgb(255,90,30)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
@@ -2464,7 +2474,7 @@ function spawnBoss(i) {
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O dragão sangrento cruza a arena voando!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -3152,8 +3162,114 @@ function updateOgre(m, alvo) {
 }
 
 
+// ===== BOSS IX · Dragão sangrento: voa de um lado ao outro, machuca quem está embaixo e cospe fogo para baixo =====
+const DRAGON_FLY_SPEED = 1.4, DRAGON_BODY_EVERY = 30, DRAGON_SPIT_EVERY = 150, DRAGON_FIRE_T = 96;
+const DRAGON_FIRE_LEN = 130;               // alcance do sopro, em unidades da arena
+const DRAGON_MOUTH = { x: 107, y: 82 };    // boca na planilha (escala 1): distância do centro e dos pés
+
+function dragonMouth(m) {
+  return { x: m.x + m.facing * DRAGON_MOUTH.x * m.scale, y: GROUND + (m.hover || 0) - DRAGON_MOUTH.y * m.scale };
+}
+// Faixa horizontal atingida pelo sopro, a partir da boca
+function dragonFireSpan(m) {
+  const o = dragonMouth(m);
+  const far = o.x + m.facing * DRAGON_FIRE_LEN;
+  return { a: Math.min(o.x, far), b: Math.max(o.x, far), o };
+}
+// Quadro: 0-3 batem as asas (parado ou andando), 4 com a boca brilhando (aviso e sopro), 0 ao recuar
+function dragonFrame(m) {
+  if (m.dead) return 0;
+  if (m.state === 'breathe') return 4;
+  return Math.floor(m.animT / (m.moving ? 5 : 9)) % 4;
+}
+// Fogo: fere cada personagem que estiver dentro da faixa do sopro (rolagem própria por personagem)
+function dragonBurn(m, n, s, bonus, dice) {
+  const { a, b, o } = dragonFireSpan(m);
+  for (const f of allFighters()) {
+    if (!f) continue;
+    if (f.x < a - 4 || f.x > b + 4) continue;
+    serafDamage(f, rollDice(n, s) + bonus, dice, o.x);
+  }
+}
+function updateDragon(m) {
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = Math.max(c.bwL, c.bwR) * m.scale;
+  m.st++;
+  m.animT++;
+  m.moving = true;
+  if (m.state !== 'breathe') m.state = 'fly';
+  // voa em linha reta pela arena e vira nas bordas
+  m.x += m.facing * DRAGON_FLY_SPEED;
+  if (m.pass) { if (m.x < -100) m.gone = true; }   // passagem: atravessa e some
+  else {
+    if (m.x <= mw) { m.x = mw; m.facing = 1; }
+    if (m.x >= W - mw) { m.x = W - mw; m.facing = -1; }
+  }
+  if (m.state === 'fly') {
+    // o corpo que passa por cima machuca quem está embaixo
+    if (m.st % DRAGON_BODY_EVERY === 0) {
+      for (const f of allFighters()) {
+        if (!f || Math.abs(f.x - m.x) > 34) continue;
+        serafDamage(f, rollDice(2, 6) + Math.floor(WAVE / 2), '2d6', m.x);
+      }
+    }
+    if (m.st >= DRAGON_SPIT_EVERY) { m.st = 0; m.state = 'breathe'; addShock(dragonMouth(m).x, m.color); }
+  } else if (m.state === 'breathe') {
+    if (m.st === 10) { SHAKE = Math.max(SHAKE, 9); dragonBurn(m, 3, 6, WAVE, '3d6'); }                 // rajada inicial
+    if (m.st > 10 && m.st % 16 === 2 && m.st < DRAGON_FIRE_T - 8) dragonBurn(m, 1, 6, Math.floor(WAVE / 2), '1d6');   // queimadura
+    if (m.st >= DRAGON_FIRE_T) { m.st = 0; m.state = 'fly'; }
+  }
+}
+// Passagem: o dragão surge do lado direito, voa pela arena cuspindo fogo e some do lado esquerdo.
+let DRAGON_PASS_T = 0;
+function spawnDragonPass() {
+  MONSTERS.push({
+    sheet: 8, boss: 9, pass: true, name: 'BOSS IX · DRAGÃO SANGRENTO', x: W + 100,
+    hp: 1e9, maxHp: 1e9, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
+    scale: BOSS_DEFS[8].scale, hover: BOSS_DEFS[8].hover, color: BOSS_DEFS[8].color,
+    state: 'fly', st: 0, facing: -1, moving: true, animT: 0, cycle: 0
+  });
+}
+function updateDragonPasses() {
+  if (!FIGHT || waveEnding) return;
+  DRAGON_PASS_T++;
+  if (DRAGON_PASS_T >= 5 * 60 * SPEED) { DRAGON_PASS_T = 0; spawnDragonPass(); }
+}
+// Chamas do sopro, desenhadas em camadas (vermelho, laranja, amarelo) ao longo da faixa
+function drawDragonFire(m) {
+  if (m.state !== 'breathe' || m.dead) return;
+  const { o } = dragonFireSpan(m);
+  const dir = m.facing;
+  const ramp = Math.min(1, m.st / 12);
+  const fade = m.st > DRAGON_FIRE_T - 12 ? Math.max(0, (DRAGON_FIRE_T - m.st) / 12) : 1;
+  const L = DRAGON_FIRE_LEN * ramp;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  const N = 24;
+  for (let j = 0; j < N; j++) {
+    const s = (j + 0.5) / N;
+    const x = o.x + dir * L * s;
+    const y = o.y + (GROUND - 4 - o.y) * s + Math.sin(monTick * 0.35 + j * 0.9) * 2 * s;
+    const r = (4 + 10 * (1 - s)) * (0.85 + 0.15 * Math.sin(monTick * 0.5 + j * 2.1));
+    ctx.fillStyle = 'rgba(190,20,10,0.55)';
+    ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,110,30,0.85)';
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,235,150,0.95)';
+    ctx.beginPath(); ctx.ellipse(x, y, r * 0.4, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // faíscas subindo pela chama
+  for (let k = 0; k < 4; k++) {
+    const q = (monTick * 0.04 + k * 0.27) % 1;
+    ctx.fillStyle = 'rgba(255,200,90,0.9)';
+    ctx.fillRect(Math.round(o.x + dir * L * q), Math.round(o.y + (GROUND - 4 - o.y) * q + k), 2, 2);
+  }
+  ctx.restore();
+}
+
 function updateBoss(m, alvo) {
   const sheet = BOSS_SHEETS[m.sheet];
+  if (sheet.dragon) { updateDragon(m); return; }
   if (sheet.still) { updateStillBoss(m, alvo); return; }
   if (sheet.general) { updateGeneral(m, alvo); return; }
   if (sheet.baby) { updateBaby(m, alvo); return; }
@@ -4589,6 +4705,7 @@ function updateMonsters() {
   updateSamuraiFx();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
   MONSTERS = MONSTERS.filter((m) => {
+    if (m.gone) return false;
     if (!m.dead) return true;
     if (m.boss) return m.deadT < 78;
     const n = m.def && m.def.sheet && m.def.sheet.anims && m.def.sheet.anims.death ? m.def.sheet.anims.death.n : 9;
@@ -4734,7 +4851,7 @@ function drawMonster(m) {
 
 function drawMonsters() {
   for (const m of MONSTERS) {
-    if (m.boss) drawBoss(m);   // chefe: planilha própria com todas as animações
+    if (m.boss) { drawBoss(m); if (BOSS_SHEETS[m.sheet].dragon) drawDragonFire(m); }   // chefe: planilha própria; o dragão cospe fogo por cima
     else drawMonster(m);
   }
 }
@@ -4746,7 +4863,7 @@ function drawBoss(m) {
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
   const sf = c.still ? bossStillFrame(m) : null;
   const img = c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img;
-  const fr = c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
+  const fr = c.still ? sf.fr : c.dragon ? dragonFrame(m) : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
@@ -4773,7 +4890,7 @@ function drawBoss(m) {
   ctx.ellipse(px, GROUND + 1 + (m.hover ? 4 : 0), sw / 2, 2 + 1.5 * (sk - 1), 0, 0, Math.PI * 2);
   ctx.fill();
   // sprite no canvas temporário, para poder espelhar e tingir de branco no dano
-  const flip = m.facing < 0 && !c.still;
+  const flip = c.dragon ? m.facing > 0 : (m.facing < 0 && !c.still);
   BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
   BOSS_TMP_CTX.clearRect(0, 0, BOSS_TMP.width, BOSS_TMP.height);
   if (flip) BOSS_TMP_CTX.setTransform(-1, 0, 0, 1, c.cw, 0);
@@ -4826,7 +4943,7 @@ function drawBossBars() {
   // colada no alto da moldura (acima do céu da fase), não no topo da cena
   let y = (FRAME_TOP + 14 - STAGE_Y) / STAGE_K;
   for (const m of MONSTERS) {
-    if (!m.boss || m.dead) continue;
+    if (!m.boss || m.dead || m.pass) continue;
     const x = 34, w = W - 68, h = 7;
     ctx.textAlign = 'center';
     ctx.font = 'bold 6px monospace';
