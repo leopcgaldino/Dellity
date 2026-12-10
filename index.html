@@ -2301,9 +2301,9 @@ const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
   im.src = 'vfx/spawn-rift/frame_' + String(i).padStart(3, '0') + '.png';
   return im;
 });
-// canvas temporário dos chefes, do tamanho da maior célula (256 x 256)
+// canvas temporário dos chefes, do tamanho da maior célula (448 x 256)
 const BOSS_TMP = document.createElement('canvas');
-BOSS_TMP.width = 256; BOSS_TMP.height = 256;
+BOSS_TMP.width = 448; BOSS_TMP.height = 256;   // cabe a maior célula (dragão: 448 px)
 const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
 let MONSTERS = [];
 let monTick = 0;
