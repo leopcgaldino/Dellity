@@ -2430,7 +2430,7 @@ const BOSS_SHEETS = [
   {
     // Dragão sangrento: 5 quadros de 448x252 (4 de voo com as asas e 1 com a boca brilhando), arte fornecida pelo usuário.
     // Olha para a esquerda, onde sai o sopro; quando anda para a direita, é espelhado.
-    dragon: true, src: 'dragao_sheet.png', cols: 5, cw: 448, ch: 252, footX: 224, footY: 236, bwL: 137, bwR: 134,
+    dragon: true, src: 'dragao_sheet.png', cols: 8, cw: 448, ch: 252, footX: 224, footY: 236, bwL: 137, bwR: 134,
     tags: { idle: [0, 3], move: [0, 3], attack: [4, 4], death: [0, 0] }
   }
 ];
@@ -3180,7 +3180,7 @@ function dragonFireSpan(m) {
 function dragonFrame(m) {
   if (m.dead) return 0;
   if (m.state === 'breathe') return 4;
-  return Math.floor(m.animT / (m.moving ? 5 : 9)) % 4;
+  return Math.floor(m.animT / (m.moving ? 5 : 9)) % 8;
 }
 // Fogo: fere cada personagem que estiver dentro da faixa do sopro (rolagem própria por personagem)
 function dragonBurn(m, n, s, bonus, dice) {
