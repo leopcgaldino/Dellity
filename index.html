@@ -2303,7 +2303,7 @@ const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
 });
 // canvas temporário dos chefes, do tamanho da maior célula (448 x 256)
 const BOSS_TMP = document.createElement('canvas');
-BOSS_TMP.width = 448; BOSS_TMP.height = 256;   // cabe a maior célula (dragão: 448 px)
+BOSS_TMP.width = 560; BOSS_TMP.height = 256;   // cabe a maior célula (dragão: 448 px)
 const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
 let MONSTERS = [];
 let monTick = 0;
@@ -2430,7 +2430,7 @@ const BOSS_SHEETS = [
   {
     // Dragão sangrento: 5 quadros de 448x252 (4 de voo com as asas e 1 com a boca brilhando), arte fornecida pelo usuário.
     // Olha para a esquerda, onde sai o sopro; quando anda para a direita, é espelhado.
-    dragon: true, src: 'dragao_sheet.png', cols: 8, cw: 448, ch: 252, footX: 224, footY: 236, bwL: 137, bwR: 134,
+    dragon: true, src: 'dragao_sheet.png', cols: 8, cw: 560, ch: 252, footX: 280, footY: 236, bwL: 137, bwR: 134,
     tags: { idle: [0, 3], move: [0, 3], attack: [4, 4], death: [0, 0] }
   }
 ];
