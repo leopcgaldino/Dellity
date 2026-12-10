@@ -3236,7 +3236,7 @@ function spawnDragonPass() {
 function updateDragonPasses() {
   if (!FIGHT || waveEnding) return;
   DRAGON_PASS_T++;
-  if (DRAGON_PASS_T >= 5 * 60 * SPEED) { DRAGON_PASS_T = 0; spawnDragonPass(); }
+  if (DRAGON_PASS_T >= 10 * 60 * SPEED) { DRAGON_PASS_T = 0; spawnDragonPass(); }
   for (const p of DRAGON_PASSES) updateDragon(p);
   DRAGON_PASSES = DRAGON_PASSES.filter((p) => !p.gone);
 }
