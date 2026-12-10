@@ -3223,8 +3223,10 @@ function updateDragon(m) {
 }
 // Passagem: o dragão surge do lado direito, voa pela arena cuspindo fogo e some do lado esquerdo.
 let DRAGON_PASS_T = 0;
+// Passagens ficam fora de MONSTERS: heróis, armadilhas e aliados não os escolhem como alvo.
+let DRAGON_PASSES = [];
 function spawnDragonPass() {
-  MONSTERS.push({
+  DRAGON_PASSES.push({
     sheet: 8, boss: 9, pass: true, name: 'BOSS IX · DRAGÃO SANGRENTO', x: W + 100,
     hp: 1e9, maxHp: 1e9, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
     scale: BOSS_DEFS[8].scale, hover: BOSS_DEFS[8].hover, color: BOSS_DEFS[8].color, spitCd: 40,
@@ -3235,6 +3237,8 @@ function updateDragonPasses() {
   if (!FIGHT || waveEnding) return;
   DRAGON_PASS_T++;
   if (DRAGON_PASS_T >= 5 * 60 * SPEED) { DRAGON_PASS_T = 0; spawnDragonPass(); }
+  for (const p of DRAGON_PASSES) updateDragon(p);
+  DRAGON_PASSES = DRAGON_PASSES.filter((p) => !p.gone);
 }
 // Chamas do sopro, desenhadas em camadas (vermelho, laranja, amarelo) ao longo da faixa
 function drawDragonFire(m) {
@@ -5246,6 +5250,7 @@ function render(t) {
   drawBloodPools();    // poças da Chuva de Sangue
   drawHazardsBack();   // avisos e chamas dos perigos de cenário
   drawMonsters();
+  for (const p of DRAGON_PASSES) { drawBoss(p); drawDragonFire(p); }   // passagens do dragão, fora da lista de alvos
   drawVoidMinions();   // demônios invocados pelo Necromante
   for (const f of TEAM_AI) drawFighter(f);
   drawPlayer();
