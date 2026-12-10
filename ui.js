@@ -1701,7 +1701,7 @@ function updateHUD(now = performance.now(), force = false) {
   els.hudWaveSub.textContent = `${waveKilled} / ${quota} · faltam ${remaining}`;
   els.sideGold.textContent = GOLD;
   els.sideWave.textContent = WAVE;
-  els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
+  els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead && !m.pass).length;
   els.hudGold.textContent = GOLD;
   els.rightWave.textContent = WAVE;
   els.rightRemaining.textContent = remaining;
@@ -1712,7 +1712,7 @@ function updateHUD(now = performance.now(), force = false) {
   if (force || now - lastQuickAt > 500) { lastQuickAt = now; renderQuickBag(); }
   if (force || now - lastBossAt > 180) {
     lastBossAt = now;
-    const bosses = MONSTERS.filter((m) => m.boss && !m.dead);
+    const bosses = MONSTERS.filter((m) => m.boss && !m.dead && !m.pass);
     const html = bosses.map((m) => `<div class="boss-bar"><div class="boss-name">${esc(m.name)}</div><div class="boss-track"><i style="width:${Math.max(0, m.hp / m.maxHp * 100)}%"></i></div><div class="boss-hp">${Math.ceil(m.hp)} / ${m.maxHp}</div></div>`).join('');
     if (html !== lastBossHtml) { lastBossHtml = html; els.bossBars.innerHTML = html; }
     if (!bosses.length && lastBossHtml) { lastBossHtml = ''; els.bossBars.innerHTML = ''; }

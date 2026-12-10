@@ -2447,7 +2447,7 @@ const BOSS_DEFS = [
   { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
   { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
   { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 0.6, hover: -58, color: 'rgb(255,90,30)' }
+  { sheet: 8, name: 'BOSS IX · DRAGÃO SANGRENTO', hp: 20000, scale: 0.5, hover: -36, color: 'rgb(255,90,30)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
@@ -3163,7 +3163,7 @@ function updateOgre(m, alvo) {
 
 
 // ===== BOSS IX · Dragão sangrento: voa de um lado ao outro, machuca quem está embaixo e cospe fogo para baixo =====
-const DRAGON_FLY_SPEED = 1.4, DRAGON_BODY_EVERY = 30, DRAGON_SPIT_EVERY = 150, DRAGON_FIRE_T = 96;
+const DRAGON_FLY_SPEED = 1.4, DRAGON_BODY_EVERY = 30, DRAGON_SPIT_EVERY = 80, DRAGON_FIRE_T = 96;
 const DRAGON_FIRE_LEN = 130;               // alcance do sopro, em unidades da arena
 const DRAGON_MOUTH = { x: 107, y: 82 };    // boca na planilha (escala 1): distância do centro e dos pés
 
@@ -3213,7 +3213,8 @@ function updateDragon(m) {
         serafDamage(f, rollDice(2, 6) + Math.floor(WAVE / 2), '2d6', m.x);
       }
     }
-    if (m.st >= DRAGON_SPIT_EVERY) { m.st = 0; m.state = 'breathe'; addShock(dragonMouth(m).x, m.color); }
+    m.spitCd = (m.spitCd === undefined ? 40 : m.spitCd) - 1;
+    if (m.spitCd <= 0) { m.spitCd = DRAGON_SPIT_EVERY; m.st = 0; m.state = 'breathe'; addShock(dragonMouth(m).x, m.color); }
   } else if (m.state === 'breathe') {
     if (m.st === 10) { SHAKE = Math.max(SHAKE, 9); dragonBurn(m, 3, 6, WAVE, '3d6'); }                 // rajada inicial
     if (m.st > 10 && m.st % 16 === 2 && m.st < DRAGON_FIRE_T - 8) dragonBurn(m, 1, 6, Math.floor(WAVE / 2), '1d6');   // queimadura
@@ -3226,7 +3227,7 @@ function spawnDragonPass() {
   MONSTERS.push({
     sheet: 8, boss: 9, pass: true, name: 'BOSS IX · DRAGÃO SANGRENTO', x: W + 100,
     hp: 1e9, maxHp: 1e9, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
-    scale: BOSS_DEFS[8].scale, hover: BOSS_DEFS[8].hover, color: BOSS_DEFS[8].color,
+    scale: BOSS_DEFS[8].scale, hover: BOSS_DEFS[8].hover, color: BOSS_DEFS[8].color, spitCd: 40,
     state: 'fly', st: 0, facing: -1, moving: true, animT: 0, cycle: 0
   });
 }
@@ -3620,7 +3621,7 @@ function updateFight() {
   }
   spawnT++;
   const quota = waveQuota(WAVE);
-  const alive = MONSTERS.filter((m) => !m.dead).length;
+  const alive = MONSTERS.filter((m) => !m.dead && !m.pass).length;
   // O chefe sorteado para a onda precisa cair antes de ela terminar.
   const bossIdx = bossForWave(WAVE);
   const waveBossAlive = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
@@ -3639,7 +3640,7 @@ function updateFight() {
 // personagem oscilar e atravessar o monstro para buscar uma vaga do outro lado.
 let TARGETS = new Map();   // 'P' ou número da vaga -> monstro
 function assignTeamTargets() {
-  const alive = MONSTERS.filter((m) => !m.dead);
+  const alive = MONSTERS.filter((m) => !m.dead && !m.pass);
   const map = new Map();
   TARGETS = map;
   if (alive.length === 0) {
