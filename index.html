@@ -1925,7 +1925,7 @@ function updateFx() { for (const f of allFighters()) tickFx(f); }
 const STOMP_IMG = new Image();
 STOMP_IMG.src = 'pe_gigante.png';
 const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
-const STOMP_EVERY = 30;        // segundos de jogo entre uma pisada e a próxima
+const STOMP_EVERY = 10;        // segundos de jogo entre uma pisada e a próxima
 const STOMP_FRAME_T = 6;       // ticks de update por quadro da animação (0,1 s)
 const STOMP_IMPACT = 2;        // quadro em que a sola encosta no chão
 const STOMP_RADIUS = 52;       // metade da largura do pisão, em unidades da arena
