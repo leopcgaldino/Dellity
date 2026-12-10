@@ -1917,6 +1917,65 @@ function tickFx(f) {
   }
 }
 function updateFx() { for (const f of allFighters()) tickFx(f); }
+
+/* ---------- pé gigante: pisa o cenário a cada 30 s ----------
+   O temporizador só para na tela de nova onda (waveEnding) e continua quando a onda começa.
+   Cada pisada mostra uma sombra de aviso, o pé levanta, encosta no chão (impacto) e causa
+   dano alto em todos os personagens sob ele, com tremor da cena. */
+const STOMP_IMG = new Image();
+STOMP_IMG.src = 'pe_gigante.png';
+const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
+const STOMP_EVERY = 30;        // segundos de jogo entre uma pisada e a próxima
+const STOMP_FRAME_T = 6;       // ticks de update por quadro da animação (0,1 s)
+const STOMP_IMPACT = 2;        // quadro em que a sola encosta no chão
+const STOMP_RADIUS = 52;       // metade da largura do pisão, em unidades da arena
+const STOMP_SCALE = 0.3;       // escala do quadro na arena
+const STOMP_CONTACT = { x: 168, y: 378 };   // ponto de contato da sola dentro do quadro
+function newStomp() { return { timer: 0, active: false, f: 0, t: 0, x: W / 2, hit: false }; }
+let STOMP = newStomp();
+function resetStomp() { STOMP = newStomp(); }
+function pisadaGigante() {
+  for (const f of allFighters()) {
+    if (!f || Math.abs(f.x - STOMP.x) > STOMP_RADIUS) continue;
+    serafDamage(f, rollDice(3, 10) + WAVE, '3d10', STOMP.x);
+  }
+  SHAKE = Math.max(SHAKE, 26);
+}
+function updateStomp() {
+  if (waveEnding) return;      // tela de nova onda: a contagem para
+  STOMP.timer++;
+  if (!STOMP.active) {
+    if (STOMP.timer < STOMP_EVERY * 60 * SPEED) return;
+    STOMP.timer = 0;
+    STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false;
+    STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
+    return;
+  }
+  STOMP.t++;
+  if (STOMP.t >= STOMP_FRAME_T) { STOMP.t = 0; STOMP.f++; }
+  if (STOMP.f >= STOMP_IMPACT && !STOMP.hit) { STOMP.hit = true; pisadaGigante(); }
+  if (STOMP.f >= STOMP_CELL.frames) STOMP.active = false;
+}
+function drawStomp() {
+  if (!STOMP.active) return;
+  const { w, h, cols } = STOMP_CELL;
+  if (STOMP.f < STOMP_IMPACT) {   // sombra de aviso crescendo onde o pé vai cair
+    const k = (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T);
+    ctx.save();
+    ctx.globalAlpha = 0.25 + 0.35 * k;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(STOMP.x, GROUND + 2, STOMP_RADIUS * (0.4 + 0.6 * k), 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (!STOMP_IMG.complete || !STOMP_IMG.naturalWidth) return;
+  const f = Math.min(STOMP.f, STOMP_CELL.frames - 1);
+  const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
+  ctx.drawImage(STOMP_IMG, sx, sy, w, h,
+    Math.round(STOMP.x - STOMP_CONTACT.x * STOMP_SCALE), Math.round(GROUND - STOMP_CONTACT.y * STOMP_SCALE),
+    w * STOMP_SCALE, h * STOMP_SCALE);
+}
 function healFighter(f, amount) {
   if (!(amount > 0)) return;
   const antes = TEAM_HP;
@@ -5053,6 +5112,7 @@ function render(t) {
     for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
     drawPlayerVfx();
     drawVoidFx();      // lance, nova e eclipse por cima da cena
+    drawStomp();       // pé gigante pisando o cenário
     drawSamuraiFx();   // dash, chuva, selo e execução de sangue
     drawHazardsFront(); // meteoros, raios, espinhos e pilares
     if (typeof drawLoot === 'function') drawLoot();

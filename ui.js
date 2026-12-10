@@ -702,7 +702,7 @@ function startRun() {
     return f;
   });
   initPool();
-  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   spawnT = 0; autoT = 0;
   WAVE_THEME = 'fungal'; WAVE_MIX = null;
   beginWave(1);
@@ -755,7 +755,7 @@ function resetRuntime() {
   LOOT_CHAT_FRESH = 0;
   DMG_POPS = [];
   SHOCKS = []; SHAKE = 0;
-  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   spawnT = 0; autoT = 0;
   SELECT_TEAM_BACKUP = null;
   PLAYER_SLOT = 0;
@@ -2186,6 +2186,7 @@ function loop(now) {
         updateTeam();
         updateLock();
         updateFx();
+        updateStomp();
         updateLoot();
         autoUseTick();   // poções e comidas: cura crítica, essência e buffs
       }
