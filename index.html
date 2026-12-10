@@ -1930,7 +1930,7 @@ const STOMP_FRAME_T = 19;      // ticks de update por quadro da animação (0,3 
 const STOMP_IMPACT = 2;        // quadro em que a sola encosta no chão
 const STOMP_RADIUS = 115;      // metade da largura do pisão, em unidades da arena
 const STOMP_SCALE = 0.85;      // escala do quadro na arena
-const STOMP_CONTACT = { x: 168, y: 358 };   // ponto de contato da sola dentro do quadro
+const STOMP_CONTACT = { x: 168, y: 348 };   // ponto de contato da sola dentro do quadro
 function newStomp() { return { timer: 0, active: false, f: 0, t: 0, x: W / 2, hit: false }; }
 let STOMP = newStomp();
 function resetStomp() { STOMP = newStomp(); }
