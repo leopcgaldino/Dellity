@@ -2,7 +2,7 @@
 
 > **Atualização:** as correções foram implementadas na branch `leopcgaldino/perf-mobile`; resultados antes/depois, status item a item e pendências estão na **§9**. O corpo abaixo é o diagnóstico original (antes das mudanças).
 
-Data: 11/12/2026 · Worktree: `perf-mobile` · Somente leitura (nenhum arquivo do jogo foi alterado).
+Data: 11/12/2026 · Worktree: `perf-mobile` · Auditoria original somente leitura; as correções aplicadas estão na §9.
 
 Alvo primário: Moto G86 (Android, GPU de entrada, ~1080×2400, DPR ~2,6–3, 90 Hz).
 Alvos secundários: iPhone 12 (A14, 1170×2532, DPR 3), iPhone 12 mini (375×812 CSS, DPR 3) e telas pequenas em geral.
