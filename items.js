@@ -359,12 +359,12 @@ function itemSignature(item) {
   // Dois itens com o mesmo nome são o mesmo item para efeito de equipamento.
   return item ? String(item.name) : '';
 }
-// Equipamentos iguais (mesmo nome, raridade, nível e atributos) também empilham.
+// Equipamentos iguais (mesmo nome, raridade e espaço) empilham, mesmo que os
+// atributos internos tenham variações. Para a bolsa, o item visível é um só.
 function bagStackKey(item) {
   if (!item) return '';
   if (item.type !== 'equipment') return 'item:' + item.key;
-  const stats = Object.keys(item.stats || {}).sort().map((k) => k + '=' + item.stats[k]).join(';');
-  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.ilvl || 1) + ':' + (item.slot || '') + ':' + stats;
+  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '');
 }
 function pickBaseForBias(bias) {
   const list = Array.isArray(bias) && bias.length ? bias : null;

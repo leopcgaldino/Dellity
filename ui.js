@@ -971,7 +971,7 @@ function bagGridHtml(limit = 0, mini = false) {
     const item = e.slot.item;
     html += `<div class="bag-slot rarity-${item.rarity} ${BAG_SELECTED === e.idx ? 'selected' : ''}" data-idx="${e.idx}" data-tip="bag:${e.idx}" draggable="true">
       <span class="item-icon">${iconMarkup(item.icon)}</span>
-      ${e.slot.qty > 1 ? `<span class="stack">${e.slot.qty}</span>` : ''}
+      ${e.slot.qty > 1 ? `<span class="stack">${e.slot.qty}x</span>` : ''}
       ${BAG_NEW ? '<span class="new-dot"></span>' : ''}
     </div>`;
   }
@@ -1600,7 +1600,7 @@ function renderParty() {
 function renderQuickBag() {
   els.quickBag.innerHTML = BAG.slice(0, 8).map((slot) => {
     if (!slot) return `<div class="quick-slot"></div>`;
-    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(slot.item.name)}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}</span>` : ''}</div>`;
+    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(slot.item.name)}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}x</span>` : ''}</div>`;
   }).join('');
 }
 function lootChatSub(entry) {
