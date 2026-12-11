@@ -199,7 +199,8 @@ const DESC = {
   drone: 'Drone de reconhecimento quadrúpede. Pulso óptico, sensores e domínio de vigilância.',
   glacierbreaker: 'Cavaleiro glacial. Ciclone de lâminas, martelo do inverno, bastião de rime e permafrost.',
   silverstorm: 'Defensora da tempestade. Lança de gelo, nevasca, tempestade glacial, cidadela e égide cristalina.',
-  chieftain: 'Chefe de guerra boreal. Machado de cristal, decreto do inverno, guarda de ferro, lobo de gelo e a coroa eterna.'
+  chieftain: 'Chefe de guerra boreal. Machado de cristal, decreto do inverno, guarda de ferro, lobo de gelo e a coroa eterna.',
+  elvenbow: 'Batedora élfica. Flecha perfurante, passo do vento, vórtice de folhas e visão aguçada.'
 };
 
 /* ---------- inicialização visual ---------- */
@@ -1136,7 +1137,7 @@ function renderSkillRoster() {
   </button>`).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
-const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior' };
+const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior', elvenbow: 'rogue' };
 const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
 const PASSIVE_ICONS = {
   warrior: ['icons/abilities3/warrior_0.png', 'icons/abilities3/warrior_4.png', 'icons/abilities3/warrior_6.png', 'icons/abilities3/warrior_9.png', 'icons/abilities2/warrior_6.png', 'icons/abilities3/warrior_7.png'],
@@ -1406,6 +1407,7 @@ function clearBossArena() {
   DMG_POPS = []; SHAKE = 0;
   if (typeof clearGlacialFx === 'function') clearGlacialFx();
   if (typeof clearFrostFx === 'function') clearFrostFx();
+  if (typeof clearElfFx === 'function') clearElfFx();
   showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
 }
 function summonBossForTest(i) {
@@ -1420,6 +1422,7 @@ function summonBossForTest(i) {
   DMG_POPS = []; SHAKE = 0;
   if (typeof clearGlacialFx === 'function') clearGlacialFx();
   if (typeof clearFrostFx === 'function') clearFrostFx();
+  if (typeof clearElfFx === 'function') clearElfFx();
   spawnBoss(i);
   showToast('Chefe invocado', d.name, 'skull');
 }

@@ -1,0 +1,13 @@
+Elven Bow Scout - 100% FREE COMPLETE (animation updated)
+Verdant Wilds Pack - FREE
+License text supplied by the author (elie automata):
+
+Commercial and non-commercial use and modifications allowed. Credit "elie automata".
+Distribution within finished projects allowed. No standalone resale, sharing or
+redistribution of original or modified assets. Each included pack retains its own
+LICENSE.txt and restrictions.
+
+Assets used in this project:
+- Elven Bow Scout character (Idle, Walk, Sprint, Jump, Hit, Death, Idle_Fighting,
+  Shoot_Arrow, Leaf_Vortex, Wind_Dash) from the updated complete pack.
+- Skill set board / simple symbols used to crop the ability icons.

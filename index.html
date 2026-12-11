@@ -634,6 +634,21 @@ const CHARS = [
       wc_cleave: [120, 139], wc_exec: [144, 167], wc_decree: [168, 191],
       wc_guard: [192, 211], wc_oath: [216, 235], wc_crown: [240, 263]
     }
+  },
+  {
+    // Elven Bow Scout (Verdant Wilds Pack / Elven Bow Scout Free Complete, elie automata).
+    // Folha 216x192, uma linha por animação. Só a direção leste; o oeste é espelhado.
+    // As artes de Shoot_Arrow, Leaf_Vortex e Wind_Dash já têm efeitos embutidos nos quadros.
+    id: 'elvenbow', name: 'Lirael', short: 'Lirael', src: 'elven_bow.png', sul: 'sul_elven_bow.png',
+    classe: 'ARQUEIRA ÉLFICA', cor: '#8bdc6a',
+    papel: 'Batedora élfica: flecha perfurante, passo do vento, vórtice de folhas e visão aguçada',
+    fw: 216, fh: 192, cols: 17, footX: 88, footY: 165, stepsPerFrame: 4, ss: 1.05, prev: 0.86,
+    tags: {
+      idle: [0, 11], walk: [17, 28], run: [34, 41], dash: [153, 168], jump: [51, 67],
+      hit: [68, 84], death: [85, 100],
+      atk1: [119, 124], atk2: [125, 129], atk3: [130, 132], atk4: [119, 132],
+      eb_keen: [102, 117], eb_shot: [119, 132], eb_vortex: [136, 152], eb_dash: [153, 168]
+    }
   }
 ];
 CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
@@ -1937,6 +1952,15 @@ const ABIL = {
     { key: 'f', tag: 'wc_guard', nome: 'Guarda de Ferro de Pele Branca', sub: 'guarda', info: '1d4 · equipe -40% dano · regen 0,8%/s', dur: 58, cd: 210, cost: 36, box: [-20, -56, 56, -2], from: 0.3, to: 0.8, dice: [1, 4], fx: 'wc_guard', icon: 'icons/abilities3/cleric_5.png', eff: { who: 'team', def: 0.6, regen: 0.008, ticks: 420, label: 'EQUIPE DEFESA +40%' } },
     { key: 'g', tag: 'wc_oath', nome: 'Juramento de Sangue do Lobo', sub: 'juramento', info: '2d8 · invoca um lobo de gelo · equipe +20% dano', dur: 64, cd: 240, cost: 42, box: [-38, -62, 78, -2], from: 0.3, to: 0.82, dice: [2, 8], fx: 'wc_oath', icon: 'icons/abilities2/necromancer_9.png', eff: { who: 'team', dmg: 1.2, agi: 1.2, ticks: 420, label: 'LOBO DE GELO' } },
     { key: 'h', tag: 'wc_crown', nome: 'Coroa do Inverno Eterno', sub: 'coroa', info: '4d10 · atordoa 1s · equipe +35% dano', dur: 96, cd: 320, cost: 60, box: [-82, -82, 152, -2], from: 0.35, to: 0.86, dice: [4, 10], stun: 60, fx: 'wc_crown', icon: 'icons/abilities2/necromancer_5.png', eff: { who: 'team', dmg: 1.35, def: 0.85, ticks: 480, label: 'COROA DO INVERNO' } }
+  ],
+  // Lirael, a Arqueira Élfica: as quatro técnicas da prancha "Dual Skill Set":
+  // Piercing Arrow, Wind Dash, Leaf Vortex e Keen Sight. As três primeiras usam
+  // animações próprias com efeitos embutidos; Keen Sight usa a pose Idle_Fighting.
+  elvenbow: [
+    { key: 'a', tag: 'eb_shot', nome: 'Flecha Perfurante', sub: 'flecha', info: '3d8 · perfura em linha reta', dur: 60, cd: 100, cost: 20, box: [8, -56, 170, -8], from: 0.3, to: 0.8, dice: [3, 8], fx: 'eb_shot', icon: 'icons/abilities_elven/piercing_arrow.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
+    { key: 's', tag: 'eb_dash', nome: 'Passo do Vento', sub: 'vento', info: '2d8 · dash cortante · atordoa 0,3s', dur: 64, cd: 140, cost: 26, box: [-20, -60, 70, -2], from: 0.15, to: 0.75, dice: [2, 8], stun: 18, dash: 3.2, wind: true, fx: 'eb_dash', icon: 'icons/abilities_elven/wind_dash.png', eff: { who: 'self', agi: 1.35, ticks: 300, label: 'AGI +35%' } },
+    { key: 'd', tag: 'eb_vortex', nome: 'Vórtice de Folhas', sub: 'vórtice', info: '2d10 · área · atordoa 0,5s', dur: 78, cd: 180, cost: 32, box: [-84, -72, 100, -2], from: 0.3, to: 0.82, dice: [2, 10], stun: 30, fx: 'eb_vortex', icon: 'icons/abilities_elven/leaf_vortex.png', eff: { who: 'team', agi: 1.2, ticks: 360, label: 'EQUIPE AGI +20%' } },
+    { key: 'f', tag: 'eb_keen', nome: 'Visão Aguçada', sub: 'mira', info: '1d6 · equipe +30% dano · +20 essência', dur: 56, cd: 240, cost: 38, box: [-24, -58, 58, -2], from: 0.25, to: 0.75, dice: [1, 6], fx: 'eb_keen', icon: 'icons/abilities_elven/keen_sight.png', eff: { who: 'team', dmg: 1.3, essence: 20, ticks: 480, label: 'MIRA PERFEITA' } }
   ]
 };
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
@@ -2075,6 +2099,7 @@ function applyAbilityEffect(ab, f) {
   if (ab.summon) summonVoidMinions(f, ab.summon);
   if (ab.fx) {
     if (FROST_FX_KINDS.has(ab.fx)) spawnFrostFx(ab.fx, f, ab);
+    else if (ELF_FX_KINDS.has(ab.fx)) spawnElfFx(ab.fx, f, ab);
     else spawnVoidFx(ab.fx, f, ab);
   }
   if (ab.bloodFx) spawnSamuraiFx(ab.bloodFx, f, ab);
@@ -3543,6 +3568,7 @@ const ATTR_BASE = {
   glacierbreaker: { for: 5, vit: 5, agi: 2 },
   silverstorm: { for: 3, vit: 5, agi: 3 },
   chieftain: { for: 5, vit: 4, agi: 3 },
+  elvenbow: { for: 3, vit: 3, agi: 6 }
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -4435,6 +4461,7 @@ function clearVoidSummons() {
   VOID_VFX = [];
   clearFrostFx();
   clearGlacialFx();
+  clearElfFx();
 }
 
 // ===== Efeitos de gelo (Frozen Dominion Pack) =====
@@ -4924,6 +4951,154 @@ function drawVoidFx() {
 }
 
 // ===== Anjo Samurai: efeitos e zonas de sangue =====
+// ===== Efeitos élficos (Elven Bow Scout) =====
+// Os quadros de Shoot_Arrow, Leaf_Vortex e Wind_Dash já trazem os efeitos
+// pintados; aqui entram o rastro da flecha, as folhas girando, o vento do
+// dash e a mira de Keen Sight.
+let ELF_FX = [];
+const ELF_FX_KINDS = new Set(['eb_shot', 'eb_dash', 'eb_vortex', 'eb_keen']);
+
+function spawnElfFx(kind, f, ab) {
+  if (!f) return;
+  const dir = f.facing || 1;
+  const e = { kind, x: f.x, y: GROUND, dir, t: 0, dur: (ab && ab.dur ? ab.dur : 60) + 30, owner: f };
+  if (kind === 'eb_shot') {
+    e.dur = 44;
+    e.t = -12;                       // o rastro sai junto com a flecha pintada no quadro
+  } else if (kind === 'eb_dash') {
+    e.dur = 60;
+    for (let i = 0; i < 7; i++) {
+      ELF_FX.push({
+        kind: 'leaf', x: f.x - dir * (6 + i * 7), y: GROUND - 24 - Math.random() * 26,
+        dir, t: -i * 2, dur: 28 + i, vx: -dir * (0.4 + Math.random() * 0.8),
+        vy: -0.5 - Math.random() * 0.8
+      });
+    }
+  } else if (kind === 'eb_vortex') e.dur = (ab && ab.dur ? ab.dur : 78) + 30;
+  else if (kind === 'eb_keen') e.dur = 80;
+  ELF_FX.push(e);
+}
+
+function updateElfFx() {
+  for (const e of ELF_FX) e.t++;
+  ELF_FX = ELF_FX.filter((e) => e.t < e.dur);
+}
+
+function clearElfFx() { ELF_FX = []; }
+
+function drawElfFx() {
+  for (const e of ELF_FX) {
+    if (e.t < 0) continue;
+    const fade = Math.max(0, Math.min(1, (e.dur - e.t) / 18));
+    if (e.kind === 'eb_shot') {
+      const x = e.x + e.dir * (12 + e.t * 7);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = 'rgba(150,255,120,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x - e.dir * 44, GROUND - 44);
+      ctx.lineTo(x, GROUND - 44);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(225,255,200,0.95)';
+      ctx.beginPath();
+      ctx.moveTo(x + e.dir * 6, GROUND - 44);
+      ctx.lineTo(x, GROUND - 48);
+      ctx.lineTo(x, GROUND - 40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (e.kind === 'eb_dash') {
+      const ex = e.owner ? e.owner.x : e.x;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.8;
+      ctx.strokeStyle = 'rgba(160,255,160,0.85)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(ex - e.dir * (i * 9), GROUND - 34 + i * 11, 16 + i * 9, 5 + i * 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (e.kind === 'eb_vortex') {
+      const cx = e.owner ? e.owner.x : e.x;
+      const cy = GROUND - 28;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade;
+      for (let i = 0; i < 18; i++) {
+        const a = e.t * 0.09 + i * 0.7;
+        const r = 18 + (i % 4) * 13 + Math.sin(e.t * 0.1 + i) * 4;
+        const lx = cx + Math.cos(a) * r;
+        const ly = cy + Math.sin(a) * r * 0.42 - (i % 3) * 4;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(a + 1.2);
+        ctx.fillStyle = i % 3 ? 'rgba(120,220,80,0.78)' : 'rgba(190,255,150,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4, 1.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (let i = 0; i < 3; i++) {
+        const r = 22 + i * 14 + (e.t % 10);
+        ctx.strokeStyle = 'rgba(140,255,120,0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, r * 0.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (e.kind === 'eb_keen') {
+      const cx = e.owner ? e.owner.x : e.x;
+      const cy = GROUND - 58;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade;
+      const r = 16 + 5 * Math.sin(e.t * 0.2);
+      ctx.strokeStyle = 'rgba(210,255,150,0.95)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - r - 4, cy); ctx.lineTo(cx + r + 4, cy);
+      ctx.moveTo(cx, cy - r - 4); ctx.lineTo(cx, cy + r + 4);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(190,255,120,0.85)';
+      ctx.beginPath(); ctx.ellipse(cx, cy, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (e.kind === 'dashTrail') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.9;
+      ctx.strokeStyle = 'rgba(170,255,150,0.85)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(e.x - e.dir * (4 + i * 7), e.y + i * 7, 12 + i * 7, -1.1, 1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (e.kind === 'leaf') {
+      e.x += e.vx;
+      e.y += e.vy;
+      e.vy += 0.018;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.9;
+      ctx.fillStyle = 'rgba(140,240,100,0.85)';
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.t * 0.1);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3, 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
 let SAMURAI_FX = [];
 let BLOOD_ZONES = [];
 
@@ -5164,6 +5339,7 @@ function updateMonsters() {
   updateVoidFx();
   updateSamuraiFx();
   updateFrostFx();
+  updateElfFx();
   updateGlacialFx();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
   MONSTERS = MONSTERS.filter((m) => {
@@ -5457,7 +5633,8 @@ function update(e) {
     if (actAb && actAb.dash && P.act.t > P.act.dur * 0.15 && P.act.t < P.act.dur * 0.62) {
       P.x = clamp(P.x + P.facing * actAb.dash, 12, W - 12);
       if (P.act.t % 4 === 0) {
-        VOID_VFX.push({ kind: 'slash', blood: true, x: P.x, y: GROUND - 48, dir: P.facing, t: 0, dur: 18 });
+        if (actAb.wind) ELF_FX.push({ kind: 'dashTrail', x: P.x, y: GROUND - 34, dir: P.facing, t: 0, dur: 24 });
+        else VOID_VFX.push({ kind: 'slash', blood: true, x: P.x, y: GROUND - 48, dir: P.facing, t: 0, dur: 18 });
       }
     }
     if (P.act.t > P.act.dur) {
@@ -5705,6 +5882,7 @@ function render(t) {
     drawPlayerVfx();
     drawVoidFx();      // lance, nova e eclipse por cima da cena
     drawFrostFx();     // gelo dos novos heróis (Frozen Dominion)
+    drawElfFx();       // rastro, folhas, vento e mira da Arqueira Élfica
     drawGlacialFx();   // lanças, barreira e Zero Absoluto do Coração Glacial
     drawStomp();       // pé gigante pisando o cenário
     drawSamuraiFx();   // dash, chuva, selo e execução de sangue
