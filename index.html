@@ -163,7 +163,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.25 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.26 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -381,7 +381,7 @@
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
-      <div class="credits-line"><span>Caveira espreitando</span><b>caveira do ícone do projeto · Castelo Sombrio</b></div>
+      <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Aparição demoníaca (Vila do Corvo)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
@@ -1524,8 +1524,8 @@ function hitObelisk(m) {
 // Duas poses da arte (mão aberta / mão esticada). Entra pela borda, fica um tempo
 // trocando de quadro e recolhe. É puramente decorativa.
 const SKULL_FRAMES = [new Image(), new Image()];
-SKULL_FRAMES[0].src = 'skull/peek_a.png';
-SKULL_FRAMES[1].src = 'skull/peek_b.png';
+SKULL_FRAMES[0].src = 'skull/peek_a.png?v=3.26';
+SKULL_FRAMES[1].src = 'skull/peek_b.png?v=3.26';
 const PEEK = { phase: 'wait', timer: 420, side: 1, t: 0, emerged: 0, frame: 0 };
 function updatePeekSkull() {
   const p = PEEK;
@@ -1552,16 +1552,16 @@ function drawPeekSkull() {
   if (p.emerged <= 0) return;
   const img = SKULL_FRAMES[p.frame];
   if (!(img.complete && img.naturalWidth)) return;
-  const hgt = 100;
+  const hgt = 96;
   const wid = hgt * (img.naturalWidth / img.naturalHeight);
   const bx = p.side > 0 ? W - wid * p.emerged : wid * p.emerged - wid;
-  // Espia do topo da moldura, acima da área de combate e da barra do chefe.
-  const by = -100 + Math.sin(p.t * 0.09) * 1.4;
+  // No alto da moldura, longe do portal onde os monstros nascem.
+  const by = -74 + Math.sin(p.t * 0.09) * 1.4;
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = true;
   // Brilho roxo nos olhos: separa a caveira do fundo escuro.
-  const ex = bx + wid * 0.5;
-  const ey = by + hgt * 0.42;
+  const ex = p.side > 0 ? bx + wid * 0.52 : bx + wid * 0.48;
+  const ey = by + hgt * 0.36;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const glow = ctx.createRadialGradient(ex, ey, 1, ex, ey, wid * 0.6);
