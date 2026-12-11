@@ -835,6 +835,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'l' && P.onGround && !P.dead) {   // debug de morte (antes era K; K agora abre habilidades)
     P.dead = true; P.deathT = 0; P.vx = 0; P.roll.t = 0; P.atk.t = 0; P.act.t = 0; P.hitT = 0;
   }
+  if (k === 'n') startDragonEvent();   // debug: invoca o dragão do portal
 });
 window.addEventListener('keyup', (e) => { keys[norm(e)] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1811,6 +1812,7 @@ function initPool() {
   clearVoidSummons();
   clearSamuraiFx();
   clearHazards();
+  resetDragonEvent();
   syncPool();
 }
 function damagePool(amount) {
@@ -2554,14 +2556,133 @@ function spawnRandom() {
   // A família da onda decide o elenco; ondas 6+ misturam uma segunda família.
   const fam = (WAVE_MIX && Math.random() < 0.3) ? WAVE_MIX : WAVE_THEME;
   const keys = MON_FAMILIES[fam].keys;
-  spawnMonster(keys[Math.floor(Math.random() * keys.length)], Math.random() < 0.5 ? 30 : W - 30);
+  // Enquanto o dragão está no portal de um lado, os monstros só usam o portal oposto.
+  const lado = DRAGON.active ? -DRAGON.side : (Math.random() < 0.5 ? -1 : 1);
+  spawnMonster(keys[Math.floor(Math.random() * keys.length)], lado < 0 ? 30 : W - 30);
   const m = MONSTERS[MONSTERS.length - 1];
   if (!m) return;
   m.hp = m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)));   // mais forte a cada onda
   m.fromWave = true;   // conta para a quota da onda
   m.spawnFxT = 0;
-  m.spawnFxX = m.x < W / 2 ? 34 : W - 34;
+  m.spawnFxX = lado < 0 ? 34 : W - 34;
   if (WAVE >= 3 && Math.random() < 0.08) makeElite(m);
+}
+
+// ===== Dragão do portal (evento de fogo) =====
+// A sequência mostra o dragão saindo de um portal flamejante, queimando o chão
+// e voltando. Enquanto o evento está ativo, o portal de monstros do lado do
+// dragão fica fechado: as ondas só nascem do lado oposto.
+const DRAGON_ART = { img: new Image(), fw: 504, fh: 284, cols: 4, frames: 16 };
+DRAGON_ART.img.src = 'dragon_portal.png';
+const DRAGON = {
+  active: false, side: 1, t: 0, frame: 0, dmgT: 0,
+  next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 18
+};
+function resetDragonEvent() {
+  DRAGON.active = false;
+  DRAGON.side = 1;
+  DRAGON.t = 0;
+  DRAGON.frame = 0;
+  DRAGON.dmgT = 0;
+  DRAGON.next = 25 * 60;
+}
+function startDragonEvent() {
+  if (DRAGON.active || TEAM_DOWN || !RUN_ACTIVE) return false;
+  DRAGON.active = true;
+  DRAGON.side = Math.random() < 0.5 ? -1 : 1;
+  DRAGON.t = 0;
+  DRAGON.frame = 0;
+  DRAGON.dmgT = 0;
+  // Fecha os rifts de surgimento que ainda estavam abertos para não haver dois portais do mesmo lado.
+  for (const m of MONSTERS) if (m.spawnFxT !== undefined) m.spawnFxT = SPAWN_FX_TICKS;
+  npcSay(DRAGON.side > 0 ? 'Um portal flamejante se abriu à direita. O dragão despertou!' : 'Um portal flamejante se abriu à esquerda. O dragão despertou!');
+  SHAKE = Math.max(SHAKE, 10);
+  return true;
+}
+function endDragonEvent() {
+  DRAGON.active = false;
+  DRAGON.t = 0;
+  DRAGON.frame = 0;
+  DRAGON.dmgT = 0;
+  DRAGON.next = 30 * 60 + randomInt(0, 20 * 60);   // 30 a 50 segundos
+}
+function dragonFireDamage() {
+  if (TEAM_DOWN) return;
+  const base = Math.max(6, Math.round(TEAM_HP_MAX * 0.012) + Math.floor(WAVE * 0.4));
+  for (const f of allFighters()) {
+    if (!f || f.dead) continue;
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    serafDamage(f, base, 'dragão', DRAGON.side * W);
+  }
+  OBELISK.flash = Math.max(OBELISK.flash, 6);
+  SHAKE = Math.max(SHAKE, 9);
+}
+function updateDragonEvent() {
+  if (TEAM_DOWN) { if (DRAGON.active) endDragonEvent(); return; }
+  if (!DRAGON.active) {
+    if (waveEnding || !RUN_ACTIVE) return;
+    if (MONSTERS.some((m) => m.boss && !m.dead)) return;
+    DRAGON.next--;
+    if (DRAGON.next <= 0) startDragonEvent();
+    return;
+  }
+  DRAGON.t++;
+  DRAGON.frame = Math.min(DRAGON_ART.frames - 1, Math.floor(DRAGON.t / DRAGON.frameTicks));
+  if (DRAGON.frame >= DRAGON.fireFrom) {
+    DRAGON.dmgT++;
+    if (DRAGON.dmgT >= DRAGON.fireEvery) {
+      DRAGON.dmgT = 0;
+      dragonFireDamage();
+    }
+  }
+  if (DRAGON.t >= DRAGON_ART.frames * DRAGON.frameTicks) endDragonEvent();
+}
+function drawDragonEvent() {
+  if (!DRAGON.active) return;
+  const art = DRAGON_ART;
+  if (!(art.img.complete && art.img.naturalWidth)) return;
+  const frame = Math.min(art.frames - 1, DRAGON.frame);
+  const col = frame % art.cols, row = Math.floor(frame / art.cols);
+  const scale = 0.8;
+  const w = art.fw * scale, h = art.fh * scale;
+  const y = GROUND - h + 16;
+  const dx = DRAGON.side > 0 ? W - w + 24 : -24;
+  ctx.save();
+  ctx.translate(dx + (DRAGON.side < 0 ? w : 0), y);
+  ctx.scale(DRAGON.side < 0 ? -1 : 1, 1);
+  ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh, 0, 0, w, h);
+  ctx.restore();
+  // brilho do portal no lado em que o dragão está
+  const portalX = DRAGON.side > 0 ? W - 22 : 22;
+  const portalY = GROUND - 78;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(portalX, portalY, 4, portalX, portalY, 58);
+  g.addColorStop(0, 'rgba(255,120,30,0.30)');
+  g.addColorStop(1, 'rgba(255,40,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(portalX - 64, portalY - 64, 128, 128);
+  ctx.restore();
+}
+function drawDragonOverlay() {
+  if (!DRAGON.active) return;
+  const heat = DRAGON.frame >= DRAGON.fireFrom ? 1 : 0.35;
+  const flick = 0.75 + 0.25 * Math.sin(monTick * 0.17);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.055 * heat * flick;
+  ctx.fillStyle = '#ff4a12';
+  ctx.fillRect(0, -100, W, 280);
+  const fireX = DRAGON.side > 0 ? W * 0.45 : W * 0.55;
+  ctx.globalAlpha = 0.75 * heat;
+  for (let i = 0; i < 18; i++) {
+    const x = fireX + Math.sin(i * 2.1 + monTick * 0.03) * (30 + i * 2) + (i % 2 ? 1 : -1) * ((monTick + i * 17) % 40);
+    const y = GROUND - ((monTick * 1.6 + i * 23) % 140);
+    const size = 1 + (i % 3);
+    ctx.fillStyle = i % 3 ? 'rgba(255,122,31,0.8)' : 'rgba(255,224,120,0.9)';
+    ctx.fillRect(Math.round(x), Math.round(y), size, size);
+  }
+  ctx.restore();
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
@@ -3893,6 +4014,7 @@ function healTeam(frac) {
 }
 
 function updateFight() {
+  updateDragonEvent();
   if (TEAM_DOWN) return;
   // Conta os monstros da onda derrotados (qualquer golpe, do personagem ou da equipe)
   for (const m of MONSTERS) {
@@ -5962,6 +6084,7 @@ function render(t) {
   drawVoidRifts();     // fendas do portal atrás dos corpos
   drawBloodPools();    // poças da Chuva de Sangue
   drawHazardsBack();   // avisos e chamas dos perigos de cenário
+  drawDragonEvent();   // dragão do portal queimando o chão
   drawMonsters();
   drawVoidMinions();   // demônios invocados pelo Necromante
   for (const f of TEAM_AI) drawFighter(f);
@@ -5983,6 +6106,7 @@ function render(t) {
     if (typeof drawLoot === 'function') drawLoot();
     for (const p of MPROJ) drawProjectile(p);
     drawShocks();
+    drawDragonOverlay();   // calor, brasas e tintura de fogo do dragão
     drawPops();
   }
   ctx.restore();
