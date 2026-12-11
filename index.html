@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.03">
+<link rel="stylesheet" href="ui.css?v=3.04">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -149,7 +149,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.03 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.04 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2873,6 +2873,7 @@ function drawDragonOverlay() {
 }
 
 // ===== Agenda dos eventos de cenário: pé gigante e dragão =====
+const EVENT_MIN_WAVE = 5;       // eventos de cenário só a partir da onda 5
 const EVENT_INTERVAL_MS = 20000;
 const EVENT_WARNING_MS = 5000;
 const EVENT = { nextAt: 0, kind: 'stomp', warned: false, lastSec: -1, lastKind: '', lastWarn: null };
@@ -2887,7 +2888,8 @@ function updateEventAlert(now) {
   if (!a.root) return;
   const visible = typeof RUN_ACTIVE !== 'undefined' && RUN_ACTIVE
     && typeof mode !== 'undefined' && mode === 'game'
-    && typeof TEAM_DOWN !== 'undefined' && !TEAM_DOWN;
+    && typeof TEAM_DOWN !== 'undefined' && !TEAM_DOWN
+    && WAVE >= EVENT_MIN_WAVE;
   a.root.classList.toggle('hidden', !visible);
   if (!visible) return;
   const remain = Math.max(0, EVENT.nextAt - now);
@@ -2922,6 +2924,15 @@ function updateCombatEvents() {
   if (typeof TEST_ARENA !== 'undefined' && TEST_ARENA) return;
   if (typeof RUN_ACTIVE === 'undefined' || !RUN_ACTIVE) return;
   const now = performance.now();
+  // Ondas 1–4 são livres: nenhum pé gigante nem dragão, e o aviso fica oculto.
+  if (WAVE < EVENT_MIN_WAVE) {
+    EVENT.nextAt = now + EVENT_INTERVAL_MS;
+    EVENT.kind = 'stomp';
+    EVENT.warned = false;
+    EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
+    updateEventAlert(now);
+    return;
+  }
   if (typeof TEAM_DOWN !== 'undefined' && TEAM_DOWN) {
     EVENT.nextAt = now + EVENT_INTERVAL_MS;
     EVENT.warned = false;
@@ -6628,7 +6639,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=3.03"></script>
-<script src="ui.js?v=3.03"></script>
+<script src="items.js?v=3.04"></script>
+<script src="ui.js?v=3.04"></script>
 </body>
 </html>
