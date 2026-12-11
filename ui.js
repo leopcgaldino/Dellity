@@ -803,10 +803,10 @@ function renderSelect() {
     const ci = TEAM[slot];
     if (ci === undefined) return `<div class="team-slot empty" data-team-slot="${slot}" title="Vaga vazia"><span class="t-empty-plus">+</span><span class="t-empty-label">VAGA</span></div>`;
     const ch = CHARS[ci];
-    return `<div class="team-slot ${slot === 0 ? 'active' : ''}" data-team-slot="${slot}" data-team-ci="${ci}" title="${esc(ch.name)} · ${slot === 0 ? 'Controlado' : 'Clique para ver'}">
+    return `<div class="team-slot removable ${slot === 0 ? 'active' : ''}" data-team-slot="${slot}" data-team-ci="${ci}" data-team-remove="${slot}" title="${esc(ch.name)} · ${slot === 0 ? 'Controlado · ' : ''}clique para remover da equipe">
       <img src="${portraitSrc(ch)}" alt="${esc(ch.name)}">
-      <span class="t-info"><span class="t-name">${esc(ch.name)}</span><span class="t-class">${esc(ch.classe)}</span>${slot === 0 ? '<span class="t-active-tag">CONTROLADO</span>' : '<span class="t-control">CLIQUE PARA VER</span>'}</span>
-      <button class="t-remove" data-team-remove="${slot}" aria-label="Remover">×</button>
+      <span class="t-info"><span class="t-name">${esc(ch.name)}</span><span class="t-class">${esc(ch.classe)}</span>${slot === 0 ? '<span class="t-active-tag">CONTROLADO</span>' : '<span class="t-control">CLIQUE PARA REMOVER</span>'}</span>
+      <button class="t-remove" data-team-remove="${slot}" aria-label="Remover ${esc(ch.name)} da equipe">×</button>
     </div>`;
   }).join('');
   els.selectAdd.disabled = TEAM.length >= 4;
