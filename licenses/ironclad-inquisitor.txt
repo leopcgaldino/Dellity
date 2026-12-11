@@ -1,0 +1,15 @@
+Ironclad Inquisitor - COMPLETE FREE PACK
+License text supplied by the author (elie automata):
+
+Commercial and personal use in video games is permitted, including free and paid
+games. Credit must be given to elie automata. Modifying the assets for use within
+games is permitted. Distribution within finished games is allowed. Reselling,
+sharing or redistributing original or modified asset files as standalone assets or
+asset packs is prohibited. Using the artwork to create NFTs or blockchain tokens
+is prohibited.
+
+Assets used in this project:
+- Ironclad Inquisitor character animations (Idle, Walk, Sprint, Jump, Death,
+  Basic_Attack, Basic_Attack_2, Judgment_Slam, Zealots_Blessing, Iron_Sanctuary),
+  east direction, packed into inquisidor.png.
+- South Idle frame for the portrait sul_inquisidor.png.
