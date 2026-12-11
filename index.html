@@ -164,7 +164,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.22 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.23 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1956,6 +1956,7 @@ function clearCombatFx() {
   BLOOD_ARCS = [];
   BLOOD_WAVES = [];
   SHOCKS = [];
+  BOSS_AOE_FX = [];
   DMG_POPS = [];
   THUNDER = 0;
   SHAKE = 0;
@@ -4065,6 +4066,336 @@ function updateOgre(m, alvo) {
 }
 
 
+// ===== Golpes de área dos chefes clássicos =====
+// Medusa, Olho do Vazio e Caranguejo usavam apenas o impacto frontal. Agora cada
+// um tem um golpe de arena inteira, anunciado no céu e desenhado com o próprio tema.
+const BOSS_AOE_EVERY = 4;
+const BOSS_AOE_DEFS = {
+  medusa: {
+    label: 'MARÉ ABISSAL', title: 'Maré Abissal',
+    warnText: 'A Medusa ergue a maré negra. O chão inteiro vai ser engolido!',
+    warn: 52, act: 76, hitAt: 32, life: 92,
+    dice: [1, 10], waveDiv: 3, diceLabel: 'maré',
+    color: '#b06cff', warnColor: 'rgb(58,18,100)', shock: '#b06cff', shake: 15
+  },
+  eye: {
+    label: 'COLAPSO DO VAZIO', title: 'Colapso do Vazio',
+    warnText: 'O Olho do Vazio está dobrando a arena. Ninguém está fora do alcance!',
+    warn: 56, act: 80, hitAt: 34, life: 90,
+    dice: [2, 6], waveDiv: 3, diceLabel: 'vazio',
+    color: '#a99bff', warnColor: 'rgb(42,26,90)', shock: '#a99bff', shake: 18
+  },
+  crab: {
+    label: 'MAREMOTO DE OBSIDIANA', title: 'Maremoto de Obsidiana',
+    warnText: 'O Caranguejo racha o chão. Uma muralha de obsidiana vai atravessar a arena!',
+    warn: 54, act: 78, hitAt: 33, life: 88,
+    dice: [2, 6], waveDiv: 2, diceLabel: 'obsidiana',
+    color: '#ff7a2a', warnColor: 'rgb(70,26,20)', shock: '#ff7a2a', shake: 20
+  }
+};
+let BOSS_AOE_FX = [];
+
+function bossAoeKind(m) {
+  if (!m || !m.boss) return null;
+  if (m.sheet === 0) return 'medusa';
+  if (m.sheet === 1) return 'eye';
+  if (m.sheet === 2 || m.sheet >= 9) return 'crab';
+  return null;
+}
+function startBossAoe(m) {
+  const kind = bossAoeKind(m);
+  if (!kind) return false;
+  const d = BOSS_AOE_DEFS[kind];
+  m.state = 'aoeWarn'; m.st = 0; m.aoeKind = kind; m.aoeHit = false;
+  if (typeof showToast === 'function') showToast(d.title, d.warnText, 'skull');
+  return true;
+}
+function bossAoeHit(m, kind) {
+  const d = BOSS_AOE_DEFS[kind];
+  if (!d || m.aoeHit) return;
+  m.aoeHit = true;
+  const base = rollDice(d.dice[0], d.dice[1]) + Math.floor(WAVE / d.waveDiv);
+  for (const f of allFighters()) {
+    if (!f || f.dead) continue;
+    serafDamage(f, base, d.diceLabel, m.x);
+  }
+  OBELISK.flash = Math.max(OBELISK.flash, 14);
+  SHAKE = Math.max(SHAKE, d.shake);
+  addShock(W / 2, d.shock);
+  BOSS_AOE_FX.push({ kind, t: 0, x: m.x, color: m.color || d.color, seed: Math.random() * 100 });
+}
+function updateBossAoeFx() {
+  for (const fx of BOSS_AOE_FX) fx.t++;
+  compactArray(BOSS_AOE_FX, (fx) => {
+    const d = BOSS_AOE_DEFS[fx.kind];
+    return fx.t < (d ? d.life : 80);
+  });
+}
+
+// Aviso de área inteira: uma tinta no cenário, o chão rachando/brilhando e o
+// nome do golpe no céu. O impacto visual continua depois que o dano já saiu.
+function drawBossAoeWarnings() {
+  for (const m of MONSTERS) {
+    if (!m.boss || m.dead) continue;
+    if (m.state !== 'aoeWarn' && m.state !== 'aoe') continue;
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (!d) continue;
+    const k = m.state === 'aoeWarn' ? Math.min(1, m.st / d.warn) : Math.min(1, m.st / d.act);
+    ctx.save();
+    ctx.globalAlpha = 0.05 + 0.11 * k;
+    ctx.fillStyle = d.warnColor;
+    ctx.fillRect(0, -100, W, 280);
+    ctx.globalAlpha = 1;
+
+    if (m.aoeKind === 'medusa') {
+      const g = ctx.createLinearGradient(0, GROUND - 46, 0, GROUND + 30);
+      g.addColorStop(0, 'rgba(140,90,255,0)');
+      g.addColorStop(1, `rgba(140,90,255,${0.18 + 0.24 * k})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, GROUND - 46, W, 76);
+      for (let i = 0; i < 4; i++) {
+        drawHazardArt(HAZARD_ART.aoeCircle, Math.min(1200, m.st * 20), 42 + i * 79, 0.22 + 0.35 * k, 1.02);
+      }
+    } else if (m.aoeKind === 'eye') {
+      const cx = W / 2, cy = GROUND - 108;
+      const rr = 24 + 20 * k;
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, rr * 1.6);
+      g.addColorStop(0, `rgba(220,205,255,${0.25 + 0.35 * k})`);
+      g.addColorStop(0.55, `rgba(120,80,220,${0.15 + 0.25 * k})`);
+      g.addColorStop(1, 'rgba(40,15,80,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, -100, W, 280);
+      ctx.strokeStyle = `rgba(190,170,255,${0.35 + 0.3 * k})`;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rr * 1.35 + i * 13, rr + i * 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 3; i++) {
+        drawHazardArt(HAZARD_ART.aoeCircle, Math.min(1200, m.st * 20), 80 + i * 80, 0.2 + 0.32 * k, 1.1);
+      }
+    } else if (m.aoeKind === 'crab') {
+      const g = ctx.createLinearGradient(0, GROUND - 40, 0, GROUND + 30);
+      g.addColorStop(0, 'rgba(255,110,40,0)');
+      g.addColorStop(1, `rgba(150,50,20,${0.18 + 0.26 * k})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, GROUND - 40, W, 70);
+      for (let i = 0; i < 4; i++) {
+        drawHazardArt(HAZARD_ART.groundCrack, Math.min(1080, m.st * 21), 42 + i * 79, 0.28 + 0.35 * k, 1.18);
+      }
+    }
+
+    // A linha no chão e a borda pulsante deixam claro que o golpe é de arena inteira.
+    ctx.globalAlpha = 0.18 + 0.30 * k;
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND - 2);
+    ctx.lineTo(W, GROUND - 2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.10 + 0.18 * k;
+    ctx.strokeRect(1, -99, W - 2, 278);
+    ctx.restore();
+  }
+}
+
+function drawBossAoeLabels() {
+  for (const m of MONSTERS) {
+    if (!m.boss || m.dead) continue;
+    if (m.state !== 'aoeWarn' && m.state !== 'aoe') continue;
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (!d) continue;
+    const k = m.state === 'aoeWarn' ? Math.min(1, m.st / d.warn) : Math.min(1, m.st / d.act);
+    const label = d.label;
+    ctx.save();
+    ctx.font = '700 8px Cinzel, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width;
+    ctx.globalAlpha = 0.55 + 0.45 * k;
+    ctx.fillStyle = 'rgba(5,3,8,0.78)';
+    ctx.fillRect(W / 2 - tw / 2 - 4, -58, tw + 8, 13);
+    ctx.fillStyle = d.color;
+    ctx.fillText(label, W / 2, -51.5);
+    ctx.restore();
+  }
+}
+
+function drawMedusaTide(fx, k) {
+  const rise = Math.min(1, k * 3.2);
+  const recede = k > 0.58 ? Math.max(0, 1 - (k - 0.58) / 0.42) : 1;
+  const h = 108 * rise * recede;
+  if (h < 1) return;
+  const base = GROUND + 16;
+  ctx.save();
+  ctx.globalAlpha = recede;
+  const grad = ctx.createLinearGradient(0, base - h, 0, base + 16);
+  grad.addColorStop(0, 'rgba(190,125,255,0.75)');
+  grad.addColorStop(0.38, 'rgba(85,28,150,0.86)');
+  grad.addColorStop(1, 'rgba(8,3,20,0.94)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, base + 20);
+  for (let x = 0; x <= W; x += 8) {
+    const y = base - h * (0.72 + 0.16 * Math.sin(x * 0.08 + fx.seed)) + Math.sin(x * 0.17 + fx.t * 0.12) * 3;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, base + 20);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 8) {
+    const y = base - h * (0.72 + 0.16 * Math.sin(x * 0.08 + fx.seed)) + Math.sin(x * 0.17 + fx.t * 0.12) * 3;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(100,245,225,0.75)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(180,110,255,0.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const x = 24 + i * 68 + Math.sin(fx.seed + i) * 8;
+    const hh = h * (0.45 + 0.35 * Math.sin(i * 1.3 + fx.t * 0.1));
+    ctx.beginPath();
+    ctx.moveTo(x, base - 2);
+    ctx.quadraticCurveTo(x + 16 * Math.sin(fx.t * 0.09 + i), base - hh * 0.55, x + 7 * Math.sin(i + fx.t * 0.07), base - hh);
+    ctx.stroke();
+  }
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(120,250,235,0.55)';
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 53 + fx.seed * 7 + fx.t * 0.4) % W;
+    const y = base - ((fx.t * 0.8 + i * 23) % Math.max(1, h));
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.restore();
+}
+
+function drawVoidCollapse(fx, k) {
+  const fade = Math.max(0, 1 - k);
+  ctx.save();
+  ctx.globalAlpha = 0.24 * Math.max(0, 1 - k * 2.5);
+  ctx.fillStyle = '#8f6bff';
+  ctx.fillRect(0, -100, W, 280);
+  ctx.globalAlpha = 1;
+
+  const frame = Math.min(29, Math.floor(k * 30));
+  const im = SPAWN_FX_IMGS[frame];
+  if (im && im.complete && im.naturalWidth) {
+    const s = 1.55;
+    const sz = SPAWN_FX_SIZE * s;
+    ctx.globalAlpha = fade * 0.9;
+    ctx.drawImage(im, W / 2 - sz / 2, GROUND - SPAWN_FX_ANCHOR_Y * s, sz, sz);
+    ctx.globalAlpha = 1;
+  }
+
+  const open = Math.min(1, k * 4) * Math.max(0, 1 - Math.max(0, (k - 0.55) / 0.45));
+  if (open > 0.01) {
+    const cx = W / 2, cy = GROUND - 108;
+    ctx.globalCompositeOperation = 'lighter';
+    const beam = ctx.createLinearGradient(cx, cy, cx, GROUND);
+    beam.addColorStop(0, 'rgba(210,190,255,0.8)');
+    beam.addColorStop(0.5, 'rgba(140,90,255,0.38)');
+    beam.addColorStop(1, 'rgba(90,40,190,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(cx - 15 * open, cy);
+    ctx.lineTo(cx + 15 * open, cy);
+    ctx.lineTo(cx + 72 * open, GROUND);
+    ctx.lineTo(cx - 72 * open, GROUND);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = open;
+    const iris = ctx.createRadialGradient(cx, cy, 2, cx, cy, 38 * open);
+    iris.addColorStop(0, '#ffffff');
+    iris.addColorStop(0.3, '#d8caff');
+    iris.addColorStop(0.7, '#7b4dff');
+    iris.addColorStop(1, 'rgba(35,8,75,0)');
+    ctx.fillStyle = iris;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 42 * open, 23 * open, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#09030f';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 6 * open, 21 * open, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(185,160,255,${0.65 * open})`;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx, GROUND - 40, 30 + i * 38 + fx.t * 0.8, 10 + i * 8 + fx.t * 0.25, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawObsidianWave(fx, k) {
+  const rise = Math.min(1, k * 3.4);
+  const recede = k > 0.62 ? Math.max(0, 1 - (k - 0.62) / 0.38) : 1;
+  const h = 88 * rise * recede;
+  if (h < 1) return;
+  const base = GROUND + 12;
+  ctx.save();
+  ctx.globalAlpha = recede;
+  const glow = ctx.createLinearGradient(0, base - h, 0, base + 18);
+  glow.addColorStop(0, 'rgba(255,120,40,0)');
+  glow.addColorStop(0.55, 'rgba(120,35,20,0.28)');
+  glow.addColorStop(1, 'rgba(255,90,30,0.22)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, base - h, W, h + 18);
+
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * W / n + Math.sin(fx.seed + i * 1.7) * 3;
+    const hh = h * (0.38 + 0.62 * Math.abs(Math.sin(i * 1.9 + fx.seed)));
+    const w = 4 + ((i * 7) % 4);
+    ctx.fillStyle = 'rgba(22,6,18,0.94)';
+    ctx.beginPath();
+    ctx.moveTo(x - w, base);
+    ctx.lineTo(x, base - hh);
+    ctx.lineTo(x + w, base);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = fx.color;
+    ctx.globalAlpha = recede * 0.7;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = recede;
+    ctx.strokeStyle = 'rgba(255,210,130,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.25, base - 2);
+    ctx.lineTo(x, base - hh * 0.8);
+    ctx.stroke();
+  }
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(255,150,60,0.65)';
+  for (let i = 0; i < 16; i++) {
+    const x = (i * 47 + fx.seed * 9) % W;
+    const y = base - ((fx.t * 1.1 + i * 19) % Math.max(1, h));
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.restore();
+}
+
+function drawBossAoeFx() {
+  for (const fx of BOSS_AOE_FX) {
+    const d = BOSS_AOE_DEFS[fx.kind];
+    if (!d) continue;
+    const k = fx.t / d.life;
+    if (fx.kind === 'medusa') drawMedusaTide(fx, k);
+    else if (fx.kind === 'eye') drawVoidCollapse(fx, k);
+    else if (fx.kind === 'crab') drawObsidianWave(fx, k);
+  }
+  drawBossAoeLabels();
+}
+
 function updateBoss(m, alvo) {
   const sheet = BOSS_SHEETS[m.sheet];
   if (sheet.glacial) { updateGlacialBoss(m, alvo || P); return; }
@@ -4085,7 +4416,21 @@ function updateBoss(m, alvo) {
   if (m.state === 'idle') {
     // para de andar quando o corpo grande já está quase encostado no alvo
     if (Math.abs(dist) > c.bwL * m.scale * 0.5 + 8) { m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
-    else if (m.st > BOSS_IDLE) { m.state = 'wind'; m.st = 0; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      if (bossAoeKind(m) && m.cycle % BOSS_AOE_EVERY === 0) startBossAoe(m);
+      else m.state = 'wind';
+    }
+  } else if (m.state === 'aoeWarn') {
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (d && m.st >= d.warn) { m.state = 'aoe'; m.st = 0; }
+  } else if (m.state === 'aoe') {
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (d) {
+      if (!m.aoeHit && m.st >= d.hitAt) bossAoeHit(m, m.aoeKind);
+      if (m.st >= d.act) { m.state = 'recover'; m.st = 0; }
+    } else { m.state = 'recover'; m.st = 0; }
   } else if (m.state === 'wind') {
     if (m.st >= BOSS_WIND) { m.state = 'lunge'; m.st = 0; }
   } else if (m.state === 'lunge') {
@@ -4105,6 +4450,14 @@ function bossFrame(m, c) {
   if (m.dead) {
     const [a, b] = t.death, n = b - a + 1;
     return a + Math.min(n - 1, Math.floor(m.deadT / 2.2));
+  }
+  if (m.state === 'aoeWarn' || m.state === 'aoe') {
+    const d = BOSS_AOE_DEFS[m.aoeKind] || BOSS_AOE_DEFS.crab;
+    const [a, b] = t.attack, n = b - a + 1;
+    const p = m.state === 'aoeWarn'
+      ? 0.45 * Math.min(1, m.st / d.warn)
+      : 0.45 + 0.55 * Math.min(1, m.st / d.act);
+    return a + Math.min(n - 1, Math.floor(p * n));
   }
   if (m.state === 'wind' || m.state === 'lunge' || m.state === 'recover') {
     const [a, b] = t.attack, n = b - a + 1;
@@ -6043,6 +6396,7 @@ function updateMonsters() {
   for (const s of SHOCKS) s.t++;
   compactArray(SHOCKS, (s) => s.t < 26);
   updateBloodFx();
+  updateBossAoeFx();
   if (SHAKE > 0) SHAKE--;
 }
 
@@ -6588,6 +6942,7 @@ function render(t) {
   setSceneTransform();
   ctx.drawImage(sceneBg(), 0, SCENE_TOP, W, H + SKY_EXTRA);
   drawDecor();
+  drawBossAoeWarnings();   // aviso de área no chão/ceu, atrás dos corpos
   drawObelisk();   // pilar central: a vida da equipe
 
   ctx.save();
@@ -6650,6 +7005,7 @@ function render(t) {
   ctx.restore();
 
   if (mode === 'game') drawBloodFx();
+  if (mode === 'game') drawBossAoeFx();
 
   // Falas do Serafim removidas: o balão cobria a cena durante a batalha.
   // drawNpcBubble();
