@@ -1533,7 +1533,13 @@ function updateActionBar() {
       const n = countPotion('health');
       const countEl = $('[data-potion-count]', b);
       if (countEl) countEl.textContent = n;
-      b.classList.toggle('disabled', n <= 0 || P.hp >= P.maxHp || P.dead);
+      const left = typeof potionCooldownLeft === 'function' ? potionCooldownLeft() : 0;
+      const cdEl = $('.action-cd', b);
+      if (cdEl) {
+        cdEl.textContent = left > 0 ? (left / 1000).toFixed(1) : '';
+        cdEl.classList.toggle('hidden', left <= 0);
+      }
+      b.classList.toggle('disabled', n <= 0 || P.hp >= P.maxHp || P.dead || left > 0);
       continue;
     }
     const tag = b.dataset.tag;

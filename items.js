@@ -961,6 +961,13 @@ function useItemFromBag(idx) {
   if (!slot) return false;
   const item = slot.item;
   if (item.type !== 'potion' && item.type !== 'food') return false;
+  if (item.type === 'potion') {
+    const left = potionCooldownLeft();
+    if (left > 0) {
+      if (typeof showToast === 'function') showToast('Poção em recarga', `Aguarde ${(left / 1000).toFixed(1)}s para usar outra.`, item.icon, item.rarity);
+      return false;
+    }
+  }
   // Consumíveis só valem durante uma jornada e quando realmente fazem efeito.
   if (typeof RUN_ACTIVE !== 'undefined' && !RUN_ACTIVE) {
     if (typeof showToast === 'function') showToast('Fora de combate', 'Inicie uma jornada para usar consumíveis.', 'bag');
@@ -974,9 +981,10 @@ function useItemFromBag(idx) {
     if (typeof showToast === 'function') showToast('Sem efeito agora', 'Vida e essência já estão cheias.', item.icon, item.rarity);
     return false;
   }
-  applyConsumable(item);
+  if (!applyConsumable(item)) return false;
+  if (item.type === 'potion') startPotionCooldown();
   removeFromBag(idx, 1);
-  if (typeof showToast === 'function') showToast(item.name, 'Usado', item.icon, item.rarity || 'magic');
+  if (typeof showToast === 'function') showToast(item.name, item.type === 'potion' ? 'Usado · recarga 5s' : 'Usado', item.icon, item.rarity || 'magic');
   return true;
 }
 
@@ -985,12 +993,17 @@ function useItemFromBag(idx) {
 const AUTO_USE_PROFILES = { conservador: 0.25, equilibrado: 0.40, agressivo: 0.55 };
 let AUTO_USE_CD = 0;   // passos (60 = 1 s) até poder usar outro item
 let AUTO_SCAN = 0;     // varre a bolsa a cada 15 passos, não a cada quadro
+const POTION_CD_MS = 5000;
+let POTION_READY_AT = 0;
+function potionCooldownLeft() { return Math.max(0, POTION_READY_AT - performance.now()); }
+function startPotionCooldown() { POTION_READY_AT = performance.now() + POTION_CD_MS; }
 function autoConsumables() {
   const out = [];
   BAG.forEach((slot, idx) => {
     if (!slot) return;
     const it = slot.item;
     if (it.type !== 'potion' && it.type !== 'food') return;
+    if (it.type === 'potion' && potionCooldownLeft() > 0) return;
     const ef = consumableEffect(it);
     if (ef) out.push({ idx, item: it, ef });
   });
@@ -1001,7 +1014,9 @@ function foodBuffActive() {
     && (f.foodFx.dmg > 1 || f.foodFx.agi > 1 || f.foodFx.def < 1));
 }
 function usarConsumivelAuto(c) {
+  if (c.item.type === 'potion' && potionCooldownLeft() > 0) return;
   applyConsumable(c.item);
+  if (c.item.type === 'potion') startPotionCooldown();
   removeFromBag(c.idx, 1);
   AUTO_USE_CD = 150;   // 2,5 s entre usos automáticos
   if (typeof markSave === 'function') markSave();
