@@ -8,7 +8,34 @@ const SAVE_KEY = 'castelo_sombrio_save_v3';
 window.CASTELO_SAVE_KEY = SAVE_KEY;
 // Ordem dos personagens nas versões anteriores, para migrar saves por índice.
 const LEGACY_CHAR_IDS = ['cavaleiro', 'assassino', 'huntress', 'cyber', 'santuario', 'espadachim', 'inquisidor', 'magister', 'hierofante', 'guardiao', 'caranguejo'];
-const DEFAULT_TEAM_IDS = ['orc', 'crimson', 'huntress', 'cyber'];
+// Elenco inicial fixo. Todos os outros heróis precisam ser recrutados no mercado.
+const INITIAL_CHAR_IDS = ['crimson', 'huntress', 'glacierbreaker', 'santuario'];
+const DEFAULT_TEAM_IDS = INITIAL_CHAR_IDS.slice();
+// Preços altos: heróis são o investimento de longo prazo da jornada.
+const CHAR_SHOP_PRICES = {
+  cyber: 6000,
+  orc: 8000,
+  guardiao: 9500,
+  inquisidor: 10000,
+  magister: 10500,
+  hierofante: 11000,
+  walker: 11000,
+  drone: 10000,
+  relampago: 12000,
+  sombrio: 12000,
+  samurai: 13000,
+  silverstorm: 13000,
+  chieftain: 14000,
+  necromante: 15000,
+  elvenbow: 15000
+};
+let OWNED_CHARS = INITIAL_CHAR_IDS.slice();
+function charOwned(id) { return OWNED_CHARS.includes(id); }
+function charPrice(id) { return CHAR_SHOP_PRICES[id] || 10000; }
+const CHAR_SHOP_IDS = CHARS
+  .filter((c) => !INITIAL_CHAR_IDS.includes(c.id))
+  .sort((a, b) => charPrice(a.id) - charPrice(b.id))
+  .map((c) => c.id);
 function defaultTeam() {
   return DEFAULT_TEAM_IDS.map((id) => CHARS.findIndex((c) => c.id === id)).filter((i) => i >= 0).slice(0, 4);
 }
@@ -437,6 +464,9 @@ function loadSave() {
     if (!raw) return false;
     const data = JSON.parse(raw);
     if (!data || data.version !== 3) return false;
+    const validCharIds = new Set(CHARS.map((c) => c.id));
+    const savedOwned = Array.isArray(data.ownedChars) ? data.ownedChars.filter((id) => validCharIds.has(id)) : [];
+    OWNED_CHARS = Array.from(new Set(INITIAL_CHAR_IDS.concat(savedOwned)));
     // Saves antigos (sem a flag) contam como jornada iniciada para não perder o botão CONTINUAR.
     SAVE_STARTED = data.started !== false;
     GOLD = Number(data.gold) || 0;
@@ -474,13 +504,21 @@ function loadSave() {
     let teamIds = null;
     if (Array.isArray(data.teamIds)) teamIds = data.teamIds;
     else if (Array.isArray(data.team)) teamIds = data.team.map((i) => LEGACY_CHAR_IDS[i] || null);
-    const validTeam = (teamIds || []).map((id) => indexById(id)).filter((i) => i >= 0).slice(0, 4);
-    TEAM = validTeam.length ? validTeam : defaultTeam();
+    const validTeam = (teamIds || []).map((id) => indexById(id)).filter((i) => i >= 0 && charOwned(CHARS[i].id)).slice(0, 4);
+    for (const id of INITIAL_CHAR_IDS) {
+      if (validTeam.length >= 4) break;
+      const i = indexById(id);
+      if (i >= 0 && !validTeam.includes(i)) validTeam.push(i);
+    }
+    for (let i = 0; i < CHARS.length && validTeam.length < 4; i++) {
+      if (charOwned(CHARS[i].id) && !validTeam.includes(i)) validTeam.push(i);
+    }
+    TEAM = validTeam.length ? validTeam.slice(0, 4) : defaultTeam();
     const selectedId = typeof data.selectedId === 'string'
       ? data.selectedId
       : (Number.isInteger(data.selected) ? LEGACY_CHAR_IDS[data.selected] : null);
     const selectedIndex = selectedId ? indexById(selectedId) : -1;
-    SELECTED = selectedIndex >= 0 ? selectedIndex : (TEAM.length ? TEAM[0] : defaultSelected());
+    SELECTED = selectedIndex >= 0 && charOwned(CHARS[selectedIndex].id) ? selectedIndex : (TEAM.length ? TEAM[0] : defaultSelected());
     if (data.options) {
       OPTIONS = Object.assign(OPTIONS, data.options);
       delete OPTIONS.antiLock;
@@ -519,6 +557,7 @@ function saveGame() {
       skillRanks: SKILL_RANKS,
       team: TEAM, teamIds: TEAM.map((i) => CHARS[i] && CHARS[i].id).filter(Boolean),
       selected: SELECTED, selectedId: CHARS[SELECTED] && CHARS[SELECTED].id,
+      ownedChars: OWNED_CHARS.slice(),
       options: OPTIONS
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -541,6 +580,8 @@ function hasSave() {
 }
 
 function resetProgress() {
+  // Heróis comprados são progressão permanente: não somem ao começar outra jornada.
+  const keepOwned = OWNED_CHARS.slice();
   clearSave();
   SAVE_STARTED = false;
   LOOT = [];
@@ -552,6 +593,7 @@ function resetProgress() {
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   SKILL_POINTS = CHARS.map(() => 1);
   SKILL_RANKS = defaultSkills();
+  OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
   OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5 };
@@ -571,6 +613,7 @@ function initItems() {
     LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
     SKILL_POINTS = CHARS.map(() => 1);
     SKILL_RANKS = defaultSkills();
+    OWNED_CHARS = INITIAL_CHAR_IDS.slice();
     TEAM = defaultTeam();
     SELECTED = defaultSelected();
     applyEquipmentDefaults(true);

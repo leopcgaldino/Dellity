@@ -15,12 +15,13 @@ Princípios:
 1. **Abertura / menu**
    - Continuar jornada
    - Novo jogo
-   - Personagens
    - Testar chefes
    - Opções
    - Créditos
    - Conta no canto superior direito
 2. **Seleção de personagens/equipe**
+   - Acessível pelo botão **EQUIPE** na ficha do personagem e ao iniciar um novo jogo.
+   - Apenas heróis comprados/desbloqueados entram na equipe.
 3. **Combate**
    - Palco + HUD inferior
    - Mercado no canto superior direito
@@ -31,8 +32,17 @@ Princípios:
 4. **Pausa**
    - Mesmo menu principal, com a conta acessível.
 5. **Mercado**
+   - Vaskra vende heróis; Ugor vende poções e elixires.
+   - O elenco inicial é Crimson, Lyra, Kaldr e Aurelia. Os demais heróis custam ouro e são permanentes.
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
+
+## Heróis e recrutamento
+- Elenco inicial permanente: **Crimson, Lyra, Kaldr e Aurelia**.
+- Os outros 15 heróis são recrutados com **Vaskra**, no Mercado Noturno, por preços altos em ouro.
+- A compra é permanente: o herói continua desbloqueado ao começar outra jornada.
+- A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
+- Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
 
 ## Conta e autenticação
 - Login **opcional** com Google.
@@ -93,7 +103,8 @@ pwa-maskable-512.png   ícone maskable Android (fundo escuro)
   "team": [],
   "teamIds": [],
   "selected": 0,
-  "selectedId": "orc",
+  "selectedId": "crimson",
+  "ownedChars": ["crimson", "huntress", "glacierbreaker", "santuario"],
   "options": {}
 }
 ```

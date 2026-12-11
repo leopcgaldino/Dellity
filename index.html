@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.21">
+<link rel="stylesheet" href="ui.css?v=3.22">
 <link rel="stylesheet" href="cards.css?v=3">
 <link rel="stylesheet" href="account.css?v=2">
 <title>Castelo Sombrio — ARPG Gótico</title>
@@ -159,12 +159,11 @@
       <div class="menu-buttons">
         <button class="btn primary big" id="menu-continue">CONTINUAR</button>
         <button class="btn primary big" id="menu-play">NOVO JOGO</button>
-        <button class="btn big" id="menu-select">PERSONAGENS</button>
         <button class="btn big" id="menu-bosses">TESTAR BOSSES</button>
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.24 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.25 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -263,6 +262,7 @@
           <div class="char-lore" id="char-lore"></div>
           <div class="bag-actions">
             <button class="btn small primary" id="char-control">CONTROLAR</button>
+            <button class="btn small ghost" id="char-team">EQUIPE</button>
           </div>
         </div>
         <div class="char-right">
@@ -879,7 +879,7 @@ let menuSel = 0;
 
 // ===== Equipe: até 4 personagens, podendo repetir o mesmo personagem =====
 const TEAM_MAX = 4;
-let TEAM = [4, 0, 1, 2];      // índices de CHARS na ordem das vagas (Orc, Crimson, Lyra, Nova)
+let TEAM = [0, 1, 15, 3];      // índices de CHARS na ordem das vagas (Crimson, Lyra, Kaldr, Aurelia)
 let PLAYER_SLOT = 0;       // vaga controlada pelo jogador
 let teamSel = 0;           // personagem em foco na aba EQUIPE
 let teamSlotSel = 0;       // vaga em foco quando o modo é remover
@@ -7101,9 +7101,9 @@ function warmGameImages() {
     </div>
   </div>
 
-<script src="items.js?v=3.19"></script>
+<script src="items.js?v=3.20"></script>
 <script src="cards.js?v=9"></script>
-<script src="ui.js?v=3.19"></script>
+<script src="ui.js?v=3.20"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>

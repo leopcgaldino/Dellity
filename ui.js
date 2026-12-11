@@ -46,7 +46,7 @@ const els = {
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
-  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
   marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
   marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
@@ -59,7 +59,7 @@ const els = {
   modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
-  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'),
+  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'), charTeam: $('#char-team'),
   charBagGrid: $('#char-bag-grid'),
   charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
@@ -436,27 +436,25 @@ const MARKET_NPCS = [
     ]
   },
   {
-    name: 'Vaskra, a Mercadora de Sangue', short: 'Vaskra', role: 'Gemas, ossos e essência',
+    name: 'Vaskra, a Mercadora de Sangue', short: 'Vaskra', role: 'Compra e venda de heróis',
     x: 860, y: 812, sheet: 'bloodstone_trader', fw: 256, fh: 256, frames: 16, fps: 8,
     ax: 124.5, ay: 189, scale: 1.5, labelLift: 205, portrait: 'scenes/bloodstone_trader_portrait.png',
     lines: [
-      'Pedras de sangue? Tenho. O preço é... simbólico.',
-      'Gemas infernais, essência arcana. Nada aqui é barato.',
-      'Compre ou admire. Mas não toque sem pagar.',
-      'O cheiro de ferro no ar? É só o estoque.',
-      'Ossos antigos, gemas quentes. A noite é uma boa cliente.'
+      'Heróis? Tenho. Almas? Também. O preço é que decide.',
+      'Só os quatro primeiros vieram de graça. Os outros custam.',
+      'Cada lâmina tem um preço. Cada nome também.',
+      'Traga ouro. Heróis não brotam do chão.',
+      'Escolha bem. Um herói comprado carrega a dívida no olhar.'
     ],
     reacts: {
-      buy: ['{item} é seu. Que ele não sussurre seu nome.', 'Negócio fechado. O sangue lembra.', 'Leve. E não pergunte de onde veio.'],
-      poor: ['Ouro insuficiente. Nem o abismo faz fiado.', 'Volte com moedas. Relíquias não se imploram.'],
-      full: ['Sua bolsa transborda. Nem uma gema caberia.']
+      buy: ['{item} agora luta por você. Que não se arrependa.', 'Recrutado. O sangue reconhece o novo dono.', 'Pagou o preço. O nome dele é seu.'],
+      poor: ['Ouro insuficiente. Heróis custam caro.', 'Volte quando puder comprar uma vida.'],
+      full: ['Sua bolsa está cheia. Nem uma alma cabe.']
     },
-    actions: [
-      { label: 'Gema Infernal · 55', act: 'material', key: 'gem', cost: 55 },
-      { label: 'Essência Arcana · 75', act: 'material', key: 'essence', cost: 75 },
-      { label: 'Osso Antigo · 12', act: 'material', key: 'bone', cost: 12 },
-      { label: 'Elixir do Rei Caído · 170', act: 'potion', key: 'elixir', cost: 170 }
-    ]
+    actions: CHAR_SHOP_IDS.map((id) => {
+      const c = CHARS.find((ch) => ch.id === id);
+      return { label: c ? `Recrutar ${c.name}` : id, act: 'character', key: id, cost: charPrice(id) };
+    })
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
@@ -528,7 +526,25 @@ function marketActionItem(a) {
 function bagQtyOf(key) {
   return BAG.reduce((n, slot) => n + (slot && slot.item && slot.item.key === key ? (slot.qty || 1) : 0), 0);
 }
+function marketCharacterRow(a) {
+  const c = CHARS.find((ch) => ch.id === a.key);
+  if (!c) return '';
+  const owned = charOwned(c.id);
+  return `<div class="shop-item shop-character ${owned ? 'owned' : ''}">
+    <span class="shop-item-icon shop-char-icon"><img src="${c.sul}" alt="" draggable="false"></span>
+    <div class="shop-item-info">
+      <div class="shop-item-name">${esc(c.name)}</div>
+      <div class="shop-item-sub">${esc(c.classe)} · ${owned ? 'RECRUTADO' : 'BLOQUEADO'}</div>
+      <div class="shop-item-effect">${esc(c.papel)}</div>
+    </div>
+    <div class="shop-item-buy">
+      <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
+      <button class="btn small primary" data-market-action="character" data-market-key="${esc(c.id)}" data-market-cost="${a.cost || 0}" ${owned ? 'disabled' : ''}>${owned ? 'RECRUTADO' : 'RECRUTAR'}</button>
+    </div>
+  </div>`;
+}
 function marketShopRow(a) {
+  if (a.act === 'character') return marketCharacterRow(a);
   const item = marketActionItem(a);
   const name = item ? item.name : a.label;
   const effect = item ? itemEffectText(item) : '';
@@ -597,6 +613,21 @@ function marketBuyMaterial(key, cost) {
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
   marketSay(marketReaction('buy', mat.name));
+}
+function marketBuyCharacter(id, cost) {
+  const c = CHARS.find((ch) => ch.id === id);
+  if (!c) return;
+  if (charOwned(id)) { marketSay('Este herói já pertence à sua companhia.'); return; }
+  if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
+  GOLD -= cost;
+  OWNED_CHARS.push(id);
+  markSave();
+  if (typeof saveGame === 'function') saveGame();
+  updateMarketGold();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('buy', c.name));
+  showToast('Herói recrutado', c.name + ' está disponível na tela de equipe.', c.sul, 'rare');
 }
 function marketRest(cost) {
   if (!RUN_ACTIVE) { marketSay('A taverna só serve quem está em jornada. Comece uma e volte.'); return; }
@@ -756,8 +787,8 @@ function selectBack() {
 }
 function startRun() {
   clearPressed();
-  if (!TEAM.length) TEAM = [SELECTED];
-  TEAM = TEAM.slice(0, 4);
+  TEAM = TEAM.filter((ci) => Number.isInteger(ci) && ci >= 0 && CHARS[ci] && charOwned(CHARS[ci].id)).slice(0, 4);
+  if (!TEAM.length) TEAM = defaultTeam();
   SELECTED = TEAM[0];
   SELECTED_SLOT = 0;
   PLAYER_SLOT = 0;
@@ -802,7 +833,7 @@ function continueGame() {
 }
 function newGame() {
   const hasJourney = RUN_ACTIVE || SAVE_EXISTED;
-  if (hasJourney && !confirm('Começar um novo jogo apaga o progresso salvo (itens, ouro, níveis e habilidades). Continuar?')) return;
+  if (hasJourney && !confirm('Começar um novo jogo apaga itens, ouro, níveis e habilidades. Os heróis recrutados são mantidos. Continuar?')) return;
   if (hasJourney) {
     resetProgress();
     SAVE_EXISTED = false;
@@ -845,6 +876,10 @@ function resetRuntime() {
 /* ---------- seleção ---------- */
 function renderSelect() {
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
+  if (!charOwned(CHARS[SELECTED].id)) {
+    const teamOwned = TEAM.find((i) => charOwned(CHARS[i].id));
+    SELECTED = teamOwned !== undefined ? teamOwned : Math.max(0, CHARS.findIndex((ch) => charOwned(ch.id)));
+  }
   const c = selectedChar();
   els.selectName.textContent = c.name;
   els.selectClass.textContent = c.classe;
@@ -859,12 +894,14 @@ function renderSelect() {
     </div>
     <div class="char-abilities">${abilities}</div>`;
   els.selectRoster.innerHTML = CHARS.map((ch, i) => {
+    const owned = charOwned(ch.id);
     const inTeam = TEAM.filter((x) => x === i).length;
-    return `<button class="roster-card ${i === SELECTED ? 'active' : ''}" data-select="${i}">
+    return `<button class="roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-select="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(ch.name) : 'Herói bloqueado — recrute na Vaskra, no Mercado Noturno'}">
       <img src="${portraitSrc(ch)}" alt="${esc(ch.name)}">
       <span class="r-name">${esc(ch.short || ch.name)}</span>
       <span class="r-class">${esc(ch.classe)}</span>
-      ${inTeam ? `<span class="r-inteam">×${inTeam}</span>` : ''}
+      ${owned && inTeam ? `<span class="r-inteam">×${inTeam}</span>` : ''}
+      ${owned ? '' : '<span class="r-lock">RECRUTE</span>'}
     </button>`;
   }).join('');
   els.teamCount.textContent = `${TEAM.length}/4`;
@@ -878,20 +915,25 @@ function renderSelect() {
       <button class="t-remove" data-team-remove="${slot}" aria-label="Remover ${esc(ch.name)} da equipe">×</button>
     </div>`;
   }).join('');
-  els.selectAdd.disabled = TEAM.length >= 4;
-  els.selectAdd.textContent = TEAM.length >= 4 ? 'EQUIPE CHEIA' : 'ADICIONAR À EQUIPE';
+  const selectedOwned = charOwned(c.id);
+  els.selectAdd.disabled = TEAM.length >= 4 || !selectedOwned;
+  els.selectAdd.textContent = TEAM.length >= 4 ? 'EQUIPE CHEIA' : (selectedOwned ? 'ADICIONAR À EQUIPE' : 'HERÓI BLOQUEADO');
   els.selectStart.disabled = TEAM.length === 0;
-  els.selectStart.textContent = TEAM.length ? `INICIAR JORNADA · ${TEAM.length}/4` : 'ESCOLHA AO MENOS UM';
+  els.selectStart.textContent = TEAM.length
+    ? `${RUN_ACTIVE ? 'INICIAR NOVA JORNADA' : 'INICIAR JORNADA'} · ${TEAM.length}/4`
+    : 'ESCOLHA AO MENOS UM';
   drawCharPreview(els.selectCanvas, SELECTED, performance.now());
 }
 
 /* ---------- ficha ---------- */
 function renderCharRoster() {
   els.charRoster.innerHTML = CHARS.map((c, i) => {
+    const owned = charOwned(c.id);
     const inTeam = TEAM.includes(i);
-    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-char-roster="${i}" title="${esc(c.name)}">
+    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-char-roster="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(c.name) : 'Herói bloqueado — recrute na Vaskra'}">
       <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
-      ${inTeam ? '<span class="cr-inteam">◆</span>' : ''}
+      ${owned && inTeam ? '<span class="cr-inteam">◆</span>' : ''}
+      ${owned ? '' : '<span class="cr-lock">BLOQ.</span>'}
     </button>`;
   }).join('');
 }
@@ -1159,19 +1201,33 @@ function revealBagDetail() {
     els.bagBody.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
+function ownedCharacterAt(ci) {
+  const idx = clamp(ci, 0, CHARS.length - 1);
+  if (!charOwned(CHARS[idx].id)) {
+    if (typeof showToast === 'function') showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user');
+    return -1;
+  }
+  return idx;
+}
 function openBag() {
   BAG_NEW = false;
   openPanel('bag');
 }
 function openCharacter(ci, slot) {
-  if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+  const idx = ownedCharacterAt(ci === undefined ? SELECTED : ci);
+  if (idx < 0) return;
+  SELECTED = idx;
+  if (ci !== undefined) markSave();
   if (slot !== undefined) SELECTED_SLOT = slot;
   else if (TEAM[PLAYER_SLOT] === SELECTED) SELECTED_SLOT = PLAYER_SLOT;
   else SELECTED_SLOT = -1;
   openPanel('character');
 }
 function openSkills(ci) {
-  if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+  const idx = ownedCharacterAt(ci === undefined ? SELECTED : ci);
+  if (idx < 0) return;
+  SELECTED = idx;
+  if (ci !== undefined) markSave();
   openPanel('skills');
 }
 function sortBag() {
@@ -1209,10 +1265,14 @@ const SKILL_MAX_RANK = 10;
 // Custo do próximo rank: 1, 2, 4, 8... 512.
 function skillUpgradeCost(rank) { return Math.pow(2, Math.max(0, rank)); }
 function renderSkillRoster() {
-  els.skillRoster.innerHTML = CHARS.map((c, i) => `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-skill-roster="${i}">
-    <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
-    <span class="sr-info"><span class="sr-name">${esc(c.short || c.name)}</span><span class="sr-class">${esc(c.classe)}</span></span>
-  </button>`).join('');
+  els.skillRoster.innerHTML = CHARS.map((c, i) => {
+    const owned = charOwned(c.id);
+    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-skill-roster="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(c.name) : 'Herói bloqueado — recrute na Vaskra'}">
+      <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
+      <span class="sr-info"><span class="sr-name">${esc(c.short || c.name)}</span><span class="sr-class">${esc(c.classe)}</span></span>
+      ${owned ? '' : '<span class="cr-lock">BLOQ.</span>'}
+    </button>`;
+  }).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
 const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior', elvenbow: 'rogue' };
@@ -1933,7 +1993,6 @@ function drawPreviews(now) {
 function bindEvents() {
   els.menuContinue.addEventListener('click', continueGame);
   els.menuPlay.addEventListener('click', newGame);
-  els.menuSelect.addEventListener('click', openSelect);
   els.menuOptions.addEventListener('click', () => openPanel('options'));
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
   els.btnMarket.addEventListener('click', openMarket);
@@ -1953,6 +2012,7 @@ function bindEvents() {
     if (act === 'potion') { marketBuyPotion(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'food') { marketBuyFood(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'material') { marketBuyMaterial(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'character') { marketBuyCharacter(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
   });
   const mcv = els.marketCanvas;
@@ -1992,9 +2052,14 @@ function bindEvents() {
   });
 
   els.selectBack.addEventListener('click', selectBack);
-  els.selectStart.addEventListener('click', () => { if (TEAM.length) startRun(); });
+  els.selectStart.addEventListener('click', () => {
+    if (!TEAM.length) return;
+    if (RUN_ACTIVE && !confirm('Iniciar uma nova jornada agora? A onda atual recomeça. Ouro, itens, níveis e personagens são mantidos.')) return;
+    startRun();
+  });
   els.selectAdd.addEventListener('click', () => {
     if (TEAM.length >= 4) return;
+    if (!charOwned(CHARS[SELECTED].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
     TEAM.push(SELECTED);
     markSave();
     renderSelect();
@@ -2004,7 +2069,9 @@ function bindEvents() {
   els.selectRoster.addEventListener('click', (e) => {
     const card = e.target.closest('[data-select]');
     if (!card) return;
-    SELECTED = +card.dataset.select;
+    const idx = +card.dataset.select;
+    if (!charOwned(CHARS[idx].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+    SELECTED = idx;
     markSave();
     renderSelect();
   });
@@ -2022,17 +2089,23 @@ function bindEvents() {
     if (!slotEl) return;
     const slot = +slotEl.dataset.teamSlot;
     if (slotEl.dataset.teamCi !== undefined) { SELECTED = +slotEl.dataset.teamCi; renderSelect(); }
-    else if (TEAM.length < 4) { TEAM.push(SELECTED); markSave(); renderSelect(); }
+    else if (TEAM.length < 4) {
+      if (!charOwned(CHARS[SELECTED].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+      TEAM.push(SELECTED); markSave(); renderSelect();
+    }
   });
 
   els.charRoster.addEventListener('click', (e) => {
     const card = e.target.closest('[data-char-roster]');
     if (!card) return;
-    SELECTED = +card.dataset.charRoster;
+    const idx = +card.dataset.charRoster;
+    if (!charOwned(CHARS[idx].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+    SELECTED = idx;
     markSave();
     renderCharacter();
   });
   els.charControl.addEventListener('click', controlSelected);
+  els.charTeam.addEventListener('click', () => openSelect());
   els.charAutoEquip.addEventListener('click', autoEquipCurrentUi);
   els.charAutoEquipAll.addEventListener('click', autoEquipAllUi);
   els.charBagGrid.addEventListener('click', (e) => { if (e.target.closest('.bag-slot[data-idx]')) openBag(); });
@@ -2137,7 +2210,9 @@ function bindEvents() {
   els.skillRoster.addEventListener('click', (e) => {
     const card = e.target.closest('[data-skill-roster]');
     if (!card) return;
-    SELECTED = +card.dataset.skillRoster;
+    const idx = +card.dataset.skillRoster;
+    if (!charOwned(CHARS[idx].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+    SELECTED = idx;
     SKILL_SELECTED = null;
     markSave();
     renderSkills();
