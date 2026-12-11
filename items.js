@@ -1094,14 +1094,14 @@ function addLootLog(data) {
     last.qty = (last.qty || 1) + 1;
     last.at = now;
     if (typeof noteLootChatEntry === 'function') noteLootChatEntry(last.id);
-    if (typeof renderLootChat === 'function') renderLootChat();
+    if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(last, true);
     return last;
   }
   const entry = Object.assign({ id: LOOT_LOG_ID++, at: now }, data);
   LOOT_LOG.unshift(entry);
   if (LOOT_LOG.length > 60) LOOT_LOG.length = 60;
   if (typeof noteLootChatEntry === 'function') noteLootChatEntry(entry.id);
-  if (typeof renderLootChat === 'function') renderLootChat();
+  if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(entry, false);
   return entry;
 }
 function logGold(amount) {
@@ -1114,7 +1114,7 @@ function logGold(amount) {
     last.gold += amount;
     last.at = now;
     if (typeof noteLootChatEntry === 'function') noteLootChatEntry(last.id);
-    if (typeof renderLootChat === 'function') renderLootChat();
+    if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(last, true);
   } else {
     addLootLog({ kind: 'gold', name: 'Ouro', icon: 'coin', rarity: 'common', gold: amount, status: 'gold' });
   }
