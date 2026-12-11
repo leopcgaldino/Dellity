@@ -1,0 +1,22 @@
+Elie Studio - Free VFX Gift Collection
+License text supplied by the author (elie automata):
+
+Commercial and non-commercial use and modifications allowed. Credit elie automata.
+Distribution within finished projects allowed. No standalone resale, sharing or
+redistribution of original or modified assets. Each collection retains its own
+LICENSE.txt and product-specific terms; no NFT/blockchain use.
+
+Assets used in this project:
+- Cyberpunk Sword Huntress: Polarity Control, Evasion Decoy
+- Lightning Academy Magister: Area Ultimate, Defensive Buff, Defensive Counter,
+  Distant Target, Outward Projectiles, Stationary Area
+- Quadrupedal Recon Drone: Recon Sensor Calibration, Surveillance Dominion Array
+- Hooded Rogue Assassin: Umbral Gravebind, Veil of the Forgotten,
+  Venomshade Miasma
+- Abyssal Voidcaller: Grasp of the Outer Void, Singularity Void Well,
+  Umbral Shroud, Reality Rend
+- Glacial Heart and Northern Gothic War Chieftain effects already used by the
+  corresponding characters are also from this collection.
+
+The effects were packed into vfx_huntress.png, vfx_magister.png, vfx_drone.png,
+vfx_crimson.png and vfx_hierofante.png.

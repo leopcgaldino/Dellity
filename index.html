@@ -682,6 +682,47 @@ function defVfx(src, cell, foot, ranges) {
 defVfx('vfx_cyber.png', [156, 127], [46, 107], { vio: [0, 18], lbt: [19, 39], cin: [40, 57], cso: [58, 85] });
 defVfx('vfx_santuario.png', [181, 181], [82, 134], { win: [0, 14], sun: [15, 29], hal: [30, 43], fea: [44, 59] });
 
+// VFX adicionais do Elie Studio Free VFX Gift Collection.
+// Cada folha tem uma sequência por linha; a linha vira uma tag de VFX.
+function defVfxGrid(src, cols, ss, footX, rows) {
+  const im = new Image();
+  im.src = src;
+  for (const [tag, row, count, footY] of rows) {
+    VFX[tag] = {
+      img: im, fw: 256, fh: 256, cols, footX,
+      footY: footY === undefined ? 128 : footY, ss,
+      range: [row * cols, row * cols + count - 1]
+    };
+  }
+}
+defVfxGrid('vfx_huntress.png', 20, 2.2, 128, [
+  ['huntress_decoy', 0, 17, 150],
+  ['huntress_polarity', 1, 20, 140]
+]);
+defVfxGrid('vfx_magister.png', 24, 2.2, 128, [
+  ['mag_discharge', 0, 20, 128],
+  ['mag_relay', 1, 24, 128],
+  ['mag_storm', 2, 20, 145],
+  ['mag_theorem', 3, 20, 128],
+  ['mag_discharge_2', 4, 14, 128],
+  ['mag_theorem_2', 5, 18, 128]
+]);
+defVfxGrid('vfx_drone.png', 16, 2.2, 128, [
+  ['drone_recon', 0, 16, 128],
+  ['drone_array', 1, 14, 128]
+]);
+defVfxGrid('vfx_crimson.png', 30, 2.2, 128, [
+  ['crimson_grave', 0, 30, 128],
+  ['crimson_miasma', 1, 18, 128],
+  ['crimson_veil', 2, 23, 145]
+]);
+defVfxGrid('vfx_hierofante.png', 35, 2.2, 128, [
+  ['hiero_grasp', 0, 35, 128],
+  ['hiero_singularity', 1, 34, 128],
+  ['hiero_shroud', 2, 29, 140],
+  ['hiero_rift', 3, 30, 150]
+]);
+
 let CUR = CHARS[0];
 const tagOf = (name) => CUR.tags[name] || CUR.tags.idle;
 
@@ -1966,6 +2007,47 @@ const ABIL = {
     { key: 'f', tag: 'eb_keen', nome: 'Visão Aguçada', sub: 'mira', info: '1d6 · equipe +30% dano · +20 essência', dur: 56, cd: 240, cost: 38, box: [-24, -58, 58, -2], from: 0.25, to: 0.75, dice: [1, 6], fx: 'eb_keen', icon: 'icons/abilities_elven/keen_sight.png', eff: { who: 'team', dmg: 1.3, essence: 20, ticks: 480, label: 'MIRA PERFEITA' } }
   ]
 };
+// VFX extras por personagem. O campo vfx evita que tags compartilhadas de
+// ataque básico (atk1, melee1 etc.) mostrem o efeito em outro herói.
+const ABILITY_VFX = {
+  huntress: {
+    atk1: { vfx: 'huntress_polarity' },
+    atk2: { vfx: 'huntress_decoy' },
+    atk3: { vfx: 'huntress_polarity' },
+    atk4: { vfx: 'huntress_decoy' }
+  },
+  crimson: {
+    melee1: { vfx: 'crimson_grave' },
+    aoe: { vfx: 'crimson_miasma' },
+    melee2: { vfx: 'crimson_grave' },
+    defense: { vfx: 'crimson_veil' }
+  },
+  magister: {
+    mag_discharge: { vfx: 'mag_discharge', vfx2: 'mag_discharge_2' },
+    mag_relay: { vfx: 'mag_relay' },
+    mag_storm: { vfx: 'mag_storm' },
+    mag_theorem: { vfx: 'mag_theorem', vfx2: 'mag_theorem_2' }
+  },
+  drone: {
+    optic: { vfx: 'drone_recon' },
+    recon: { vfx: 'drone_recon' },
+    signal: { vfx: 'drone_array' },
+    dominion: { vfx: 'drone_array' },
+    trilens: { vfx: 'drone_array' }
+  },
+  hierofante: {
+    hie_bolt: { vfx: 'hiero_grasp' },
+    hie_triad: { vfx: 'hiero_singularity' },
+    hie_gate: { vfx: 'hiero_rift' },
+    hie_rev: { vfx: 'hiero_shroud' }
+  }
+};
+for (const [id, map] of Object.entries(ABILITY_VFX)) {
+  for (const ab of ABIL[id] || []) {
+    const cfg = map[ab.tag];
+    if (cfg) Object.assign(ab, cfg);
+  }
+}
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
 
 // ===== Efeitos (buffs) das habilidades =====
@@ -5832,7 +5914,11 @@ function drawVfxAt(x, y, facing, tag, t, dur) {
   ctx.restore();
 }
 function drawPlayerVfx() {
-  if (P.act.t > 0) drawVfxAt(P.x, P.y, P.facing, P.act.name, P.act.t, P.act.dur);
+  if (P.act.t > 0) {
+    const ab = P.act.ab;
+    drawVfxAt(P.x, P.y, P.facing, (ab && ab.vfx) || P.act.name, P.act.t, P.act.dur);
+    if (ab && ab.vfx2) drawVfxAt(P.x, P.y, P.facing, ab.vfx2, P.act.t, P.act.dur);
+  }
 }
 
 // Janela da cena: mostra do céu (y = -100) até o chão (y = 180).
@@ -5881,7 +5967,11 @@ function render(t) {
   for (const f of TEAM_AI) drawFighter(f);
   drawPlayer();
   if (mode === 'game') {
-    for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
+    for (const f of TEAM_AI) if (f.ab) {
+      const ab = f.ab.ab;
+      drawVfxAt(f.x, GROUND, f.facing, (ab && ab.vfx) || f.ab.tag, f.ab.t, f.ab.dur);
+      if (ab && ab.vfx2) drawVfxAt(f.x, GROUND, f.facing, ab.vfx2, f.ab.t, f.ab.dur);
+    }
     drawPlayerVfx();
     drawVoidFx();      // lance, nova e eclipse por cima da cena
     drawFrostFx();     // gelo dos novos heróis (Frozen Dominion)
