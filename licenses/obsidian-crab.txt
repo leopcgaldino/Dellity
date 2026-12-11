@@ -1,0 +1,21 @@
+Obsidian Crab Pixel Art v1.0 — All Colors
+=========================================
+
+Chefe: Obsidian Crab (Caranguejo Obsidiano, BOSS III).
+Pacote: Obsidian Crab Pixel Art v1.0 - All Colors.
+
+Conteúdo usado:
+- Cinco paletas: Purple, Red, Blue, Green e Gold.
+- Animações Idle, Walk, Death, Attack e Stand em 8 direções.
+- A folha do jogo usa a direção leste, com espelhamento para oeste.
+- A cor roxa é usada no rodízio normal; as demais ficam disponíveis
+  no teste de chefes.
+
+Especificações: 96x96 por quadro, linha do chão em y=78, centro em x=48.
+Sugestão do autor: Idle 8 fps, Walk/Attack/Death 10 fps.
+
+Licença:
+Free for personal and commercial projects.
+Do not resell or redistribute as a game asset.
+Credit is appreciated but not required.
+Modify as needed. No NFT use.

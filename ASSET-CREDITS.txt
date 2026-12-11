@@ -298,3 +298,49 @@ a elie automata. Distribuição dentro de projetos finalizados permitida.
 Proibido revender, compartilhar ou redistribuir os arquivos originais ou
 modificados como assets/pacotes standalone.
 Texto completo em licenses/sanctuary-seraph.txt.
+
+Lightning Academy Magister — Orin (COMPLETE FREE + update 2026-12-10)
+--------------------------------------------------------------------
+Pacote completo de elie automata: Idle, Walk, Death, Gothic Rod Discharge,
+Amber Charge Imprint, Bronze Polarity Reversal, Golden Circuit Relay,
+Stormcloak Insulation e The Amber Resonance Theorem, em 8 direções.
+A atualização de 2026-12-10 acrescenta Hit, Jump e Sprint.
+VFX do pacote Elie Studio: Distant Target, Defensive Counter, Defensive Buff,
+Area Ultimate, Outward Projectiles e Stationary Area (256x256).
+Licença: uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais ou
+modificados como assets/pacotes standalone.
+Texto completo em licenses/lightning-academy-magister.txt.
+
+Abyssal Hierophant — Nyxara (COMPLETE FREE / Arcane Duo)
+--------------------------------------------------------
+Pacote completo de elie automata: Idle, Walk, Run, Death, Abyssal Bolt,
+Umbral Triad, Void Gate, Forbidden Revelation e Jump, em 8 direções.
+A folha do jogo usa a direção leste com espelhamento para oeste.
+Licença: uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais ou
+modificados como assets/pacotes standalone.
+Texto completo em licenses/abyssal-hierophant.txt.
+
+Ironclad Inquisitor — Malachar (COMPLETE FREE)
+-----------------------------------------------
+Folha refeita com o pacote completo de elie automata: Idle, Walk, Sprint,
+Jump, Death, Basic_Attack, Basic_Attack_2, Judgment_Slam, Zealots_Blessing
+e Iron_Sanctuary, na direção leste.
+Licença: uso comercial e pessoal em jogos permitido, com crédito a elie
+automata. Modificações para uso no jogo permitidas. Proibido revender,
+compartilhar ou redistribuir os arquivos originais/modificados como assets
+ou pacotes standalone. Proibido usar a arte para NFTs/blockchain.
+Texto completo em licenses/ironclad-inquisitor.txt.
+
+Obsidian Crab — All Colors (variantes)
+--------------------------------------
+Pacote Obsidian Crab Pixel Art v1.0 - All Colors.
+Cinco paletas (Purple, Red, Blue, Green e Gold), com Idle, Walk, Death,
+Attack e Stand em 8 direções. A cor roxa é usada no rodízio normal;
+as demais aparecem no teste de chefes.
+Licença: uso pessoal e comercial permitido; proibido revender ou
+redistribuir como asset. Crédito apreciado; sem uso em NFT.
+Texto completo em licenses/obsidian-crab.txt.

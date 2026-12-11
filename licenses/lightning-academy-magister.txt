@@ -1,0 +1,29 @@
+Lightning Academy Magister — COMPLETE FREE + update 2026-12-10 (elie automata)
+=============================================================================
+
+Personagem: Lightning Academy Magister (Orin, o Mago).
+Pacotes: Lightning Academy Magister COMPLETE FREE, atualização 2026-12-10
+e Weekly Free Full Pack Arcane Duo.
+VFX: Elie Studio Free VFX Gift Collection / pacote do Magister.
+
+Animações usadas:
+Idle, Walk, Death, Gothic Rod Discharge, Amber Charge Imprint,
+Bronze Polarity Reversal, Golden Circuit Relay, Stormcloak Insulation,
+The Amber Resonance Theorem, Hit, Jump e Sprint.
+A folha do jogo usa a direção leste; o oeste é espelhado.
+
+VFX usados:
+Distant Target, Defensive Counter, Defensive Buff, Area Ultimate,
+Outward Projectiles e Stationary Area (256x256).
+
+Licença:
+Commercial and non-commercial use and modifications allowed.
+Credit elie automata. Distribution within finished projects allowed.
+No standalone resale or redistribution of original or modified assets.
+
+Uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais
+ou modificados como assets/pacotes standalone.
+
+Crédito: elie automata.

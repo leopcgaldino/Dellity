@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.96">
+<link rel="stylesheet" href="ui.css?v=2.97">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.96 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.97 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -340,7 +340,9 @@
       <div class="credits-line"><span>Combat Walker e Recon Drone</span><b>elie automata</b></div>
       <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
-      <div class="credits-line"><span>Ironclad Inquisitor — Malachar (animações completas)</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Ironclad Inquisitor — Malachar (COMPLETE FREE)</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Lightning Academy Magister — Orin (pacote completo + VFX)</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Abyssal Hierophant — Nyxara (pacote completo)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Sanctuary Seraph — Aurelia (pacote completo + VFX)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Morvane, o Arconte do Vazio (Necromante)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Kael, o Anjo Samurai Caído (Samurai)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
@@ -351,7 +353,7 @@
       <div class="credits-line"><span>Elven Bow Scout — Lirael, a Arqueira Élfica</span><b>elie automata · Verdant Wilds Pack</b></div>
       <div class="credits-line"><span>Efeitos de cenário (PVFX Foundry)</span><b>VFX from PVFX Foundry by Studio Deimos · CC0</b></div>
       <div class="credits-line"><span>VFX extras — Huntress, Magister, Drone, Crimson e Hierofante</span><b>Elie Studio · Free VFX Gift Collection</b></div>
-      <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
+      <div class="credits-line"><span>Caranguejo Obsidiano — 5 variações de cor</span><b>Obsidian Crab · All Colors · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>Bebê Monstruoso (BOSS VI)</span><b>arte fornecida pelo usuário</b></div>
@@ -482,40 +484,49 @@ const CHARS = [
     }
   },
   {
-    // Ironclad Inquisitor (FREE, de elie automata). Direção leste, espelhada para oeste.
-    // Usa as animações de ataque, o julgamento em área, o santuário defensivo e a bênção de zelote.
-    id: 'inquisidor', name: 'Malachar', src: 'inquisidor.png?v=2.93', sul: 'sul_inquisidor.png',
+    // Ironclad Inquisitor COMPLETE FREE (elie automata), direção leste espelhada.
+    // Inclui Idle, Walk, Sprint, Jump, Death, Basic_Attack, Basic_Attack_2,
+    // Judgment_Slam, Zealots_Blessing e Iron_Sanctuary.
+    id: 'inquisidor', name: 'Malachar', src: 'inquisidor.png?v=2.97', sul: 'sul_inquisidor.png',
     classe: 'INQUISIDOR', cor: '#d9b45f', papel: 'Cruzado de ferro: pune em área e protege a equipe',
-    fw: 256, fh: 216, cols: 17, footX: 128, footY: 173, stepsPerFrame: 3, ss: 1.05, prev: 0.86,
+    fw: 224, fh: 224, cols: 16, footX: 112, footY: 165, stepsPerFrame: 3, ss: 0.9, prev: 0.86,
     tags: {
-      idle: [0, 16], walk: [17, 31], run: [34, 41], sprint: [34, 41], dash: [34, 41], jump: [51, 67], death: [68, 84],
-      atk1: [85, 100], atk2: [102, 117], atk3: [85, 100], atk4: [102, 117],
-      basic_attack: [85, 100], basic_attack_2: [102, 117],
-      // O pacote COMPLETE FREE separa as três artes: Julgamento, Bênção e Santuário.
-      judgment_slam: [119, 134], zealots_blessing: [136, 152], iron_sanctuary: [153, 169],
-      inq_judge: [119, 134], inq_sanct: [153, 169], inq_zeal: [136, 152], inq_smite: [102, 117]
+      idle: [0, 16], walk: [17, 31], run: [32, 39], sprint: [32, 39], dash: [32, 39],
+      jump: [40, 56], death: [57, 73],
+      atk1: [74, 89], atk2: [90, 105], atk3: [74, 89], atk4: [90, 105],
+      basic_attack: [74, 89], basic_attack_2: [90, 105],
+      judgment_slam: [106, 121], zealots_blessing: [122, 138], iron_sanctuary: [139, 155],
+      inq_judge: [106, 121], inq_sanct: [139, 155], inq_zeal: [122, 138], inq_smite: [90, 105]
     }
   },
   {
-    // Lightning Academy Magister (FREE, de elie automata). Magia de raios, recarga e tempestade.
-    id: 'magister', name: 'Orin', src: 'magister.png', sul: 'sul_magister.png',
+    // Lightning Academy Magister COMPLETE FREE + update 2026-12-10 (elie automata).
+    // Idle, Walk, Death, Gothic Rod Discharge, Amber Charge Imprint,
+    // Bronze Polarity Reversal, Golden Circuit Relay, Stormcloak Insulation,
+    // The Amber Resonance Theorem, Hit, Jump e Sprint; leste espelhado.
+    id: 'magister', name: 'Orin', src: 'magister.png?v=2.97', sul: 'sul_magister.png',
     classe: 'MAGO', cor: '#ffd86a', papel: 'Mago de tempestade: raios em cadeia e aceleração da equipe',
-    fw: 128, fh: 128, cols: 24, footX: 57, footY: 95, stepsPerFrame: 3, ss: 1.03, prev: 0.9,
+    fw: 160, fh: 160, cols: 16, footX: 80, footY: 118, stepsPerFrame: 3, ss: 1, prev: 0.9,
     tags: {
-      idle: [0, 12], walk: [24, 31], run: [24, 31], dash: [24, 31], death: [48, 67],
-      atk1: [72, 91], atk2: [96, 115], atk3: [120, 139], atk4: [144, 163],
-      mag_discharge: [144, 163], mag_relay: [120, 139], mag_storm: [168, 187], mag_theorem: [192, 215]
+      idle: [0, 12], walk: [13, 20], run: [199, 206], dash: [199, 206], sprint: [199, 206],
+      death: [21, 40],
+      atk1: [41, 60], atk2: [61, 80], atk3: [81, 100], atk4: [101, 120],
+      mag_discharge: [41, 60], mag_relay: [101, 120], mag_storm: [121, 140], mag_theorem: [141, 164],
+      hit: [165, 181], jump: [182, 198]
     }
   },
   {
-    // Abyssal Hierophant (FREE, de elie automata, pacote Arcane Duo). Conjurador do vazio.
-    id: 'hierofante', name: 'Nyxara', src: 'hierofante.png', sul: 'sul_hierofante.png',
+    // Abyssal Hierophant COMPLETE FREE (elie automata, Arcane Duo).
+    // Idle, Walk, Run, Death, Abyssal Bolt, Umbral Triad, Void Gate,
+    // Forbidden Revelation e Jump; leste espelhado.
+    id: 'hierofante', name: 'Nyxara', src: 'hierofante.png?v=2.97', sul: 'sul_hierofante.png',
     classe: 'OCULTISTA', cor: '#b47cff', papel: 'Conjurador do vazio: dreno, controle e pactos de essência',
-    fw: 128, fh: 128, cols: 24, footX: 63, footY: 94, stepsPerFrame: 3, ss: 1.02, prev: 0.86,
+    fw: 160, fh: 160, cols: 16, footX: 80, footY: 117, stepsPerFrame: 3, ss: 1, prev: 0.86,
     tags: {
-      idle: [0, 7], walk: [24, 38], run: [48, 55], dash: [48, 55], jump: [72, 86], death: [96, 111],
-      atk1: [120, 135], atk2: [144, 159], atk3: [120, 135], atk4: [144, 159],
-      hie_bolt: [120, 135], hie_triad: [144, 159], hie_gate: [168, 183], hie_rev: [192, 215]
+      idle: [0, 7], walk: [8, 22], run: [23, 30], dash: [23, 30], death: [31, 46],
+      atk1: [47, 62], atk2: [63, 78], atk3: [47, 62], atk4: [63, 78],
+      hie_bolt: [47, 62], hie_triad: [63, 78], hie_gate: [79, 94], hie_rev: [95, 118],
+      jump: [119, 133]
     }
   },
   {
@@ -695,7 +706,7 @@ function warmImage(img, cellW, cellH) {
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
-  const url = src + '?v=2.96';   // renova os retratos e VFX em cache
+  const url = src + '?v=2.97';   // renova os retratos e VFX em cache
   if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
@@ -2739,8 +2750,9 @@ const BOSS_SHEETS = [
     tags: { idle: [0, 18], move: [19, 33], attack: [34, 49], death: [50, 73] }
   },
   {
-    // Obsidian Crab: planilha 9x7 do personagem removido; o corpo é mais baixo, então usa escala maior.
-    src: 'caranguejo.png', cols: 9, cw: 96, ch: 96, footX: 50, footY: 77, bwL: 30, bwR: 30, smooth: false,
+    // Obsidian Crab Pixel Art v1.0 All Colors: Idle, Walk, Death, Attack e Stand
+    // em 8 direções. O rodízio usa a cor roxa; as outras cores ficam no teste de chefes.
+    src: 'caranguejo.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
     tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
   },
   {
@@ -2776,6 +2788,23 @@ const BOSS_SHEETS = [
     // usa a vista sul (encara a câmera), como o Serafim. Linhas de 16 quadros.
     glacial: true, still: true, src: 'glacial_heart.png', cols: 16, cw: 256, ch: 256, footX: 128, footY: 190, bwL: 70, bwR: 70,
     tags: { idle: [0, 11], bolt: [16, 31], barrier: [32, 47], zero: [48, 63], death: [64, 79] }
+  },
+  {
+    // Obsidian Crab · variantes de cor do pacote All Colors (teste de chefes).
+    src: 'caranguejo_red.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
+    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
+  },
+  {
+    src: 'caranguejo_blue.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
+    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
+  },
+  {
+    src: 'caranguejo_green.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
+    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
+  },
+  {
+    src: 'caranguejo_gold.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
+    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2791,13 +2820,20 @@ const BOSS_DEFS = [
   { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
   { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
   { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 8, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' }
+  { sheet: 8, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
+  // Variantes de cor do Obsidian Crab: disponíveis no teste de chefes,
+  // fora do rodízio normal das ondas para não alterar a progressão.
+  { sheet: 9, name: 'CARANGUEJO OBSIDIANO · RUBRO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,90,80)' },
+  { sheet: 10, name: 'CARANGUEJO OBSIDIANO · CELESTE', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(90,170,255)' },
+  { sheet: 11, name: 'CARANGUEJO OBSIDIANO · ESMERALDA', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(120,220,120)' },
+  { sheet: 12, name: 'CARANGUEJO OBSIDIANO · DOURADO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,210,90)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
+const WAVE_BOSS_COUNT = 9;   // só os nove chefes do rodízio; variantes de cor ficam no teste
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
-  return ((wave / 5 - 1) % BOSS_DEFS.length + BOSS_DEFS.length) % BOSS_DEFS.length;
+  return ((wave / 5 - 1) % WAVE_BOSS_COUNT + WAVE_BOSS_COUNT) % WAVE_BOSS_COUNT;
 }
 let SHOCKS = [];   // ondas de choque dos golpes dos chefes
 let SHAKE = 0;     // tremor dos personagens enquanto o impacto dura
@@ -2818,7 +2854,7 @@ function spawnBoss(i) {
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'Uma carapaça rubra emerge da obsidiana!', 'Uma carapaça celeste emerge da obsidiana!', 'Uma carapaça esmeralda emerge da obsidiana!', 'Uma carapaça dourada emerge da obsidiana!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -6205,10 +6241,12 @@ function render(t) {
 // com o começo da jornada e piora o desempenho.
 function warmGameImages() {
   if (typeof mode !== 'undefined' && mode === 'game') return;
-  const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow', 'santuario']);
+  const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow', 'santuario', 'magister', 'hierofante', 'inquisidor']);
   for (const c of CHARS) if (ids.has(c.id)) { warmImage(c.img, c.fw, c.fh); warmImage(c.sulImg); }
   for (const a of Object.values(FROST_ART)) warmImage(a.img, a.fw, a.fh);
   warmImage(VFX_IMGS['vfx_santuario.png?v=2.96'], 181, 181);
+  warmImage(VFX_IMGS['vfx_magister.png'], 256, 256);
+  warmImage(VFX_IMGS['vfx_hierofante.png'], 256, 256);
   const glacialBoss = BOSS_SHEETS.find((b) => b.glacial);
   if (glacialBoss) warmImage(glacialBoss.img, glacialBoss.cw, glacialBoss.ch);
   warmImage(DRAGON_ART.img, DRAGON_ART.fw, DRAGON_ART.fh);
@@ -6216,7 +6254,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=2.96"></script>
-<script src="ui.js?v=2.96"></script>
+<script src="items.js?v=2.97"></script>
+<script src="ui.js?v=2.97"></script>
 </body>
 </html>
