@@ -196,7 +196,10 @@ const DESC = {
   necromante: 'Arconte necromante do vazio. Lance perfurante, nova umbral, portal que invoca demônios e um eclipse que fortalece a equipe.',
   samurai: 'Anjo samurai caído. Cortes de katana em dash, chuva de sangue, selo vital e uma execução escarlate.',
   walker: 'Máquina de guerra quadrúpede. Pisão hidráulico, impacto sísmico e blindagem reativa.',
-  drone: 'Drone de reconhecimento quadrúpede. Pulso óptico, sensores e domínio de vigilância.'
+  drone: 'Drone de reconhecimento quadrúpede. Pulso óptico, sensores e domínio de vigilância.',
+  glacierbreaker: 'Cavaleiro glacial. Ciclone de lâminas, martelo do inverno, bastião de rime e permafrost.',
+  silverstorm: 'Defensora da tempestade. Lança de gelo, nevasca, tempestade glacial, cidadela e égide cristalina.',
+  chieftain: 'Chefe de guerra boreal. Machado de cristal, decreto do inverno, guarda de ferro, lobo de gelo e a coroa eterna.'
 };
 
 /* ---------- inicialização visual ---------- */
@@ -1133,7 +1136,7 @@ function renderSkillRoster() {
   </button>`).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
-const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', walker: 'warrior', drone: 'rogue' };
+const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior' };
 const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
 const PASSIVE_ICONS = {
   warrior: ['icons/abilities3/warrior_0.png', 'icons/abilities3/warrior_4.png', 'icons/abilities3/warrior_6.png', 'icons/abilities3/warrior_9.png', 'icons/abilities2/warrior_6.png', 'icons/abilities3/warrior_7.png'],
@@ -1336,8 +1339,8 @@ function renderOptions() {
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
-      A/S/D/F habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
-      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ' / ; \ chefes
+      A/S/D/F/G/H habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
+      R reinicia o personagem · B troca cenário · 1-9 monstros · , . ' / ; \ = - chefes
     </div>`;
 }
 function toggleOption(key) {
@@ -1401,6 +1404,8 @@ function clearBossArena() {
   MONSTERS = [];
   ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
   DMG_POPS = []; SHAKE = 0;
+  if (typeof clearGlacialFx === 'function') clearGlacialFx();
+  if (typeof clearFrostFx === 'function') clearFrostFx();
   showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
 }
 function summonBossForTest(i) {
@@ -1413,6 +1418,8 @@ function summonBossForTest(i) {
   waveSpawned = 99999;   // arena de teste: sem monstros comuns
   ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
   DMG_POPS = []; SHAKE = 0;
+  if (typeof clearGlacialFx === 'function') clearGlacialFx();
+  if (typeof clearFrostFx === 'function') clearFrostFx();
   spawnBoss(i);
   showToast('Chefe invocado', d.name, 'skull');
 }

@@ -391,7 +391,7 @@ function makeLootItem(ci, level, bias, opts = {}) {
 
 function makeStarterWeapon(ci) {
   const id = CHARS[ci].id;
-  const keys = { crimson: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', orc: 'machado', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', necromante: 'cajado', samurai: 'espada', walker: 'machado', drone: 'cajado' };
+  const keys = { crimson: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', orc: 'machado', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', necromante: 'cajado', samurai: 'espada', relampago: 'espada', sombrio: 'espada', walker: 'machado', drone: 'cajado', glacierbreaker: 'machado', silverstorm: 'lanca', chieftain: 'machado' };
   const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
   const it = makeItem(base, 'common', 1);
   it.name = base.name + ' de Treino';

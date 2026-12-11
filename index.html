@@ -89,7 +89,7 @@
         <div class="action-bar-wrap">
           <div class="xp-line"><i id="xp-fill"></i><span id="xp-text">Nv 0</span></div>
           <div class="action-bar" id="action-bar"></div>
-          <div class="action-hints"><span><kbd>Z</kbd> ataque</span><span><kbd>C</kbd> dash</span><span><kbd>X</kbd> bloquear</span><span><kbd>Espaço</kbd> pular</span><span><kbd>Q</kbd> poção</span></div>
+          <div class="action-hints"><span><kbd>Z</kbd> ataque</span><span><kbd>C</kbd> dash</span><span><kbd>X</kbd> bloquear</span><span><kbd>Espaço</kbd> pular</span><span><kbd>Q</kbd> poção</span><span><kbd>A–H</kbd> habilidades</span></div>
         </div>
         <div class="globe-wrap essence">
           <div class="globe ess"><div class="globe-liquid" id="essence-liquid"></div><div class="globe-shine"></div><div class="globe-frame"></div></div>
@@ -564,7 +564,7 @@ const CHARS = [
       idle: [0, 3], walk: [9, 14], run: [18, 26], dash: [18, 26],
       atk1: [45, 53], atk2: [36, 44], atk3: [45, 53], atk4: [36, 44],
       hit: [27, 27], death: [27, 35], sheathe: [54, 62],
-      sk_dash: [54, 62], sk_rain: [63, 71], sk_seal: [72, 80]
+      sk_dash: [54, 62], sk_rain: [63, 71], sk_seal: [72, 80], sb_seal: [72, 80]
     }
   },
   {
@@ -591,6 +591,48 @@ const CHARS = [
       atk1: [35, 50], atk2: [67, 82], atk3: [99, 114], atk4: [83, 98],
       optic: [35, 50], recon: [51, 66], signal: [67, 82], dominion: [83, 98], trilens: [99, 114],
       hit: [0, 13], death: [115, 130]
+    }
+  },
+  {
+    // Glacierbreaker Knight (Frozen Dominion Pack, elie automata). Folha 256x208, uma linha por animação.
+    // Leste é a direção nativa; o oeste é espelhado. Basic attacks usam os quadros das duas artes de gelo.
+    id: 'glacierbreaker', name: 'Kaldr', short: 'Kaldr', src: 'glacierbreaker.png', sul: 'sul_glacierbreaker.png',
+    classe: 'CAVALEIRO GLACIAL', cor: '#8fdcff',
+    papel: 'Quebragelo: ciclone de lâminas, martelo glacial, bastião de rime e permafrost',
+    fw: 256, fh: 208, cols: 17, footX: 128, footY: 166, stepsPerFrame: 4, ss: 1.1, prev: 0.86,
+    tags: {
+      idle: [0, 8], walk: [17, 28], run: [34, 43], dash: [34, 43], jump: [51, 67],
+      hit: [68, 84], death: [85, 100],
+      atk1: [119, 126], atk2: [102, 109], atk3: [127, 134], atk4: [119, 134],
+      gl_cyclone: [102, 117], gl_hammer: [119, 134], gl_rime: [0, 8], gl_permafrost: [119, 134]
+    }
+  },
+  {
+    // Silverstorm Frost Defender (Frozen Dominion Pack, elie automata). Folha 232x200, uma linha por animação.
+    id: 'silverstorm', name: 'Sigrun', short: 'Sigrun', src: 'silverstorm.png', sul: 'sul_silverstorm.png',
+    classe: 'GUARDIÃ GLACIAL', cor: '#a9e6ff',
+    papel: 'Defensora da tempestade: lança de gelo, nevasca, cidadela cristalina e égide',
+    fw: 232, fh: 200, cols: 24, footX: 104, footY: 157, stepsPerFrame: 4, ss: 1.1, prev: 0.86,
+    tags: {
+      idle: [0, 11], walk: [24, 34], run: [48, 56], dash: [48, 56],
+      jump: [72, 88], hit: [96, 112], death: [120, 141],
+      atk1: [240, 249], atk2: [168, 177], atk3: [192, 205], atk4: [240, 259],
+      sf_aegis: [144, 163], sf_blizzard: [168, 187], sf_froststorm: [192, 211],
+      sf_citadel: [216, 239], sf_icespear: [240, 259]
+    }
+  },
+  {
+    // Northern Gothic War Chieftain (elie automata). Folha 192x208, uma linha por animação.
+    id: 'chieftain', name: 'Skarde', short: 'Skarde', src: 'chieftain.png', sul: 'sul_chieftain.png',
+    classe: 'CHEFE DE GUERRA BOREAL', cor: '#8fc6d9',
+    papel: 'Senhor da guerra do norte: machado de cristal, juramento do lobo e a coroa do inverno',
+    fw: 192, fh: 208, cols: 24, footX: 96, footY: 162, stepsPerFrame: 4, ss: 1.1, prev: 0.86,
+    tags: {
+      idle: [0, 9], walk: [24, 38], run: [48, 55], dash: [48, 55],
+      jump: [72, 91], death: [96, 119],
+      atk1: [120, 129], atk2: [130, 139], atk3: [144, 155], atk4: [144, 167],
+      wc_cleave: [120, 139], wc_exec: [144, 167], wc_decree: [168, 191],
+      wc_guard: [192, 211], wc_oath: [216, 235], wc_crown: [240, 263]
     }
   }
 ];
@@ -741,7 +783,7 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }
 function takeEdges() {
   const e = {
     space: !!pressed[' '], z: !!pressed.z, c: !!pressed.c,
-    a: !!pressed.a, s: !!pressed.s, d: !!pressed.d, f: !!pressed.f, j: !!pressed.j
+    a: !!pressed.a, s: !!pressed.s, d: !!pressed.d, f: !!pressed.f, g: !!pressed.g, h: !!pressed.h, j: !!pressed.j
   };
   for (const k in pressed) delete pressed[k];
   return e;
@@ -1850,7 +1892,8 @@ const ABIL = {
   // Samurai Sombrio: corte rápido e golpe de chamas negras com caixa larga (dano em área).
   sombrio: [
     { key: 'a', tag: 'sk_dash', nome: 'Corte Sombrio', sub: 'corte', info: '2d8 · corte rápido com a katana', dur: 40, cd: 70, box: [6, -48, 60, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities/rogue_7.png', melee: true, eff: { who: 'self', agi: 1.2, ticks: 240, label: 'AGI +20%' } },
-    { key: 's', tag: 'sk_rain', nome: 'Golpe Sombrio', sub: 'chamas', info: '3d6 · chamas negras em área ao redor', dur: 64, cd: 150, cost: 25, box: [-60, -80, 140, -4], from: 0.4, to: 0.9, dice: [3, 6], fx: 'shadowflame', icon: 'icons/abilities2/necromancer_9.png', melee: true, eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } }
+    { key: 's', tag: 'sk_rain', nome: 'Golpe Sombrio', sub: 'chamas', info: '3d6 · chamas negras em área ao redor', dur: 64, cd: 150, cost: 25, box: [-60, -80, 140, -4], from: 0.4, to: 0.9, dice: [3, 6], fx: 'shadowflame', icon: 'icons/abilities2/necromancer_9.png', melee: true, eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 'd', tag: 'sb_seal', nome: 'Selo Umbral', sub: 'selo', info: '2d8 · cura 15% · equipe +15% dano', dur: 64, cd: 220, cost: 34, box: [-34, -60, 96, -2], from: 0.35, to: 0.78, dice: [2, 8], stun: 24, fx: 'shadowflame', icon: 'icons/abilities3/necromancer_7.png', eff: { who: 'team', heal: 0.15, dmg: 1.15, ticks: 360, label: 'SELO UMBRAL' } }
   ],
   // Combat Walker: pisão hidráulico, sobrecarga e blindagem reativa.
   walker: [
@@ -1864,7 +1907,36 @@ const ABIL = {
     { key: 'a', tag: 'optic', nome: 'Pulso Óptico', sub: 'pulso', info: '2d6 · perfura à distância', dur: 48, cd: 80, box: [-6, -52, 96, -2], from: 0.25, to: 0.8, dice: [2, 6], icon: 'icons/abilities2/necromancer_7.png', eff: { who: 'self', dmg: 1.15, ticks: 300, label: 'DANO +15%' } },
     { key: 's', tag: 'recon', nome: 'Calibração de Sensores', sub: 'sensores', info: '1d4 · equipe +25% agi · +20 essência', dur: 52, cd: 150, box: [-20, -50, 48, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities/rogue_5.png', eff: { who: 'team', agi: 1.25, essence: 20, ticks: 360, label: 'EQUIPE AGI +25%' } },
     { key: 'd', tag: 'signal', nome: 'Rajada Ancorada', sub: 'rajada', info: '2d8 · atordoa 0,5s', dur: 56, cd: 150, box: [-24, -56, 76, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 30, icon: 'icons/abilities/necromancer_4.png', eff: { who: 'self', def: 0.85, ticks: 300, label: 'DEFESA +15%' } },
-    { key: 'f', tag: 'dominion', nome: 'Domínio de Vigilância', sub: 'vigilância', info: '3d8 · equipe +25% dano', dur: 62, cd: 260, box: [-36, -60, 100, -2], from: 0.3, to: 0.82, dice: [3, 8], icon: 'icons/abilities3/necromancer_5.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
+    { key: 'f', tag: 'dominion', nome: 'Domínio de Vigilância', sub: 'vigilância', info: '3d8 · equipe +25% dano', dur: 62, cd: 260, box: [-36, -60, 100, -2], from: 0.3, to: 0.82, dice: [3, 8], icon: 'icons/abilities3/necromancer_5.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } },
+    { key: 'g', tag: 'trilens', nome: 'Tríade de Lentes', sub: 'tríade', info: '3d8 · três feixes · equipe +20% dano', dur: 70, cd: 280, cost: 44, box: [-48, -64, 118, -2], from: 0.3, to: 0.84, dice: [3, 8], fx: 'trilens', icon: 'icons/abilities2/necromancer_7.png', eff: { who: 'team', dmg: 1.2, ticks: 420, label: 'TRÍADE DE LENTES' } }
+  ],
+  // Kaldr, o Quebragelo: cavaleiro glacial. Quatro artes de gelo: ciclone, martelo,
+  // bastião defensivo e permafrost. As duas habilidades sem animação própria usam
+  // poses de Idle/Martelo e VFX desenhados no cenário.
+  glacierbreaker: [
+    { key: 'a', tag: 'gl_cyclone', nome: 'Ciclone Glacial', sub: 'ciclone', info: '2d8 · lâminas girando ao redor', dur: 64, cd: 120, cost: 22, box: [-30, -54, 60, -2], from: 0.25, to: 0.82, dice: [2, 8], fx: 'gl_cyclone', icon: 'icons/abilities3/warrior_0.png', eff: { who: 'self', dmg: 1.35, ticks: 360, label: 'DANO +35%' } },
+    { key: 's', tag: 'gl_hammer', nome: 'Martelo do Inverno', sub: 'martelo', info: '3d8 · atordoa 0,6s', dur: 70, cd: 160, cost: 32, box: [8, -56, 76, -2], from: 0.3, to: 0.82, dice: [3, 8], stun: 36, fx: 'gl_hammer', icon: 'icons/abilities3/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 300, label: 'DANO +30%' } },
+    { key: 'd', tag: 'gl_rime', nome: 'Bastião de Rime', sub: 'bastião', info: '1d6 · equipe -35% dano · cura 10%', dur: 50, cd: 200, cost: 34, box: [-22, -52, 52, -2], from: 0.25, to: 0.75, dice: [1, 6], fx: 'gl_rime', icon: 'icons/abilities3/cleric_5.png', eff: { who: 'team', def: 0.65, heal: 0.1, ticks: 420, label: 'EQUIPE DEFESA +35%' } },
+    { key: 'f', tag: 'gl_permafrost', nome: 'Permafrost', sub: 'permafrost', info: '2d10 · campo gelado · atordoa 0,4s', dur: 80, cd: 240, cost: 42, box: [-72, -66, 96, -2], from: 0.35, to: 0.85, dice: [2, 10], stun: 24, fx: 'gl_permafrost', icon: 'icons/abilities2/mage_6.png', eff: { who: 'self', def: 0.8, ticks: 360, label: 'PERMAFROST' } }
+  ],
+  // Sigrun, a Defensora da Tempestade: cinco artes. É a primeira heroína com cinco
+  // habilidades ativas (A/S/D/F/G). As VFX do pacote cobrem a égide, a nevasca e o domínio.
+  silverstorm: [
+    { key: 'a', tag: 'sf_icespear', nome: 'Lança de Gelo', sub: 'lança', info: '2d8 · estocada perfurante', dur: 56, cd: 90, cost: 20, box: [8, -50, 82, -6], from: 0.25, to: 0.8, dice: [2, 8], fx: 'sf_icespear', icon: 'icons/abilities2/warrior_3.png', eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
+    { key: 's', tag: 'sf_blizzard', nome: 'Comando da Nevasca', sub: 'nevasca', info: '2d6 · nevasca em área · equipe +25% agi', dur: 64, cd: 150, cost: 28, box: [-44, -64, 94, -2], from: 0.3, to: 0.82, dice: [2, 6], fx: 'sf_blizzard', icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', agi: 1.25, ticks: 360, label: 'EQUIPE AGI +25%' } },
+    { key: 'd', tag: 'sf_froststorm', nome: 'Liberação da Tempestade', sub: 'tempestade', info: '3d8 · explosão de gelo em área', dur: 76, cd: 190, cost: 34, box: [-72, -72, 114, -2], from: 0.3, to: 0.84, dice: [3, 8], stun: 24, fx: 'sf_froststorm', icon: 'icons/abilities3/warrior_7.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
+    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: '1d6 · equipe -45% dano · regen 1%/s', dur: 60, cd: 240, cost: 40, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 'g', tag: 'sf_aegis', nome: 'Égide Cristalina', sub: 'égide', info: '1d4 · cura 25% · equipe -30% dano', dur: 56, cd: 280, cost: 50, box: [-18, -56, 50, -2], from: 0.25, to: 0.75, dice: [1, 4], fx: 'sf_aegis', icon: 'icons/abilities3/cleric_0.png', eff: { who: 'team', heal: 0.25, def: 0.7, ticks: 360, label: 'ÉGIDE CRISTALINA' } }
+  ],
+  // Skarde, Chefe de Guerra Boreal: o kit mais completo do elenco, com seis habilidades
+  // ativas (A/S/D/F/G/H): corte, execução, decreto, guarda, juramento do lobo e a coroa.
+  chieftain: [
+    { key: 'a', tag: 'wc_cleave', nome: 'Corte Presa de Geleira', sub: 'corte', info: '2d8 · arco de machado', dur: 54, cd: 90, cost: 20, box: [8, -46, 68, -4], from: 0.25, to: 0.8, dice: [2, 8], fx: 'wc_cleave', icon: 'icons/abilities3/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 's', tag: 'wc_exec', nome: 'Execução do Machado de Cristal', sub: 'execução', info: '3d8 · atordoa 0,6s', dur: 72, cd: 150, cost: 30, box: [6, -54, 78, -2], from: 0.3, to: 0.84, dice: [3, 8], stun: 36, fx: 'wc_exec', icon: 'icons/abilities3/warrior_7.png', melee: true, eff: { who: 'self', dmg: 1.4, ticks: 300, label: 'DANO +40%' } },
+    { key: 'd', tag: 'wc_decree', nome: 'Decreto de Guerra do Inverno', sub: 'decreto', info: '1d6 · equipe +30% dano', dur: 62, cd: 180, cost: 32, box: [-30, -58, 64, -2], from: 0.3, to: 0.8, dice: [1, 6], fx: 'wc_decree', icon: 'icons/abilities3/warrior_5.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } },
+    { key: 'f', tag: 'wc_guard', nome: 'Guarda de Ferro de Pele Branca', sub: 'guarda', info: '1d4 · equipe -40% dano · regen 0,8%/s', dur: 58, cd: 210, cost: 36, box: [-20, -56, 56, -2], from: 0.3, to: 0.8, dice: [1, 4], fx: 'wc_guard', icon: 'icons/abilities3/cleric_5.png', eff: { who: 'team', def: 0.6, regen: 0.008, ticks: 420, label: 'EQUIPE DEFESA +40%' } },
+    { key: 'g', tag: 'wc_oath', nome: 'Juramento de Sangue do Lobo', sub: 'juramento', info: '2d8 · invoca um lobo de gelo · equipe +20% dano', dur: 64, cd: 240, cost: 42, box: [-38, -62, 78, -2], from: 0.3, to: 0.82, dice: [2, 8], fx: 'wc_oath', icon: 'icons/abilities2/necromancer_9.png', eff: { who: 'team', dmg: 1.2, agi: 1.2, ticks: 420, label: 'LOBO DE GELO' } },
+    { key: 'h', tag: 'wc_crown', nome: 'Coroa do Inverno Eterno', sub: 'coroa', info: '4d10 · atordoa 1s · equipe +35% dano', dur: 96, cd: 320, cost: 60, box: [-82, -82, 152, -2], from: 0.35, to: 0.86, dice: [4, 10], stun: 60, fx: 'wc_crown', icon: 'icons/abilities2/necromancer_5.png', eff: { who: 'team', dmg: 1.35, def: 0.85, ticks: 480, label: 'COROA DO INVERNO' } }
   ]
 };
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
@@ -2001,7 +2073,10 @@ function applyAbilityEffect(ab, f) {
   // Invocações e efeitos de cenário do Necromante saem mesmo quando a
   // habilidade não tem buff (por exemplo, o portal e o eclipse).
   if (ab.summon) summonVoidMinions(f, ab.summon);
-  if (ab.fx) spawnVoidFx(ab.fx, f, ab);
+  if (ab.fx) {
+    if (FROST_FX_KINDS.has(ab.fx)) spawnFrostFx(ab.fx, f, ab);
+    else spawnVoidFx(ab.fx, f, ab);
+  }
   if (ab.bloodFx) spawnSamuraiFx(ab.bloodFx, f, ab);
   if (ab.bloodZone) spawnBloodZone(f.x, f.facing || 1, ab.bloodZone, f.ci);
   const ef = ab.eff;
@@ -2423,6 +2498,12 @@ const BOSS_SHEETS = [
     // Samurai caído: atlas 9x8 de 192 px (idle, andar, ataque, asas, mergulho, esquiva, grito, morte)
     samurai: true, src: 'samurai_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
     tags: { idle: [0, 7], move: [9, 16], attack: [18, 26], wings: [27, 35], dive: [36, 44], dodge: [45, 53], shout: [54, 62], death: [63, 70] }
+  },
+  {
+    // Coração Glacial (Frozen Dominion Pack): 5 ações em 8 direções, mas o chefe
+    // usa a vista sul (encara a câmera), como o Serafim. Linhas de 16 quadros.
+    glacial: true, still: true, src: 'glacial_heart.png', cols: 16, cw: 256, ch: 256, footX: 128, footY: 190, bwL: 70, bwR: 70,
+    tags: { idle: [0, 11], bolt: [16, 31], barrier: [32, 47], zero: [48, 63], death: [64, 79] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -2437,10 +2518,11 @@ const BOSS_DEFS = [
   { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
   { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
   { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
-  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' }
+  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
+  { sheet: 8, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
-// onda 20 -> BOSS IV, onda 25 -> BOSS V, onda 30 -> BOSS VI, onda 35 -> BOSS I de novo.
+// ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % BOSS_DEFS.length + BOSS_DEFS.length) % BOSS_DEFS.length;
@@ -2464,7 +2546,7 @@ function spawnBoss(i) {
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -2508,6 +2590,222 @@ function bossSmash(m) {
     } else {
       f.flash = 10; f.ab = null; f.atk.t = 0;
     }
+  }
+}
+
+// ===== BOSS IX · Coração Glacial =====
+// Usa as cinco ações do pacote (Idle, Glacial Bolt, Frost Barrier, Absolute Zero e
+// Death). O chefe fica no ar, dispara lanças de gelo, ergue uma barreira que reduz
+// o dano recebido e, a cada quatro ações, abre o vórtice do Zero Absoluto.
+const GLACIAL_BOLT_T = 60, GLACIAL_BOLT_AT = 26;
+const GLACIAL_BARRIER_T = 58, GLACIAL_BARRIER_AT = 26;
+const GLACIAL_ZERO_T = 96, GLACIAL_ZERO_AT = 32;
+const GLACIAL_ZERO_LIFE = 210;
+let GLACIAL_BOLTS = [];
+let GLACIAL_FX = [];
+
+function bossGlacialFrame(m) {
+  const c = BOSS_SHEETS[m.sheet];
+  if (!c) return 0;
+  const t = c.tags;
+  if (m.dead) {
+    const [a, b] = t.death;
+    return a + Math.min(b - a, Math.floor(m.deadT / 4));
+  }
+  if (m.state === 'bolt') {
+    const [a, b] = t.bolt, n = b - a + 1;
+    return a + Math.min(n - 1, Math.floor(m.st / GLACIAL_BOLT_T * n));
+  }
+  if (m.state === 'barrier') {
+    const [a, b] = t.barrier, n = b - a + 1;
+    return a + Math.min(n - 1, Math.floor(m.st / GLACIAL_BARRIER_T * n));
+  }
+  if (m.state === 'zero') {
+    const [a, b] = t.zero, n = b - a + 1;
+    return a + Math.min(n - 1, Math.floor(m.st / GLACIAL_ZERO_T * n));
+  }
+  const [a, b] = t.idle, n = b - a + 1;
+  return a + (Math.floor(m.animT / 7) % n);
+}
+
+function spawnGlacialBolt(m, alvo, spread = 0) {
+  const tx = clamp((alvo ? alvo.x : m.x) + spread, 10, W - 10);
+  GLACIAL_BOLTS.push({
+    x: m.x + (m.facing || 1) * 20, y: GROUND - 74,
+    x0: m.x, y0: GROUND - 74, tx, ty: GROUND - 30,
+    t: 0, dur: 50, hit: false,
+    dmg: Math.max(6, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * 1.15))
+  });
+}
+
+function glacialPulse(m) {
+  for (const f of allFighters()) {
+    if (!f || f.dead) continue;
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    const base = Math.max(5, Math.round(TEAM_HP_MAX * 0.012) + Math.floor(WAVE * 0.3));
+    serafDamage(f, base, 'zero', m.x);
+  }
+  SHAKE = Math.max(SHAKE, 12);
+}
+
+function updateGlacialBoss(m, alvo) {
+  const c = BOSS_SHEETS[m.sheet];
+  m.animT++;
+  if (m.guardT > 0) m.guardT--;
+  if (m.barrierT > 0) m.barrierT--;
+  // O vórtice do Zero Absoluto continua pulsando mesmo depois que o chefe volta ao Idle.
+  if (m.zeroT > 0) {
+    const before = m.zeroPulses || 0;
+    m.zeroPulses = Math.floor((GLACIAL_ZERO_LIFE - m.zeroT) / 50);
+    if (m.zeroPulses > before) glacialPulse(m);
+    m.zeroT--;
+  }
+  const mw = Math.max(c.bwL, c.bwR) * m.scale;
+  const lo = mw, hi = W - mw;
+  const target = alvo || P;
+  const dir = Math.sign(target.x - m.x) || m.facing || 1;
+  m.facing = dir;
+
+  if (m.state === 'bolt') {
+    m.st++;
+    if (!m.hitDone && m.st >= GLACIAL_BOLT_AT) {
+      m.hitDone = true;
+      const n = m.hp < m.maxHp * 0.5 ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        const vivo = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
+        const alvoB = vivo.length ? vivo[Math.floor(Math.random() * vivo.length)] : target;
+        spawnGlacialBolt(m, alvoB, (i - (n - 1) / 2) * 16);
+      }
+    }
+    if (m.st >= GLACIAL_BOLT_T) { m.state = 'idle'; m.st = 0; m.cd = 36; }
+    return;
+  }
+  if (m.state === 'barrier') {
+    m.st++;
+    if (!m.hitDone && m.st >= GLACIAL_BARRIER_AT) {
+      m.hitDone = true;
+      m.guardT = 400;
+      m.barrierT = 150;
+      m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * 0.035));
+      GLACIAL_FX.push({ kind: 'barrier', x: m.x, y: GROUND, t: 0, dur: 140 });
+      DMG_POPS.push({ x: m.x, t: 0, text: 'BARREIRA', dice: '', col: '#bfefff' });
+    }
+    if (m.st >= GLACIAL_BARRIER_T) { m.state = 'idle'; m.st = 0; m.cd = 40; }
+    return;
+  }
+  if (m.state === 'zero') {
+    m.st++;
+    if (!m.hitDone && m.st >= GLACIAL_ZERO_AT) {
+      m.hitDone = true;
+      m.zeroT = GLACIAL_ZERO_LIFE;
+      m.zeroPulses = 0;
+      GLACIAL_FX.push({ kind: 'zero', x: W / 2, y: GROUND, t: 0, dur: GLACIAL_ZERO_LIFE });
+      npcSay('Zero Absoluto! O vórtice congelado devora a arena!');
+      SHAKE = Math.max(SHAKE, 18);
+    }
+    if (m.st >= GLACIAL_ZERO_T) { m.state = 'idle'; m.st = 0; m.cd = 50; }
+    return;
+  }
+  if (m.state === 'recover') {
+    m.st++;
+    if (m.st >= 26) { m.state = 'idle'; m.st = 0; m.cd = 34; }
+    return;
+  }
+
+  // Idle: flutua e mantém distância do alvo.
+  m.st++;
+  if (m.cd > 0) m.cd--;
+  const dist = target.x - m.x;
+  if (Math.abs(dist) > 120) m.x = clamp(m.x + Math.sign(dist) * 0.18, lo, hi);
+  else if (Math.abs(dist) < 54) m.x = clamp(m.x - Math.sign(dist) * 0.12, lo, hi);
+  if (m.cd <= 0) {
+    m.cycle = (m.cycle || 0) + 1;
+    const k = m.cycle % 4;
+    m.st = 0; m.hitDone = false;
+    if (k === 3) m.state = 'zero';
+    else if (k === 1) m.state = 'barrier';
+    else m.state = 'bolt';
+  }
+}
+
+function updateGlacialFx() {
+  for (const b of GLACIAL_BOLTS) {
+    b.t++;
+    const k = Math.min(1, b.t / b.dur);
+    b.x = b.x0 + (b.tx - b.x0) * k;
+    b.y = b.y0 + (b.ty - b.y0) * k - Math.sin(k * Math.PI) * 34;
+    if (!b.hit && k >= 0.58) {
+      b.hit = true;
+      for (const f of allFighters()) {
+        if (!f || f.dead) continue;
+        if (f === P && (P.dead || P.immuneT > 0)) continue;
+        if (Math.abs(f.x - b.tx) < 30) {
+          serafDamage(f, b.dmg, 'gelo', b.x);
+          DMG_POPS.push({ x: f.x, t: 0, text: 'CONGELADO', dice: '', col: '#bfefff' });
+          break;
+        }
+      }
+      GLACIAL_FX.push({ kind: 'shatter', x: b.tx, y: GROUND - 28, t: 0, dur: 26 });
+    }
+  }
+  GLACIAL_BOLTS = GLACIAL_BOLTS.filter((b) => b.t < b.dur + 8);
+  for (const e of GLACIAL_FX) e.t++;
+  GLACIAL_FX = GLACIAL_FX.filter((e) => e.t < e.dur);
+}
+
+function clearGlacialFx() {
+  GLACIAL_BOLTS = [];
+  GLACIAL_FX = [];
+}
+
+function drawGlacialFx() {
+  for (const e of GLACIAL_FX) {
+    if (e.kind === 'zero') {
+      const a = Math.min(1, e.t / 18) * Math.max(0, Math.min(1, (e.dur - e.t) / 24));
+      ctx.save();
+      ctx.globalAlpha = a * 0.10;
+      ctx.fillStyle = '#8fdcff';
+      ctx.fillRect(0, -100, W, 280);
+      ctx.restore();
+      drawFrostArt(FROST_ART.zero, Math.floor(e.t / 6), W / 2, GROUND + 14, 1.0, a * 0.7);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * 0.7;
+      ctx.strokeStyle = 'rgba(190,245,255,0.8)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 9; i++) {
+        const x = 18 + i * 34;
+        const h = 8 + 12 * Math.abs(Math.sin(i * 2.1 + e.t * 0.08));
+        ctx.beginPath(); ctx.moveTo(x - 3, GROUND); ctx.lineTo(x, GROUND - h); ctx.lineTo(x + 3, GROUND); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (e.kind === 'barrier') {
+      const a = Math.max(0, Math.min(1, (e.dur - e.t) / 20)) * Math.min(1, e.t / 8);
+      drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 7), e.x, GROUND + 6, 0.55, a * 0.8);
+      frostDome(e.x, GROUND - 54, 42, 0.14 * a);
+    } else if (e.kind === 'shatter') {
+      const k = e.t / e.dur;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.strokeStyle = 'rgba(190,245,255,0.9)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(e.x, e.y, 8 + 20 * k, 4 + 8 * k, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  for (const b of GLACIAL_BOLTS) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(Math.round(b.x), Math.round(b.y));
+    ctx.rotate(Math.atan2(b.ty - b.y0, b.tx - b.x0) || 0);
+    ctx.fillStyle = '#d9f7ff';
+    ctx.shadowColor = '#73d9ff';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(10, 0); ctx.lineTo(-2, 4); ctx.lineTo(-8, 0); ctx.lineTo(-2, -4); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -3154,6 +3452,7 @@ function updateOgre(m, alvo) {
 
 function updateBoss(m, alvo) {
   const sheet = BOSS_SHEETS[m.sheet];
+  if (sheet.glacial) { updateGlacialBoss(m, alvo || P); return; }
   if (sheet.still) { updateStillBoss(m, alvo); return; }
   if (sheet.general) { updateGeneral(m, alvo); return; }
   if (sheet.baby) { updateBaby(m, alvo); return; }
@@ -3237,8 +3536,13 @@ const ATTR_BASE = {
   guardiao: { for: 3, vit: 5, agi: 2 },
   necromante: { for: 4, vit: 2, agi: 3 },
   samurai: { for: 5, vit: 3, agi: 3 },
+  relampago: { for: 4, vit: 3, agi: 4 },
+  sombrio: { for: 4, vit: 3, agi: 4 },
   walker: { for: 5, vit: 5, agi: 1 },
-  drone: { for: 2, vit: 3, agi: 6 }
+  drone: { for: 2, vit: 3, agi: 6 },
+  glacierbreaker: { for: 5, vit: 5, agi: 2 },
+  silverstorm: { for: 3, vit: 5, agi: 3 },
+  chieftain: { for: 5, vit: 4, agi: 3 },
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -3706,6 +4010,7 @@ function bodyHalfWidth(m) {
 // Aplica dano em um monstro descontando a armadura da família (nunca menos de 1).
 function hurtMonster(m, raw) {
   const armor = (m.def && m.def.armor) || 0;
+  if (m.guardT > 0) raw *= 0.55;   // Frost Barrier do Coração Glacial: -45% de dano
   const dmg = Math.max(1, Math.round(raw - armor));
   m.hp = Math.max(0, m.hp - dmg);
   return dmg;
@@ -4128,6 +4433,277 @@ function clearVoidSummons() {
   VOID_MINION_QUEUE = [];
   VOID_RIFTS = [];
   VOID_VFX = [];
+  clearFrostFx();
+  clearGlacialFx();
+}
+
+// ===== Efeitos de gelo (Frozen Dominion Pack) =====
+// As artes de VFX vêm em tiras de 8 colunas com células de 256x256. O mesmo
+// desenhador serve para as habilidades dos heróis e para o chefe Coração Glacial.
+const FROST_ART = {
+  stomp: { src: 'vfx_glacial_stomp.png', fw: 256, fh: 256, cols: 8, frames: 20 },
+  aegis: { src: 'vfx_crystal_aegis.png', fw: 256, fh: 256, cols: 8, frames: 23 },
+  winter: { src: 'vfx_winter_command.png', fw: 256, fh: 256, cols: 8, frames: 20 },
+  crown: { src: 'vfx_crown_winter.png', fw: 256, fh: 256, cols: 8, frames: 34 },
+  shield: { src: 'vfx_wolf_oath_shield.png', fw: 256, fh: 256, cols: 8, frames: 19 },
+  wolf: { src: 'vfx_frost_wolf.png', fw: 256, fh: 256, cols: 8, frames: 23 },
+  zero: { src: 'vfx_absolute_zero.png', fw: 256, fh: 256, cols: 8, frames: 35 }
+};
+for (const a of Object.values(FROST_ART)) { a.img = new Image(); a.img.src = a.src; }
+
+let FROST_FX = [];
+let FROST_WOLVES = [];
+const FROST_FX_KINDS = new Set([
+  'gl_cyclone', 'gl_hammer', 'gl_rime', 'gl_permafrost',
+  'sf_icespear', 'sf_blizzard', 'sf_froststorm', 'sf_citadel', 'sf_aegis',
+  'wc_cleave', 'wc_exec', 'wc_decree', 'wc_guard', 'wc_oath', 'wc_crown',
+  'trilens'
+]);
+
+function spawnFrostWolf(f) {
+  while (FROST_WOLVES.length >= 2) FROST_WOLVES.shift();
+  FROST_WOLVES.push({
+    x: clamp(f.x + (f.facing || 1) * 30, 18, W - 18),
+    facing: f.facing || 1, t: 0, life: 480, atkCd: 26,
+    state: 'idle', ci: f.ci
+  });
+}
+
+function spawnFrostFx(kind, f, ab) {
+  if (!f) return;
+  const dir = f.facing || 1;
+  const e = { kind, x: f.x, y: GROUND, dir, t: 0, dur: (ab && ab.dur ? ab.dur : 60) + 30, owner: f };
+  if (kind === 'gl_cyclone') e.dur = 54;
+  else if (kind === 'gl_permafrost') e.dur = 200;
+  else if (kind === 'gl_rime') e.dur = 480;
+  else if (kind === 'sf_blizzard') e.dur = 180;
+  else if (kind === 'sf_froststorm') e.dur = 150;
+  else if (kind === 'sf_citadel') e.dur = 420;
+  else if (kind === 'sf_aegis') e.dur = 300;
+  else if (kind === 'wc_cleave') e.dur = 50;
+  else if (kind === 'wc_exec') e.dur = 80;
+  else if (kind === 'wc_decree') e.dur = 360;
+  else if (kind === 'wc_guard') e.dur = 420;
+  else if (kind === 'wc_oath') { e.dur = 300; spawnFrostWolf(f); }
+  else if (kind === 'wc_crown') e.dur = 180;
+  else if (kind === 'trilens') e.dur = 90;
+  FROST_FX.push(e);
+}
+
+function frostDome(cx, cy, r, alpha, color = '150,235,255') {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+  g.addColorStop(0, `rgba(${color},0.10)`);
+  g.addColorStop(0.7, `rgba(${color},0.18)`);
+  g.addColorStop(1, `rgba(${color},0.02)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r, r * 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${color},0.75)`;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function updateFrostFx() {
+  for (const e of FROST_FX) e.t++;
+  FROST_FX = FROST_FX.filter((e) => e.t < e.dur);
+  for (const w of FROST_WOLVES) {
+    w.t++;
+    if (w.life-- <= 0) continue;
+    if (w.atkCd > 0) w.atkCd--;
+    let alvo = null, bd = Infinity;
+    for (const m of MONSTERS) {
+      if (m.dead) continue;
+      const d = Math.abs(m.x - w.x);
+      if (d < bd) { bd = d; alvo = m; }
+    }
+    if (alvo) {
+      const lado = w.x < alvo.x ? -1 : 1;
+      const alvoX = alvo.x + lado * 30;
+      const dx = alvoX - w.x;
+      w.facing = alvo.x >= w.x ? 1 : -1;
+      if (Math.abs(dx) > 3) {
+        w.x = clamp(w.x + Math.sign(dx) * Math.min(2.2, Math.abs(dx)), 14, W - 14);
+        w.state = 'run';
+      } else {
+        w.state = 'idle';
+        if (w.atkCd <= 0) {
+          w.atkCd = 42;
+          const bruto = 4 + Math.floor(WAVE / 2) + randomInt(0, 2);
+          const dmg = hurtMonster(alvo, bruto);
+          alvo.flash = 8;
+          if (alvo.def && alvo.def.sheet && alvo.def.sheet.anims.hurt) alvo.hurtT = 10;
+          DMG_POPS.push({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'lobo', col: '#bfefff' });
+          if (!alvo.dead && alvo.hp <= 0) {
+            alvo.dead = true; alvo.deadT = 0; alvo.killer = w.ci;
+            dropLootFor(alvo);
+          }
+        }
+      }
+    } else {
+      const alvoX = P.x + (w.x < P.x ? -1 : 1) * 26;
+      const dx = alvoX - w.x;
+      w.facing = P.x >= w.x ? 1 : -1;
+      if (Math.abs(dx) > 3) {
+        w.x = clamp(w.x + Math.sign(dx) * Math.min(1.8, Math.abs(dx)), 14, W - 14);
+        w.state = 'run';
+      } else w.state = 'idle';
+    }
+  }
+  FROST_WOLVES = FROST_WOLVES.filter((w) => w.life > 0);
+}
+
+function clearFrostFx() {
+  FROST_FX = [];
+  FROST_WOLVES = [];
+}
+
+function drawFrostArt(art, frame, x, y, scale = 1.4, alpha = 1, additive = true) {
+  if (!(art.img.complete && art.img.naturalWidth)) return;
+  const f = Math.max(0, Math.min(art.frames - 1, frame));
+  const col = f % art.cols, row = Math.floor(f / art.cols);
+  const w = art.fw * scale, h = art.fh * scale;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (additive) ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh,
+    Math.round(x - w / 2), Math.round(y - h * 0.78), w, h);
+  ctx.restore();
+}
+
+function drawFrostWolf(w) {
+  if (!(FROST_ART.wolf.img.complete && FROST_ART.wolf.img.naturalWidth)) return;
+  const f = Math.floor(w.t / 3) % FROST_ART.wolf.frames;
+  const col = f % FROST_ART.wolf.cols, row = Math.floor(f / FROST_ART.wolf.cols);
+  const art = FROST_ART.wolf;
+  const scale = 0.62;
+  const wd = art.fw * scale, hg = art.fh * scale;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.92;
+  ctx.translate(Math.round(w.x), GROUND + 4);
+  ctx.scale(w.facing, 1);
+  ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh,
+    -wd / 2, -hg * 0.78, wd, hg);
+  ctx.restore();
+}
+
+function drawFrostFx() {
+  for (const e of FROST_FX) {
+    const fade = Math.max(0, Math.min(1, (e.dur - e.t) / 18));
+    const owner = e.owner;
+    const ox = owner && owner.x !== undefined ? owner.x : e.x;
+    const dir = e.dir || 1;
+    if (e.kind === 'gl_cyclone') {
+      const r = 16 + 34 * Math.min(1, e.t / e.dur);
+      ctx.save();
+      ctx.translate(Math.round(ox), GROUND - 26);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.85 * fade;
+      ctx.rotate(e.t * 0.22);
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = i % 2 ? 'rgba(170,244,255,0.9)' : 'rgba(80,190,255,0.75)';
+        ctx.lineWidth = i % 2 ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r - i * 3, i * 1.5, i * 1.5 + 2.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (e.kind === 'gl_hammer') {
+      drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 38, GROUND + 8, 0.6, fade);
+    } else if (e.kind === 'gl_rime') {
+      for (const f of allFighters()) frostDome(f.x, GROUND - 30, 20, 0.20 * fade);
+    } else if (e.kind === 'gl_permafrost') {
+      const a = Math.min(1, e.t / 18) * fade;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * 0.5;
+      const g = ctx.createRadialGradient(ox, GROUND - 4, 8, ox, GROUND - 4, 76);
+      g.addColorStop(0, 'rgba(170,245,255,0.32)');
+      g.addColorStop(1, 'rgba(80,180,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(ox, GROUND - 4, 76, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,240,255,0.55)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 7; i++) {
+        const x = ox + (i - 3) * 18;
+        const h = 8 + (i % 3) * 6;
+        ctx.beginPath(); ctx.moveTo(x, GROUND); ctx.lineTo(x - 3, GROUND - h); ctx.lineTo(x + 3, GROUND - h); ctx.closePath(); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (e.kind === 'sf_icespear') {
+      const k = Math.min(1, e.t / 18);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.9;
+      ctx.strokeStyle = 'rgba(160,240,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, GROUND - 34);
+      ctx.lineTo(ox + dir * (90 * k), GROUND - 34);
+      ctx.stroke();
+      ctx.restore();
+    } else if (e.kind === 'sf_blizzard' || e.kind === 'sf_froststorm') {
+      const big = e.kind === 'sf_froststorm';
+      const art = big ? FROST_ART.stomp : FROST_ART.winter;
+      drawFrostArt(art, Math.floor(e.t / (big ? 5 : 8)), ox, GROUND + 10, big ? 0.95 : 0.7, fade * 0.8);
+      if (big) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = fade * 0.7;
+        ctx.strokeStyle = 'rgba(170,245,255,0.8)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 3; i++) {
+          const r = 18 + i * 24 + (e.t % 12);
+          ctx.beginPath(); ctx.ellipse(ox, GROUND - 8, r, r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    } else if (e.kind === 'sf_citadel') {
+      for (const f of allFighters()) frostDome(f.x, GROUND - 34, 24, 0.17 * fade, '120,220,255');
+    } else if (e.kind === 'sf_aegis') {
+      drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 8), ox, GROUND + 8, 0.65, fade);
+    } else if (e.kind === 'wc_cleave') {
+      const k = Math.min(1, e.t / 18);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.85;
+      ctx.strokeStyle = 'rgba(190,245,255,0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(ox, GROUND - 30, 38, -0.9, 0.8);
+      ctx.stroke();
+      ctx.restore();
+    } else if (e.kind === 'wc_exec') {
+      drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 42, GROUND + 8, 0.6, fade);
+    } else if (e.kind === 'wc_decree') {
+      drawFrostArt(FROST_ART.winter, Math.floor(e.t / 8), ox, GROUND + 12, 0.75, fade * 0.75);
+    } else if (e.kind === 'wc_guard' || e.kind === 'wc_oath') {
+      drawFrostArt(FROST_ART.shield, Math.floor(e.t / 8), ox, GROUND + 8, 0.55, fade);
+    } else if (e.kind === 'wc_crown') {
+      drawFrostArt(FROST_ART.crown, Math.floor(e.t / 4), W / 2, GROUND + 14, 1.0, fade);
+    } else if (e.kind === 'trilens') {
+      const k = Math.min(1, e.t / 20);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.8;
+      ctx.strokeStyle = 'rgba(140,235,255,0.85)';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(ox, GROUND - 30 + i * 5);
+        ctx.lineTo(ox + dir * (70 + i * 18) * k, GROUND - 40 + i * 9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  for (const w of FROST_WOLVES) drawFrostWolf(w);
 }
 
 function drawVoidRifts() {
@@ -4587,6 +5163,8 @@ function updateMonsters() {
   updateVoidSummons();
   updateVoidFx();
   updateSamuraiFx();
+  updateFrostFx();
+  updateGlacialFx();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
   MONSTERS = MONSTERS.filter((m) => {
     if (!m.dead) return true;
@@ -4744,16 +5322,16 @@ function drawMonsters() {
 function drawBoss(m) {
   const c = BOSS_SHEETS[m.sheet];
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
-  const sf = c.still ? bossStillFrame(m) : null;
-  const img = c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img;
-  const fr = c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
+  const sf = c.glacial ? null : c.still ? bossStillFrame(m) : null;
+  const img = c.glacial ? c.img : (c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img);
+  const fr = c.glacial ? bossGlacialFrame(m) : c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
   const windT = c.still ? SERAF_WIND_T : BOSS_WIND;
   const sac = m.state === 'wind' ? 1 - 0.05 * Math.min(1, m.st / windT) : 1;   // encolhe ao pegar impulso
   const dx = m.flash > 0 ? (monTick % 2 ? 1 : -1) : 0;                      // treme ao ser atingido
-  const bob = c.still ? stillBob(m) : 0;
+  const bob = c.glacial ? Math.sin(monTick * 0.055) * 3 : c.still ? stillBob(m) : 0;
   const px = Math.round(m.x) + dx, py = GROUND + (m.hover || 0) - bob;
   const sink = c.still && m.dead ? Math.min(36, m.deadT * 0.5) : 0;   // o serafim afunda ao morrer
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 56) / 22) : 1;
@@ -4781,7 +5359,7 @@ function drawBoss(m) {
   BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
   if (m.flash > 0) {
     BOSS_TMP_CTX.globalCompositeOperation = 'source-atop';
-    BOSS_TMP_CTX.fillStyle = (c.still || c.general) ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)';
+    BOSS_TMP_CTX.fillStyle = c.glacial ? 'rgba(190,245,255,0.5)' : (c.still || c.general) ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)';
     BOSS_TMP_CTX.fillRect(0, 0, c.cw, c.ch);
     BOSS_TMP_CTX.globalCompositeOperation = 'source-over';
   }
@@ -4796,6 +5374,15 @@ function drawBoss(m) {
   ctx.imageSmoothingEnabled = suave;
   ctx.imageSmoothingQuality = qual;
   ctx.restore();
+  if (c.glacial && m.guardT > 0 && !m.dead) {
+    ctx.save();
+    const a = 0.22 + 0.10 * Math.sin(monTick * 0.12);
+    frostDome(px, py - 74, 54, a);
+    ctx.strokeStyle = 'rgba(190,245,255,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(px, py - 4, 38, 12, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
 }
 
 // Projétil do demônio voador
@@ -5117,6 +5704,8 @@ function render(t) {
     for (const f of TEAM_AI) if (f.ab) drawVfxAt(f.x, GROUND, f.facing, f.ab.tag, f.ab.t, f.ab.dur);
     drawPlayerVfx();
     drawVoidFx();      // lance, nova e eclipse por cima da cena
+    drawFrostFx();     // gelo dos novos heróis (Frozen Dominion)
+    drawGlacialFx();   // lanças, barreira e Zero Absoluto do Coração Glacial
     drawStomp();       // pé gigante pisando o cenário
     drawSamuraiFx();   // dash, chuva, selo e execução de sangue
     drawHazardsFront(); // meteoros, raios, espinhos e pilares
