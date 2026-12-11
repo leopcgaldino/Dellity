@@ -310,19 +310,19 @@ Medições em Chrome 159 headless via CDP, viewport 375×812 @DPR 3, cenário no
 | Métrica | Antes | Depois | Ganho |
 |---|---:|---:|---:|
 | FPS normal (375×812) | 48,8 | **60,0** | +23% |
-| p95 do intervalo normal | 17,0 ms | 16,8 ms | — |
+| p95 do intervalo normal | 17,0 ms | 16,9 ms | — |
 | FPS estresse | 51,0 | **60,2** | +18% |
-| `render()` estresse | 6,38 ms | **1,04 ms** | −84% |
-| p95 de `render()` estresse | 7,8 ms | 2,7 ms | −65% |
-| `updateHUD(force)` estresse | 1,32 ms | **0,11 ms** | −92% |
-| Log de drops (40 entradas) | 6,78 ms médio / 17,6 máx | **0,76 ms médio / 2,4 máx** | −89% |
-| `fillText`/frame normal | 31,1 | **11,2** | −64% |
-| `fillText`/frame estresse | 73,3 | **39,3** | −46% |
-| `drawImage`/frame normal | 21,4 | 19,0 | −11% |
-| `fillRect`/frame normal | 28,9 | 18,9 | −35% |
-| `clearRect`/frame em todos os canvases (estresse) | 10,37 | **1,05** | −90% |
-| Nós DOM em batalha | 624 | 628 | +0,6% |
-| Nós DOM com 40 drops | 1.024 | **860** | −16% |
+| `render()` estresse | 6,38 ms | **1,44 ms** | −77% |
+| p95 de `render()` estresse | 7,8 ms | 2,1 ms | −73% |
+| `updateHUD(force)` estresse | 1,32 ms | **0,15 ms** | −89% |
+| Log de drops (40 entradas) | 6,78 ms médio / 17,6 máx | **1,06 ms médio / 1,9 máx** | −84% |
+| `fillText`/frame normal | 31,1 | **11,1** | −64% |
+| `fillText`/frame estresse | 73,3 | **41,6** | −43% |
+| `drawImage`/frame normal | 21,4 | 20,1 | −6% |
+| `fillRect`/frame normal | 28,9 | 23,7 | −18% |
+| `clearRect`/frame em todos os canvases (estresse) | 10,37 | **1,04** | −90% |
+| Nós DOM em batalha | 624 | 628–640 | +1% |
+| Nós DOM com 40 drops | 1.024 | **863** | −16% |
 | Payload de imagens ao iniciar batalha | 42,9 MB | **7,86 MB** | −82% |
 | Payload de imagens 4,5 s depois (com VFX de habilidades) | 42,9 MB | 9,28 MB | −78% |
 | 320×568 FPS | 57,6 | **59,9** | +4% |
@@ -338,14 +338,14 @@ Observações:
 
 | # | Item do relatório | Status | Onde ficou | Resultado / motivo |
 |---:|---|---|---|---|
-| 1 | Log de drops incremental | **Feito** | `ui.js:1668` (`renderLootChat`), `ui.js:1692` (`updateLootChatIncremental`), `items.js:1088` | 1 linha por drop, cap de 24 visíveis, sem `getBoundingClientRect` por linha e sem `innerHTML` da lista inteira. **6,78 → 0,76 ms** médio. |
+| 1 | Log de drops incremental | **Feito** | `ui.js:1668` (`renderLootChat`), `ui.js:1692` (`updateLootChatIncremental`), `items.js:1088` | 1 linha por drop, cap de 24 visíveis, sem `getBoundingClientRect` por linha e sem `innerHTML` da lista inteira. **6,78 → 1,06 ms** médio e **17,6 → 1,9 ms** no pior caso. |
 | 2 | Loop 60 Hz + catch-up limitado | **Feito** | `ui.js:2323` (`loop`), `ui.js:2256` (`MAX_CATCHUP_STEPS=3`) | Render no máximo a 60 Hz; catch-up de 3 passos; `updateHUD` duplicado removido; backlog descartado. Normal **60 fps**; estresse **60,2 fps** (teto de 60). |
-| 3 | Trim de padding dos sprites | **Feito** | `sprite-bounds.js` (gerado), `index.html:441` (`frameRect`), `4630` (herói), `5138` (frost), `6018` (`tintedFrame`), `6045` (monstro), `6114` (chefe), `6433` (VFX) | Bboxes por quadro para heróis, monstros, chefes, VFX, hazards, spawn, dragão, stomp, obelisco e demônios. Exemplos: cogumelo 160×160 → 41×60 (10% da célula); glacial 256×256 → 107×120 (20%); orc 160×160 → 44×77 (13%). Âncora/pés preservados via offset. `render()` **6,38 → 1,04 ms**. |
+| 3 | Trim de padding dos sprites | **Feito** | `sprite-bounds.js` (gerado), `index.html:441` (`frameRect`), `4630` (herói), `5138` (frost), `6018` (`tintedFrame`), `6045` (monstro), `6114` (chefe), `6433` (VFX) | Bboxes por quadro para heróis, monstros, chefes, VFX, hazards, spawn, dragão, stomp, obelisco e demônios. Exemplos: cogumelo 160×160 → 41×60 (10% da célula); glacial 256×256 → 107×120 (20%); orc 160×160 → 44×77 (13%). Âncora/pés preservados via offset. `render()` **6,38 → 1,44 ms**. |
 | 4 | Lazy load por time/onda/chefe | **Feito** | `index.html:450` (`ensureImageSrc`/`ensureLoaded`), `850` (`prefetchBoss`), `872` (`ensureSpawnRift`), `2702` (`beginWave`), `795` (CHARS sem src) | Só os 4 heróis do time são carregados (medido `charsOk = crimson,huntress,cyber,orc`); família da onda, chefe da próxima onda e VFX sob demanda. Payload de batalha **42,9 → 7,86 MB**. |
 | 5 | Sem `no-store`, sem Google Fonts, áudio após menu | **Feito** | `index.html:5-6` (metas removidas), `ui.css:5` (sem `@import`), `ui.js:133` (`preload`) | HTML cacheável; tipografia cai para a pilha de sistema (mudança visual sutil, permitida pela tarefa); combate é pré-carregado após o primeiro gesto, não no parse. |
-| 6 | Chefes/elites sem cópia por frame | **Feito** | `index.html:6018` (`tintedFrame`), `6114` (`drawBoss`), `index.html:6149` (flash cache) | `BOSS_TMP` e tint por entidade removidos; espelhamento por transform; flash/tint cacheados por quadro. `clearRect` offscreen no estresse **10,37 → 1,05**. `imageSmoothingQuality='low'` nos chefes grandes. |
-| 7 | Texto de dano 1–2 `fillText` | **Feito** | `index.html:5946` (`drawPops`) | Só o valor, com sombra em 2 chamadas (antes 4, incluindo dado). `fillText` **73,3 → 39,3** no estresse e **31,1 → 11,2** no normal. |
-| 8 | HUD sem `innerHTML` | **Feito** | `ui.js:1558` (`renderParty`), `ui.js:1605` (`renderQuickBag`), `ui.js:1765` (`updateHUD`) | Cards/slots criados uma vez e atualizados por `textContent`/`style.width`; `innerHTML` só quando o time/bolsa muda de assinatura. `updateHUD` **1,32 → 0,11 ms**. |
+| 6 | Chefes/elites sem cópia por frame | **Feito** | `index.html:6018` (`tintedFrame`), `6114` (`drawBoss`), `index.html:6149` (flash cache) | `BOSS_TMP` e tint por entidade removidos; espelhamento por transform; flash/tint cacheados por quadro. `clearRect` offscreen no estresse **10,37 → 1,04**. `imageSmoothingQuality='low'` nos chefes grandes. |
+| 7 | Texto de dano 1–2 `fillText` | **Feito** | `index.html:5946` (`drawPops`) | Só o valor, com sombra em 2 chamadas (antes 4, incluindo dado). `fillText` **73,3 → 41,6** no estresse e **31,1 → 11,1** no normal. |
+| 8 | HUD sem `innerHTML` | **Feito** | `ui.js:1558` (`renderParty`), `ui.js:1605` (`renderQuickBag`), `ui.js:1765` (`updateHUD`) | Cards/slots criados uma vez e atualizados por `textContent`/`style.width`; `innerHTML` só quando o time/bolsa muda de assinatura. `updateHUD` **1,32 → 0,15 ms**. |
 | 9 | Camada estática offscreen | **Não (medido e revertido)** | — | Tentativa com `WORLD_LAYER`/`WORLD_CTX` desenhando fundo+casas+NPC+obelisco 10×/s e blit por frame. No estresse caiu para **30,3 FPS** contra **49,7 FPS** desenhando direto; blit canvas→canvas é caro neste driver. Mantido o desenho direto (fundo/casas/NPC/obelisco) e removido o cache. Próximo passo: batching/WebGL, não canvas 2D. |
 | 10 | Warm-up em idle | **Feito com fallback** | `index.html:6633` (`warmNpcFrames`), `6645` (`warmTeamVfx`), `6665` (`warmTeamFrost`), `850` (`prefetchBoss`) | NPC em fatias de 1,5 ms; VFX do time e gelo em idle aos 6 s; chefe da próxima onda e gelo do glacial pré-carregados com uma onda de antecedência. Se uma habilidade for usada antes do warm, o cache é construído sob demanda já recortado (sem `getImageData`). |
 | 11 | Pool de partículas/VFX e DMG_POPS | **Feito** | `index.html:500-541` (`poolTake`, `compactPooled`, `push*`), usos em `updateBloodFx`, `updateVoid*`, `updateFrost*`, `updateElf*`, `updateSamurai*`, `drawPops` | Reuso de objetos com teto por tipo: pops 80, void 80, sangue 420, chuva 340, elf 90, frost 48, samurai 40. Reduz GC e picos de alocação. |
