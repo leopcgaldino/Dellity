@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.00">
+<link rel="stylesheet" href="ui.css?v=3.01">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -65,6 +65,11 @@
         <div class="stage-vignette"></div>
         <div class="stage-top-overlay">
           <div id="boss-bars" class="boss-bars"></div>
+          <div id="event-alert" class="event-alert hidden" aria-live="polite">
+            <span class="event-alert-kicker">PRÓXIMO EVENTO</span>
+            <span class="event-alert-main"><b id="event-alert-name">PÉ GIGANTE</b><span id="event-alert-time">20s</span></span>
+            <span class="event-alert-sub" id="event-alert-sub">Dano elevado</span>
+          </div>
           <button class="stage-speed-btn" id="btn-speed" type="button" aria-label="Velocidade da batalha" title="Ativar velocidade 2x">2x</button>
         </div>
         <div class="stage-notice" id="stage-notice"></div>
@@ -144,7 +149,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.00 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.01 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1939,6 +1944,8 @@ function clearCombatFx() {
   SHAKE = 0;
   TEST_ARENA = false;
   resetDragonEvent();
+  resetStomp();
+  resetCombatEvents();
 }
 function damagePool(amount) {
   if (!(amount > 0) || TEAM_HP <= 0) return 0;
@@ -2243,22 +2250,15 @@ function newStomp() { return { timer: 0, active: false, f: 0, t: 0, x: W / 2, hi
 let STOMP = newStomp();
 function resetStomp() { STOMP = newStomp(); }
 function pisadaGigante() {
+  const dmg = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
   for (const f of allFighters()) {
     if (!f || Math.abs(f.x - STOMP.x) > STOMP_RADIUS) continue;
-    serafDamage(f, rollDice(3, 10) + WAVE, '3d10', STOMP.x);
+    serafDamage(f, dmg, 'PÉ GIGANTE', STOMP.x);
   }
-  SHAKE = Math.max(SHAKE, 26);
+  SHAKE = Math.max(SHAKE, 30);
 }
 function updateStomp() {
-  if (waveEnding) return;      // tela de nova onda: a contagem para
-  STOMP.timer++;
-  if (!STOMP.active) {
-    if (STOMP.timer < STOMP_EVERY * 60 * SPEED) return;
-    STOMP.timer = 0;
-    STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false;
-    STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
-    return;
-  }
+  if (!STOMP.active) return;
   STOMP.t++;
   if (STOMP.t >= STOMP_FRAME_T) { STOMP.t = 0; STOMP.f++; }
   if (STOMP.f >= STOMP_IMPACT && !STOMP.hit) { STOMP.hit = true; pisadaGigante(); }
@@ -2703,8 +2703,8 @@ function spawnRandom() {
 const DRAGON_ART = { img: new Image(), fw: 504, fh: 284, cols: 4, frames: 16 };
 DRAGON_ART.img.src = 'dragon_portal.png';
 const DRAGON = {
-  active: false, side: 1, t: 0, frame: 0, dmgT: 0,
-  next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 18
+  active: false, side: 1, t: 0, frame: 0, dmgT: 0, fireStarted: false,
+  next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 12
 };
 let PORTAL_GLOW = null;
 function getPortalGlow() {
@@ -2721,6 +2721,7 @@ function resetDragonEvent() {
   DRAGON.t = 0;
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
+  DRAGON.fireStarted = false;
   DRAGON.next = 25 * 60;
 }
 function startDragonEvent() {
@@ -2730,6 +2731,7 @@ function startDragonEvent() {
   DRAGON.t = 0;
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
+  DRAGON.fireStarted = false;
   // Fecha os rifts de surgimento que ainda estavam abertos para não haver dois portais do mesmo lado.
   for (const m of MONSTERS) if (m.spawnFxT !== undefined) m.spawnFxT = SPAWN_FX_TICKS;
   npcSay(DRAGON.side > 0 ? 'Um portal flamejante se abriu à direita. O dragão despertou!' : 'Um portal flamejante se abriu à esquerda. O dragão despertou!');
@@ -2741,35 +2743,38 @@ function endDragonEvent() {
   DRAGON.t = 0;
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
+  DRAGON.fireStarted = false;
   DRAGON.next = 30 * 60 + randomInt(0, 20 * 60);   // 30 a 50 segundos
 }
 function dragonFireDamage() {
   if (TEAM_DOWN) return;
-  const base = Math.max(6, Math.round(TEAM_HP_MAX * 0.012) + Math.floor(WAVE * 0.4));
+  const base = Math.max(15, Math.round(TEAM_HP_MAX * 0.03) + WAVE * 2);
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
-    serafDamage(f, base, 'dragão', DRAGON.side * W);
+    serafDamage(f, base, 'SOPRO DO DRAGÃO', DRAGON.side * W);
   }
   OBELISK.flash = Math.max(OBELISK.flash, 6);
   SHAKE = Math.max(SHAKE, 9);
 }
 function updateDragonEvent() {
   if (TEAM_DOWN) { if (DRAGON.active) endDragonEvent(); return; }
-  if (!DRAGON.active) {
-    if (waveEnding || !RUN_ACTIVE) return;
-    if (MONSTERS.some((m) => m.boss && !m.dead)) return;
-    DRAGON.next--;
-    if (DRAGON.next <= 0) startDragonEvent();
-    return;
-  }
+  if (!DRAGON.active) return;
   DRAGON.t++;
   DRAGON.frame = Math.min(DRAGON_ART.frames - 1, Math.floor(DRAGON.t / DRAGON.frameTicks));
   if (DRAGON.frame >= DRAGON.fireFrom) {
-    DRAGON.dmgT++;
-    if (DRAGON.dmgT >= DRAGON.fireEvery) {
+    if (!DRAGON.fireStarted) {
+      DRAGON.fireStarted = true;
       DRAGON.dmgT = 0;
       dragonFireDamage();
+      if (typeof showToast === 'function') showToast('Sopro do dragão', 'O chão inteiro está em chamas! Dano elevado.', 'skull');
+      npcSay('O chão inteiro arde sob o sopro do dragão!');
+    } else {
+      DRAGON.dmgT++;
+      if (DRAGON.dmgT >= DRAGON.fireEvery) {
+        DRAGON.dmgT = 0;
+        dragonFireDamage();
+      }
     }
   }
   if (DRAGON.t >= DRAGON_ART.frames * DRAGON.frameTicks) endDragonEvent();
@@ -2805,17 +2810,103 @@ function drawDragonOverlay() {
   if (!DRAGON.active) return;
   const heat = DRAGON.frame >= DRAGON.fireFrom ? 1 : 0.35;
   ctx.save();
+  // O sopro cobre o chão inteiro, não só o lado do portal.
+  if (heat > 0.5) {
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#ff4a12';
+    ctx.fillRect(0, GROUND - 18, W, 26);
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = '#ffcf6a';
+    ctx.fillRect(0, GROUND - 8, W, 10);
+  }
   ctx.globalCompositeOperation = 'lighter';
-  const fireX = DRAGON.side > 0 ? W * 0.45 : W * 0.55;
   ctx.globalAlpha = 0.75 * heat;
-  for (let i = 0; i < 18; i++) {
-    const x = fireX + Math.sin(i * 2.1 + monTick * 0.03) * (30 + i * 2) + (i % 2 ? 1 : -1) * ((monTick + i * 17) % 40);
-    const y = GROUND - ((monTick * 1.6 + i * 23) % 140);
+  for (let i = 0; i < 26; i++) {
+    const x = 10 + i * ((W - 20) / 25) + Math.sin(i * 1.7 + monTick * 0.04) * 3;
+    const y = GROUND - 4 - ((monTick * 1.6 + i * 23) % 92);
     const size = 1 + (i % 3);
     ctx.fillStyle = i % 3 ? 'rgba(255,122,31,0.8)' : 'rgba(255,224,120,0.9)';
     ctx.fillRect(Math.round(x), Math.round(y), size, size);
   }
   ctx.restore();
+}
+
+// ===== Agenda dos eventos de cenário: pé gigante e dragão =====
+const EVENT_INTERVAL_MS = 20000;
+const EVENT_WARNING_MS = 5000;
+const EVENT = { nextAt: 0, kind: 'stomp', warned: false, lastSec: -1, lastKind: '', lastWarn: null };
+const EVENT_ALERT = {
+  root: document.getElementById('event-alert'),
+  name: document.getElementById('event-alert-name'),
+  time: document.getElementById('event-alert-time'),
+  sub: document.getElementById('event-alert-sub')
+};
+function updateEventAlert(now) {
+  const a = EVENT_ALERT;
+  if (!a.root) return;
+  const visible = typeof RUN_ACTIVE !== 'undefined' && RUN_ACTIVE
+    && typeof mode !== 'undefined' && mode === 'game'
+    && typeof TEAM_DOWN !== 'undefined' && !TEAM_DOWN;
+  a.root.classList.toggle('hidden', !visible);
+  if (!visible) return;
+  const remain = Math.max(0, EVENT.nextAt - now);
+  const sec = Math.ceil(remain / 1000);
+  const kind = EVENT.kind;
+  const warning = remain <= EVENT_WARNING_MS;
+  if (EVENT.lastSec === sec && EVENT.lastKind === kind && EVENT.lastWarn === warning) return;
+  EVENT.lastSec = sec; EVENT.lastKind = kind; EVENT.lastWarn = warning;
+  const isDragon = kind === 'dragon';
+  a.name.textContent = isDragon ? 'DRAGÃO' : 'PÉ GIGANTE';
+  a.time.textContent = sec + 's';
+  a.sub.textContent = warning
+    ? (isDragon ? 'DANO MUITO ELEVADO · CHÃO INTEIRO' : 'DANO ELEVADO · SAIA DA ÁREA')
+    : (isDragon ? 'PREPARE-SE · DANO MUITO ELEVADO' : 'PREPARE-SE · DANO ELEVADO');
+  a.root.classList.toggle('warning', warning);
+  a.root.classList.toggle('dragon', isDragon);
+}
+function resetCombatEvents() {
+  EVENT.nextAt = performance.now() + EVENT_INTERVAL_MS;
+  EVENT.kind = 'stomp';
+  EVENT.warned = false;
+  EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
+  if (EVENT_ALERT.root) EVENT_ALERT.root.classList.add('hidden');
+}
+function startStompEvent() {
+  if (STOMP.active) return;
+  STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false;
+  STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
+  SHAKE = Math.max(SHAKE, 8);
+}
+function updateCombatEvents() {
+  if (typeof TEST_ARENA !== 'undefined' && TEST_ARENA) return;
+  if (typeof RUN_ACTIVE === 'undefined' || !RUN_ACTIVE) return;
+  const now = performance.now();
+  if (typeof TEAM_DOWN !== 'undefined' && TEAM_DOWN) {
+    EVENT.nextAt = now + EVENT_INTERVAL_MS;
+    EVENT.warned = false;
+    updateEventAlert(now);
+    return;
+  }
+  const remain = EVENT.nextAt - now;
+  if (remain <= EVENT_WARNING_MS && !EVENT.warned) {
+    EVENT.warned = true;
+    const isDragon = EVENT.kind === 'dragon';
+    if (typeof showToast === 'function') {
+      showToast(isDragon ? 'Dragão do portal' : 'Pé gigante',
+        isDragon ? 'O chão inteiro vai queimar. Dano muito elevado!' : 'A área marcada vai causar dano elevado!',
+        'skull');
+    }
+    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!' : 'O pé gigante está vindo. Saia da área marcada!');
+  }
+  if (remain <= 0) {
+    if (EVENT.kind === 'stomp') startStompEvent();
+    else if (!startDragonEvent()) startStompEvent();
+    EVENT.kind = EVENT.kind === 'stomp' ? 'dragon' : 'stomp';
+    EVENT.nextAt = now + EVENT_INTERVAL_MS;
+    EVENT.warned = false;
+    EVENT.lastSec = -1;
+  }
+  updateEventAlert(now);
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
@@ -4193,6 +4284,7 @@ function healTeam(frac) {
 function updateFight() {
   if (TEST_ARENA) return;
   updateDragonEvent();
+  updateCombatEvents();
   if (TEAM_DOWN) return;
   // Conta os monstros da onda derrotados (qualquer golpe, do personagem ou da equipe)
   for (const m of MONSTERS) {
@@ -6500,7 +6592,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=3.00"></script>
-<script src="ui.js?v=3.00"></script>
+<script src="items.js?v=3.01"></script>
+<script src="ui.js?v=3.01"></script>
 </body>
 </html>
