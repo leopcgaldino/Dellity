@@ -266,7 +266,9 @@ function cardHudEl() {
     hud.id = 'card-hud';
     hud.className = 'card-hud hidden';
     hud.setAttribute('aria-live', 'polite');
-    document.body.appendChild(hud);
+    // Fica ancorado logo acima do registro de drops.
+    const loot = document.getElementById('loot-chat');
+    if (loot) loot.appendChild(hud); else document.body.appendChild(hud);
   }
   return hud;
 }
@@ -294,6 +296,9 @@ function cardLostNotice(nome) {
   const el = document.createElement('div');
   el.className = 'card-lost';
   el.textContent = `Efeito encerrado: ${nome}`;
+  // Vários efeitos podem acabar na mesma virada: empilha os avisos.
+  const stack = hud.querySelectorAll('.card-lost:not(.out)').length;
+  el.style.bottom = `calc(100% + ${4 + stack * 25}px)`;
   hud.appendChild(el);
   setTimeout(() => el.classList.add('out'), 2200);
   setTimeout(() => { el.remove(); renderCardHud(); }, 2800);
