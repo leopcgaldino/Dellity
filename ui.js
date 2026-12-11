@@ -95,11 +95,20 @@ const previewBoxes = new Map();
 const TOASTS = [];
 /* ---------- trilha sonora ---------- */
 // Menu: funeral march · Castelo: batalha · Floresta/pântano: caçada · Chefes: valsa macabra.
+const COMBAT_MUSIC_ORDER = ['auto', 'combat', 'forest', 'boss'];
+const COMBAT_MUSIC_LABELS = { auto: 'AUTOMÁTICA', combat: 'BATALHA', forest: 'CAÇADA', boss: 'VALSA MACABRA' };
+function combatMusicLabel() {
+  return COMBAT_MUSIC_LABELS[OPTIONS.combatMusic] || COMBAT_MUSIC_LABELS.auto;
+}
 function desiredMusic() {
   if (!RUN_ACTIVE || UI_SCREEN === 'menu' || UI_SCREEN === 'select' || UI_SCREEN === 'market' || TEAM_DOWN) return 'menu';
+  const escolha = OPTIONS.combatMusic;
+  // Escolha manual vale para qualquer combate, inclusive chefes.
+  if (escolha === 'combat' || escolha === 'forest' || escolha === 'boss') return escolha;
+  // Automática: chefes têm tema próprio e as ondas alternam batalha/caçada.
   if (MONSTERS.some((m) => m.boss && !m.dead)) return 'boss';
   if (SCENE === 'eyes' || SCENE === 'ghost' || SCENE === 'village') return 'forest';
-  return 'combat';
+  return WAVE % 2 === 0 ? 'forest' : 'combat';
 }
 const Music = {
   baseVolume: 0.45,
@@ -1305,6 +1314,7 @@ function applyOptions() {
   SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'castle';
   ANTI_LOCK = true;
   if (![1, 1.5, 2].includes(OPTIONS.renderScale)) OPTIONS.renderScale = 1.5;
+  if (!COMBAT_MUSIC_ORDER.includes(OPTIONS.combatMusic)) OPTIONS.combatMusic = 'auto';
   if (typeof setRenderScale === 'function') setRenderScale(OPTIONS.renderScale);
   updateSpeedButton();
 }
@@ -1355,6 +1365,7 @@ function renderOptions() {
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
+    row('Música de combate', combatMusicLabel(), 'combatMusic', OPTIONS.combatMusic !== 'auto') +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C essência<br>
@@ -1364,6 +1375,10 @@ function renderOptions() {
 }
 function toggleOption(key) {
   if (key === 'music') OPTIONS.music = OPTIONS.music === false;
+  else if (key === 'combatMusic') {
+    const i = Math.max(0, COMBAT_MUSIC_ORDER.indexOf(OPTIONS.combatMusic));
+    OPTIONS.combatMusic = COMBAT_MUSIC_ORDER[(i + 1) % COMBAT_MUSIC_ORDER.length];
+  }
   else if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
   else if (key === 'renderScale') {
     const ordem = [2, 1.5, 1];

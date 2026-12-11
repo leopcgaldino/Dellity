@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.02">
+<link rel="stylesheet" href="ui.css?v=3.03">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -149,7 +149,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.02 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.03 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2233,61 +2233,102 @@ function tickFx(f) {
 }
 function updateFx() { for (const f of allFighters()) tickFx(f); }
 
-/* ---------- pé gigante: pisa o cenário a cada 30 s ----------
-   O temporizador só para na tela de nova onda (waveEnding) e continua quando a onda começa.
-   Cada pisada mostra uma sombra de aviso, o pé levanta, encosta no chão (impacto) e causa
-   dano alto em todos os personagens sob ele, com tremor da cena. */
+/* ---------- pé gigante: pisa o cenário três vezes ----------
+   O evento é agendado junto ao dragão e nunca acontece ao mesmo tempo.
+   Cada uma das três pisadas mostra a sombra de aviso, o pé levanta, encosta no
+   chão e causa dano em quem estiver na área, com impacto crescente. */
 const STOMP_IMG = new Image();
 STOMP_IMG.src = 'pe_gigante.png';
 const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
-const STOMP_EVERY = 10;        // segundos de jogo entre uma pisada e a próxima
-const STOMP_FRAME_T = 19;      // ticks de update por quadro da animação (0,3 s, animação lenta)
+const STOMP_COUNT = 3;         // três pisadas por evento
+const STOMP_FRAME_T = 14;      // ticks por quadro; três ciclos cabem na janela do evento
 const STOMP_IMPACT = 2;        // quadro em que a sola encosta no chão
 const STOMP_RADIUS = 115;      // metade da largura do pisão, em unidades da arena
-const STOMP_SCALE = 0.85;      // escala do quadro na arena
+const STOMP_SCALE = 0.85;      // escala base do quadro na arena
 const STOMP_CONTACT = { x: 168, y: 348 };   // ponto de contato da sola dentro do quadro
-function newStomp() { return { timer: 0, active: false, f: 0, t: 0, x: W / 2, hit: false }; }
+const STOMP_POWER = [0, 0.7, 0.9, 1.15];    // dano de cada pisada: 70%, 90% e 115% da base
+function newStomp() {
+  return { active: false, f: 0, t: 0, x: W / 2, stomps: 0, hit: false, flash: 0 };
+}
 let STOMP = newStomp();
 function resetStomp() { STOMP = newStomp(); }
-function pisadaGigante() {
-  const dmg = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
+function pisadaGigante(step = 1) {
+  const n = clamp(step, 1, STOMP_COUNT);
+  const mult = STOMP_POWER[n] || 1;
+  const radius = STOMP_RADIUS * (1 + (n / STOMP_COUNT) * 0.12);
+  const base = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
+  const dmg = Math.round(base * mult);
   for (const f of allFighters()) {
-    if (!f || Math.abs(f.x - STOMP.x) > STOMP_RADIUS) continue;
-    serafDamage(f, dmg, 'PÉ GIGANTE', STOMP.x);
+    if (!f || f.dead || Math.abs(f.x - STOMP.x) > radius) continue;
+    serafDamage(f, dmg, 'PISADA ' + n, STOMP.x);
   }
-  SHAKE = Math.max(SHAKE, 30);
+  STOMP.flash = 1;
+  SHAKE = Math.max(SHAKE, 26 + n * 7);
+  SHOCKS.push({ x: STOMP.x, t: 0, color: n === STOMP_COUNT ? '#ffd08a' : '#ff6a3c' });
+  if (n === STOMP_COUNT && typeof showToast === 'function') {
+    showToast('Pé gigante', 'Terceira pisada: impacto devastador!', 'skull');
+  }
 }
 function updateStomp() {
   if (!STOMP.active) return;
+  if (TEAM_DOWN) { STOMP.active = false; return; }
+  if (STOMP.flash > 0) STOMP.flash = Math.max(0, STOMP.flash - 0.08);
   STOMP.t++;
-  if (STOMP.t >= STOMP_FRAME_T) { STOMP.t = 0; STOMP.f++; }
-  if (STOMP.f >= STOMP_IMPACT && !STOMP.hit) { STOMP.hit = true; pisadaGigante(); }
-  if (STOMP.f >= STOMP_CELL.frames) STOMP.active = false;
+  if (STOMP.t < STOMP_FRAME_T) return;
+  STOMP.t = 0;
+  STOMP.f++;
+  if (STOMP.f >= STOMP_IMPACT && !STOMP.hit) {
+    STOMP.hit = true;
+    STOMP.stomps++;
+    pisadaGigante(STOMP.stomps);
+  }
+  if (STOMP.f >= STOMP_CELL.frames) {
+    if (STOMP.stomps < STOMP_COUNT) {
+      STOMP.f = 0;
+      STOMP.hit = false;
+    } else {
+      STOMP.active = false;
+    }
+  }
 }
 function drawStomp() {
   if (!STOMP.active) return;
   const { w, h, cols } = STOMP_CELL;
-  // Área de dano marcada no chão durante toda a pisada: escurece até o impacto e some devagar depois.
+  const power = Math.min(1, (STOMP.stomps + 1) / STOMP_COUNT);
+  const radius = STOMP_RADIUS * (1 + power * 0.12);
+  // A área de dano fica marcada durante as três pisadas; só desaparece no fim da última.
   const k = Math.min(1, (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T));
-  const fade = STOMP.f >= STOMP_IMPACT ? Math.max(0, 1 - (STOMP.f - STOMP_IMPACT) / 3) : 1;
+  const fade = (STOMP.stomps >= STOMP_COUNT && STOMP.f >= STOMP_IMPACT)
+    ? Math.max(0, 1 - (STOMP.f - STOMP_IMPACT) / 4)
+    : 1;
   ctx.save();
-  ctx.globalAlpha = (0.3 + 0.4 * k) * fade;
+  if (STOMP.flash > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = STOMP.flash * 0.34;
+    ctx.fillStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff7a2a';
+    ctx.beginPath();
+    ctx.ellipse(STOMP.x, GROUND + 1, radius * 1.3, 20 + 12 * STOMP.flash, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = (0.28 + 0.18 * power + 0.3 * k) * fade;
   ctx.fillStyle = '#000';
   ctx.beginPath();
-  ctx.ellipse(STOMP.x, GROUND + 2, STOMP_RADIUS, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(STOMP.x, GROUND + 2, radius, 8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = (0.6 + 0.4 * k) * fade;
-  ctx.strokeStyle = '#ff5a3c';
-  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = (0.6 + 0.25 * power + 0.15 * k) * fade;
+  ctx.strokeStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff5a3c';
+  ctx.lineWidth = 1.5 + power * 0.7;
   ctx.setLineDash([5, 4]);
   ctx.stroke();
   ctx.restore();
   if (!STOMP_IMG.complete || !STOMP_IMG.naturalWidth) return;
   const f = Math.min(STOMP.f, STOMP_CELL.frames - 1);
   const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
+  const scale = STOMP_SCALE * (1 + power * 0.16);
   ctx.drawImage(STOMP_IMG, sx, sy, w, h,
-    Math.round(STOMP.x - STOMP_CONTACT.x * STOMP_SCALE), Math.round(GROUND - STOMP_CONTACT.y * STOMP_SCALE),
-    w * STOMP_SCALE, h * STOMP_SCALE);
+    Math.round(STOMP.x - STOMP_CONTACT.x * scale), Math.round(GROUND - STOMP_CONTACT.y * scale),
+    w * scale, h * scale);
 }
 function healFighter(f, amount) {
   if (!(amount > 0)) return;
@@ -2859,8 +2900,8 @@ function updateEventAlert(now) {
   a.name.textContent = isDragon ? 'DRAGÃO' : 'PÉ GIGANTE';
   a.time.textContent = sec + 's';
   a.sub.textContent = warning
-    ? (isDragon ? 'DANO MUITO ELEVADO · CHÃO INTEIRO' : 'DANO ELEVADO · SAIA DA ÁREA')
-    : (isDragon ? 'PREPARE-SE · DANO MUITO ELEVADO' : 'PREPARE-SE · DANO ELEVADO');
+    ? (isDragon ? 'DANO MUITO ELEVADO · CHÃO INTEIRO' : 'DANO ELEVADO · 3 PISADAS')
+    : (isDragon ? 'PREPARE-SE · DANO MUITO ELEVADO' : 'PREPARE-SE · 3 PISADAS');
   a.root.classList.toggle('warning', warning);
   a.root.classList.toggle('dragon', isDragon);
 }
@@ -2873,7 +2914,7 @@ function resetCombatEvents() {
 }
 function startStompEvent() {
   if (STOMP.active) return;
-  STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false;
+  STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false; STOMP.stomps = 0; STOMP.flash = 0;
   STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
   SHAKE = Math.max(SHAKE, 8);
 }
@@ -2893,10 +2934,10 @@ function updateCombatEvents() {
     const isDragon = EVENT.kind === 'dragon';
     if (typeof showToast === 'function') {
       showToast(isDragon ? 'Dragão do portal' : 'Pé gigante',
-        isDragon ? 'O chão inteiro vai queimar. Dano muito elevado!' : 'A área marcada vai causar dano elevado!',
+        isDragon ? 'O chão inteiro vai queimar. Dano muito elevado!' : 'O pé gigante vai pisar três vezes. Saia da área!',
         'skull');
     }
-    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!' : 'O pé gigante está vindo. Saia da área marcada!');
+    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!' : 'O pé gigante está vindo. Três pisadas. Saiam da área!');
   }
   if (remain <= 0) {
     if (EVENT.kind === 'stomp') startStompEvent();
@@ -6587,7 +6628,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=3.02"></script>
-<script src="ui.js?v=3.02"></script>
+<script src="items.js?v=3.03"></script>
+<script src="ui.js?v=3.03"></script>
 </body>
 </html>

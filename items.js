@@ -228,7 +228,7 @@ let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
-let OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, renderScale: 1.5 };
+let OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5 };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
@@ -551,7 +551,7 @@ function resetProgress() {
   SKILL_RANKS = defaultSkills();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, renderScale: 1.5 };
+  OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5 };
   applyEquipmentDefaults(true);
   saveGame();
 }
