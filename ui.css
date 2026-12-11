@@ -923,7 +923,10 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .toast .toast-title, .toast .toast-sub { display: block; }
 .toast .toast-title { font: 700 10px/1.2 var(--font-title); color: var(--bone); letter-spacing: .04em; }
 .toast .toast-sub { font-size: 12px; line-height: 1.25; color: var(--bone-dim); }
-body.panel-open .toasts, body.mode-menu .toasts { display: none; }
+.toast.compact { padding: 5px 8px; gap: 6px; }
+.toast.compact .toast-icon { width: 18px; height: 18px; }
+.toast.compact .toast-title { font-size: 9px; line-height: 1.1; }
+body.panel-open .toasts, body.mode-menu .toasts { display: flex; }
 @keyframes toast-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(16px); } }
 
