@@ -164,7 +164,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.20 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.21 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -359,6 +359,7 @@
       <div class="credits-line"><span>Crimson Hood Assassin e Orc Warmaster</span><b>elie automata</b></div>
       <div class="credits-line"><span>Combat Walker e Recon Drone</span><b>elie automata</b></div>
       <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
+      <div class="credits-line"><span>Monstros da Cripta e Caverna (7)</span><b>Free Crypt &amp; Cavern Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Ironclad Inquisitor — Malachar (COMPLETE FREE)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Lightning Academy Magister — Orin (pacote completo + VFX)</span><b>elie automata</b></div>
@@ -380,7 +381,7 @@
       <div class="credits-line"><span>Monstros Fungal Horde</span><b>elie automata</b></div>
       <div class="credits-line"><span>Esqueletos (White e Yellow)</span><b>Skeletons Free Pack</b></div>
       <div class="credits-line"><span>Demônio Voador</span><b>Flying Demon 2D Pixel Art</b></div>
-      <div class="credits-line"><span>Caveira espreitando</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Caveira espreitando</span><b>caveira do ícone do projeto · Castelo Sombrio</b></div>
       <div class="credits-line"><span>Aparição demoníaca (Vila do Corvo)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Obelisco (pilar central)</span><b>FlyingObelisk Simple · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Olhos na Névoa</span><b>arte fornecida pelo usuário</b></div>
@@ -1550,16 +1551,16 @@ function drawPeekSkull() {
   if (p.emerged <= 0) return;
   const img = SKULL_FRAMES[p.frame];
   if (!(img.complete && img.naturalWidth)) return;
-  const hgt = 96;
+  const hgt = 100;
   const wid = hgt * (img.naturalWidth / img.naturalHeight);
   const bx = p.side > 0 ? W - wid * p.emerged : wid * p.emerged - wid;
-  // No alto da moldura, longe do portal onde os monstros nascem.
-  const by = -74 + Math.sin(p.t * 0.09) * 1.4;
+  // Espia do topo da moldura, acima da área de combate e da barra do chefe.
+  const by = -100 + Math.sin(p.t * 0.09) * 1.4;
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = true;
   // Brilho roxo nos olhos: separa a caveira do fundo escuro.
-  const ex = p.side > 0 ? bx + wid * 0.52 : bx + wid * 0.48;
-  const ey = by + hgt * 0.36;
+  const ex = bx + wid * 0.5;
+  const ey = by + hgt * 0.42;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const glow = ctx.createRadialGradient(ex, ey, 1, ex, ey, wid * 0.6);
@@ -2614,22 +2615,81 @@ defMon('fungal_horror', {
   sheet: forestSheet('fungal-tree-horror', 135, 66.18, 108.11, FOREST_TREE_ANIMS, FOREST_TREE_FILES)
 });
 
+// ===== Monstros da Cripta e Caverna (Free Crypt & Cavern Monster Pack, elie automata) =====
+// Tiras da direção leste, uma linha por animação; o jogo espelha para oeste.
+function cryptSheet(folder, cell, footX, footY, anims, files) {
+  const imgs = {};
+  for (const [img, file] of Object.entries(files)) {
+    const im = new Image();
+    im.src = 'monsters/crypt/' + folder + '/' + file + '.png';
+    imgs[img] = im;
+  }
+  return { imgs, cw: cell, ch: cell, footX, footY, ss: 1, anims };
+}
+const CRYPT_FILES = { idle: 'idle', walk: 'walk', sprint: 'sprint', attack: 'attack', hit: 'hit', death: 'death' };
+const CRYPT_FILES_NO_SPRINT = { idle: 'idle', walk: 'walk', attack: 'attack', hit: 'hit', death: 'death' };
+const cryptAnims = (idle, walk, sprint, attack, hit, death) => ({
+  idle: { img: 'idle', n: idle }, walk: { img: 'walk', n: walk }, special: { img: 'sprint', n: sprint },
+  attack: { img: 'attack', n: attack }, hurt: { img: 'hit', n: hit }, death: { img: 'death', n: death }
+});
+const cryptAnimsNoSprint = (idle, walk, attack, hit, death) => ({
+  idle: { img: 'idle', n: idle }, walk: { img: 'walk', n: walk },
+  attack: { img: 'attack', n: attack }, hurt: { img: 'hit', n: hit }, death: { img: 'death', n: death }
+});
+defMon('crypt_guard', {
+  name: 'Crypt Skeleton Guard', hp: 20, family: 'crypt', tier: 2, armor: 3,
+  speed: 0.29, dmg: [1, 6], attackCd: 70, hitAt: 18, attackDur: 42, halfWidth: 10,
+  sheet: cryptSheet('skeleton-guard', 146, 73, 108.36, cryptAnims(16, 11, 8, 16, 17, 17), CRYPT_FILES)
+});
+defMon('crypt_sentinel', {
+  name: 'Crypt Skeleton Sentinel', hp: 30, family: 'crypt', tier: 3, armor: 5,
+  speed: 0.26, dmg: [1, 7], attackCd: 78, hitAt: 20, attackDur: 46, halfWidth: 11,
+  sheet: cryptSheet('skeleton-sentinel', 146, 73, 108.36, cryptAnims(16, 12, 9, 16, 17, 17), CRYPT_FILES)
+});
+defMon('wandering_zombie', {
+  name: 'Wandering Zombie', hp: 26, family: 'crypt', tier: 2, armor: 2,
+  speed: 0.19, dmg: [1, 7], attackCd: 80, hitAt: 22, attackDur: 48, halfWidth: 10,
+  sheet: cryptSheet('wandering-zombie', 146, 73, 107.79, cryptAnims(16, 13, 8, 16, 17, 17), CRYPT_FILES)
+});
+defMon('corpse_walker', {
+  name: 'Corpse Walker', hp: 18, family: 'crypt', tier: 2, armor: 1,
+  speed: 0.25, dmg: [1, 6], attackCd: 66, hitAt: 17, attackDur: 40, halfWidth: 9,
+  sheet: cryptSheet('corpse-walker', 146, 73, 107.79, cryptAnims(16, 10, 9, 16, 17, 17), CRYPT_FILES)
+});
+defMon('goblin_scout', {
+  name: 'Goblin Scout', hp: 12, family: 'cavern', tier: 2, armor: 0,
+  speed: 0.46, dmg: [1, 4], attackCd: 54, hitAt: 14, attackDur: 34, halfWidth: 8, charge: true,
+  sheet: cryptSheet('goblin-scout', 160, 80, 103.75, cryptAnims(16, 9, 8, 16, 17, 17), CRYPT_FILES)
+});
+defMon('cavern_spider', {
+  name: 'Cavern Spider', hp: 11, family: 'cavern', tier: 2, armor: 0,
+  speed: 0.5, dmg: [1, 5], attackCd: 50, hitAt: 14, attackDur: 32, halfWidth: 8,
+  sheet: cryptSheet('cavern-spider', 160, 80, 102.5, cryptAnimsNoSprint(15, 10, 16, 17, 17), CRYPT_FILES_NO_SPRINT)
+});
+defMon('stonehide_ogre', {
+  name: 'Stonehide Ogre', hp: 60, family: 'cavern', tier: 4, armor: 6,
+  speed: 0.14, dmg: [2, 9], attackCd: 96, hitAt: 24, attackDur: 52, halfWidth: 18, sizeMul: 1.08,
+  sheet: cryptSheet('stonehide-ogre', 146, 73, 119.77, cryptAnims(15, 11, 10, 16, 17, 17), CRYPT_FILES)
+});
+
 // ===== Famílias e rotação por onda =====
 const MON_FAMILIES = {
   fungal: { label: 'O enxame fungal avança', unlock: 1, weight: 4, keys: ['fungal_0', 'fungal_1', 'fungal_2', 'fungal_3', 'fungal_4', 'fungal_5', 'fungal_6', 'fungal_7', 'fungal_8'] },
   bones: { label: 'Os ossos despertam', unlock: 3, weight: 3, keys: ['skeleton_white', 'skeleton_yellow'] },
   demon: { label: 'As asas do vazio se abrem', unlock: 4, weight: 2, keys: ['demon'] },
   forest_sacred: { label: 'A floresta sagrada se ergue', unlock: 2, weight: 3, keys: ['sacred_boar', 'sacred_bear', 'sacred_treant'] },
-  forest_corrupted: { label: 'A floresta corrompida avança', unlock: 3, weight: 3, keys: ['corrupted_boar', 'corrupted_wolf', 'corrupted_bear', 'fungal_horror'] }
+  forest_corrupted: { label: 'A floresta corrompida avança', unlock: 3, weight: 3, keys: ['corrupted_boar', 'corrupted_wolf', 'corrupted_bear', 'fungal_horror'] },
+  crypt: { label: 'Os mortos da cripta despertam', unlock: 2, weight: 3, keys: ['crypt_guard', 'crypt_sentinel', 'wandering_zombie', 'corpse_walker'] },
+  cavern: { label: 'Ecos nas cavernas', unlock: 3, weight: 2, keys: ['goblin_scout', 'cavern_spider', 'stonehide_ogre'] }
 };
 // Cada cenário tem sua fauna preferida; se nenhuma família preferida estiver liberada, cai no pool geral.
 const SCENE_FAMILIES = {
-  castle: ['fungal', 'bones', 'demon'],
-  eyes: ['forest_sacred', 'forest_corrupted', 'fungal'],
-  ghost: ['forest_corrupted', 'bones', 'fungal'],
-  village: ['forest_corrupted', 'demon', 'bones'],
-  lava: ['demon', 'fungal', 'bones'],
-  unknown: ['fungal', 'bones', 'demon']
+  castle: ['fungal', 'bones', 'crypt', 'cavern', 'demon'],
+  eyes: ['forest_sacred', 'forest_corrupted', 'crypt', 'fungal'],
+  ghost: ['forest_corrupted', 'crypt', 'bones', 'fungal'],
+  village: ['forest_corrupted', 'crypt', 'demon', 'bones'],
+  lava: ['demon', 'fungal', 'cavern', 'bones'],
+  unknown: ['fungal', 'bones', 'crypt', 'cavern', 'demon']
 };
 let WAVE_THEME = 'fungal', WAVE_MIX = null;
 function pickWaveTheme(wave) {

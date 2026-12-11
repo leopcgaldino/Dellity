@@ -61,6 +61,8 @@ cards.css              cartas de onda
 items.js               save, bolsa, itens e gancho CASTELO_ON_SAVE
 cards.js               cartas, HUD e baralho rotativo
 ui.js                  interface, mercado, loop e telas
+monsters/forest/       monstros da floresta (elie automata)
+monsters/crypt/        monstros da cripta e caverna (elie automata)
 firebase-config.js     credenciais do Firebase (preencher)
 auth.js                login Google, perfil e sincronização
 firestore.rules        regras de segurança
