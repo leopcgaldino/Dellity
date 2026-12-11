@@ -239,6 +239,13 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 }
 .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 3px; background: linear-gradient(90deg, transparent, rgba(201, 163, 92, .45), transparent); pointer-events: none; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-emblem {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  background: url("ui-shield.png") center / contain no-repeat;
+  filter: drop-shadow(0 0 7px rgba(127, 82, 210, .3)) drop-shadow(0 2px 3px rgba(0, 0, 0, .55));
+}
 .brand .brand-name { font-family: var(--font-title); font-size: 15px; letter-spacing: .22em; color: var(--bone); white-space: nowrap; }
 .brand .brand-sub { font: 10px/1.2 var(--font-title); letter-spacing: .18em; color: var(--bone-dim); text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
 .top-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -1031,7 +1038,8 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   body { font-size: 15px; }
   .topbar { height: 52px; padding: 0 10px; grid-template-columns: auto 1fr auto; gap: 8px; }
   .brand .brand-name { font-size: 11px; letter-spacing: .12em; }
-  .brand .brand-sub, .brand .skull { display: none; }
+  .brand .brand-sub { display: none; }
+  .brand-emblem { width: 30px; height: 30px; }
   .wave-chip strong { font-size: 17px; }
   .wave-sub { display: none; }
   .gold-chip { padding: 0 7px; font-size: 11px; }
@@ -1157,7 +1165,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   /* Em telas estreitas o nome da marca empurrava a onda e os botões para fora da tela. */
   .topbar { padding: 0 8px; gap: 6px; }
   .brand > div { display: none; }
-  .brand .skull { display: block; }
+  .brand-emblem { width: 30px; height: 30px; }
   .top-actions { gap: 5px; }
   .gold-chip { min-height: 30px; padding: 0 6px; gap: 5px; }
   .icon-btn { width: 30px; height: 30px; }
