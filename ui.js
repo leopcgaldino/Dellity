@@ -2266,6 +2266,9 @@ function loop(now) {
         update(autoPilot(takeEdges()));
         updateMonsters();
         updateFight();
+        // A escolha de carta abre no fim do intervalo: pausa imediatamente,
+        // sem simular o resto deste passo.
+        if (cardPickOpen()) break;
         updateTeam();
         updateLock();
         updateFx();
@@ -2274,6 +2277,7 @@ function loop(now) {
         autoUseTick();   // poções e comidas: cura crítica, essência e buffs
       }
       gameAcc -= STEP;
+      if (cardPickOpen()) { gameAcc = 0; break; }
     }
     if (now - lastSaveFlush > 2500) { lastSaveFlush = now; flushSave(); }
     if (RUN_ACTIVE && !MONSTERS.some((m) => m.boss && !m.dead) && els.bossBars.childElementCount) {

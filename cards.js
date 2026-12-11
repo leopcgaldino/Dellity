@@ -61,6 +61,7 @@ const CARD_DEFS = [
 // Estado da escolha aberta e dos efeitos temporários ativos
 let CARD_PICK = null;   // { wave, options, chosen, el, busy }
 let CARD_FX = [];       // { id, name, img, cat, desc, kind, mul, waves }
+let CARD_PENDING_WAVE = 0;   // onda vencida aguardando o fim do intervalo de 5 s
 
 // Baralho rotativo: todas as cartas são sorteadas antes de repetirem. As últimas
 // escolhas ficam bloqueadas por algumas rodadas para nunca virem em sequência.
@@ -69,6 +70,19 @@ let CARD_DECK = [];
 let CARD_RECENT = [];
 
 const cardPickOpen = () => !!CARD_PICK;
+
+// Agenda a escolha para depois do intervalo entre ondas. O efeito só entra
+// depois que as cartas antigas foram descontadas no começo da nova onda.
+function queueCardPick(wave) {
+  if (wave > 0) CARD_PENDING_WAVE = wave;
+}
+function openQueuedCardPick() {
+  if (CARD_PICK || !CARD_PENDING_WAVE) return false;
+  const wave = CARD_PENDING_WAVE;
+  CARD_PENDING_WAVE = 0;
+  openCardPick(wave);
+  return true;
+}
 
 // Multiplicador de um atributo somando todos os efeitos de cartas ativos
 function cardMul(kind) {
@@ -254,6 +268,7 @@ function resetCardRun() {
   CARD_FX = [];
   CARD_DECK = [];
   CARD_RECENT = [];
+  CARD_PENDING_WAVE = 0;
   if (CARD_PICK) { CARD_PICK.el.remove(); CARD_PICK = null; }
   renderCardHud();
 }

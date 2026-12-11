@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.07">
+<link rel="stylesheet" href="ui.css?v=3.09">
 <link rel="stylesheet" href="cards.css?v=3">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
@@ -150,7 +150,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.07 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.09 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -4351,7 +4351,7 @@ function updateFight() {
   }
   if (waveEnding) {
     waveWait++;
-    if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas, depois a próxima começa sozinha
+    if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas; a escolha de carta abre no fim
       WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
       beginWave(WAVE);             // sorteia o elenco da nova onda e anuncia
       clearFoodFx();               // buffs de comida duram somente a onda em que foram usados
@@ -4362,6 +4362,8 @@ function updateFight() {
       // A cada cinco ondas um chefe surge, alternando entre os cinco.
       const bossIdx = bossForWave(WAVE);
       if (bossIdx >= 0 && !MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead)) spawnBoss(bossIdx);
+      // Só depois de descontar as cartas antigas a escolha da nova carta é aberta.
+      if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
     }
     return;
   }
@@ -6643,8 +6645,8 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=3.07"></script>
-<script src="cards.js?v=3"></script>
-<script src="ui.js?v=3.07"></script>
+<script src="items.js?v=3.09"></script>
+<script src="cards.js?v=5"></script>
+<script src="ui.js?v=3.09"></script>
 </body>
 </html>

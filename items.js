@@ -1269,8 +1269,9 @@ function onWaveComplete(wave) {
   addLootLog({ kind: 'item', item: reward, name: reward.name, icon: reward.icon, rarity: reward.rarity, qty: 1, status: gotPotion ? 'bag' : 'full' });
   if (typeof showToast === 'function') showToast('Onda ' + wave + ' vencida', '+' + (25 + wave * 8) + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
   markSave();
-  // Escolha de carta entre ondas (cards.js). O jogo pausa até o jogador escolher.
-  if (typeof openCardPick === 'function') openCardPick(wave);
+  // A escolha abre somente quando o intervalo de 5 s entre ondas terminar.
+  if (typeof queueCardPick === 'function') queueCardPick(wave);
+  else if (typeof openCardPick === 'function') openCardPick(wave);
 }
 function onLevelUp(ci) {
   markSave();
