@@ -1917,12 +1917,28 @@ function initPool() {
   TEAM_HP = TEAM_HP_MAX;
   TEAM_ESS_MAX = 100 * allFighters().length;
   TEAM_ESS = TEAM_ESS_MAX;
+  clearCombatFx();
+  syncPool();
+}
+function clearCombatFx() {
   clearVoidSummons();
   clearSamuraiFx();
   clearHazards();
   clearSpikes();
+  ACID = [];
+  FLAMES = [];
+  BOLTS = [];
+  MPROJ = [];
+  RAIN_DROPS = [];
+  BLOOD_DROPS = [];
+  BLOOD_ARCS = [];
+  BLOOD_WAVES = [];
+  SHOCKS = [];
+  DMG_POPS = [];
+  THUNDER = 0;
+  SHAKE = 0;
+  TEST_ARENA = false;
   resetDragonEvent();
-  syncPool();
 }
 function damagePool(amount) {
   if (!(amount > 0) || TEAM_HP <= 0) return 0;
@@ -3900,6 +3916,7 @@ function addXP(ci, amt) {
   }
 }
 let WAVE = 1, waveSpawned = 0, waveKilled = 0, waveWait = 0, waveEnding = false;
+let TEST_ARENA = false;   // arena de teste de chefe: não conta abates nem fecha onda
 let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, zerado em cada partida
 
 // ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
@@ -4086,6 +4103,7 @@ function updateHazards() {
     }
     return h.t < d.maxLife;
   });
+  if (TEAM_DOWN) { clearHazards(); return; }
   if (waveEnding || WAVE < 2) return;
   if (hazardGrace > 0) { hazardGrace--; return; }
   if (HAZARDS.length >= 2) return;
@@ -4173,6 +4191,7 @@ function healTeam(frac) {
 }
 
 function updateFight() {
+  if (TEST_ARENA) return;
   updateDragonEvent();
   if (TEAM_DOWN) return;
   // Conta os monstros da onda derrotados (qualquer golpe, do personagem ou da equipe)
@@ -5826,6 +5845,8 @@ function drawPops() {
 function monsterFrame(m) {
   const sh = m.def.sheet;
   const anims = sh.anims;
+  const canWalk = !m.def || m.def.walk !== 0;
+  const canAttack = !m.def || m.def.attack !== 0;
   if (m.dead) {
     const a = anims.death || anims.idle;
     return { anim: 'death', frame: Math.min(a.n - 1, Math.floor(m.deadT / 4)) };
@@ -5834,7 +5855,7 @@ function monsterFrame(m) {
     const a = anims.hurt;
     return { anim: 'hurt', frame: Math.min(a.n - 1, Math.floor((10 - Math.min(10, m.hurtT)) / 10 * a.n)) };
   }
-  if (m.state === 'attack' && anims.attack) {
+  if (m.state === 'attack' && anims.attack && canAttack) {
     const a = anims.attack;
     return { anim: 'attack', frame: Math.min(a.n - 1, Math.floor(m.st / (m.def.attackDur || 27) * a.n)) };
   }
@@ -5842,7 +5863,7 @@ function monsterFrame(m) {
     const a = anims.special;
     return { anim: 'special', frame: Math.min(a.n - 1, Math.floor(m.st / 2.5)) };
   }
-  if (m.state === 'walk' && anims.walk) {
+  if (m.state === 'walk' && anims.walk && canWalk) {
     const a = anims.walk;
     return { anim: 'walk', frame: Math.floor(m.animT / 5) % a.n };
   }

@@ -81,6 +81,7 @@ let BAG_FILTER = 'all';
 let BAG_SELECTED = -1;
 let CHAR_TAB = 'equipment';
 let SKILL_SELECTED = null;
+let SELECTED_SLOT = -1;   // vaga de equipe associada à ficha aberta (para heróis duplicados)
 let LOOT_CHAT_SELECTED = null;
 let LOOT_CHAT_SCROLL = 0;
 let LOOT_CHAT_FRESH = 0;
@@ -540,6 +541,7 @@ function marketBuyMaterial(key, cost) {
 }
 function marketRest(cost) {
   if (!RUN_ACTIVE) { marketSay('A taverna só serve quem está em jornada. Comece uma e volte.'); return; }
+  if (TEAM_HP >= TEAM_HP_MAX) { marketSay('A equipe já está com a vida cheia.'); return; }
   if (GOLD < cost) { marketSay('Ouro insuficiente. O descanso não é de graça.'); return; }
   const before = TEAM_HP;
   GOLD -= cost;
@@ -696,6 +698,7 @@ function startRun() {
   if (!TEAM.length) TEAM = [SELECTED];
   TEAM = TEAM.slice(0, 4);
   SELECTED = TEAM[0];
+  SELECTED_SLOT = 0;
   PLAYER_SLOT = 0;
   CUR = CHARS[TEAM[0]];
   P = makePlayer();
@@ -706,6 +709,7 @@ function startRun() {
     return f;
   });
   initPool();
+  clearCombatFx();
   resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
   spawnT = 0; autoT = 0;
   WAVE_THEME = 'fungal'; WAVE_MIX = null;
@@ -769,7 +773,9 @@ function resetRuntime() {
   P.ci = first;
   P.maxHp = mhpOf(first);
   initPool();
+  clearCombatFx();
   SELECTED = first;
+  SELECTED_SLOT = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   hidePanels();
 }
@@ -837,6 +843,10 @@ function equipSlotHtml(slot) {
     <span class="slot-label">${esc(slot.label)}</span>
   </div>`;
 }
+function selectedTeamSlot() {
+  if (SELECTED_SLOT >= 0 && TEAM[SELECTED_SLOT] === SELECTED) return SELECTED_SLOT;
+  return TEAM.indexOf(SELECTED);
+}
 function renderCharacter() {
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
   const c = selectedChar();
@@ -864,7 +874,7 @@ function renderCharacter() {
     <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
   els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
   els.charLore.innerHTML = `<b>${esc(c.classe)}</b><br>${esc(DESC[c.id] || c.papel)}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
-  const slot = TEAM.indexOf(SELECTED);
+  const slot = selectedTeamSlot();
   if (!RUN_ACTIVE) {
     els.charControl.textContent = 'FORA DE JOGO';
     els.charControl.disabled = true;
@@ -915,10 +925,11 @@ function autoEquipAllUi() {
 }
 function controlSelected() {
   if (!RUN_ACTIVE) return;
-  const slot = TEAM.indexOf(SELECTED);
+  const slot = selectedTeamSlot();
   if (slot < 0 || slot === PLAYER_SLOT) return;
   switchTo(slot);
   SELECTED = currentCi();
+  SELECTED_SLOT = PLAYER_SLOT;
   actionBarChar = '';
   renderActionBar();
   closePanel();
@@ -1087,8 +1098,11 @@ function openBag() {
   BAG_NEW = false;
   openPanel('bag');
 }
-function openCharacter(ci) {
+function openCharacter(ci, slot) {
   if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+  if (slot !== undefined) SELECTED_SLOT = slot;
+  else if (TEAM[PLAYER_SLOT] === SELECTED) SELECTED_SLOT = PLAYER_SLOT;
+  else SELECTED_SLOT = -1;
   openPanel('character');
 }
 function openSkills(ci) {
@@ -1412,12 +1426,7 @@ function renderBossPicker() {
 }
 function clearBossArena() {
   MONSTERS = [];
-  ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
-  DMG_POPS = []; SHAKE = 0;
-  if (typeof clearGlacialFx === 'function') clearGlacialFx();
-  if (typeof clearFrostFx === 'function') clearFrostFx();
-  if (typeof clearElfFx === 'function') clearElfFx();
-  if (typeof clearSpikes === 'function') clearSpikes();
+  clearCombatFx();
   showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
 }
 function summonBossForTest(i) {
@@ -1427,13 +1436,8 @@ function summonBossForTest(i) {
   if (!RUN_ACTIVE || TEAM_DOWN) startRun();
   else if (UI_SCREEN !== 'game') resumeGame();
   MONSTERS = [];
-  waveSpawned = 99999;   // arena de teste: sem monstros comuns
-  ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
-  DMG_POPS = []; SHAKE = 0;
-  if (typeof clearGlacialFx === 'function') clearGlacialFx();
-  if (typeof clearFrostFx === 'function') clearFrostFx();
-  if (typeof clearElfFx === 'function') clearElfFx();
-  if (typeof clearSpikes === 'function') clearSpikes();
+  clearCombatFx();
+  TEST_ARENA = true;   // não conta abates, não fecha onda nem concede recompensa
   spawnBoss(i);
   showToast('Chefe invocado', d.name, 'skull');
 }
@@ -1668,10 +1672,22 @@ function openLootLogEntry(id) {
   renderLootChat();
   return true;
 }
-// Avisos do canto superior esquerdo desativados: o Registro de Drops (rodapé) e a
-// própria bolsa já mostram o resultado das ações, e os avisos cobriam a cena.
-function showToast(/* title, sub, icon, rarity */) {
-  return;
+// Avisos compactos: uma linha curta no topo, no máximo dois por vez. O Registro de
+// Drops continua cuidando do loot; estes avisos dão retorno imediato às ações que
+// falham (essência, pontos, ouro, bolsa cheia) sem cobrir a cena como os antigos.
+const TOAST_LIMIT = 2, TOAST_LIFE = 2200;
+function showToast(title, sub, icon, rarity) {
+  if (!els.toasts || !title) return;
+  while (els.toasts.children.length >= TOAST_LIMIT) els.toasts.firstElementChild.remove();
+  const node = document.createElement('div');
+  node.className = 'toast compact';
+  if (rarity) node.classList.add('rarity-' + rarity);
+  node.innerHTML = `${icon ? `<span class="toast-icon">${iconMarkup(icon)}</span>` : ''}<span class="toast-text"><span class="toast-title">${esc(title)}</span></span>`;
+  els.toasts.appendChild(node);
+  setTimeout(() => {
+    node.classList.add('leaving');
+    setTimeout(() => node.remove(), 300);
+  }, TOAST_LIFE);
 }
 function essenceWarn() {
   const now = performance.now();
@@ -2022,7 +2038,7 @@ function bindEvents() {
   els.partyList.addEventListener('click', (e) => {
     const card = e.target.closest('[data-party-slot]');
     if (!card) return;
-    openCharacter(+card.dataset.partyCi);
+    openCharacter(+card.dataset.partyCi, +card.dataset.partySlot);
   });
   els.quickBag.addEventListener('click', openBag);
 

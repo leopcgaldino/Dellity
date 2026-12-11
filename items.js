@@ -447,14 +447,16 @@ function loadSave() {
     compactBag();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
     const CHAR_ALIASES = { assassino: 'crimson', espadachim: 'orc' };
+    const CHAR_ALIAS_IDS = { crimson: 'assassino', orc: 'espadachim' };
     const indexById = (id) => CHARS.findIndex((c) => c.id === (CHAR_ALIASES[id] || id));
     const legacyIndex = (id) => LEGACY_CHAR_IDS.indexOf(id);
+    const legacyIndexFor = (id) => legacyIndex(CHAR_ALIAS_IDS[id] || id);
     const normLevel = (v) => ({ lvl: Math.max(0, Math.floor(Number(v && v.lvl) || 0)), xp: Math.max(0, Math.floor(Number(v && v.xp) || 0)) });
     if (data.levelsById && typeof data.levelsById === 'object') {
       LEVELS = CHARS.map((c) => normLevel(data.levelsById[c.id]));
     } else if (Array.isArray(data.levels)) {
       // Save antigo: os níveis eram indexados pela ordem antiga dos personagens.
-      LEVELS = CHARS.map((c) => normLevel(data.levels[legacyIndex(c.id)]));
+      LEVELS = CHARS.map((c) => normLevel(data.levels[legacyIndexFor(c.id)]));
     } else {
       LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
     }
@@ -465,7 +467,7 @@ function loadSave() {
       });
     } else if (Array.isArray(data.skillPoints)) {
       SKILL_POINTS = CHARS.map((c) => {
-        const v = data.skillPoints[legacyIndex(c.id)];
+        const v = data.skillPoints[legacyIndexFor(c.id)];
         return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 1;
       });
     } else {
@@ -1084,7 +1086,15 @@ const MON_LOOT = {
   skeleton_white: { tier: 2, bias: ['armor', 'offhand'], itemChance: 0.20, consumable: 0.28 },
   skeleton_yellow: { tier: 3, bias: ['armor', 'weapon'], itemChance: 0.24, consumable: 0.26, goldMul: 1.4 },
   // Demônio: recompensa maior por ser voador e atacar à distância.
-  demon: { tier: 3, bias: ['accessory', 'weapon'], itemChance: 0.24, consumable: 0.30, goldMul: 1.3 }
+  demon: { tier: 3, bias: ['accessory', 'weapon'], itemChance: 0.24, consumable: 0.30, goldMul: 1.3 },
+  // Floresta: presas e árvores antigas; o tier acompanha o tamanho do inimigo.
+  sacred_boar: { tier: 2, bias: ['weapon', 'armor'], itemChance: 0.17, consumable: 0.30 },
+  corrupted_boar: { tier: 2, bias: ['armor', 'accessory'], itemChance: 0.17, consumable: 0.30 },
+  corrupted_wolf: { tier: 2, bias: ['weapon', 'boots'], itemChance: 0.18, consumable: 0.28, goldMul: 1.2 },
+  sacred_bear: { tier: 3, bias: ['armor', 'offhand'], itemChance: 0.22, consumable: 0.28 },
+  corrupted_bear: { tier: 3, bias: ['armor', 'weapon'], itemChance: 0.22, consumable: 0.28, goldMul: 1.25 },
+  sacred_treant: { tier: 4, bias: ['armor', 'accessory'], itemChance: 0.26, consumable: 0.26, goldMul: 1.5 },
+  fungal_horror: { tier: 4, bias: ['weapon', 'armor'], itemChance: 0.26, consumable: 0.26, goldMul: 1.6 }
 };
 
 function addLootLog(data) {
