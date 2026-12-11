@@ -1,0 +1,153 @@
+# Castelo Sombrio — estrutura mobile-first
+
+## Direção
+O jogo passa a ser pensado primeiro para celular em retrato, com melhoria progressiva para tablet/desktop.
+
+Princípios:
+- Uma única coluna no celular, sem painéis laterais.
+- Área de jogo full-bleed, HUD nas bordas e comandos ao alcance do polegar.
+- Menus, conta, bolsa e habilidades em folhas (bottom sheets) ou telas cheias.
+- Nenhuma ação essencial depende de hover.
+- Toque grande, safe areas e `100dvh`.
+- `localStorage` é a fonte imediata; a nuvem é sincronização opcional.
+
+## Fluxo de telas
+1. **Abertura / menu**
+   - Continuar jornada
+   - Novo jogo
+   - Personagens
+   - Mercado
+   - Testar chefes
+   - Opções
+   - Créditos
+   - Conta no canto superior direito
+2. **Seleção de personagens/equipe**
+3. **Combate**
+   - Palco + HUD inferior
+   - Registro de drops
+   - Faixa de cartas ativas
+   - Controles de toque
+4. **Pausa**
+   - Mesmo menu principal, com a conta acessível.
+5. **Mercado**
+6. **Painéis**
+   - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
+
+## Conta e autenticação
+- Login **opcional** com Google.
+- Convidado: joga e salva em `localStorage` normalmente.
+- Autenticado: além do save local, mantém uma cópia no Firestore em `users/{uid}`.
+- Provedor: **Firebase Authentication (Google)**.
+- Banco: **Cloud Firestore**.
+- SDK compat carregado sob demanda apenas quando necessário; o modo convidado não depende de rede.
+- Em celular, o login usa redirecionamento; em desktop, popup com fallback.
+- Sair da conta descarta o progresso local para não misturar contas e recarrega como convidado. O progresso da conta permanece na nuvem.
+- Ao trocar de conta no mesmo aparelho, o save local da conta anterior é descartado; a nuvem da conta nova é a fonte da verdade.
+
+### Migração e conflitos
+- No primeiro login, se a conta **não** tem save na nuvem, o save local/guest é enviado.
+- Se a conta **já tem** save na nuvem, ele é carregado e substitui o local, mesmo que o local seja mais recente.
+- Um save **importado manualmente** tem prioridade e é enviado à nuvem no próximo login.
+- O save tem `savedAt` em milissegundos para exibição/diagnóstico; a política atual é “nuvem existente vence”.
+- Exportar/Importar JSON permite levar o save de `file://` para o site publicado, porque origens diferentes não compartilham `localStorage`.
+- Uma recarga de conta/importação usa `CASTELO_SUPPRESS_SAVE` para o jogo não gravar o estado antigo por cima do save recém-aplicado.
+
+## Estrutura de arquivos
+```
+index.html             shell do jogo e telas
+ui.css                 HUD, menu, mercado e painéis
+account.css            chip/painel de conta
+cards.css              cartas de onda
+items.js               save, bolsa, itens e gancho CASTELO_ON_SAVE
+cards.js               cartas, HUD e baralho rotativo
+ui.js                  interface, mercado, loop e telas
+firebase-config.js     credenciais do Firebase (preencher)
+auth.js                login Google, perfil e sincronização
+firestore.rules        regras de segurança
+manifest.webmanifest   instalação PWA
+sw.js                  cache offline de produção
+pwa-192.png/512.png    ícones instaláveis
+```
+
+## Contrato de save
+`saveGame()` grava:
+```json
+{
+  "version": 3,
+  "started": true,
+  "savedAt": 1790000000000,
+  "gold": 0,
+  "bag": [],
+  "equip": {},
+  "levels": [],
+  "levelsById": {},
+  "skillPoints": [],
+  "skillPointsById": {},
+  "skillRanks": {},
+  "team": [],
+  "teamIds": [],
+  "selected": 0,
+  "selectedId": "orc",
+  "options": {}
+}
+```
+O gancho `window.CASTELO_ON_SAVE(data)` é chamado depois de cada gravação local.
+`auth.js` usa esse gancho para enfileirar a gravação na nuvem com debounce.
+
+Documento na nuvem:
+```
+users/{uid}
+  profile: { uid, name, email, photoURL, provider }
+  save: <save completo>
+  savedAt: <número>
+  schema: 1
+  updatedAt: <serverTimestamp>
+```
+
+## Configuração do Firebase (obrigatória para o login)
+1. Crie um projeto em <https://console.firebase.google.com>.
+2. Adicione um app **Web**.
+3. Copie o objeto de configuração para `firebase-config.js`:
+   ```js
+   window.FIREBASE_CONFIG = {
+     apiKey: "...",
+     authDomain: "...",
+     projectId: "...",
+     storageBucket: "...",
+     messagingSenderId: "...",
+     appId: "..."
+   };
+   ```
+4. Em **Authentication > Sign-in method**, ative **Google**.
+5. Em **Authentication > Settings > Authorized domains**, adicione o domínio de produção (ex.: `leopcgaldino.github.io`). `localhost` já costuma estar liberado para desenvolvimento.
+6. Crie o **Cloud Firestore** e publique `firestore.rules`.
+7. Publique o jogo em HTTPS. GitHub Pages, Firebase Hosting, Netlify ou Vercel servem, pois o jogo é estático.
+   - GitHub Pages: ative Pages para o repositório e use a URL publicada.
+   - Firebase Hosting: `firebase init hosting` e `firebase deploy` (o SDK já está configurado no cliente).
+8. Abra o jogo publicado, toque em **Convidado** no canto superior direito e entre com Google.
+
+Sem esses passos, o botão de login exibe “Login Google ainda não configurado” e o jogo continua como convidado.
+
+## PWA / mobile
+- `manifest.webmanifest` declara nome, ícone, tema e `display: standalone` em retrato.
+- `sw.js` guarda o shell e os assets visitados para abrir offline em produção.
+- O service worker **não** é registrado em localhost/127.0.0.1.
+- Ao publicar uma nova versão, atualize o `CACHE` do `sw.js` e as versões de CSS/JS no `index.html`.
+- Meta tags `viewport-fit=cover`, `theme-color` e Apple mobile web app já estão no HTML.
+- O menu rola em telas baixas e usa margens automáticas para continuar centralizado quando cabe.
+- HUD, controles de toque, registro de drops, menu, seleção de personagens e painéis respeitam `env(safe-area-inset-*)`.
+- O registro de drops preenche o vão entre o palco e os controles no retrato, sem área morta.
+- O elenco de habilidades vira uma faixa horizontal rolável no retrato para a árvore aparecer primeiro.
+
+## Próximas fases recomendadas
+1. Revisar o HUD em iPhones/Androids com gesto usando aparelhos reais.
+2. Adicionar feedback tátil (`navigator.vibrate`) opcional nos botões de combate.
+3. Criar tela de perfil com histórico de jornadas/conquistas.
+4. Sincronização em tempo real/estado de presença se o jogo ganhar recursos sociais.
+5. Se o save crescer muito (bolsa sem limite), migrar o blob para Cloud Storage e deixar no Firestore apenas metadados.
+6. Pré-cachear mais assets do jogo se o modo offline completo for um requisito.
+
+## Segurança
+- `firestore.rules` permite que cada usuário leia/escreva apenas `users/{uid}`.
+- A configuração Web do Firebase é pública por design; a proteção real vem das regras e do Auth.
+- Nunca coloque service account keys/chaves privadas no cliente.

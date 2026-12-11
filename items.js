@@ -5,6 +5,7 @@
    ========================================================================= */
 
 const SAVE_KEY = 'castelo_sombrio_save_v3';
+window.CASTELO_SAVE_KEY = SAVE_KEY;
 // Ordem dos personagens nas versões anteriores, para migrar saves por índice.
 const LEGACY_CHAR_IDS = ['cavaleiro', 'assassino', 'huntress', 'cyber', 'santuario', 'espadachim', 'inquisidor', 'magister', 'hierofante', 'guardiao', 'caranguejo'];
 const DEFAULT_TEAM_IDS = ['orc', 'crimson', 'huntress', 'cyber'];
@@ -503,6 +504,8 @@ function loadSave() {
 }
 
 function saveGame() {
+  // Uma recarga de conta/importação não pode gravar o estado antigo por cima.
+  if (window.CASTELO_SUPPRESS_SAVE) return;
   try {
     const levelsById = {}, skillPointsById = {};
     CHARS.forEach((c, i) => {
@@ -510,7 +513,7 @@ function saveGame() {
       skillPointsById[c.id] = SKILL_POINTS[i] || 0;
     });
     const data = {
-      version: 3, started: SAVE_STARTED, gold: GOLD, bag: BAG, equip: EQUIP,
+      version: 3, started: SAVE_STARTED, savedAt: Date.now(), gold: GOLD, bag: BAG, equip: EQUIP,
       levels: LEVELS, levelsById,
       skillPoints: SKILL_POINTS, skillPointsById,
       skillRanks: SKILL_RANKS,
@@ -520,6 +523,10 @@ function saveGame() {
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     SAVE_DIRTY = false;
+    // Gancho de sincronização com a nuvem (auth.js). Não bloqueia o save local.
+    if (typeof window.CASTELO_ON_SAVE === 'function') {
+      try { window.CASTELO_ON_SAVE(data); } catch (e) { /* a nuvem nunca impede o jogo local */ }
+    }
   } catch (e) { /* sem localStorage */ }
 }
 function markSave() { SAVE_DIRTY = true; }

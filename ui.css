@@ -593,9 +593,9 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 
 /* ---------- screens ---------- */
 .screen { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; }
-.menu-screen { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 42%, rgba(5, 4, 8, .12), rgba(5, 4, 8, .68) 58%, rgba(2, 2, 4, .96) 100%); }
+.menu-screen { align-items: center; justify-content: flex-start; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); background: radial-gradient(ellipse at 50% 42%, rgba(5, 4, 8, .12), rgba(5, 4, 8, .68) 58%, rgba(2, 2, 4, .96) 100%); }
 .menu-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 30%, rgba(0, 0, 0, .55) 80%); pointer-events: none; }
-.menu-frame { position: relative; z-index: 2; width: min(560px, 92vw); display: flex; flex-direction: column; align-items: center; padding: 18px 24px 14px; }
+.menu-frame { position: relative; z-index: 2; width: min(560px, 92vw); display: flex; flex-direction: column; align-items: center; padding: 18px 24px 14px; margin-block: auto; }
 .menu-title-wrap { text-align: center; margin-bottom: 26px; position: relative; }
 .menu-title-wrap::before, .menu-title-wrap::after { content: ''; position: absolute; top: 12%; width: 74px; height: 74px; background: url("ui-skull.svg") center / contain no-repeat; opacity: .55; filter: drop-shadow(0 0 10px rgba(255, 106, 42, .32)); }
 .menu-title-wrap::before { left: -64px; transform: rotate(-18deg); }
@@ -1080,9 +1080,19 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .stage-notice { top: 42%; }
   .notice-card .notice-title { font-size: 22px; }
   .menu-title-wrap::before, .menu-title-wrap::after { display: none; }
-  .menu-frame { padding: 10px 14px; }
-  .menu-title { font-size: 42px; }
+  /* O menu rola em telas baixas e respeita o notch/home indicator. */
+  .menu-screen {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding: calc(64px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+  .menu-frame { width: 100%; margin-block: auto; padding: 0 2px; }
+  .menu-title-wrap { margin-bottom: 18px; }
+  .menu-title { font-size: clamp(34px, 10.5vw, 46px); }
   .menu-subtitle { font-size: 9px; letter-spacing: .26em; }
+  .menu-buttons { gap: 8px; }
+  .menu-buttons .btn.big { min-height: 46px; padding: 10px 16px; font-size: 14px; letter-spacing: .17em; }
+  .menu-footer { margin-top: 14px; }
   .select-screen { padding: 12px; }
   .select-header h1 { font-size: 22px; }
   .select-body { display: flex; flex-direction: column; }
@@ -1188,6 +1198,35 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .equip-slot .slot-label { display: none; }
   .bag-detail { order: -1; }
   .bag-body > div:first-child { order: 1; }
+  /* No retrato, o elenco de habilidades vira uma faixa horizontal para a árvore aparecer primeiro. */
+  .skill-roster {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 0 0 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: #5a3b26 transparent;
+  }
+  .skill-roster .char-roster-card {
+    flex: 0 0 132px;
+    width: 132px;
+    min-width: 132px;
+    height: 60px;
+    padding: 4px;
+    gap: 7px;
+    scroll-snap-align: start;
+  }
+  .skill-roster .char-roster-card img { width: 42px; height: 50px; }
+  .skill-roster .sr-info { display: flex; }
+  .skill-roster .sr-name { font-size: 9px; }
+  .skill-roster .sr-class { font-size: 8px; letter-spacing: .04em; }
   /* Teia de habilidades em retrato */
   .skill-tree-wrap { flex: none; width: 100%; max-width: 560px; margin-inline: auto; min-height: 0; overflow: visible; justify-content: center; align-items: stretch; }
   .skill-tree { position: relative; left: auto; top: auto; width: 100%; max-width: 560px; height: clamp(520px, 140vw, 620px); margin-inline: auto; display: block; padding: 0; transform: none; transform-origin: initial; }
@@ -1276,6 +1315,73 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .bag-detail { order: 0; width: auto; min-height: 0 !important; max-height: none; overflow-y: auto; }
   .bag-grid.big { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: none; }
 }
+/* ---------- safe areas (notch, home indicator) ---------- */
+@media (max-width: 760px), (max-height: 560px) {
+  .topbar {
+    height: calc(52px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+  }
+  .hud-bar { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .touch-controls {
+    bottom: calc(116px + env(safe-area-inset-bottom));
+    padding-left: calc(12px + env(safe-area-inset-left));
+    padding-right: calc(12px + env(safe-area-inset-right));
+  }
+  .panel-window { padding-bottom: env(safe-area-inset-bottom); }
+  .panel-bar { padding-top: calc(6px + env(safe-area-inset-top)); }
+  .select-screen {
+    padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  }
+  .market-top { padding-top: calc(10px + env(safe-area-inset-top)); }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  /* O registro de drops preenche exatamente o vão entre o palco e os controles. */
+  .loot-chat {
+    top: calc(52px + env(safe-area-inset-top) + 87.5vw + 8px);
+    bottom: calc(176px + env(safe-area-inset-bottom));
+    height: auto;
+    min-height: 56px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .topbar {
+    height: calc(46px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+  }
+  .stage-frame { height: calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .hud-bar {
+    height: calc(96px + env(safe-area-inset-bottom));
+    min-height: calc(96px + env(safe-area-inset-bottom));
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+  .touch-controls {
+    bottom: auto;
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+  }
+  .loot-chat {
+    top: calc(52px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+  }
+  .toasts {
+    top: calc(54px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+  }
+}
+
+@media (min-width: 761px) and (max-height: 700px) {
+  .menu-title-wrap { margin-bottom: 14px; }
+  .menu-title { font-size: clamp(34px, 7vh, 54px); }
+  .menu-subtitle { margin-top: 6px; }
+  .menu-buttons { gap: 7px; }
+  .menu-buttons .btn.big { min-height: 44px; padding: 9px 24px; font-size: 13px; }
+  .menu-footer { margin-top: 12px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }

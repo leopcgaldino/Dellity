@@ -1,0 +1,85 @@
+/* Service worker do Castelo Sombrio.
+   Só é registrado em HTTPS fora de localhost, para não atrapalhar o desenvolvimento.
+   Ao mudar versões de CSS/JS no index.html, atualize CACHE e CORE. */
+const CACHE = 'dellity-shell-v3.22';
+const CORE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './ui.css?v=3.21',
+  './cards.css?v=3',
+  './account.css?v=2',
+  './items.js?v=3.19',
+  './cards.js?v=8',
+  './ui.js?v=3.18',
+  './auth.js?v=4',
+  './firebase-config.js?v=1',
+  './ui-shield.png',
+  './pwa-192.png',
+  './pwa-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Um asset ausente não pode impedir o restante do shell de ficar offline.
+    await Promise.allSettled(CORE.map(async (url) => {
+      try { await cache.add(url); }
+      catch (err) { console.warn('Falha ao cachear', url, err); }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // A configuração do Firebase não pode ficar presa em cache depois de preenchida.
+  if (url.pathname.endsWith('/firebase-config.js')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((hit) => {
+      const network = fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(req, copy));
+        return res;
+      }).catch(() => hit);
+      return hit || network;
+    })
+  );
+});

@@ -3,12 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Castelo Sombrio">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.15">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="pwa-192.png">
+<link rel="stylesheet" href="ui.css?v=3.21">
 <link rel="stylesheet" href="cards.css?v=3">
+<link rel="stylesheet" href="account.css?v=2">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -136,6 +143,13 @@
   <!-- MENU PRINCIPAL -->
   <section id="screen-menu" class="screen menu-screen">
     <div class="menu-bg"></div>
+    <button id="account-chip" class="account-chip" type="button" aria-haspopup="dialog" aria-controls="account-sheet">
+      <span class="account-chip-avatar" id="account-chip-avatar" aria-hidden="true"></span>
+      <span class="account-chip-copy">
+        <b id="account-chip-name">CONVIDADO</b>
+        <small id="account-chip-status">ENTRAR COM GOOGLE</small>
+      </span>
+    </button>
     <div class="menu-frame">
       <div class="menu-title-wrap">
         <div class="menu-title">CASTELO<br><span>SOMBRIO</span></div>
@@ -150,7 +164,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.17 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.19 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -6643,10 +6657,37 @@ function warmGameImages() {
   setTimeout(warmVfxCaches, 1200);
 }
 
-
 </script>
-<script src="items.js?v=3.17"></script>
+
+<div id="account-sheet" class="account-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="account-sheet-title">
+    <div class="account-panel">
+      <button class="account-close" id="account-close" type="button" aria-label="Fechar conta" title="Fechar">×</button>
+      <div class="account-kicker">CONTA</div>
+      <h2 class="account-title" id="account-sheet-title">Sua jornada</h2>
+      <div class="account-profile">
+        <span class="account-profile-avatar" id="account-profile-avatar" aria-hidden="true"></span>
+        <div class="account-profile-id">
+          <div class="account-profile-name" id="account-profile-name">Convidado</div>
+          <div class="account-profile-mail" id="account-profile-mail">Sem conta conectada</div>
+        </div>
+      </div>
+      <p class="account-desc" id="account-desc">Entre com Google para salvar a jornada na nuvem e continuar em outro aparelho.</p>
+      <div class="account-sync" id="account-sync" aria-live="polite">Progresso salvo apenas neste dispositivo.</div>
+      <button class="btn primary account-google" id="account-login" type="button"><span class="google-g" aria-hidden="true">G</span> ENTRAR COM GOOGLE</button>
+      <button class="btn ghost account-logout hidden" id="account-logout" type="button">SAIR DA CONTA</button>
+      <div class="account-backup">
+        <button class="btn small ghost" id="account-export" type="button">EXPORTAR SAVE</button>
+        <button class="btn small ghost" id="account-import-btn" type="button">IMPORTAR SAVE</button>
+        <input id="account-import" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="account-foot" id="account-foot">O login é opcional. Jogar como convidado mantém o progresso neste dispositivo.</p>
+    </div>
+  </div>
+
+<script src="items.js?v=3.19"></script>
 <script src="cards.js?v=8"></script>
-<script src="ui.js?v=3.17"></script>
+<script src="ui.js?v=3.18"></script>
+<script src="firebase-config.js?v=1"></script>
+<script src="auth.js?v=4"></script>
 </body>
 </html>
