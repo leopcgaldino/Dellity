@@ -1,0 +1,108 @@
+/* =========================================================================
+   CARTAS DE ONDA (cards.js)
+   ========================================================================= */
+
+/* ---------- escolha entre ondas ---------- */
+.card-pick {
+  position: fixed; inset: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 3, 8, .72);
+  padding: 16px;
+}
+.cp-panel {
+  width: min(100%, 460px);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 18px 14px 16px;
+  background: linear-gradient(180deg, #1a1512, #0d0b0f);
+  border: 2px solid #b8924a;
+  box-shadow: 0 0 0 1px #000, 0 12px 40px rgba(0, 0, 0, .6);
+  border-radius: 6px;
+  text-align: center;
+}
+.cp-kicker { font-family: var(--font-title); font-size: 11px; letter-spacing: .22em; color: #c9a25e; }
+.cp-title { font-family: var(--font-title); font-size: 18px; letter-spacing: .08em; color: #f3e7cf; }
+.cp-row { display: flex; gap: 10px; justify-content: center; align-items: flex-start; width: 100%; }
+
+/* Cada carta é uma caixa com a proporção do sprite (179 × 263). A carta ocupa o centro dela. */
+.cp-card {
+  all: unset;
+  display: block;
+  position: relative;
+  flex: 0 1 118px;
+  aspect-ratio: 179 / 263;
+  container-type: inline-size;
+  cursor: pointer;
+}
+.cp-card:disabled { cursor: default; }
+.cp-card:focus-visible { outline: 2px solid #ffd75e; outline-offset: 3px; }
+.cp-card.is-dim { opacity: .5; }
+
+/* Frame atual do sprite. Verso estático até a escolha; depois, quadros do Card Maker. */
+.cp-flip {
+  position: absolute; inset: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: 0 0;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55));
+}
+.cp-flip.is-sprite { background-size: 800% 300%; }
+
+/* Posição da carta dentro da caixa (no sprite: x 9,5% · largura 80,4% · topo 18,3% · altura 73%) */
+.cp-label {
+  position: absolute; left: 9.5%; width: 80.4%; bottom: 8.7%;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 6cqw 3cqw 5cqw;
+  background: linear-gradient(180deg, rgba(8, 6, 10, 0) 0%, rgba(8, 6, 10, .92) 30%, rgba(8, 6, 10, .96) 100%);
+  border-top: 2px solid #d9b25f;
+  opacity: 0; transition: opacity .25s ease;
+  pointer-events: none;
+}
+.cp-card.is-revealed .cp-label { opacity: 1; }
+
+/* Texto com contorno: separa bem as palavras da arte */
+.cp-name {
+  font-family: var(--font-title); font-size: 9.5cqw; line-height: 1.1; color: #fff7e0;
+  font-weight: 700; letter-spacing: .03em;
+  -webkit-text-stroke: 2.5px #000; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
+}
+.cp-desc {
+  font-family: var(--font-body); font-size: 7.6cqw; line-height: 1.2; color: #ffd75e; font-weight: 700;
+  -webkit-text-stroke: 2px #000; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
+}
+
+.cp-result { min-height: 40px; font-size: 13px; line-height: 1.35; color: #e8dcc2; max-width: 380px; }
+.cp-continue { min-width: 180px; }
+
+/* ---------- HUD superior: efeitos ativos ---------- */
+.card-hud {
+  position: fixed; top: 62px; left: 8px; z-index: 40;
+  display: flex; flex-direction: column; gap: 5px;
+  width: min(210px, 52vw);
+  pointer-events: none;
+}
+.card-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px 4px 4px;
+  background: rgba(10, 8, 12, .82);
+  border: 1px solid #5a4630; border-left-width: 3px;
+  border-radius: 4px;
+}
+.card-chip.pos { border-left-color: #d9b25f; }
+.card-chip.neg { border-left-color: #b8433f; }
+.card-chip.med { border-left-color: #8a8f99; }
+.card-chip-img {
+  flex: 0 0 22px; height: 30px; border-radius: 2px;
+  background-size: cover; background-position: center;
+  border: 1px solid #3a2e22;
+}
+.card-chip-txt { display: flex; flex-direction: column; min-width: 0; }
+.card-chip-txt b { font-family: var(--font-title); font-size: 11px; color: #fff7e0; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-chip-txt i { font-style: normal; font-size: 10px; color: #c9b992; line-height: 1.2; }
+.card-lost {
+  padding: 5px 8px; font-family: var(--font-title); font-size: 11px; letter-spacing: .05em;
+  color: #ffb4a8; background: rgba(60, 10, 10, .88); border: 1px solid #8a2f2a; border-radius: 4px;
+  transition: opacity .6s;
+}
+.card-lost.out { opacity: 0; }

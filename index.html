@@ -8,6 +8,7 @@
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui.css?v=3.04">
+<link rel="stylesheet" href="cards.css?v=1">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -2213,6 +2214,7 @@ function fxMul(f, kind) {
     else if (kind === 'def') m *= Math.max(0.25, 1 - (t.def || 0) / 100);
     else if (kind === 'agi') m *= 1 + (t.agi || 0) / 100;
   }
+  m *= cardMul(kind);   // efeitos temporários das cartas de onda (cards.js)
   return m;
 }
 function giveFx(f, kind, val, ticks) {
@@ -4096,6 +4098,7 @@ const agiMul = (ci) => 1 + 0.03 * attrOf(ci, 'agi');                  // velocid
 
 function resetMatch() {
   WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetCardRun();
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   resetHazards();
 }
@@ -4352,6 +4355,7 @@ function updateFight() {
       WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
       beginWave(WAVE);             // sorteia o elenco da nova onda e anuncia
       clearFoodFx();               // buffs de comida duram somente a onda em que foram usados
+      onCardWaveStart();           // cartas de onda: encurta os efeitos e tira os que acabaram (cards.js)
       // Monstros que sobraram da onda anterior não contam na quota da nova onda.
       for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
       healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
@@ -6640,6 +6644,7 @@ function warmGameImages() {
 
 </script>
 <script src="items.js?v=3.04"></script>
+<script src="cards.js?v=1"></script>
 <script src="ui.js?v=3.04"></script>
 </body>
 </html>

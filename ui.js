@@ -720,6 +720,7 @@ function startRun() {
   initPool();
   clearCombatFx();
   resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetCardRun();
   spawnT = 0; autoT = 0;
   WAVE_THEME = 'fungal'; WAVE_MIX = null;
   beginWave(1);
@@ -773,6 +774,7 @@ function resetRuntime() {
   DMG_POPS = [];
   SHOCKS = []; SHAKE = 0;
   resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetCardRun();
   spawnT = 0; autoT = 0;
   SELECT_TEAM_BACKUP = null;
   PLAYER_SLOT = 0;
@@ -2255,7 +2257,8 @@ function loop(now) {
   const dt = Math.min(now - gameLast, 100);
   gameLast = now;
   if (mode === 'game') {
-    gameAcc += dt;
+    // Com a escolha de carta aberta o jogo fica parado (sem acumular tempo)
+    gameAcc += cardPickOpen() ? 0 : dt;
     while (gameAcc >= STEP) {
       for (let k = 0; k < SPEED; k++) {
         assignTeamTargets();
