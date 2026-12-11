@@ -1,7 +1,7 @@
 /* Service worker do Castelo Sombrio.
    Só é registrado em HTTPS fora de localhost, para não atrapalhar o desenvolvimento.
    Ao mudar versões de CSS/JS no index.html, atualize CACHE e CORE. */
-const CACHE = 'dellity-shell-v3.24';
+const CACHE = 'dellity-shell-v3.25';
 const CORE = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const CORE = [
   './account.css?v=2',
   './items.js?v=3.19',
   './cards.js?v=8',
-  './ui.js?v=3.18',
+  './ui.js?v=3.19',
   './auth.js?v=4',
   './firebase-config.js?v=1',
   './ui-shield.png',
@@ -19,7 +19,11 @@ const CORE = [
   './apple-touch-icon.png',
   './pwa-192.png',
   './pwa-512.png',
-  './pwa-maskable-512.png'
+  './pwa-maskable-512.png',
+  './scenes/orc_alchemist_idle.png',
+  './scenes/orc_alchemist_portrait.png',
+  './scenes/bloodstone_trader_idle.png',
+  './scenes/bloodstone_trader_portrait.png'
 ];
 
 self.addEventListener('install', (event) => {

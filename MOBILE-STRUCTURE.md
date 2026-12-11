@@ -16,7 +16,6 @@ Princípios:
    - Continuar jornada
    - Novo jogo
    - Personagens
-   - Mercado
    - Testar chefes
    - Opções
    - Créditos
@@ -24,9 +23,11 @@ Princípios:
 2. **Seleção de personagens/equipe**
 3. **Combate**
    - Palco + HUD inferior
+   - Mercado no canto superior direito
    - Registro de drops
    - Faixa de cartas ativas
    - Controles de toque
+   - Habilidades pela ficha do personagem (aba Habilidades) ou tecla K
 4. **Pausa**
    - Mesmo menu principal, com a conta acessível.
 5. **Mercado**

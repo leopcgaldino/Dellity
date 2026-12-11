@@ -28,6 +28,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 5v6c0 5-3.3 8.3-8 10.5C7.3 19.3 4 16 4 11V5l8-2.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6v8" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-potion" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-3.5 5.5A3 3 0 0 0 9 18h6a3 3 0 0 0 2.5-4.5L14 8V3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 13h7" stroke="currentColor" stroke-width="1.4"/></symbol>
   <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 9h6v2.5c0 2-1.3 3.5-3 3.5s-3-1.5-3-3.5V9Zm3 6v3" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-market" viewBox="0 0 24 24"><path d="M4 4h16l-1.5 5H5.5L4 4Zm1.5 5V20h13V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 </defs></svg>
 
@@ -47,10 +48,10 @@
     </div>
     <div class="top-actions">
       <div class="gold-chip"><span class="coin"></span><span id="hud-gold">0</span></div>
+      <button class="icon-btn" id="btn-market" title="Mercado" aria-label="Mercado"><svg><use href="#i-market"/></svg></button>
       <button class="icon-btn" id="btn-menu" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
       <button class="icon-btn" id="btn-character" title="Personagem (P)" aria-label="Personagem"><svg><use href="#i-user"/></svg></button>
       <button class="icon-btn" id="btn-bag" title="Bolsa (I)" aria-label="Bolsa"><svg><use href="#i-bag"/></svg><span class="badge hidden" id="bag-badge">!</span></button>
-      <button class="icon-btn" id="btn-skills" title="Habilidades (K)" aria-label="Habilidades"><svg><use href="#i-skills"/></svg></button>
     </div>
   </header>
 
@@ -159,12 +160,11 @@
         <button class="btn primary big" id="menu-continue">CONTINUAR</button>
         <button class="btn primary big" id="menu-play">NOVO JOGO</button>
         <button class="btn big" id="menu-select">PERSONAGENS</button>
-        <button class="btn big" id="menu-market">MERCADO</button>
         <button class="btn big" id="menu-bosses">TESTAR BOSSES</button>
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.21 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.22 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -179,7 +179,7 @@
         </div>
         <div class="market-top-right">
           <div class="gold-chip market-gold"><span class="coin"></span><span id="market-gold">0</span></div>
-          <button class="close-btn market-back" id="market-back" aria-label="Voltar ao menu" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+          <button class="close-btn market-back" id="market-back" aria-label="Voltar" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
         </div>
       </div>
       <div class="market-hint" id="market-hint">Clique em um mercador para ver a loja</div>
@@ -389,6 +389,7 @@
       <div class="credits-line"><span>Cenário Vila do Corvo</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Mercado Noturno</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Mercado Noturno (NPCs)</span><b>Demonic Gothic Seraph &amp; Northern Pack Goat · elie automata</b></div>
+      <div class="credits-line"><span>Mercadores — Orc Boar Caravan Alchemist e Bloodstone Demon Trader</span><b>elie automata</b></div>
       <div class="credits-line"><span>Caravana do Deserto (NPC e guild)</span><b>Camel Caravan Master · elie automata · guild fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
@@ -6746,7 +6747,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.19"></script>
 <script src="cards.js?v=8"></script>
-<script src="ui.js?v=3.18"></script>
+<script src="ui.js?v=3.19"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>

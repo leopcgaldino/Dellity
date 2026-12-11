@@ -39,14 +39,14 @@ function clearPressed() {
 const els = {
   topbar: $('#topbar'), gameLayout: $('#game-layout'), screenMenu: $('#screen-menu'), screenSelect: $('#screen-select'), screenMarket: $('#screen-market'),
   hudWave: $('#hud-wave'), hudWaveSub: $('#hud-wave-sub'), hudGold: $('#hud-gold'), bagBadge: $('#bag-badge'),
-  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnSkills: $('#btn-skills'),
+  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnMarket: $('#btn-market'),
   partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
-  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuMarket: $('#menu-market'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
   marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
   marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
@@ -338,7 +338,9 @@ const CARAVAN_SHEET = new Image();
 const CARAVAN_GUILD = new Image();
 const SERAPH_SHEET = new Image();
 const GOAT_SHEET = new Image();
-const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET };
+const ORC_ALCHEMIST_SHEET = new Image();
+const BLOODSTONE_TRADER_SHEET = new Image();
+const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET, orc_alchemist: ORC_ALCHEMIST_SHEET, bloodstone_trader: BLOODSTONE_TRADER_SHEET };
 function loadMarketBg() {
   if (MARKET_BG.length) return;
   for (let i = 0; i < 5; i++) {
@@ -350,6 +352,8 @@ function loadMarketBg() {
   CARAVAN_GUILD.src = 'scenes/caravan_guild.png';
   SERAPH_SHEET.src = 'scenes/seraph_idle.png';
   GOAT_SHEET.src = 'scenes/goat_idle.png';
+  ORC_ALCHEMIST_SHEET.src = 'scenes/orc_alchemist_idle.png';
+  BLOODSTONE_TRADER_SHEET.src = 'scenes/bloodstone_trader_idle.png';
 }
 const MARKET_NPCS = [
   {
@@ -372,7 +376,7 @@ const MARKET_NPCS = [
   },
   {
     name: 'Bode Viajante', short: 'Bode', role: 'Mantimentos da estrada',
-    x: 720, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8,
+    x: 690, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8,
     ax: 83, ay: 143, scale: 1.3, portrait: 'scenes/goat_portrait.png',
     lines: [
       'Pão de centeio, queijo curado, vinho élfico. A estrada agradece.',
@@ -407,6 +411,52 @@ const MARKET_NPCS = [
       full: ['Sem espaço na bolsa. Nem uma gema cabe.']
     },
     actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }]
+  },
+  {
+    name: 'Ugor, o Alquimista', short: 'Ugor', role: 'Poções, elixires e ervas',
+    x: 180, y: 812, sheet: 'orc_alchemist', fw: 256, fh: 256, frames: 20, fps: 8,
+    ax: 130, ay: 186, scale: 1.6, labelLift: 205, portrait: 'scenes/orc_alchemist_portrait.png',
+    lines: [
+      'Elixires fresquinhos! O javali carrega, eu preparo, você bebe.',
+      'Poção de vida? Sangue engarrafado, mas de qualidade.',
+      'O Rei Caiu, mas o elixir dele ainda levanta qualquer um.',
+      'Erva sombria? Só colhida em cova fresca. Sempre fresca.',
+      'Cuidado com o javali. Ele morde mais que a conta.'
+    ],
+    reacts: {
+      buy: ['{item} é seu. Não beba tudo de uma vez.', 'Boa escolha. O javali aprova.', 'Fresquinho. Direto do alambique.'],
+      poor: ['Ouro insuficiente. Nem o javali trabalha de graça.', 'Volte com moedas. Alquimia não cresce em árvore.'],
+      full: ['Sua bolsa está cheia. Nem uma erva cabe aí.']
+    },
+    actions: [
+      { label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 },
+      { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 },
+      { label: 'Elixir do Rei Caído · 160', act: 'potion', key: 'elixir', cost: 160 },
+      { label: 'Erva Sombria · 20', act: 'material', key: 'herb', cost: 20 }
+    ]
+  },
+  {
+    name: 'Vaskra, a Mercadora de Sangue', short: 'Vaskra', role: 'Gemas, ossos e essência',
+    x: 860, y: 812, sheet: 'bloodstone_trader', fw: 256, fh: 256, frames: 16, fps: 8,
+    ax: 124.5, ay: 189, scale: 1.5, labelLift: 205, portrait: 'scenes/bloodstone_trader_portrait.png',
+    lines: [
+      'Pedras de sangue? Tenho. O preço é... simbólico.',
+      'Gemas infernais, essência arcana. Nada aqui é barato.',
+      'Compre ou admire. Mas não toque sem pagar.',
+      'O cheiro de ferro no ar? É só o estoque.',
+      'Ossos antigos, gemas quentes. A noite é uma boa cliente.'
+    ],
+    reacts: {
+      buy: ['{item} é seu. Que ele não sussurre seu nome.', 'Negócio fechado. O sangue lembra.', 'Leve. E não pergunte de onde veio.'],
+      poor: ['Ouro insuficiente. Nem o abismo faz fiado.', 'Volte com moedas. Relíquias não se imploram.'],
+      full: ['Sua bolsa transborda. Nem uma gema caberia.']
+    },
+    actions: [
+      { label: 'Gema Infernal · 55', act: 'material', key: 'gem', cost: 55 },
+      { label: 'Essência Arcana · 75', act: 'material', key: 'essence', cost: 75 },
+      { label: 'Osso Antigo · 12', act: 'material', key: 'bone', cost: 12 },
+      { label: 'Elixir do Rei Caído · 170', act: 'potion', key: 'elixir', cost: 170 }
+    ]
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
@@ -628,7 +678,8 @@ function drawMarket(now) {
     g.font = `700 ${fs}px Cinzel, Georgia, serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(label).width;
-    const ly = npc.y - 176 - (plateH - 20) / 2;
+    const plateLift = npc.labelLift || 176;
+    const ly = npc.y - plateLift - (plateH - 20) / 2;
     const hovered = MARKET.hover === npc;
     g.fillStyle = hovered ? 'rgba(60,38,20,.92)' : 'rgba(6,5,9,.78)';
     g.fillRect(npc.x - tw / 2 - padX, ly - plateH / 2, tw + padX * 2, plateH);
@@ -663,7 +714,8 @@ function drawMarketBubble(g, npc, uiScale, stageW, now) {
   const bw = tw + padX * 2;
   const bh = lines.length * lh + padY * 2;
   const tail = 7 * uiScale;
-  const plateTop = npc.y - 176 - 10 * uiScale;
+  const plateLift = npc.labelLift || 176;
+  const plateTop = npc.y - plateLift - 10 * uiScale;
   const by = plateTop - 8 * uiScale - tail - bh;
   const bx = Math.max(8 * uiScale, Math.min(stageW - 8 * uiScale - bw, npc.x - bw / 2));
   const born = npc.bubbleUntil - 5200;
@@ -1884,7 +1936,7 @@ function bindEvents() {
   els.menuSelect.addEventListener('click', openSelect);
   els.menuOptions.addEventListener('click', () => openPanel('options'));
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
-  els.menuMarket.addEventListener('click', openMarket);
+  els.btnMarket.addEventListener('click', openMarket);
   els.menuBosses.addEventListener('click', () => openPanel('bosses'));
   els.bossPicker.addEventListener('click', (e) => {
     const card = e.target.closest('[data-boss]');
@@ -1926,7 +1978,6 @@ function bindEvents() {
   els.btnMenu.addEventListener('click', () => openMenu());
   els.btnCharacter.addEventListener('click', () => openCharacter(currentCi()));
   els.btnBag.addEventListener('click', () => openBag());
-  els.btnSkills.addEventListener('click', () => openSkills(currentCi()));
   els.btnSpeed.addEventListener('click', toggleSpeed);
   els.btnOpenBag.addEventListener('click', openBag);
 
