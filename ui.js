@@ -1357,8 +1357,8 @@ function renderOptions() {
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
-      ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
-      A/S/D/F/G/H habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
+      ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C essência<br>
+      A/S/D/F/G/H habilidades · Q poção de vida · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
       R reinicia o personagem · B troca cenário · N dragão do portal · 1-9 monstros · , . ' / ; \ = - chefes
     </div>`;
 }
@@ -1510,9 +1510,9 @@ function renderActionBar() {
     <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png?v=2.55')}</span>
     <span class="action-cost" data-potion-count>${potions}</span><span class="action-cd hidden"></span>
   </button>`;
-  html += `<button class="action-slot" data-kind="dash" title="Dash (C)">
-    <span class="action-key">C</span><span class="action-icon">${iconSvg('wing')}</span>
-    <span class="action-cost">DASH</span><span class="action-cd hidden"></span>
+  html += `<button class="action-slot" data-kind="essence" title="Elixir de Essência (C)">
+    <span class="action-key">C</span><span class="action-icon">${iconMarkup('icons/potion_essence.png?v=2.55')}</span>
+    <span class="action-cost" data-essence-count>${countPotion('essence')}</span><span class="action-cd hidden"></span>
   </button>`;
   els.actionBar.innerHTML = html;
   updateActionBar();
@@ -1522,11 +1522,17 @@ function updateActionBar() {
   for (const b of $$('.action-slot', els.actionBar)) {
     const kind = b.dataset.kind;
     if (kind === 'base' || kind === 'sheet') continue;
-    if (kind === 'dash') {
-      const cd = P.roll.cd || 0;
+    if (kind === 'essence') {
+      const n = countPotion('essence');
+      const countEl = $('[data-essence-count]', b);
+      if (countEl) countEl.textContent = n;
+      const left = typeof potionCooldownLeft === 'function' ? potionCooldownLeft() : 0;
       const cdEl = $('.action-cd', b);
-      if (cdEl) { cdEl.textContent = cd > 0 ? (cd / 60).toFixed(1) : ''; cdEl.classList.toggle('hidden', cd <= 0); }
-      b.classList.toggle('disabled', cd > 0);
+      if (cdEl) {
+        cdEl.textContent = left > 0 ? (left / 1000).toFixed(1) : '';
+        cdEl.classList.toggle('hidden', left <= 0);
+      }
+      b.classList.toggle('disabled', n <= 0 || TEAM_ESS >= TEAM_ESS_MAX || P.dead || left > 0);
       continue;
     }
     if (kind === 'potion') {
@@ -1707,6 +1713,17 @@ function useHealthPotion() {
   if (TEAM_HP >= TEAM_HP_MAX) { showToast('Vida cheia', 'Você não precisa de poção agora.', 'icons/potion_health.png'); return; }
   const idx = BAG.findIndex((s) => s && s.item.key === 'potion_health');
   if (idx < 0) { showToast('Sem poções de vida', 'Compre na bolsa ou derrote monstros.', 'icons/potion_health.png'); return; }
+  useItemFromBag(idx);
+  renderActionBar();
+  updateHUD(performance.now(), true);
+}
+// Elixir de Essência no botão C: mesma recarga de 5 s das demais poções.
+function useEssencePotion() {
+  if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
+  if (P.dead) return;
+  if (TEAM_ESS >= TEAM_ESS_MAX) { showToast('Essência cheia', 'Você não precisa de elixir agora.', 'icons/potion_essence.png'); return; }
+  const idx = BAG.findIndex((s) => s && s.item.key === 'potion_essence');
+  if (idx < 0) { showToast('Sem elixires de essência', 'Compre na bolsa ou derrote monstros.', 'icons/potion_essence.png'); return; }
   useItemFromBag(idx);
   renderActionBar();
   updateHUD(performance.now(), true);
@@ -2089,7 +2106,7 @@ function bindEvents() {
     }
     const kind = b.dataset.kind;
     if (kind === 'potion') useHealthPotion();
-    else if (kind === 'dash') { pressed.c = true; }
+    else if (kind === 'essence') useEssencePotion();
     else if (kind === 'base') { pressed[b.dataset.key] = true; }
     else if (kind === 'sheet') { openCharacter(currentCi()); }
     else if (kind === 'ability') { pressed[b.dataset.key] = true; }
@@ -2098,12 +2115,14 @@ function bindEvents() {
   // controles de toque
   for (const b of $$('.touch-btn')) {
     const key = b.dataset.key;
+    const essenceBtn = key === 'c';
     const down = (e) => {
       e.preventDefault();
       if (!RUN_ACTIVE || UI_PANEL) return;
-      keys[key] = true; pressed[key] = true;
       b.classList.add('pressed');
       try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      if (essenceBtn) { useEssencePotion(); return; }
+      keys[key] = true; pressed[key] = true;
     };
     const up = (e) => {
       e.preventDefault();
@@ -2133,6 +2152,7 @@ function bindEvents() {
   // atalhos
   window.addEventListener('keydown', (e) => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.repeat) return;
     if (k === 'Escape') {
       if (UI_PANEL) { e.preventDefault(); closePanel(); return; }
       if (UI_SCREEN === 'market') { e.preventDefault(); if (els.marketShop && !els.marketShop.classList.contains('hidden')) hideMarketShop(); else closeMarket(); return; }
@@ -2152,6 +2172,7 @@ function bindEvents() {
       else if (k === 'p') { e.preventDefault(); openCharacter(currentCi()); }
       else if (k === 'k') { e.preventDefault(); openSkills(currentCi()); }
       else if (k === 'q') { e.preventDefault(); useHealthPotion(); }
+      else if (k === 'c') { e.preventDefault(); useEssencePotion(); }
     }
   });
 

@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.01">
+<link rel="stylesheet" href="ui.css?v=3.02">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -94,7 +94,7 @@
         <div class="action-bar-wrap">
           <div class="xp-line"><i id="xp-fill"></i><span id="xp-text">Nv 0</span></div>
           <div class="action-bar" id="action-bar"></div>
-          <div class="action-hints"><span><kbd>Z</kbd> ataque</span><span><kbd>C</kbd> dash</span><span><kbd>X</kbd> bloquear</span><span><kbd>Espaço</kbd> pular</span><span><kbd>Q</kbd> poção</span><span><kbd>A–H</kbd> habilidades</span></div>
+          <div class="action-hints"><span><kbd>Z</kbd> ataque</span><span><kbd>C</kbd> essência</span><span><kbd>X</kbd> bloquear</span><span><kbd>Espaço</kbd> pular</span><span><kbd>Q</kbd> poção</span><span><kbd>A–H</kbd> habilidades</span></div>
         </div>
         <div class="globe-wrap essence">
           <div class="globe ess"><div class="globe-liquid" id="essence-liquid"></div><div class="globe-shine"></div><div class="globe-frame"></div></div>
@@ -128,7 +128,7 @@
       <button class="touch-btn" data-key="x" aria-label="Bloquear">DEF</button>
       <button class="touch-btn" data-key=" " aria-label="Pular">PULO</button>
       <button class="touch-btn big" data-key="z" aria-label="Atacar">ATK</button>
-      <button class="touch-btn" data-key="c" aria-label="Dash">DASH</button>
+      <button class="touch-btn" data-key="c" aria-label="Elixir de Essência">ESS</button>
     </div>
   </div>
 
@@ -149,7 +149,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.01 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.02 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -914,7 +914,7 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }
 
 function takeEdges() {
   const e = {
-    space: !!pressed[' '], z: !!pressed.z, c: !!pressed.c,
+    space: !!pressed[' '], z: !!pressed.z,
     a: !!pressed.a, s: !!pressed.s, d: !!pressed.d, f: !!pressed.f, g: !!pressed.g, h: !!pressed.h, j: !!pressed.j
   };
   for (const k in pressed) delete pressed[k];
@@ -6241,11 +6241,6 @@ function update(e) {
   P.blocking = holdBlock && P.onGround && !attacking && !rolling;
   P.crouch = false;   // agachar removido: a pose achatava o sprite
 
-  // Dash
-  if (e.c && P.onGround && !rolling && !attacking && !P.blocking && P.roll.cd === 0) {
-    P.roll.t = DASH_T; P.roll.cd = 40; rolling = true;
-  }
-
   // Ataque
   if (e.z && !rolling && !P.blocking && !busy) {
     if (!attacking) {
@@ -6592,7 +6587,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=3.01"></script>
-<script src="ui.js?v=3.01"></script>
+<script src="items.js?v=3.02"></script>
+<script src="ui.js?v=3.02"></script>
 </body>
 </html>
