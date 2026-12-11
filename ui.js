@@ -2228,6 +2228,10 @@ function initUI() {
   P.maxHp = mhpOf(SELECTED);
   initPool();
   buildEmbers();
+  if (typeof warmGameImages === 'function') {
+    // Deixa o menu aparecer primeiro; depois decodifica as folhas pesadas em segundo plano.
+    setTimeout(warmGameImages, 700);
+  }
   bindEvents();
   Music.init();
   renderMenu();

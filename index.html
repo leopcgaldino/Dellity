@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.94">
+<link rel="stylesheet" href="ui.css?v=2.95">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.94 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.95 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -406,6 +406,9 @@ const DASH_SPEED = 3.2;
 const GRAV = 0.33;
 
 // ===== Personagens selecionáveis =====
+// Escala visual dos campeões em batalha. Os monstros usam a própria escala;
+// este fator mantém os heróis menores que os inimigos comuns.
+const HERO_SCALE = 0.72;
 // tags: nome -> [primeiro frame, último frame] dentro da spritesheet (ordem linha a linha)
 // Animações que não existem usam o Idle.
 const CHARS = [
@@ -661,6 +664,27 @@ const CHARS = [
   }
 ];
 CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
+
+// Pré-decodifica sprites grandes fora do quadro de gameplay. Sem isso, o
+// primeiro desenho de uma folha pesada (dragão, gelo, chefes) pode travar.
+const WARM_CELL = document.createElement('canvas');
+const WARM_CELL_CTX = WARM_CELL.getContext('2d');
+WARM_CELL_CTX.imageSmoothingEnabled = false;
+function warmImage(img, cellW, cellH) {
+  if (!img || img.__warm) return;
+  img.__warm = true;
+  if (typeof img.decode !== 'function') return;
+  img.decode().then(() => {
+    if (!cellW || !cellH) return;
+    try {
+      // Desenha um quadro nativo (1:1) para subir a textura sem redimensionar a folha inteira.
+      WARM_CELL.width = cellW; WARM_CELL.height = cellH;
+      WARM_CELL_CTX.imageSmoothingEnabled = false;
+      WARM_CELL_CTX.clearRect(0, 0, cellW, cellH);
+      WARM_CELL_CTX.drawImage(img, 0, 0, cellW, cellH, 0, 0, cellW, cellH);
+    } catch (e) { /* imagem ainda indisponível */ }
+  }).catch(() => {});
+}
 
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
@@ -2584,6 +2608,15 @@ const DRAGON = {
   active: false, side: 1, t: 0, frame: 0, dmgT: 0,
   next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 18
 };
+let PORTAL_GLOW = null;
+function getPortalGlow() {
+  if (!PORTAL_GLOW) {
+    PORTAL_GLOW = ctx.createRadialGradient(0, 0, 4, 0, 0, 58);
+    PORTAL_GLOW.addColorStop(0, 'rgba(255,120,30,0.30)');
+    PORTAL_GLOW.addColorStop(1, 'rgba(255,40,0,0)');
+  }
+  return PORTAL_GLOW;
+}
 function resetDragonEvent() {
   DRAGON.active = false;
   DRAGON.side = 1;
@@ -2649,13 +2682,15 @@ function drawDragonEvent() {
   if (!(art.img.complete && art.img.naturalWidth)) return;
   const frame = Math.min(art.frames - 1, DRAGON.frame);
   const col = frame % art.cols, row = Math.floor(frame / art.cols);
-  const scale = 0.8;
+  // Um pouco menor: ainda domina a arena, mas reduz muito o overdraw do evento.
+  const scale = 0.65;
   const w = art.fw * scale, h = art.fh * scale;
   const y = GROUND - h + 16;
   const dx = DRAGON.side > 0 ? W - w + 24 : -24;
   ctx.save();
   ctx.translate(dx + (DRAGON.side < 0 ? w : 0), y);
   ctx.scale(DRAGON.side < 0 ? -1 : 1, 1);
+  ctx.imageSmoothingQuality = 'low';
   ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh, 0, 0, w, h);
   ctx.restore();
   // brilho do portal no lado em que o dragão está
@@ -2663,22 +2698,16 @@ function drawDragonEvent() {
   const portalY = GROUND - 78;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(portalX, portalY, 4, portalX, portalY, 58);
-  g.addColorStop(0, 'rgba(255,120,30,0.30)');
-  g.addColorStop(1, 'rgba(255,40,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(portalX - 64, portalY - 64, 128, 128);
+  ctx.translate(portalX, portalY);
+  ctx.fillStyle = getPortalGlow();
+  ctx.fillRect(-64, -64, 128, 128);
   ctx.restore();
 }
 function drawDragonOverlay() {
   if (!DRAGON.active) return;
   const heat = DRAGON.frame >= DRAGON.fireFrom ? 1 : 0.35;
-  const flick = 0.75 + 0.25 * Math.sin(monTick * 0.17);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.055 * heat * flick;
-  ctx.fillStyle = '#ff4a12';
-  ctx.fillRect(0, -100, W, 280);
   const fireX = DRAGON.side > 0 ? W * 0.45 : W * 0.55;
   ctx.globalAlpha = 0.75 * heat;
   for (let i = 0; i < 18; i++) {
@@ -2996,6 +3025,7 @@ function clearGlacialFx() {
 }
 
 function drawGlacialFx() {
+  if (!GLACIAL_FX.length && !GLACIAL_BOLTS.length) return;
   for (const e of GLACIAL_FX) {
     if (e.kind === 'zero') {
       const a = Math.min(1, e.t / 18) * Math.max(0, Math.min(1, (e.dur - e.t) / 24));
@@ -3036,9 +3066,12 @@ function drawGlacialFx() {
     ctx.globalCompositeOperation = 'lighter';
     ctx.translate(Math.round(b.x), Math.round(b.y));
     ctx.rotate(Math.atan2(b.ty - b.y0, b.tx - b.x0) || 0);
+    // Halo desenhado como triângulo translúcido: sem shadowBlur, que é caro no canvas.
+    ctx.fillStyle = 'rgba(115,217,255,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(16, 0); ctx.lineTo(-5, 7); ctx.lineTo(-12, 0); ctx.lineTo(-5, -7); ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#d9f7ff';
-    ctx.shadowColor = '#73d9ff';
-    ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.moveTo(10, 0); ctx.lineTo(-2, 4); ctx.lineTo(-8, 0); ctx.lineTo(-2, -4); ctx.closePath();
     ctx.fill();
@@ -4373,6 +4406,7 @@ function drawFighter(A) {
   ctx.save();
   ctx.translate(Math.round(A.x), GROUND);
   ctx.scale(A.facing, 1);
+  ctx.scale(HERO_SCALE, HERO_SCALE);
   if (A.flash > 0 && A.flash % 2 === 0) ctx.globalAlpha = 0.5;
   ctx.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, -c.footX / ss, -c.footY / ss, c.fw / ss, c.fh / ss);
   ctx.restore();
@@ -4690,6 +4724,8 @@ const FROST_ART = {
   zero: { src: 'vfx_absolute_zero.png', fw: 256, fh: 256, cols: 8, frames: 35 }
 };
 for (const a of Object.values(FROST_ART)) { a.img = new Image(); a.img.src = a.src; }
+// Efeitos de gelo ligeiramente menores: menos overdraw aditivo e leitura melhor.
+const FROST_VFX_SCALE = 0.75;
 
 let FROST_FX = [];
 let FROST_WOLVES = [];
@@ -4730,18 +4766,25 @@ function spawnFrostFx(kind, f, ab) {
   FROST_FX.push(e);
 }
 
+const FROST_DOMES = new Map();
 function frostDome(cx, cy, r, alpha, color = '150,235,255') {
   if (alpha <= 0) return;
+  const key = color + '|' + r;
+  let g = FROST_DOMES.get(key);
+  if (!g) {
+    g = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
+    g.addColorStop(0, `rgba(${color},0.10)`);
+    g.addColorStop(0.7, `rgba(${color},0.18)`);
+    g.addColorStop(1, `rgba(${color},0.02)`);
+    FROST_DOMES.set(key, g);
+  }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = alpha;
-  const g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
-  g.addColorStop(0, `rgba(${color},0.10)`);
-  g.addColorStop(0.7, `rgba(${color},0.18)`);
-  g.addColorStop(1, `rgba(${color},0.02)`);
+  ctx.translate(cx, cy);
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, r, r * 0.72, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, r, r * 0.72, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = `rgba(${color},0.75)`;
   ctx.lineWidth = 1.1;
@@ -4807,9 +4850,11 @@ function drawFrostArt(art, frame, x, y, scale = 1.4, alpha = 1, additive = true)
   if (!(art.img.complete && art.img.naturalWidth)) return;
   const f = Math.max(0, Math.min(art.frames - 1, frame));
   const col = f % art.cols, row = Math.floor(f / art.cols);
-  const w = art.fw * scale, h = art.fh * scale;
+  const s = scale * FROST_VFX_SCALE;
+  const w = art.fw * s, h = art.fh * s;
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.imageSmoothingQuality = 'low';
   if (additive) ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh,
     Math.round(x - w / 2), Math.round(y - h * 0.78), w, h);
@@ -4821,7 +4866,7 @@ function drawFrostWolf(w) {
   const f = Math.floor(w.t / 3) % FROST_ART.wolf.frames;
   const col = f % FROST_ART.wolf.cols, row = Math.floor(f / FROST_ART.wolf.cols);
   const art = FROST_ART.wolf;
-  const scale = 0.62;
+  const scale = 0.52;
   const wd = art.fw * scale, hg = art.fh * scale;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -4833,7 +4878,19 @@ function drawFrostWolf(w) {
   ctx.restore();
 }
 
+let PERMAFROST_GLOW = null;
+function getPermafrostGlow() {
+  if (!PERMAFROST_GLOW) {
+    PERMAFROST_GLOW = ctx.createRadialGradient(0, 0, 8, 0, 0, 76);
+    PERMAFROST_GLOW.addColorStop(0, 'rgba(170,245,255,0.32)');
+    PERMAFROST_GLOW.addColorStop(1, 'rgba(80,180,255,0)');
+  }
+  return PERMAFROST_GLOW;
+}
+
 function drawFrostFx() {
+  if (!FROST_FX.length && !FROST_WOLVES.length) return;
+  const fighters = allFighters();
   for (const e of FROST_FX) {
     const fade = Math.max(0, Math.min(1, (e.dur - e.t) / 18));
     const owner = e.owner;
@@ -4857,23 +4914,21 @@ function drawFrostFx() {
     } else if (e.kind === 'gl_hammer') {
       drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 38, GROUND + 8, 0.6, fade);
     } else if (e.kind === 'gl_rime') {
-      for (const f of allFighters()) frostDome(f.x, GROUND - 30, 20, 0.20 * fade);
+      for (const f of fighters) frostDome(f.x, GROUND - 30, 20, 0.20 * fade);
     } else if (e.kind === 'gl_permafrost') {
       const a = Math.min(1, e.t / 18) * fade;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = a * 0.5;
-      const g = ctx.createRadialGradient(ox, GROUND - 4, 8, ox, GROUND - 4, 76);
-      g.addColorStop(0, 'rgba(170,245,255,0.32)');
-      g.addColorStop(1, 'rgba(80,180,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(ox, GROUND - 4, 76, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(ox, GROUND - 4);
+      ctx.fillStyle = getPermafrostGlow();
+      ctx.beginPath(); ctx.ellipse(0, 0, 76, 18, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(160,240,255,0.55)';
       ctx.lineWidth = 1;
       for (let i = 0; i < 7; i++) {
-        const x = ox + (i - 3) * 18;
+        const x = (i - 3) * 18;
         const h = 8 + (i % 3) * 6;
-        ctx.beginPath(); ctx.moveTo(x, GROUND); ctx.lineTo(x - 3, GROUND - h); ctx.lineTo(x + 3, GROUND - h); ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x - 3, 4 - h); ctx.lineTo(x + 3, 4 - h); ctx.closePath(); ctx.stroke();
       }
       ctx.restore();
     } else if (e.kind === 'sf_icespear') {
@@ -4905,7 +4960,7 @@ function drawFrostFx() {
         ctx.restore();
       }
     } else if (e.kind === 'sf_citadel') {
-      for (const f of allFighters()) frostDome(f.x, GROUND - 34, 24, 0.17 * fade, '120,220,255');
+      for (const f of fighters) frostDome(f.x, GROUND - 34, 24, 0.17 * fade, '120,220,255');
     } else if (e.kind === 'sf_aegis') {
       drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 8), ox, GROUND + 8, 0.65, fade);
     } else if (e.kind === 'wc_cleave') {
@@ -5756,8 +5811,10 @@ function drawBoss(m) {
   const ax = flip ? c.cw - c.footX : c.footX;
   // O chefe é gigante: os bosses grandes usam suavização; General e Bebê mantêm os pixels nítidos.
   const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
-  ctx.imageSmoothingEnabled = c.smooth !== false && !c.general && !c.baby;
-  ctx.imageSmoothingQuality = c.smooth === false || c.general || c.baby ? 'low' : 'high';
+  const smooth = c.smooth !== false && !c.general && !c.baby;
+  ctx.imageSmoothingEnabled = smooth;
+  // O Coração Glacial é desenhado em 486 px; qualidade baixa evita custo alto.
+  ctx.imageSmoothingQuality = smooth ? (c.glacial ? 'low' : 'high') : 'low';
   ctx.drawImage(BOSS_TMP, 0, 0, c.cw, c.ch,
                 px - ax * k, py - c.footY * k * sac + sink, c.cw * k, c.ch * k * sac);
   ctx.imageSmoothingEnabled = suave;
@@ -6018,6 +6075,7 @@ function drawPlayer() {
   ctx.save();
   ctx.translate(Math.round(P.x), Math.round(P.y));
   ctx.scale(P.facing, 1);
+  ctx.scale(HERO_SCALE, HERO_SCALE);
   if (P.crouch) ctx.scale(1, 0.72);
   const ss = CUR.ss || 1;   // pixels da planilha por unidade lógica
   ctx.drawImage(CUR.img, col * CUR.fw, row * CUR.fh, CUR.fw, CUR.fh,
@@ -6054,6 +6112,16 @@ function drawPlayerVfx() {
 const SCENE_H = 280;
 function setSceneTransform() { ctx.setTransform(2, 0, 0, 2, 0, -SCENE_TOP * 2); }
 
+let TORCH_GLOW = null;
+function getTorchGlow() {
+  if (!TORCH_GLOW) {
+    TORCH_GLOW = ctx.createRadialGradient(0, 0, 2, 0, 0, 64);
+    TORCH_GLOW.addColorStop(0, 'rgba(255,150,70,0.24)');
+    TORCH_GLOW.addColorStop(1, 'rgba(255,150,70,0)');
+  }
+  return TORCH_GLOW;
+}
+
 function render(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -6064,12 +6132,15 @@ function render(t) {
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  const torchGlow = getTorchGlow();
   for (const tc of activeTorches()) {
     const f = 0.85 + 0.15 * Math.sin(t * 0.012 + tc.x) + 0.05 * Math.sin(t * 0.031 + tc.y);
-    const gr = ctx.createRadialGradient(tc.x, tc.y, 2, tc.x, tc.y, 64);
-    gr.addColorStop(0, `rgba(255,150,70,${(0.24 * f).toFixed(3)})`);
-    gr.addColorStop(1, 'rgba(255,150,70,0)');
-    ctx.fillStyle = gr; ctx.fillRect(tc.x - 64, tc.y - 64, 128, 128);
+    ctx.save();
+    ctx.translate(tc.x, tc.y);
+    ctx.globalAlpha = f;
+    ctx.fillStyle = torchGlow;
+    ctx.fillRect(-64, -64, 128, 128);
+    ctx.restore();
   }
   ctx.restore();
 
@@ -6083,7 +6154,7 @@ function render(t) {
   drawPeekSkull();   // caveira espreitando nas bordas
   drawDemon();       // aparição demoníaca (lado esquerdo, só na Vila do Corvo)
 
-  R(ctx, Math.round(P.x) - 6, GROUND + 1, 12, 1, 'rgba(0,0,0,0.4)');
+  R(ctx, Math.round(P.x) - 4, GROUND + 1, 9, 1, 'rgba(0,0,0,0.4)');
 
   ctx.save();
   if (SHAKE > 0) ctx.translate((monTick % 2 ? 1 : -1) * SHAKE * 0.3, (monTick % 2 ? -1 : 1) * SHAKE * 0.18);
@@ -6123,9 +6194,22 @@ function render(t) {
   // drawNpcBubble();
 }
 
+// Decodifica só as folhas mais pesadas e as que causam hitches nas habilidades
+// glaciais e no dragão. Decodificar o acervo inteiro de uma vez disputa CPU/GPU
+// com o começo da jornada e piora o desempenho.
+function warmGameImages() {
+  if (typeof mode !== 'undefined' && mode === 'game') return;
+  const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow']);
+  for (const c of CHARS) if (ids.has(c.id)) { warmImage(c.img, c.fw, c.fh); warmImage(c.sulImg); }
+  for (const a of Object.values(FROST_ART)) warmImage(a.img, a.fw, a.fh);
+  const glacialBoss = BOSS_SHEETS.find((b) => b.glacial);
+  if (glacialBoss) warmImage(glacialBoss.img, glacialBoss.cw, glacialBoss.ch);
+  warmImage(DRAGON_ART.img, DRAGON_ART.fw, DRAGON_ART.fh);
+}
+
 
 </script>
-<script src="items.js?v=2.94"></script>
-<script src="ui.js?v=2.94"></script>
+<script src="items.js?v=2.95"></script>
+<script src="ui.js?v=2.95"></script>
 </body>
 </html>
