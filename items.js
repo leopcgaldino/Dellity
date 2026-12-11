@@ -703,7 +703,9 @@ function abilityCost(ab) {
   return ab.cost || base;
 }
 function cooldownOf(ci, tag) {
-  const base = COOLDOWN[tag] || 90;
+  const c = CHARS[ci];
+  const lista = c ? ABILITY_CD[c.id] : null;
+  const base = (lista && lista[tag]) || COOLDOWN[tag] || 90;
   const cdr = Math.min(60, statTotals(ci).cdr || 0);
   return Math.max(20, Math.round(base * (1 - cdr / 100)));
 }

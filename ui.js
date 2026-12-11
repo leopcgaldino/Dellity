@@ -780,7 +780,7 @@ function renderSelect() {
   els.selectName.textContent = c.name;
   els.selectClass.textContent = c.classe;
   const t = statTotals(SELECTED);
-  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${Math.round((COOLDOWN[ab.tag] || 90) / 60)}s</span></span></div>`).join('');
+  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span></span></div>`).join('');
   els.selectInfo.innerHTML = `<div class="box-title">${esc(c.papel)}</div>
     <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
       <div class="stat-row"><span class="stat-label">Vida</span><span class="stat-value">${mhpOf(SELECTED)}</span></div>
@@ -1165,10 +1165,10 @@ function renderSkillTree() {
     (SKILL_SELECTED.startsWith('passive:') && PASSIVES.some((p) => 'passive:' + p.key === SKILL_SELECTED))
   );
   if (!valid) SKILL_SELECTED = abilities.length ? 'active:' + abilities[0].tag : 'passive:' + PASSIVES[0].key;
-  const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178] };
+  const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178], g: [80, 190], h: [620, 190] };
   const passivePos = { fury: [110, 380], vigor: [235, 452], precision: [465, 452], focus: [590, 380], swift: [215, 250], bloodthirst: [485, 250] };
   // Posições da teia em retrato: porcentagens dentro da área da árvore.
-  const activeMobile = { a: [16, 16], s: [50, 8], d: [84, 16], f: [50, 28] };
+  const activeMobile = { a: [16, 16], s: [50, 8], d: [84, 16], f: [50, 28], g: [14, 34], h: [86, 34] };
   const passiveMobile = { fury: [15, 58], vigor: [34, 80], precision: [66, 80], focus: [85, 58], swift: [24, 42], bloodthirst: [76, 42] };
   const cx = 350, cy = 300, mx = 50, my = 45;
   let lines = '', mobileLines = '';
@@ -1417,6 +1417,7 @@ function clearBossArena() {
   if (typeof clearGlacialFx === 'function') clearGlacialFx();
   if (typeof clearFrostFx === 'function') clearFrostFx();
   if (typeof clearElfFx === 'function') clearElfFx();
+  if (typeof clearSpikes === 'function') clearSpikes();
   showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
 }
 function summonBossForTest(i) {
@@ -1432,6 +1433,7 @@ function summonBossForTest(i) {
   if (typeof clearGlacialFx === 'function') clearGlacialFx();
   if (typeof clearFrostFx === 'function') clearFrostFx();
   if (typeof clearElfFx === 'function') clearElfFx();
+  if (typeof clearSpikes === 'function') clearSpikes();
   spawnBoss(i);
   showToast('Chefe invocado', d.name, 'skull');
 }

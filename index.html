@@ -1920,6 +1920,7 @@ function initPool() {
   clearVoidSummons();
   clearSamuraiFx();
   clearHazards();
+  clearSpikes();
   resetDragonEvent();
   syncPool();
 }
@@ -2328,9 +2329,15 @@ function pickAbility(list, cool, hurt, dist) {
 }
 
 const HIT_DUR = 40;
-// Recarga das habilidades, em ticks (60 = 1 s): evita repetir o mesmo golpe sem parar
+// Recarga das habilidades, em ticks (60 = 1 s): evita repetir o mesmo golpe sem parar.
+// O básico usa COOLDOWN; as habilidades usam a recarga do próprio personagem, porque
+// tags de animação (sk_dash, sk_rain, melee1...) se repetem entre heróis.
 const COOLDOWN = { combo: 50, up: 45, air: 45 };
-for (const lista of Object.values(ABIL)) for (const ab of lista) COOLDOWN[ab.tag] = ab.cd;
+const ABILITY_CD = {};
+for (const [id, lista] of Object.entries(ABIL)) {
+  ABILITY_CD[id] = {};
+  for (const ab of lista) ABILITY_CD[id][ab.tag] = ab.cd;
+}
 
 function startAttack(type, combo) {
   const A = P.atk, d = ATK[type][combo];
@@ -2614,11 +2621,6 @@ function spawnMonster(keyOrIndex, xAt) {
   });
 }
 
-// Golpes extras que causam dano: caixa de acerto (local, olhando para +x), janela ativa e dados
-const ACT_HIT = {};
-for (const lista of Object.values(ABIL)) {
-  for (const ab of lista) ACT_HIT[ab.tag] = { box: ab.box, from: ab.from, to: ab.to, dice: ab.dice, melee: ab.melee, stun: ab.stun || 0 };
-}
 let HIT_SEQ = 0;   // identifica cada golpe, para o mesmo monstro não ser atingido duas vezes
 
 function worldBox(lb) {
@@ -2632,12 +2634,14 @@ function worldBox(lb) {
 
 // Golpe ativo neste quadro (adaga ou ação extra), com caixa, identificador e dados
 function currentHit() {
-  if (P.act.t > 0 && ACT_HIT[P.act.name]) {
-    const h = ACT_HIT[P.act.name], k = P.act.t / P.act.dur;
-    if (k < h.from || k > h.to) return null;
+  if (P.act.t > 0) {
+    const ab = P.act.ab;
+    if (!ab) return null;
+    const k = P.act.t / P.act.dur;
+    if (k < ab.from || k > ab.to) return null;
     // Golpe Sombrio e corte ascendente são corpo a corpo: alcance limitado ao que aparece
-    const lb = h.melee ? [h.box[0], h.box[1], meleeReach(h.box[2], currentFrame()), h.box[3]] : h.box;
-    return { box: worldBox(lb), serial: P.act.serial, dice: h.dice, stun: h.stun || 0 };
+    const lb = ab.melee ? [ab.box[0], ab.box[1], meleeReach(ab.box[2], currentFrame()), ab.box[3]] : ab.box;
+    return { box: worldBox(lb), serial: P.act.serial, dice: ab.dice, stun: ab.stun || 0 };
   }
   const box = attackBox(P);
   if (!box) return null;
@@ -3714,6 +3718,7 @@ function updateSamurai(m, alvo) {
 // ===== Chefe VI · Ogro de guerra: pisão com o tronco de espinhos, chute, soco e espinhos que brotam do chão =====
 const OGRE_ACT_T = 54, OGRE_RECOVER_T = 24, OGRE_THUNDER_AT = 30;
 let SPIKES = [];               // espinhos que brotam do chão { x, t } (t < 0 = ainda não saíram)
+function clearSpikes() { SPIKES = []; }
 // Quadro do atlas: linhas 0 andar, 1 pisão, 2 chute, 3 soco, 4 queda
 function bossOgreFrame(m) {
   if (m.dead) return 36 + Math.min(8, Math.floor(m.deadT / 3));
@@ -3735,7 +3740,8 @@ function spikeHit(x) {
     if (Math.abs(f.x - x) > 12) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     const dmg = Math.max(2, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * fxMul(f, 'def')));
-    f.hp = Math.max(1, f.hp - dmg);
+    damagePool(dmg);
+    syncPool();
     DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: '1d8', col: '#d0d6e6' });
     if (f === P) {
       P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
@@ -4090,7 +4096,7 @@ function updateHazards() {
     spawnHazard();
   }
 }
-function drawHazardArt(a, elapsed, x, alpha) {
+function drawHazardArt(a, elapsed, x, alpha, scale) {
   if (!a || !a.img.complete || !a.img.naturalWidth) return;
   const total = a.frames * a.frameMs;
   if (total <= 0) return;
@@ -4099,7 +4105,7 @@ function drawHazardArt(a, elapsed, x, alpha) {
   else if (t < 0 || t >= total) return;
   const frame = Math.min(a.frames - 1, Math.floor(t / a.frameMs));
   const col = frame % 8, row = Math.floor(frame / 8);
-  const sc = a.scale || 1;
+  const sc = scale === undefined ? (a.scale || 1) : scale;
   ctx.save();
   ctx.globalAlpha = alpha === undefined ? 1 : alpha;
   ctx.imageSmoothingEnabled = false;
@@ -4132,6 +4138,17 @@ function drawHazardsFront() {
     if (!d || !d.strike) continue;
     const e = h.t - d.strike.start;
     if (e >= 0) drawHazardArt(d.strike.art, e, h.x, 1);
+  }
+}
+function drawSpikes() {
+  const art = HAZARD_ART.earthSpike;
+  const total = art.frames * art.frameMs;
+  for (const s of SPIKES) {
+    if (s.t < 0) continue;
+    const fade = Math.min(1, s.t / 6) * Math.min(1, (150 - s.t) / 20);
+    if (fade <= 0) continue;
+    const elapsed = Math.min(total - 1, s.t * (total / 150));
+    drawHazardArt(art, elapsed, s.x, fade, 0.55);
   }
 }
 
@@ -5770,6 +5787,7 @@ function updateMonsters() {
   updateFrostFx();
   updateElfFx();
   updateGlacialFx();
+  updateSpikes();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
   compactArray(MONSTERS, (m) => {
     if (!m.dead) return true;
@@ -6381,6 +6399,7 @@ function render(t) {
     drawStomp();       // pé gigante pisando o cenário
     drawSamuraiFx();   // dash, chuva, selo e execução de sangue
     drawHazardsFront(); // meteoros, raios, espinhos e pilares
+    drawSpikes();       // espinhos do Ogro
     if (typeof drawLoot === 'function') drawLoot();
     for (const p of MPROJ) drawProjectile(p);
     drawShocks();
