@@ -371,6 +371,7 @@ Branch `leopcgaldino/perf-mobile` (sem PR aberto):
 - `50b3773` — fix: responsividade mobile em 320×568, paisagem e safe-area
 - `a2d5404` — docs: registra correções, antes/depois e gerador de sprite bounds
 - `3460cde` — docs: ajusta cabeçalho do relatório após as correções
+- `2b8c712` — docs: alinha seção 9 com a medição final (60,2 fps, render 1,44 ms, log 1,06 ms)
 
 ### 9.5 Pendências estruturais (com próximo passo)
 
