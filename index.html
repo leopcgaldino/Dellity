@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.95">
+<link rel="stylesheet" href="ui.css?v=2.96">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.95 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.96 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -341,6 +341,7 @@
       <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Ironclad Inquisitor — Malachar (animações completas)</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Sanctuary Seraph — Aurelia (pacote completo + VFX)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Morvane, o Arconte do Vazio (Necromante)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Kael, o Anjo Samurai Caído (Samurai)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Samurai Relâmpago e Samurai Sombrio</span><b>arte gerada no PixelLab</b></div>
@@ -452,14 +453,19 @@ const CHARS = [
     }
   },
   {
-    // Sanctuary Seraph (FREE, de elie automata). Só a direção leste: a virada para a esquerda é espelhada.
-    id: 'santuario', name: 'Aurelia', src: 'santuario.png', sul: 'sul_santuario.png',
+    // Sanctuary Seraph COMPLETE FREE (elie automata) + atualização 2026-12-10:
+    // Idle, Walk, Death, Gothic Staff Convergence, Seraphic Wingbeat, Sunspoke
+    // Verdict, The Unbroken Halo, Featherbound Oath, Hit, Jump e Sprint.
+    // A folha usa a direção leste; o oeste é espelhado.
+    id: 'santuario', name: 'Aurelia', src: 'santuario.png?v=2.96', sul: 'sul_santuario.png',
     classe: 'SACERDOTE', cor: '#ffe27a', papel: 'Anjo de luz: cajado, asas e halos sagrados',
-    fw: 98, fh: 105, cols: 16, footX: 40, footY: 97, stepsPerFrame: 4, ss: 1.49, prev: 0.83,
+    fw: 144, fh: 144, cols: 16, footX: 63, footY: 107, stepsPerFrame: 4, ss: 1, prev: 0.83,
     tags: {
-      idle: [0, 16], walk: [17, 26], run: [17, 26], death: [27, 50],
+      idle: [0, 16], walk: [17, 26], run: [159, 174], dash: [159, 174], sprint: [159, 174],
+      death: [27, 50],
       atk1: [51, 70], atk2: [51, 70], atk3: [51, 70], atk4: [51, 70],
-      win: [71, 94], sun: [95, 114], hal: [115, 138], fea: [139, 158]
+      win: [71, 94], sun: [95, 114], hal: [115, 138], fea: [139, 158],
+      jump: [175, 191], hit: [192, 208]
     }
   },
   {
@@ -689,7 +695,7 @@ function warmImage(img, cellW, cellH) {
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
-  const url = src + '?v=2.93';   // renova os retratos e VFX em cache
+  const url = src + '?v=2.96';   // renova os retratos e VFX em cache
   if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
@@ -710,7 +716,7 @@ function defVfx(src, cell, foot, ranges) {
   }
 }
 defVfx('vfx_cyber.png', [156, 127], [46, 107], { vio: [0, 18], lbt: [19, 39], cin: [40, 57], cso: [58, 85] });
-defVfx('vfx_santuario.png', [181, 181], [82, 134], { win: [0, 14], sun: [15, 29], hal: [30, 43], fea: [44, 59] });
+defVfx('vfx_santuario.png?v=2.96', [181, 181], [82, 134], { win: [0, 14], sun: [15, 29], hal: [30, 43], fea: [44, 59] });
 
 // VFX adicionais do Elie Studio Free VFX Gift Collection.
 // Cada folha tem uma sequência por linha; a linha vira uma tag de VFX.
@@ -6199,9 +6205,10 @@ function render(t) {
 // com o começo da jornada e piora o desempenho.
 function warmGameImages() {
   if (typeof mode !== 'undefined' && mode === 'game') return;
-  const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow']);
+  const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow', 'santuario']);
   for (const c of CHARS) if (ids.has(c.id)) { warmImage(c.img, c.fw, c.fh); warmImage(c.sulImg); }
   for (const a of Object.values(FROST_ART)) warmImage(a.img, a.fw, a.fh);
+  warmImage(VFX_IMGS['vfx_santuario.png?v=2.96'], 181, 181);
   const glacialBoss = BOSS_SHEETS.find((b) => b.glacial);
   if (glacialBoss) warmImage(glacialBoss.img, glacialBoss.cw, glacialBoss.ch);
   warmImage(DRAGON_ART.img, DRAGON_ART.fw, DRAGON_ART.fh);
@@ -6209,7 +6216,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=2.95"></script>
-<script src="ui.js?v=2.95"></script>
+<script src="items.js?v=2.96"></script>
+<script src="ui.js?v=2.96"></script>
 </body>
 </html>

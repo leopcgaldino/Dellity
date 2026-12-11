@@ -1,0 +1,28 @@
+Sanctuary Seraph — COMPLETE FREE + FREE VFX (elie automata)
+===========================================================
+
+Personagem: Sanctuary Seraph (Aurelia, a Sacerdote).
+Pacote: Sanctuary Seraph COMPLETE FREE + atualização 2026-12-10.
+VFX: Sanctuary Seraph FREE VFX.
+
+Animações usadas:
+Idle, Walk, Death, Gothic Staff Convergence, Seraphic Wingbeat,
+Sunspoke Verdict, The Unbroken Halo e Featherbound Oath.
+A atualização de 2026-12-10 acrescenta Hit, Jump e Sprint.
+A folha do jogo usa a direção leste; o oeste é espelhado.
+
+VFX usados:
+Solar Judgment Sigil, Golden Wing Burst, Featherbound Halo e
+Radiant Halo Pulse (256x256, direção sul).
+
+Licença:
+Commercial and non-commercial use and modifications allowed.
+Credit elie automata. Distribution within finished projects allowed.
+No standalone resale or redistribution of original or modified assets.
+
+Uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais
+ou modificados como assets/pacotes standalone.
+
+Crédito: elie automata.

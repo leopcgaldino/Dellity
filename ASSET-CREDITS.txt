@@ -284,3 +284,17 @@ a elie automata. Distribuição dentro de projetos finalizados permitida.
 Proibido revender, compartilhar ou redistribuir os arquivos originais ou
 modificados como assets/pacotes standalone.
 Texto completo em licenses/elie-studio-vfx.txt.
+
+Sanctuary Seraph — Aurelia (COMPLETE FREE + update 2026-12-10 + VFX)
+--------------------------------------------------------------------
+Pacote completo de elie automata: Idle, Walk, Death, Gothic Staff Convergence,
+Seraphic Wingbeat, Sunspoke Verdict, The Unbroken Halo e Featherbound Oath,
+em 8 direções; a folha do jogo usa a direção leste com espelhamento para oeste.
+A atualização de 2026-12-10 acrescenta Hit, Jump e Sprint.
+VFX separados: Solar Judgment Sigil, Golden Wing Burst, Featherbound Halo e
+Radiant Halo Pulse (256x256, direção sul).
+Licença: uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais ou
+modificados como assets/pacotes standalone.
+Texto completo em licenses/sanctuary-seraph.txt.
