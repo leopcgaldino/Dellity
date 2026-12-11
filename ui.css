@@ -2,7 +2,7 @@
    CASTELO SOMBRIO — UI gótica (landscape / responsiva)
    Arte original inspirada em ARPGs sombrios. Sem dependências.
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+/* Fontes do sistema: sem request externo bloqueante no first paint. */
 
 :root {
   color-scheme: dark;
@@ -77,6 +77,7 @@ body::after {
 }
 button { font: inherit; color: inherit; }
 .hidden { display: none !important; }
+.perf-hud { position: fixed; z-index: 999; left: 6px; top: 6px; max-width: calc(100vw - 12px); padding: 4px 6px; border: 1px solid #6b4931; background: rgba(0, 0, 0, .78); color: #9dffb0; font: 10px/1.3 monospace; white-space: normal; pointer-events: none; }
 #app { position: relative; z-index: 1; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
 /* ---------- brasas / tochas de ambiente ---------- */
@@ -369,8 +370,8 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .boss-bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .stage-speed-btn {
   flex: none;
-  min-width: 42px;
-  height: 32px;
+  min-width: 44px;
+  height: 40px;
   padding: 0 9px;
   border: 1px solid #6d4b33;
   border-radius: 2px;
@@ -1009,14 +1010,14 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .wave-chip strong { font-size: 17px; }
   .wave-sub { display: none; }
   .gold-chip { padding: 0 7px; font-size: 11px; }
-  .icon-btn { width: 32px; height: 32px; }
-  .icon-btn svg { width: 17px; height: 17px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .icon-btn svg { width: 18px; height: 18px; }
   .game-layout { padding: 0; gap: 0; }
   .stage-column { height: 100%; justify-content: center; }
   .stage-frame { height: 100dvh; max-height: none; width: auto; max-width: 100vw; border: 0; box-shadow: none; }
   .stage-frame::before, .stage-frame::after { display: none; }
   .stage-frame .stage-vignette { box-shadow: inset 0 0 50px 10px rgba(0, 0, 0, .8); }
-  .hud-bar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: 96px; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 2px; padding: 2px 5px 6px; background: linear-gradient(180deg, rgba(15, 10, 12, .78), rgba(6, 4, 6, .96)); }
+  .hud-bar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: calc(96px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 2px; padding: 2px 5px calc(6px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(15, 10, 12, .78), rgba(6, 4, 6, .96)); }
   .globe { width: 56px; height: 56px; box-shadow: 0 0 0 3px #0c0707, 0 0 0 4px #6d4b33, 0 0 0 6px #140d09, 0 8px 20px rgba(0, 0, 0, .65), inset 0 0 18px #000; }
   .globe-wrap { gap: 10px; }
   .globe-label { position: relative; z-index: 2; }
@@ -1029,13 +1030,13 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .action-cost { display: none; }
   .action-hints { display: none; }
   .xp-line { height: 9px; }
-  .touch-controls { display: flex; position: fixed; z-index: 45; left: 0; right: 0; bottom: 92px; padding: 0 12px; }
-  .loot-chat { position: fixed; z-index: 35; left: 8px; right: 8px; bottom: 176px; width: auto; max-width: none; height: clamp(92px, 15dvh, 140px); }
+  .touch-controls { display: flex; position: fixed; z-index: 45; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding: 0 max(12px, env(safe-area-inset-left, 0px)) 0 max(12px, env(safe-area-inset-right, 0px)); }
+  .loot-chat { position: fixed; z-index: 35; left: 8px; right: 8px; bottom: calc(176px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; height: clamp(0px, 15dvh, 140px); }
   .loot-chat-head { min-height: 20px; padding: 3px 8px; }
-  .loot-chat-title, .loot-chat-count { font-size: 8px; }
-  .loot-chat-row { min-height: 23px; }
-  .loot-chat-name { font-size: 9px; }
-  .loot-chat-sub, .loot-chat-qty { font-size: 8px; }
+  .loot-chat-title, .loot-chat-count { font-size: 10px; }
+  .loot-chat-row { min-height: 26px; }
+  .loot-chat-name { font-size: 10px; }
+  .loot-chat-sub, .loot-chat-qty { font-size: 10px; }
   .stage-top-overlay { top: 6px; left: 6px; right: 6px; }
   .boss-bar { padding: 4px 7px 5px; }
   .boss-name { font-size: 9px; }
@@ -1125,12 +1126,12 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 }
 @media (max-width: 560px) {
   /* Em telas estreitas o nome da marca empurrava a onda e os botões para fora da tela. */
-  .topbar { padding: 0 8px; gap: 6px; }
+  .topbar { padding: 0 max(8px, env(safe-area-inset-left, 0px)) 0 max(8px, env(safe-area-inset-right, 0px)); gap: 6px; }
   .brand > div { display: none; }
   .brand .skull { display: block; }
   .top-actions { gap: 5px; }
   .gold-chip { min-height: 30px; padding: 0 6px; gap: 5px; }
-  .icon-btn { width: 30px; height: 30px; }
+  .icon-btn { width: 44px; height: 44px; }
   /* Slots maiores e mais fáceis de tocar no celular. */
   .bag-grid.big { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
@@ -1138,10 +1139,10 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .game-layout { height: 100%; }
   .stage-column { justify-content: flex-start; padding-top: 0; }
   .stage-frame { height: auto; width: 100vw; max-height: none; }
-  .loot-chat { height: clamp(92px, calc(100dvh - 176px - 52px - 8px - 87.5vw), 360px); }
-  .hud-bar { min-height: 108px; grid-template-columns: 64px minmax(0, 1fr) 64px; }
+  .loot-chat { height: clamp(0px, calc(100dvh - 176px - 52px - 8px - 87.5vw), 360px); }
+  .hud-bar { min-height: calc(108px + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 64px minmax(0, 1fr) 64px; }
   .globe { width: 54px; height: 54px; }
-  .touch-controls { display: flex; bottom: 116px; }
+  .touch-controls { display: flex; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   .touch-btn { width: 46px; height: 46px; }
   .touch-btn.big { width: 56px; height: 56px; }
   .doll-columns { grid-template-columns: 52px minmax(0, 1fr) 52px; }
@@ -1184,13 +1185,17 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: 46px; min-height: 46px; background: linear-gradient(180deg, rgba(8, 5, 7, .82), rgba(8, 5, 7, .18)); border-bottom: 0; box-shadow: none; }
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: 46px; min-height: 46px; background: none; border-bottom: 0; box-shadow: none; pointer-events: none; grid-template-columns: auto auto 1fr auto; padding: 0 max(8px, env(safe-area-inset-left, 0px)) 0 max(8px, env(safe-area-inset-right, 0px)); }
+  .topbar .brand, .topbar .top-center, .topbar .top-actions { pointer-events: auto; }
+  .topbar .top-center { grid-column: 2; justify-self: start; }
+  .topbar .top-actions { grid-column: 4; }
   .game-layout { height: 100dvh; padding: 0; }
   .stage-column { height: 100dvh; justify-content: flex-start; }
-  .stage-frame { height: calc(100dvh - 96px); width: auto; max-width: 100vw; max-height: none; margin: 0 auto; }
-  .hud-bar { min-height: 96px; height: 96px; }
-  .touch-controls { display: flex; position: fixed; z-index: 46; top: 50%; bottom: auto; left: 0; right: 0; transform: translateY(-50%); padding: 0 10px; }
-  .loot-chat { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(230px, 30vw); height: clamp(84px, 22dvh, 100px); }
+  .stage-frame { height: calc(100dvh - 88px); width: auto; max-width: 100vw; max-height: none; margin: 0 auto; }
+  .hud-bar { min-height: 88px; height: 88px; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .globe { width: 48px; height: 48px; }
+  .touch-controls { display: flex; position: fixed; z-index: 46; top: 50%; bottom: auto; left: 0; right: 0; transform: translateY(-50%); padding: 0 max(10px, env(safe-area-inset-left, 0px)) 0 max(10px, env(safe-area-inset-right, 0px)); }
+  .loot-chat { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(190px, 24vw); height: clamp(84px, 22dvh, 100px); }
   .toasts { top: 54px; bottom: auto; left: auto; right: 10px; margin: 0; width: min(280px, 42vw); }
   .select-screen { padding: 8px; }
   .select-header { margin-bottom: 4px; }
@@ -1237,6 +1242,18 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .bag-body > div:first-child { order: 0; width: auto; min-height: 0; overflow-y: auto; }
   .bag-detail { order: 0; width: auto; min-height: 0 !important; max-height: none; overflow-y: auto; }
   .bag-grid.big { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: none; }
+}
+@media (max-width: 380px) {
+  .icon-btn { width: 42px; height: 42px; }
+  .topbar { gap: 4px; }
+  .touch-controls { padding: 0 4px; }
+  .touch-move, .touch-actions { gap: 2px; }
+  .touch-btn { width: 44px; height: 44px; }
+  .touch-btn.big { width: 48px; height: 48px; }
+  .stage-speed-btn { min-width: 44px; height: 40px; }
+}
+@media (max-width: 360px) {
+  .brand { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
