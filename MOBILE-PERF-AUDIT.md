@@ -369,6 +369,8 @@ Branch `leopcgaldino/perf-mobile` (sem PR aberto):
 - `4985fe0` — perf: lazy load, trim de sprites e caches de VFX sem overdraw (Fase 1–2)
 - `89700bc` — perf: loop 60 Hz com catch-up limitado, log de drops incremental e HUD reutilizado
 - `50b3773` — fix: responsividade mobile em 320×568, paisagem e safe-area
+- `a2d5404` — docs: registra correções, antes/depois e gerador de sprite bounds
+- `3460cde` — docs: ajusta cabeçalho do relatório após as correções
 
 ### 9.5 Pendências estruturais (com próximo passo)
 
