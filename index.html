@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.98">
+<link rel="stylesheet" href="ui.css?v=2.99">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.98 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.99 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -423,6 +423,15 @@ function compactArray(arr, keep) {
 // Escala visual dos campeões em batalha. Os monstros usam a própria escala;
 // este fator mantém os heróis menores que os inimigos comuns.
 const HERO_SCALE = 0.72;
+// Ajuste por personagem para igualar a altura visível de todos os campeões.
+const HERO_FIT = {
+  crimson: 1.098, huntress: 1.509, cyber: 1.185, santuario: 1.252,
+  orc: 1.155, inquisidor: 0.741, magister: 1.139, hierofante: 1.155,
+  guardiao: 1.506, necromante: 0.983, samurai: 0.988, relampago: 0.971,
+  sombrio: 1.111, walker: 1.143, drone: 1.176, glacierbreaker: 0.776,
+  silverstorm: 0.801, chieftain: 0.795, elvenbow: 0.784
+};
+function heroScaleOf(c) { return HERO_SCALE * (HERO_FIT[c.id] || 1); }
 // tags: nome -> [primeiro frame, último frame] dentro da spritesheet (ordem linha a linha)
 // Animações que não existem usam o Idle.
 const CHARS = [
@@ -4481,15 +4490,16 @@ function getHeroFrame(c, fr) {
   if (cached) return cached;
   if (!(c.img.complete && c.img.naturalWidth)) return null;
   const ss = c.ss || 1;
-  const cw = Math.max(1, Math.round(c.fw / ss * HERO_SCALE));
-  const ch = Math.max(1, Math.round(c.fh / ss * HERO_SCALE));
+  const hs = heroScaleOf(c);
+  const cw = Math.max(1, Math.round(c.fw / ss * hs));
+  const ch = Math.max(1, Math.round(c.fh / ss * hs));
   const cv = document.createElement('canvas');
   cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d');
   g.imageSmoothingQuality = 'low';
   const col = fr % c.cols, row = Math.floor(fr / c.cols);
   g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, 0, 0, cw, ch);
-  c._frameW = cw; c._frameH = ch;
+  c._frameW = cw; c._frameH = ch; c._heroScale = hs;
   c._frames[fr] = cv;
   return cv;
 }
@@ -4519,12 +4529,13 @@ function drawFighter(A) {
   const cache = getHeroFrame(c, fr);
   if (!cache) return;
   const ss = c.ss || 1;
+  const hs = c._heroScale || heroScaleOf(c);
   ctx.save();
   ctx.translate(Math.round(A.x), GROUND);
   ctx.scale(A.facing, 1);
   if (A.flash > 0 && A.flash % 2 === 0) ctx.globalAlpha = 0.5;
   ctx.drawImage(cache,
-    -c.footX / ss * HERO_SCALE, -c.footY / ss * HERO_SCALE,
+    -c.footX / ss * hs, -c.footY / ss * hs,
     c._frameW, c._frameH);
   ctx.restore();
 }
@@ -6233,8 +6244,9 @@ function drawPlayer() {
   ctx.scale(P.facing, 1);
   if (P.crouch) ctx.scale(1, 0.72);
   const ss = CUR.ss || 1;   // pixels da planilha por unidade lógica
+  const hs = CUR._heroScale || heroScaleOf(CUR);
   ctx.drawImage(cache,
-                -CUR.footX / ss * HERO_SCALE, -CUR.footY / ss * HERO_SCALE,
+                -CUR.footX / ss * hs, -CUR.footY / ss * hs,
                 CUR._frameW, CUR._frameH);
   ctx.restore();
 }
@@ -6448,7 +6460,7 @@ function warmGameImages() {
 
 
 </script>
-<script src="items.js?v=2.98"></script>
-<script src="ui.js?v=2.98"></script>
+<script src="items.js?v=2.99"></script>
+<script src="ui.js?v=2.99"></script>
 </body>
 </html>
