@@ -357,22 +357,23 @@ function loadMarketBg() {
 }
 const MARKET_NPCS = [
   {
-    name: 'Serafim', short: 'Serafim', role: 'Relíquias e bênçãos',
+    name: 'Serafim, o Forjador', short: 'Serafim', role: 'Forja de relíquias · armas supremas',
     x: 420, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8,
     ax: 125, ay: 182, scale: 1.4, portrait: 'scenes/seraph_portrait.png',
     lines: [
-      'Poções de vida? O fogo também cura, quando bem usado.',
-      'Elixir de Essência: uma chama engarrafada. Beba e sinta o poder.',
-      'Quarenta moedas pela vida. Barato demais para quem não compra.',
-      'Leve uma poção. A noite não perdoa bolsa vazia.',
-      'Bênçãos eu dou de graça. As relíquias custam.'
+      'Cinco matérias, cinco relíquias. Traga o que a noite enterrou.',
+      'Osso, gema, ferro, erva e essência. Nada disso vira arma sozinho.',
+      'A melhor lâmina do reino ainda está dormindo na bigorna.',
+      'Fogo, martelo e paciência. O resto é material.',
+      'A forja não pergunta de onde vem o metal. Só o que ele aguenta.'
     ],
     reacts: {
-      buy: ['{item} é sua. Que a chama o guie.', 'Boa escolha. O fogo reconhece os seus.', 'Guarde com cuidado. Ela morde se cair.'],
-      poor: ['Ouro insuficiente. A fé não paga minhas relíquias.', 'Volte quando a bolsa pesar mais que a consciência.'],
-      full: ['Sua bolsa transborda. Nem uma bênção caberia aí.']
+      craft: ['{item} saiu da bigorna. Poucas armas verão outra noite.', 'A relíquia está pronta. Que o aço reconheça o seu dono.', 'Forjada com as cinco matérias. Agora ela pertence a você.'],
+      missing: ['Faltam {n} de {material}. A bigorna não inventa metal.', 'Traga mais {material}. Relíquias não nascem do nada.'],
+      poor: ['Ouro insuficiente. Até relíquias têm preço.', 'Volte quando a bolsa pesar mais que a consciência.'],
+      full: ['Sua bolsa transborda. Nem uma relíquia caberia aí.']
     },
-    actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }]
+    actions: CRAFT_RECIPES.map((r) => ({ label: r.name, act: 'craft', key: r.key, cost: r.gold }))
   },
   {
     name: 'Bode Viajante', short: 'Bode', role: 'Mantimentos da estrada',
@@ -394,23 +395,29 @@ const MARKET_NPCS = [
     actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }]
   },
   {
-    name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto',
+    name: 'Mestre da Caravana', short: 'Caravana', role: 'Matérias-primas das cinco rotas',
     x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
     ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png',
     lines: [
-      'O deserto cobra caro, mas traz coisas que a noite não tem.',
+      'Osso, ferro, erva, gema e essência. A forja do Serafim precisa dos cinco.',
+      'Minério escuro das montanhas. Vinte moedas a peça.',
+      'Osso antigo, direto dos campos de batalha. Não pergunte de quem.',
+      'Erva sombria colhida antes do amanhecer. Dezoito moedas.',
       'Gema do sul, pura. Sessenta moedas e ela é sua.',
-      'Essência arcana, colhida nas tempestades. Vale cada moeda.',
-      'Rotas seguras custam caro. A mercadoria também.',
-      'Compre agora. Amanhã a caravana parte e o preço sobe.',
-      'Tudo o que vê veio de além das dunas. Nada foi barato.'
+      'Essência arcana, colhida nas tempestades. Vale cada moeda.'
     ],
     reacts: {
       buy: ['{item}, direto das dunas. Bom negócio.', 'Fechado. Que dure até o próximo oásis.', 'A caravana agradece.'],
       poor: ['Ouro insuficiente. O deserto não faz fiado.', 'Volte quando puder pagar o preço da areia.'],
       full: ['Sem espaço na bolsa. Nem uma gema cabe.']
     },
-    actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }]
+    actions: [
+      { label: 'Comprar osso antigo · 12 ouro', act: 'material', key: 'bone', cost: 12 },
+      { label: 'Comprar minério de ferro · 20 ouro', act: 'material', key: 'ore', cost: 20 },
+      { label: 'Comprar erva sombria · 18 ouro', act: 'material', key: 'herb', cost: 18 },
+      { label: 'Comprar gema infernal · 60 ouro', act: 'material', key: 'gem', cost: 60 },
+      { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }
+    ]
   },
   {
     name: 'Ugor, o Alquimista', short: 'Ugor', role: 'Poções, elixires e ervas',
@@ -467,12 +474,14 @@ function marketPickLine(npc, key, fallback) {
   npc[key + 'Last'] = i;
   return arr[i];
 }
-function marketReaction(kind, item) {
+function marketReaction(kind, item, vars) {
   const npc = MARKET.selected;
   const arr = (npc && npc.reacts && npc.reacts[kind]) || [];
   let line = arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
-  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : '{item} comprado.';
-  return line.replace('{item}', item || 'O item');
+  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : kind === 'missing' ? 'Faltam materiais para a forja.' : '{item} comprado.';
+  let out = line.replace('{item}', item || 'O item');
+  for (const [key, value] of Object.entries(vars || {})) out = out.split('{' + key + '}').join(String(value));
+  return out;
 }
 
 function marketNpcAt(x, y) {
@@ -543,8 +552,40 @@ function marketCharacterRow(a) {
     </div>
   </div>`;
 }
+function marketCraftRow(a) {
+  const r = CRAFT_RECIPES.find((x) => x.key === a.key);
+  if (!r) return '';
+  const mat = makeMaterial(r.material);
+  const have = bagQtyOf(mat.key);
+  const stats = craftWeaponStats(r);
+  const level = craftWeaponLevel();
+  const matOk = have >= r.qty;
+  const goldOk = GOLD >= r.gold;
+  const ok = matOk && goldOk;
+  const statLine = Object.entries(stats)
+    .filter(([, value]) => value)
+    .map(([key, value]) => itemStatLabel(key, value))
+    .join(' · ');
+  return `<div class="shop-item shop-craft ${ok ? 'ready' : ''}">
+    <span class="shop-item-icon">${iconMarkup(r.icon)}</span>
+    <div class="shop-item-info">
+      <div class="shop-item-name rarity-mythic">${esc(r.name)}</div>
+      <div class="shop-item-sub">Mítico · Arma forjada · Nível ${level}</div>
+      <div class="shop-craft-stats">${statLine}</div>
+      <div class="shop-craft-req">
+        <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(mat.name)} ${have}/${r.qty}</span>
+        <span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${r.gold} ouro</span>
+      </div>
+      <div class="shop-item-flavor">${esc(r.flavor)}</div>
+    </div>
+    <div class="shop-item-buy">
+      <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>FORJAR</button>
+    </div>
+  </div>`;
+}
 function marketShopRow(a) {
   if (a.act === 'character') return marketCharacterRow(a);
+  if (a.act === 'craft') return marketCraftRow(a);
   const item = marketActionItem(a);
   const name = item ? item.name : a.label;
   const effect = item ? itemEffectText(item) : '';
@@ -613,6 +654,33 @@ function marketBuyMaterial(key, cost) {
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
   marketSay(marketReaction('buy', mat.name));
+}
+function marketCraft(key) {
+  const recipe = CRAFT_RECIPES.find((r) => r.key === key);
+  if (!recipe) return;
+  const mat = makeMaterial(recipe.material);
+  const have = bagQtyOf(mat.key);
+  if (GOLD < recipe.gold) { marketSay(marketReaction('poor')); return; }
+  if (have < recipe.qty) {
+    marketSay(marketReaction('missing', null, { n: recipe.qty - have, material: mat.name }));
+    return;
+  }
+  if (!removeBagQty(mat.key, recipe.qty)) {
+    marketSay(marketReaction('missing', null, { n: recipe.qty, material: mat.name }));
+    return;
+  }
+  const weapon = makeCraftedWeapon(recipe);
+  addToBag(weapon, 1);
+  BAG_NEW = true;
+  GOLD -= recipe.gold;
+  markSave();
+  updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('craft', weapon.name));
+  if (typeof showToast === 'function') showToast('Relíquia forjada', `${weapon.name} · Nível ${weapon.ilvl}`, weapon.icon, 'mythic');
 }
 function marketBuyCharacter(id, cost) {
   const c = CHARS.find((ch) => ch.id === id);
@@ -2012,6 +2080,7 @@ function bindEvents() {
     if (act === 'potion') { marketBuyPotion(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'food') { marketBuyFood(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'material') { marketBuyMaterial(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'craft') { marketCraft(btn.dataset.marketKey); return; }
     if (act === 'character') { marketBuyCharacter(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
   });

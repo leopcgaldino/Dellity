@@ -56,6 +56,14 @@ O AGRO é aplicado por uma habilidade de cada tanque: **Santuário de Ferro** (M
 
 A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros priorizam cura, guerreiros alternam reforço e ataque, personagens de dano gastam a recarga em golpes e magos preferem a maior habilidade de área quando há dois ou mais monstros. As magias de área dos magos usam caixas de acerto mais largas e dados maiores (até 4d10).
 
+## Forja de relíquias
+- **Serafim, o Forjador** troca as poções pela forja das melhores armas do jogo.
+- São cinco receitas, uma para cada matéria-prima: **Osso Antigo**, **Gema Infernal**, **Minério de Ferro**, **Erva Sombria** e **Essência Arcana**.
+- Cada relíquia é uma arma mítica com atributos próprios: **Cetro do Ossuário Eterno** (osso), **Lâmina do Eclipse Rubro** (gema), **Carrasco da Forja Negra** (ferro), **Presa da Última Primavera** (erva) e **Arco da Estrela Morta** (essência).
+- O nível da arma acompanha a onda atual: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
+- O **Mestre da Caravana** vende as cinco matérias-primas; **Ugor** continua com poções, elixires e erva sombria.
+- As receitas exigem material e ouro; a linha fica desabilitada até os dois requisitos serem atendidos.
+
 ## Conta e autenticação
 - Login **opcional** com Google.
 - Convidado: joga e salva em `localStorage` normalmente.

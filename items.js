@@ -180,6 +180,78 @@ const BASES = [
   { key: 'bracelete_ouro', name: 'Bracelete Dourado', slot: 'bracelet', icon: 'icons/bracelet_gold.png', stats: { def: 3, cdr: 2 }, legendary: 'Bracelete do Rei', mythic: 'Bracelete do Rei', flavor: 'O ouro escureceu com o sangue dos juramentos.' }
 ];
 
+// ===== Forja de relíquias =====
+// Cinco receitas, uma para cada matéria-prima do jogo. O nível da arma
+// acompanha a jornada, então uma nova forja sempre produz uma versão melhor.
+const CRAFT_RECIPES = [
+  {
+    key: 'forja_osso', material: 'bone', qty: 12, gold: 2800,
+    name: 'Cetro do Ossuário Eterno', icon: 'icons/weapon_staff_mythic.png?v=2.56',
+    flavor: 'O osso do primeiro rei ainda lembra o peso da coroa.',
+    stats: { atk: 22, dmg: 30, cdr: 18, crit: 8, hp: 40 }
+  },
+  {
+    key: 'forja_gema', material: 'gem', qty: 8, gold: 4500,
+    name: 'Lâmina do Eclipse Rubro', icon: 'icons/weapon_sword_mythic.png?v=2.56',
+    flavor: 'A gema foi lapidada com o último suspiro de um eclipse.',
+    stats: { atk: 34, dmg: 26, crit: 18, agi: 10, cdr: 8 }
+  },
+  {
+    key: 'forja_ferro', material: 'ore', qty: 15, gold: 3200,
+    name: 'Carrasco da Forja Negra', icon: 'icons/weapon_axe_mythic.png?v=2.56',
+    flavor: 'Ferro das cinco rotas, temperado no sangue da caravana.',
+    stats: { atk: 38, dmg: 20, def: 14, hp: 90, crit: 8 }
+  },
+  {
+    key: 'forja_erva', material: 'herb', qty: 12, gold: 3000,
+    name: 'Presa da Última Primavera', icon: 'icons/weapon_dagger_mythic.png?v=2.56',
+    flavor: 'A lâmina foi banhada em erva sombria até sonhar com a primavera.',
+    stats: { atk: 26, dmg: 26, crit: 24, agi: 14, leech: 10 }
+  },
+  {
+    key: 'forja_essencia', material: 'essence', qty: 10, gold: 4200,
+    name: 'Arco da Estrela Morta', icon: 'icons/weapon_bow_mythic.png?v=2.56',
+    flavor: 'A corda é um fio de essência. A flecha, uma estrela que já morreu.',
+    stats: { atk: 30, dmg: 28, crit: 16, cdr: 14, agi: 10 }
+  }
+];
+function craftWeaponLevel() {
+  const ativo = typeof RUN_ACTIVE !== 'undefined' && RUN_ACTIVE;
+  const wave = typeof WAVE === 'number' ? WAVE : 1;
+  return Math.max(15, Math.round((ativo ? Math.max(1, wave) : 1) + 5));
+}
+function craftWeaponStats(recipe, level = craftWeaponLevel()) {
+  const flat = 1 + Math.max(0, level - 15) * 0.05;
+  const pct = 1 + Math.max(0, level - 15) * 0.02;
+  const stats = {};
+  for (const [k, v] of Object.entries((recipe && recipe.stats) || {})) {
+    const mult = k === 'atk' || k === 'hp' ? flat : pct;
+    stats[k] = Math.max(1, Math.round(v * mult));
+  }
+  return stats;
+}
+function makeCraftedWeapon(recipe) {
+  const level = craftWeaponLevel();
+  return {
+    uid: uidItem('forja'),
+    key: recipe.key,
+    baseKey: recipe.key,
+    name: recipe.name,
+    baseName: recipe.name,
+    slot: 'weapon',
+    group: 'weapon',
+    type: 'equipment',
+    icon: recipe.icon,
+    rarity: 'mythic',
+    ilvl: level,
+    stats: craftWeaponStats(recipe, level),
+    flavor: recipe.flavor,
+    value: Math.round(recipe.gold * 0.6),
+    crafted: true,
+    recipeKey: recipe.key
+  };
+}
+
 function baseGroup(base) {
   if (['ring', 'amulet', 'earring', 'bracelet'].includes(base.slot)) return 'accessory';
   if (base.slot === 'offhand') return 'offhand';
@@ -273,7 +345,7 @@ const makePotion = (kind = 'health') => {
 };
 const makeMaterial = (kind = 'bone') => {
   const defs = {
-    bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png?v=2.55', value: 8, flavor: 'Material de artesanato. Ainda não há um ferreiro para usá-lo.' },
+    bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png?v=2.55', value: 8, flavor: 'Osso denso, usado pela forja de relíquias do Serafim.' },
     gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
     ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png?v=2.55', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
     herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png?v=2.55', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
@@ -392,7 +464,10 @@ function itemSignature(item) {
 function bagStackKey(item) {
   if (!item) return '';
   if (item.type !== 'equipment') return 'item:' + item.key;
-  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '');
+  // Relíquias forjadas em níveis diferentes não podem virar a mesma pilha:
+  // a versão mais forte seria perdida ao equipar.
+  const forja = item.crafted ? ':forja:' + (item.ilvl || 1) : '';
+  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '') + forja;
 }
 function pickBaseForBias(bias) {
   const list = Array.isArray(bias) && bias.length ? bias : null;
@@ -669,6 +744,19 @@ function removeFromBag(idx, qty = 1) {
   if (slot.qty <= 0) BAG[idx] = null;
   markSave();
   return true;
+}
+// Remove uma quantidade de qualquer material/item espalhado em pilhas.
+function removeBagQty(key, qty = 1) {
+  let left = Math.max(0, Math.floor(Number(qty) || 0));
+  if (!left) return true;
+  for (let i = 0; i < BAG.length && left > 0; i++) {
+    const slot = BAG[i];
+    if (!slot || !slot.item || slot.item.key !== key) continue;
+    const take = Math.min(left, Math.max(1, Math.floor(Number(slot.qty) || 1)));
+    removeFromBag(i, take);
+    left -= take;
+  }
+  return left === 0;
 }
 function bagFindItem(key) {
   return BAG.findIndex((s) => s && s.item.key === key);
