@@ -18,18 +18,23 @@
   box-shadow: 0 0 0 1px #000, 0 12px 40px rgba(0, 0, 0, .6);
   border-radius: 6px;
   text-align: center;
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .cp-kicker { font-family: var(--font-title); font-size: 11px; letter-spacing: .22em; color: #c9a25e; }
 .cp-title { font-family: var(--font-title); font-size: 18px; letter-spacing: .08em; color: #f3e7cf; }
 .cp-row { display: flex; gap: 10px; justify-content: center; align-items: flex-start; width: 100%; }
 
-/* Cada carta é uma caixa com a proporção do sprite (179 × 263). A carta ocupa o centro dela. */
+/* Cada carta usa a proporção da arte de frente (238 × 331). O sprite de virada é
+   esticado para preencher esse quadro e a arte de frente assume o quadro inteiro. */
 .cp-card {
   all: unset;
   display: block;
   position: relative;
-  flex: 0 1 118px;
-  aspect-ratio: 179 / 263;
+  flex: 1 1 0;
+  max-width: 128px;
+  aspect-ratio: 238 / 331;
   container-type: inline-size;
   cursor: pointer;
 }
@@ -39,7 +44,7 @@
 
 /* Frame atual do sprite. Verso estático até a escolha; depois, quadros do Card Maker. */
 .cp-flip {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 0;
   background-repeat: no-repeat;
   background-size: 100% 100%;
   background-position: 0 0;
@@ -47,9 +52,23 @@
 }
 .cp-flip.is-sprite { background-size: 800% 300%; }
 
-/* Posição da carta dentro da caixa (no sprite: x 9,5% · largura 80,4% · topo 18,3% · altura 73%) */
+/* Arte de frente: só é preenchida e revelada na carta escolhida. */
+.cp-front {
+  position: absolute; inset: 0; z-index: 1;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: center;
+  opacity: 0;
+  transform: scale(.94);
+  transition: opacity .26s ease, transform .34s cubic-bezier(.2, .9, .25, 1.15);
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .5));
+  pointer-events: none;
+}
+.cp-card.is-revealed .cp-front { opacity: 1; transform: scale(1); }
+
+/* Posição do texto dentro da arte de frente, respeitando a moldura da carta. */
 .cp-label {
-  position: absolute; left: 9.5%; width: 80.4%; bottom: 8.7%;
+  position: absolute; left: 4.2%; width: 91.6%; bottom: 3.8%; z-index: 2;
   display: flex; flex-direction: column; gap: 2px;
   padding: 6cqw 3cqw 5cqw;
   background: linear-gradient(180deg, rgba(8, 6, 10, 0) 0%, rgba(8, 6, 10, .92) 30%, rgba(8, 6, 10, .96) 100%);
@@ -62,18 +81,31 @@
 /* Texto com contorno: separa bem as palavras da arte */
 .cp-name {
   font-family: var(--font-title); font-size: 9.5cqw; line-height: 1.1; color: #fff7e0;
-  font-weight: 700; letter-spacing: .03em;
+  font-weight: 700; letter-spacing: .02em;
+  text-wrap: balance;
   -webkit-text-stroke: 2.5px #000; paint-order: stroke fill;
   text-shadow: 0 2px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
 }
 .cp-desc {
   font-family: var(--font-body); font-size: 7.6cqw; line-height: 1.2; color: #ffd75e; font-weight: 700;
+  text-wrap: balance;
   -webkit-text-stroke: 2px #000; paint-order: stroke fill;
   text-shadow: 0 2px 0 #000, 0 -1px 0 #000, 1px 0 0 #000, -1px 0 0 #000;
 }
 
 .cp-result { min-height: 40px; font-size: 13px; line-height: 1.35; color: #e8dcc2; max-width: 380px; }
 .cp-continue { min-width: 180px; }
+@media (max-width: 520px) {
+  .card-pick { padding: 10px; }
+  .cp-panel { padding: 16px 10px 14px; gap: 10px; }
+  .cp-row { gap: 6px; }
+  .cp-title { font-size: 17px; }
+  .cp-result { font-size: 12px; }
+}
+@media (max-height: 560px) {
+  .card-pick { align-items: flex-start; padding: 8px; }
+  .cp-panel { margin: auto 0; }
+}
 
 /* ---------- HUD superior: efeitos ativos ---------- */
 .card-hud {

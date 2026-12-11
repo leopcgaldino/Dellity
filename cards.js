@@ -8,6 +8,8 @@
    têm o sprite carregado, então a arte delas não aparece na rede nem na tela.
    Positivas: efeitos temporários ou cura. Medianas: itens de raridade
    aleatória. Negativas: penalidades temporárias ou perda de vida.
+   O sorteio usa um baralho embaralhado e bloqueia as últimas escolhas para
+   não repetir a mesma carta em rodadas seguidas.
    ========================================================================= */
 
 // Verso único (frame 0 do sprite, sem arte de frente). Gerado pelo Card Maker.
@@ -60,6 +62,12 @@ const CARD_DEFS = [
 let CARD_PICK = null;   // { wave, options, chosen, el, busy }
 let CARD_FX = [];       // { id, name, img, cat, desc, kind, mul, waves }
 
+// Baralho rotativo: todas as cartas são sorteadas antes de repetirem. As últimas
+// escolhas ficam bloqueadas por algumas rodadas para nunca virem em sequência.
+const CARD_RECENT_LIMIT = 3;
+let CARD_DECK = [];
+let CARD_RECENT = [];
+
 const cardPickOpen = () => !!CARD_PICK;
 
 // Multiplicador de um atributo somando todos os efeitos de cartas ativos
@@ -69,10 +77,34 @@ function cardMul(kind) {
   return m;
 }
 
+function shuffleCardDeck() {
+  CARD_DECK = CARD_DEFS.slice();
+  for (let i = CARD_DECK.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [CARD_DECK[i], CARD_DECK[j]] = [CARD_DECK[j], CARD_DECK[i]];
+  }
+}
+
+function rememberCardPick(id) {
+  CARD_RECENT.push(id);
+  while (CARD_RECENT.length > CARD_RECENT_LIMIT) CARD_RECENT.shift();
+}
+
 function pickCards(n) {
-  const pool = CARD_DEFS.slice();
   const out = [];
-  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const blocked = new Set(CARD_RECENT);
+  // Evita travar quando o baralho acaba e as cartas recentes estão bloqueadas.
+  for (let guard = 0; guard < 500 && out.length < n; guard++) {
+    if (!CARD_DECK.length) shuffleCardDeck();
+    let idx = CARD_DECK.findIndex((d) => !blocked.has(d.id) && !out.some((o) => o.id === d.id));
+    if (idx < 0) {
+      // Libera a carta mais antiga do histórico e tenta novamente.
+      if (blocked.size) { blocked.delete(CARD_RECENT.find((id) => blocked.has(id))); continue; }
+      idx = CARD_DECK.findIndex((d) => !out.some((o) => o.id === d.id));
+      if (idx < 0) break;
+    }
+    out.push(CARD_DECK.splice(idx, 1)[0]);
+  }
   return out;
 }
 
@@ -98,6 +130,7 @@ function openCardPick(wave) {
         ${options.map((_, i) => `
           <button type="button" class="cp-card" data-idx="${i}" aria-label="Carta ${i + 1}, virada para baixo">
             <span class="cp-flip" style="background-image:url('${CARD_VERSO_IMG}')"></span>
+            <span class="cp-front"></span>
             <span class="cp-label"></span>
           </button>`).join('')}
       </div>
@@ -115,8 +148,12 @@ function chooseCard(i) {
   if (!CARD_PICK || CARD_PICK.chosen >= 0) return;
   const def = CARD_PICK.options[i];
   CARD_PICK.chosen = i;
+  rememberCardPick(def.id);   // a escolha não volta nas próximas rodadas
   const cards = CARD_PICK.el.querySelectorAll('.cp-card');
   const btn = cards[i];
+  // Só a arte da carta escolhida é carregada; as outras seguem viradas.
+  const front = btn.querySelector('.cp-front');
+  if (front) front.style.backgroundImage = `url('${def.img}')`;
   cards.forEach((b, k) => {
     b.disabled = true;
     if (k !== i) b.classList.add('is-dim');
@@ -132,6 +169,7 @@ function chooseCard(i) {
 }
 
 // Toca os 24 quadros do sprite do Card Maker. O quadro 0 é o verso, igual ao estado inicial.
+// A arte de frente só entra no DOM/na rede depois que a escolha é feita.
 function playCardFlip(btn, def, onDone) {
   const flip = btn.querySelector('.cp-flip');
   const src = cardFlipSrc(def);
@@ -214,6 +252,8 @@ function onCardWaveStart() {
 
 function resetCardRun() {
   CARD_FX = [];
+  CARD_DECK = [];
+  CARD_RECENT = [];
   if (CARD_PICK) { CARD_PICK.el.remove(); CARD_PICK = null; }
   renderCardHud();
 }
