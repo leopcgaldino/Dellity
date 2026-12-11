@@ -211,3 +211,76 @@ Interface
 ---------
 Arte, CSS e ornamentos originais do projeto.
 Fontes: Cinzel & Cormorant Garamond.
+
+Frozen Dominion Pack / Northern Gothic War Chieftain / Glacial Heart
+---------------------------------------------------------------------
+Kaldr (Glacierbreaker Knight), Sigrun (Silverstorm Frost Defender),
+Skarde (Northern Gothic War Chieftain), Coração Glacial (BOSS IX) e os
+VFX de gelo (Absolute Zero, Crystal Aegis Ward, Glacial Stomp Frostshock,
+Winter Sovereign's Command, Crown of the Endless Winter, Wolfblood Frost
+Oath e o lobo de gelo) - elie automata.
+Licença: uso comercial e não comercial e modificações permitidos, com
+crédito a elie automata. Distribuição dentro de projetos finalizados
+permitida. Proibido revender, compartilhar ou redistribuir os arquivos
+originais ou modificados como assets/pacotes standalone.
+Fontes: https://eliegs.com · support: teecozylife@gmail.com
+Textos completos em licenses/frozen-dominion.txt e
+licenses/glacial-heart.txt.
+
+Dragão do portal
+----------------
+Sequência de 16 quadros (portal flamejante, dragão saindo, jato de fogo no
+chão e retorno ao portal), arte fornecida pelo usuário no pacote
+sprites_dragao_e_demonio_pixel_art-v2.zip. Usada como evento de fogo do
+cenário: o dragão ocupa um dos lados da arena e os monstros passam a sair
+somente pelo portal do lado oposto.
+
+Elven Bow Scout (Lirael, a Arqueira Élfica)
+-------------------------------------------
+Personagem do Elven Bow Scout - 100% FREE COMPLETE (atualização de animação:
+Idle_Fighting, Sprint, Jump e Hit) e do Verdant Wilds Pack - FREE, de
+elie automata. Usadas as ações Idle, Walk, Sprint, Jump, Hit, Death,
+Idle_Fighting, Shoot_Arrow, Leaf_Vortex e Wind_Dash, na direção leste.
+As habilidades Piercing Arrow, Wind Dash, Leaf Vortex e Keen Sight seguem a
+prancha "Dual Skill Set"; os ícones foram recortados dessa mesma prancha.
+Licença: uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais ou
+modificados como assets/pacotes standalone.
+Texto completo em licenses/elven-bow-scout.txt.
+
+Ironclad Inquisitor — COMPLETE FREE (Malachar)
+----------------------------------------------
+Atualização do personagem já existente com o pacote completo de elie automata:
+Idle, Walk, Sprint, Jump, Death, Basic_Attack, Basic_Attack_2,
+Judgment_Slam, Zealots_Blessing e Iron_Sanctuary, na direção leste.
+As três artes de habilidade foram remapeadas: Julgamento de Ferro usa
+Judgment_Slam, Bênção do Zelote usa Zealots_Blessing e Santuário de Ferro usa
+Iron_Sanctuary; Martelo da Fé usa Basic_Attack_2.
+Licença: uso comercial e pessoal em jogos permitido, com crédito a elie
+automata. Modificações para uso no jogo permitidas. Proibido revender,
+compartilhar ou redistribuir os arquivos originais/modificados como assets
+ou pacotes standalone. Proibido usar a arte para NFTs/blockchain.
+Texto completo em licenses/ironclad-inquisitor.txt.
+
+Elie Studio - Free VFX Gift Collection
+--------------------------------------
+VFX adicionais ativados para personagens do Elie que ainda não tinham efeito
+visual próprio no jogo:
+- Cyberpunk Sword Huntress: Polarity Control e Evasion Decoy;
+- Lightning Academy Magister: Distant Target, Defensive Counter, Defensive
+  Buff, Area Ultimate, Outward Projectiles e Stationary Area;
+- Quadrupedal Recon Drone: Recon Sensor Calibration e Surveillance Dominion
+  Array;
+- Hooded Rogue Assassin (Crimson): Umbral Gravebind, Venomshade Miasma e
+  Veil of the Forgotten;
+- Abyssal Voidcaller (Hierofante): Grasp of the Outer Void, Singularity Void
+  Well, Umbral Shroud e Reality Rend.
+Também já estavam ativos os VFX de Cyberpunk Street Assassin, Sanctuary
+Seraph, Glacial Heart, Silverstorm Frost Defender, Northern Gothic War
+Chieftain e o Reality Rend dos portais de surgimento.
+Licença: uso comercial e não comercial e modificações permitidos, com crédito
+a elie automata. Distribuição dentro de projetos finalizados permitida.
+Proibido revender, compartilhar ou redistribuir os arquivos originais ou
+modificados como assets/pacotes standalone.
+Texto completo em licenses/elie-studio-vfx.txt.

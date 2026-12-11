@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.88">
+<link rel="stylesheet" href="ui.css?v=2.93">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.88 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.93 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -340,10 +340,16 @@
       <div class="credits-line"><span>Combat Walker e Recon Drone</span><b>elie automata</b></div>
       <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Ironclad Inquisitor — Malachar (animações completas)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Morvane, o Arconte do Vazio (Necromante)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Kael, o Anjo Samurai Caído (Samurai)</span><b>arte gerada no PixelLab a partir da referência do usuário</b></div>
       <div class="credits-line"><span>Samurai Relâmpago e Samurai Sombrio</span><b>arte gerada no PixelLab</b></div>
+      <div class="credits-line"><span>Frozen Dominion Pack — Kaldr, Sigrun e Skarde</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Coração Glacial (BOSS IX) e VFX de gelo</span><b>elie automata</b></div>
+      <div class="credits-line"><span>Dragão do portal (evento de fogo)</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Elven Bow Scout — Lirael, a Arqueira Élfica</span><b>elie automata · Verdant Wilds Pack</b></div>
       <div class="credits-line"><span>Efeitos de cenário (PVFX Foundry)</span><b>VFX from PVFX Foundry by Studio Deimos · CC0</b></div>
+      <div class="credits-line"><span>VFX extras — Huntress, Magister, Drone, Crimson e Hierofante</span><b>Elie Studio · Free VFX Gift Collection</b></div>
       <div class="credits-line"><span>Caranguejo Obsidiano (BOSS III)</span><b>Obsidian Crab · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
@@ -659,7 +665,7 @@ CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
-  const url = src + '?v=2.88';   // renova os retratos em cache (Relâmpago/Sombrio mudaram)
+  const url = src + '?v=2.93';   // renova os retratos e VFX em cache
   if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
@@ -6119,7 +6125,7 @@ function render(t) {
 
 
 </script>
-<script src="items.js?v=2.88"></script>
-<script src="ui.js?v=2.88"></script>
+<script src="items.js?v=2.93"></script>
+<script src="ui.js?v=2.93"></script>
 </body>
 </html>
