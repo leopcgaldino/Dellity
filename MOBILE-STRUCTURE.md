@@ -66,7 +66,10 @@ auth.js                login Google, perfil e sincronização
 firestore.rules        regras de segurança
 manifest.webmanifest   instalação PWA
 sw.js                  cache offline de produção
-pwa-192.png/512.png    ícones instaláveis
+favicon.png            ícone da aba
+apple-touch-icon.png   ícone iOS (fundo escuro)
+pwa-192/512.png        ícones instaláveis (fundo transparente)
+pwa-maskable-512.png   ícone maskable Android (fundo escuro)
 ```
 
 ## Contrato de save
@@ -130,6 +133,7 @@ Sem esses passos, o botão de login exibe “Login Google ainda não configurado
 
 ## PWA / mobile
 - `manifest.webmanifest` declara nome, ícone, tema e `display: standalone` em retrato.
+- Ícones: `pwa-192.png`, `pwa-512.png` (transparentes), `pwa-maskable-512.png` (fundo escuro, área segura) e `apple-touch-icon.png` (opaco para iOS).
 - `sw.js` guarda o shell e os assets visitados para abrir offline em produção.
 - O service worker **não** é registrado em localhost/127.0.0.1.
 - Ao publicar uma nova versão, atualize o `CACHE` do `sw.js` e as versões de CSS/JS no `index.html`.
