@@ -64,6 +64,11 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - O **Mestre da Caravana** vende as cinco matérias-primas; **Ugor** continua com poções, elixires e erva sombria.
 - As receitas exigem material e ouro; a linha fica desabilitada até os dois requisitos serem atendidos.
 
+## Cartas de onda
+- São **15 cartas únicas**, cinco positivas, cinco medianas e cinco negativas.
+- Nenhuma carta repete a habilidade de outra: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração, perda de vida e perda de essência.
+- O baralho gira sem repetir a última escolha e cada onda oferece três cartas distintas.
+
 ## Conta e autenticação
 - Login **opcional** com Google.
 - Convidado: joga e salva em `localStorage` normalmente.

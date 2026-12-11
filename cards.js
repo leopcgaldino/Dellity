@@ -6,9 +6,10 @@
    O jogador escolhe uma: só ela é revelada, com a animação de virada do
    Card Maker (24 quadros, cards/flip/<carta>.webp). As outras duas nunca
    têm o sprite carregado, então a arte delas não aparece na rede nem na tela.
-   Positivas: efeitos temporários ou cura. Medianas: itens de raridade
-   aleatória. Negativas: penalidades temporárias ou perda de vida.
-   O sorteio usa um baralho embaralhado e bloqueia as últimas escolhas para
+   São 15 cartas únicas, cinco por categoria:
+   positivas (bônus, cura ou ouro), medianas (itens e utilidades) e
+   negativas (penalidades, perda de vida ou de essência). Cada carta tem uma
+   habilidade própria; o baralho embaralhado bloqueia as últimas escolhas para
    não repetir a mesma carta em rodadas seguidas.
    ========================================================================= */
 
@@ -17,45 +18,31 @@ const CARD_VERSO_IMG = 'cards/flip/verso.webp';
 // Sprite da virada: 24 quadros em grade de 8 colunas × 3 linhas, 1,1 s (FLIP_SECONDS do Card Maker)
 const CARD_FLIP_FRAMES = 24, CARD_FLIP_COLS = 8, CARD_FLIP_ROWS = 3, CARD_FLIP_MS = 1100;
 
-// fx.type: 'mul' (multiplicador temporário), 'heal' (cura instantânea),
-// 'hurt' (perda instantânea, nunca mata a equipe), 'item' (itens aleatórios).
+// fx.type: 'mul' (buff/debuff temporário), 'regen' (cura por onda),
+// 'heal' (cura imediata), 'hurt' (perda imediata, nunca mata a equipe),
+// 'gold', 'essence', 'cooldown', 'skill' e 'item' (recompensas instantâneas).
 // Para 'mul': kind = dmg | def | agi. Em def, mul < 1 é bom (sofre menos dano).
 const CARD_DEFS = [
-  // ----- positivas -----
-  { id: 'amanhecer',       cat: 'pos', img: 'cards/pos_01_amanhecer.png',      name: 'Amanhecer',       desc: 'Dano da equipe +15%',         fx: { type: 'mul', kind: 'dmg', mul: 1.15, waves: 2 } },
-  { id: 'bau_tesouro',     cat: 'pos', img: 'cards/pos_02_bau_tesouro.png',    name: 'Baú de Tesouro',  desc: 'Restaura 20% da vida',        fx: { type: 'heal', frac: 0.20 } },
-  { id: 'coracao_alado',   cat: 'pos', img: 'cards/pos_03_coracao_alado.png',  name: 'Coração Alado',   desc: 'Sofre 20% menos dano',        fx: { type: 'mul', kind: 'def', mul: 0.80, waves: 2 } },
-  { id: 'trevo',           cat: 'pos', img: 'cards/pos_04_trevo.png',          name: 'Trevo da Sorte',  desc: 'Agilidade da equipe +20%',    fx: { type: 'mul', kind: 'agi', mul: 1.20, waves: 2 } },
-  { id: 'trofeu',          cat: 'pos', img: 'cards/pos_05_trofeu.png',         name: 'Troféu Dourado',  desc: 'Dano da equipe +25%',         fx: { type: 'mul', kind: 'dmg', mul: 1.25, waves: 1 } },
-  { id: 'fenix',           cat: 'pos', img: 'cards/pos_06_fenix.png',          name: 'Fênix',           desc: 'Restaura 40% da vida',        fx: { type: 'heal', frac: 0.40 } },
-  { id: 'cornucopia',      cat: 'pos', img: 'cards/pos_07_cornucopia.png',     name: 'Cornucópia',      desc: 'Sofre 15% menos dano',        fx: { type: 'mul', kind: 'def', mul: 0.85, waves: 2 } },
-  { id: 'fonte',           cat: 'pos', img: 'cards/pos_08_fonte.png',          name: 'Fonte Mágica',    desc: 'Restaura 25% da vida',        fx: { type: 'heal', frac: 0.25 } },
-  { id: 'estrela_cadente', cat: 'pos', img: 'cards/pos_09_estrela_cadente.png', name: 'Estrela Cadente', desc: 'Agilidade da equipe +30%',   fx: { type: 'mul', kind: 'agi', mul: 1.30, waves: 1 } },
-  { id: 'flor_dourada',    cat: 'pos', img: 'cards/pos_10_flor_dourada.png',   name: 'Flor Dourada',    desc: 'Dano da equipe +10%',         fx: { type: 'mul', kind: 'dmg', mul: 1.10, waves: 3 } },
+  // ----- positivas (5) -----
+  { id: 'amanhecer',     cat: 'pos', img: 'cards/pos_01_amanhecer.png',     name: 'Amanhecer',      desc: 'Dano da equipe +20%',          fx: { type: 'mul', kind: 'dmg', mul: 1.20, waves: 2 } },
+  { id: 'coracao_alado', cat: 'pos', img: 'cards/pos_03_coracao_alado.png', name: 'Coração Alado',  desc: 'Sofre 20% menos dano',         fx: { type: 'mul', kind: 'def', mul: 0.80, waves: 2 } },
+  { id: 'trevo',         cat: 'pos', img: 'cards/pos_04_trevo.png',         name: 'Trevo da Sorte', desc: 'Agilidade da equipe +25%',     fx: { type: 'mul', kind: 'agi', mul: 1.25, waves: 2 } },
+  { id: 'fenix',         cat: 'pos', img: 'cards/pos_06_fenix.png',         name: 'Fênix',          desc: 'Restaura 35% da vida',         fx: { type: 'heal', frac: 0.35 } },
+  { id: 'trofeu',        cat: 'pos', img: 'cards/pos_05_trofeu.png',        name: 'Troféu Dourado', desc: 'Ganha 300 de ouro',            fx: { type: 'gold', amount: 300 } },
 
-  // ----- medianas (itens de raridade aleatória) -----
-  { id: 'balanca',     cat: 'med', img: 'cards/med_01_balanca.png',     name: 'Balança',      desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'ampulheta',   cat: 'med', img: 'cards/med_02_ampulheta.png',   name: 'Ampulheta',    desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'bussola',     cat: 'med', img: 'cards/med_03_bussola.png',     name: 'Bússola',      desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'rota_antiga', cat: 'med', img: 'cards/med_04_rota_antiga.png', name: 'Rota Antiga',  desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'fogueira',    cat: 'med', img: 'cards/med_05_fogueira.png',    name: 'Fogueira',     desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'chave',       cat: 'med', img: 'cards/med_06_chave.png',       name: 'Chave',        desc: 'Recebe 2 itens aleatórios', fx: { type: 'item', count: 2 } },
-  { id: 'livro_pena',  cat: 'med', img: 'cards/med_07_livro_pena.png',  name: 'Livro e Pena', desc: 'Recebe 2 itens aleatórios', fx: { type: 'item', count: 2 } },
-  { id: 'poco',        cat: 'med', img: 'cards/med_08_poco.png',        name: 'Poço',         desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'moinho',      cat: 'med', img: 'cards/med_09_moinho.png',      name: 'Moinho',       desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
-  { id: 'arvore',      cat: 'med', img: 'cards/med_10_arvore.png',      name: 'Árvore',       desc: 'Recebe 1 item aleatório',   fx: { type: 'item', count: 1 } },
+  // ----- medianas (5) -----
+  { id: 'balanca',    cat: 'med', img: 'cards/med_01_balanca.png',    name: 'Balança',      desc: 'Recebe 1 item aleatório',       fx: { type: 'item', count: 1 } },
+  { id: 'poco',       cat: 'med', img: 'cards/med_08_poco.png',       name: 'Poço',         desc: 'Restaura 60% da essência',      fx: { type: 'essence', frac: 0.60 } },
+  { id: 'ampulheta',  cat: 'med', img: 'cards/med_02_ampulheta.png',  name: 'Ampulheta',    desc: 'Reduz recargas em 30%',         fx: { type: 'cooldown', frac: 0.30 } },
+  { id: 'livro_pena', cat: 'med', img: 'cards/med_07_livro_pena.png', name: 'Livro e Pena', desc: 'Ganha 1 ponto de habilidade',   fx: { type: 'skill', points: 1 } },
+  { id: 'fogueira',   cat: 'med', img: 'cards/med_05_fogueira.png',   name: 'Fogueira',     desc: 'Regenera 10% por onda', fx: { type: 'regen', frac: 0.10, waves: 2 } },
 
-  // ----- negativas (penalidades) -----
-  { id: 'ceifador',  cat: 'neg', img: 'cards/neg_01_ceifador.png',         name: 'Ceifador',          desc: 'Dano da equipe -20%',      fx: { type: 'mul', kind: 'dmg', mul: 0.80, waves: 2 } },
-  { id: 'caveira',   cat: 'neg', img: 'cards/neg_02_caveira_espinhos.png', name: 'Caveira Espinhosa', desc: 'Sofre 30% mais dano',      fx: { type: 'mul', kind: 'def', mul: 1.30, waves: 2 } },
-  { id: 'fenda',     cat: 'neg', img: 'cards/neg_03_fenda_sombria.png',    name: 'Fenda Sombria',     desc: 'Agilidade da equipe -25%', fx: { type: 'mul', kind: 'agi', mul: 0.75, waves: 2 } },
-  { id: 'altar',     cat: 'neg', img: 'cards/neg_04_altar_sangrento.png',  name: 'Altar Sangrento',   desc: 'Perde 20% da vida',        fx: { type: 'hurt', frac: 0.20 } },
-  { id: 'medico_peste', cat: 'neg', img: 'cards/neg_05_medico_peste.png',  name: 'Médico da Peste',   desc: 'Perde 15% da vida',        fx: { type: 'hurt', frac: 0.15 } },
-  { id: 'forca',     cat: 'neg', img: 'cards/neg_06_forca.png',            name: 'Forca',             desc: 'Dano da equipe -15%',      fx: { type: 'mul', kind: 'dmg', mul: 0.85, waves: 1 } },
-  { id: 'portao',    cat: 'neg', img: 'cards/neg_07_portao_ferro.png',     name: 'Portão de Ferro',   desc: 'Agilidade da equipe -30%', fx: { type: 'mul', kind: 'agi', mul: 0.70, waves: 1 } },
-  { id: 'coroa',     cat: 'neg', img: 'cards/neg_08_coroa_espinhos.png',   name: 'Coroa de Espinhos', desc: 'Sofre 40% mais dano',      fx: { type: 'mul', kind: 'def', mul: 1.40, waves: 1 } },
-  { id: 'olho',      cat: 'neg', img: 'cards/neg_09_olho_devorador.png',   name: 'Olho Devorador',    desc: 'Dano da equipe -10%',      fx: { type: 'mul', kind: 'dmg', mul: 0.90, waves: 2 } },
-  { id: 'cidade',    cat: 'neg', img: 'cards/neg_10_cidade_chamas.png',    name: 'Cidade em Chamas',  desc: 'Perde 30% da vida',        fx: { type: 'hurt', frac: 0.30 } },
+  // ----- negativas (5) -----
+  { id: 'ceifador', cat: 'neg', img: 'cards/neg_01_ceifador.png',         name: 'Ceifador',          desc: 'Dano da equipe -20%',      fx: { type: 'mul', kind: 'dmg', mul: 0.80, waves: 2 } },
+  { id: 'caveira',  cat: 'neg', img: 'cards/neg_02_caveira_espinhos.png', name: 'Caveira Espinhosa', desc: 'Sofre 25% mais dano',      fx: { type: 'mul', kind: 'def', mul: 1.25, waves: 2 } },
+  { id: 'fenda',    cat: 'neg', img: 'cards/neg_03_fenda_sombria.png',    name: 'Fenda Sombria',     desc: 'Agilidade da equipe -25%', fx: { type: 'mul', kind: 'agi', mul: 0.75, waves: 2 } },
+  { id: 'altar',    cat: 'neg', img: 'cards/neg_04_altar_sangrento.png',  name: 'Altar Sangrento',   desc: 'Perde 25% da vida',        fx: { type: 'hurt', frac: 0.25 } },
+  { id: 'olho',     cat: 'neg', img: 'cards/neg_09_olho_devorador.png',   name: 'Olho Devorador',    desc: 'Perde 40% da essência',    fx: { type: 'essence', frac: -0.40 } }
 ];
 
 // Estado da escolha aberta e dos efeitos temporários ativos
@@ -104,17 +91,20 @@ function rememberCardPick(id) {
   while (CARD_RECENT.length > CARD_RECENT_LIMIT) CARD_RECENT.shift();
 }
 
+const cardAbilityKey = (def) => def.fx.type + ':' + (def.fx.kind || '');
 function pickCards(n) {
   const out = [];
   const blocked = new Set(CARD_RECENT);
+  const livre = (d) => !out.some((o) => o.id === d.id || cardAbilityKey(o) === cardAbilityKey(d));
   // Evita travar quando o baralho acaba e as cartas recentes estão bloqueadas.
   for (let guard = 0; guard < 500 && out.length < n; guard++) {
     if (!CARD_DECK.length) shuffleCardDeck();
-    let idx = CARD_DECK.findIndex((d) => !blocked.has(d.id) && !out.some((o) => o.id === d.id));
+    let idx = CARD_DECK.findIndex((d) => !blocked.has(d.id) && livre(d));
     if (idx < 0) {
       // Libera a carta mais antiga do histórico e tenta novamente.
       if (blocked.size) { blocked.delete(CARD_RECENT.find((id) => blocked.has(id))); continue; }
-      idx = CARD_DECK.findIndex((d) => !out.some((o) => o.id === d.id));
+      idx = CARD_DECK.findIndex(livre);
+      if (idx < 0) idx = CARD_DECK.findIndex((d) => !out.some((o) => o.id === d.id));
       if (idx < 0) break;
     }
     out.push(CARD_DECK.splice(idx, 1)[0]);
@@ -262,6 +252,10 @@ function applyCardEffect(def, wave) {
     addCardFx(def);
     return `${def.desc} por ${fx.waves} ${fx.waves > 1 ? 'ondas' : 'onda'}.`;
   }
+  if (fx.type === 'regen') {
+    addCardFx(def);
+    return `A equipe recupera ${Math.round(fx.frac * 100)}% no início das próximas ${fx.waves} ondas.`;
+  }
   if (fx.type === 'heal') {
     const antes = TEAM_HP;
     healPool(Math.round(TEAM_HP_MAX * fx.frac));
@@ -272,6 +266,51 @@ function applyCardEffect(def, wave) {
     const amount = Math.min(Math.max(0, TEAM_HP - 1), Math.round(TEAM_HP_MAX * fx.frac));
     const dealt = damagePool(amount);
     return `A equipe perdeu ${Math.round(dealt)} de vida.`;
+  }
+  if (fx.type === 'gold') {
+    const amount = Math.max(0, Math.round(fx.amount || 0));
+    logGold(amount);
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return `A equipe ganhou ${amount} de ouro.`;
+  }
+  if (fx.type === 'essence') {
+    const amount = Math.round(TEAM_ESS_MAX * Math.abs(fx.frac || 0));
+    const antes = TEAM_ESS;
+    if (fx.frac >= 0) gainEssence(amount);
+    else {
+      TEAM_ESS = Math.max(0, TEAM_ESS - amount);
+      syncPool();
+    }
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return fx.frac >= 0
+      ? `A equipe recuperou ${Math.round(TEAM_ESS - antes)} de essência.`
+      : `A equipe perdeu ${Math.round(antes - TEAM_ESS)} de essência.`;
+  }
+  if (fx.type === 'cooldown') {
+    const frac = Math.max(0, Math.min(1, fx.frac || 0));
+    let cortado = 0;
+    const cortar = (cool) => {
+      if (!cool) return;
+      for (const tag in cool) {
+        const antes = cool[tag];
+        if (antes > 0) {
+          cool[tag] = Math.max(0, Math.round(antes * (1 - frac)));
+          cortado += antes - cool[tag];
+        }
+      }
+    };
+    if (typeof P !== 'undefined' && P) cortar(P.cool);
+    if (typeof TEAM_AI !== 'undefined') TEAM_AI.forEach((f) => cortar(f.cool));
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return cortado > 0 ? `As recargas da equipe foram reduzidas em ${Math.round(frac * 100)}%.` : 'Nenhuma recarga estava ativa.';
+  }
+  if (fx.type === 'skill') {
+    const ci = typeof P !== 'undefined' && P && Number.isInteger(P.ci) ? P.ci : (typeof TEAM !== 'undefined' && TEAM.length ? TEAM[0] : 0);
+    const pontos = Math.max(1, Math.round(fx.points || 1));
+    SKILL_POINTS[ci] = (SKILL_POINTS[ci] || 0) + pontos;
+    markSave();
+    if (typeof showToast === 'function') showToast('Ponto de habilidade', `${CHARS[ci].name} ganhou +${pontos} ponto${pontos > 1 ? 's' : ''}.`, 'star');
+    return `${CHARS[ci].name} ganhou ${pontos} ponto${pontos > 1 ? 's' : ''} de habilidade.`;
   }
   if (fx.type === 'item') {
     const got = [];
@@ -291,7 +330,11 @@ function addCardFx(def) {
   const ativo = CARD_FX.find((e) => e.id === def.id);
   // Mesma carta de novo: renova a duração em vez de empilhar
   if (ativo) { ativo.waves = Math.max(ativo.waves, fx.waves); renderCardHud(); return; }
-  CARD_FX.push({ id: def.id, name: def.name, img: def.img, frame: CARD_FRAME[def.img] || null, cat: def.cat, desc: def.desc, kind: fx.kind, mul: fx.mul, waves: fx.waves });
+  const entry = { id: def.id, name: def.name, img: def.img, frame: CARD_FRAME[def.img] || null, cat: def.cat, desc: def.desc, waves: fx.waves };
+  if (fx.type === 'mul') { entry.kind = fx.kind; entry.mul = fx.mul; }
+  else if (fx.type === 'regen') { entry.kind = 'regen'; entry.heal = fx.frac; }
+  else return;
+  CARD_FX.push(entry);
   renderCardHud();
 }
 
@@ -302,8 +345,12 @@ function closeCardPick() {
   renderCardHud();
 }
 
-// Chamado no início de cada onda: encurta os efeitos e tira da lista os que acabaram
+// Chamado no início de cada onda: regenera, encurta os efeitos e tira os que acabaram
 function onCardWaveStart() {
+  // Fogueira cura no início de cada onda antes de descontar a duração.
+  for (const e of CARD_FX) {
+    if (e.kind === 'regen' && e.heal > 0) healPool(Math.round(TEAM_HP_MAX * e.heal));
+  }
   const perdidos = [];
   CARD_FX = CARD_FX.filter((e) => {
     e.waves -= 1;
