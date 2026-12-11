@@ -125,6 +125,53 @@ function pickCards(n) {
 // Sprite de virada da carta: mesmo nome do arquivo de frente, na pasta flip/ em WebP
 const cardFlipSrc = (def) => def.img.replace('cards/', 'cards/flip/').replace(/\.png$/, '.webp');
 
+// Recorte da moldura real em cada PNG de frente: [x, y, largura, altura, larguraImg, alturaImg].
+// Remove a margem externa colorida/assimétrica que o Card Maker deixa em algumas artes.
+const CARD_FRAME = {
+  'cards/med_01_balanca.png': [18, 16, 220, 310, 238, 331],
+  'cards/med_02_ampulheta.png': [10, 16, 224, 310, 236, 331],
+  'cards/med_03_bussola.png': [7, 16, 224, 310, 238, 331],
+  'cards/med_04_rota_antiga.png': [1, 16, 224, 310, 235, 331],
+  'cards/med_05_fogueira.png': [0, 16, 219, 310, 238, 331],
+  'cards/med_06_chave.png': [18, 2, 220, 310, 238, 331],
+  'cards/med_07_livro_pena.png': [10, 2, 224, 310, 236, 331],
+  'cards/med_08_poco.png': [7, 2, 224, 310, 238, 331],
+  'cards/med_09_moinho.png': [1, 2, 224, 310, 235, 331],
+  'cards/med_10_arvore.png': [0, 2, 219, 310, 238, 331],
+  'cards/pos_01_amanhecer.png': [4, 4, 228, 321, 238, 331],
+  'cards/pos_02_bau_tesouro.png': [2, 4, 228, 321, 236, 331],
+  'cards/pos_03_coracao_alado.png': [5, 3, 228, 322, 238, 331],
+  'cards/pos_04_trevo.png': [5, 4, 228, 321, 235, 331],
+  'cards/pos_05_trofeu.png': [5, 4, 228, 321, 238, 331],
+  'cards/pos_06_fenix.png': [4, 4, 228, 321, 238, 331],
+  'cards/pos_07_cornucopia.png': [2, 4, 228, 321, 236, 331],
+  'cards/pos_08_fonte.png': [5, 4, 228, 321, 238, 331],
+  'cards/pos_09_estrela_cadente.png': [5, 4, 228, 321, 235, 331],
+  'cards/pos_10_flor_dourada.png': [5, 4, 228, 321, 238, 331]
+};
+
+function applyCardFrame(el, def) {
+  const f = CARD_FRAME[def && def.img];
+  if (!f) return;
+  const [x, y, w, h, W, H] = f;
+  const sizeX = (W / w) * 100;
+  const sizeY = (H / h) * 100;
+  const posX = W > w ? (x / (W - w)) * 100 : 0;
+  const posY = H > h ? (y / (H - h)) * 100 : 0;
+  el.style.backgroundSize = `${sizeX.toFixed(3)}% ${sizeY.toFixed(3)}%`;
+  el.style.backgroundPosition = `${posX.toFixed(3)}% ${posY.toFixed(3)}%`;
+}
+
+function cardFrameStyle(frame) {
+  if (!frame) return '';
+  const [x, y, w, h, W, H] = frame;
+  const sizeX = (W / w) * 100;
+  const sizeY = (H / h) * 100;
+  const posX = W > w ? (x / (W - w)) * 100 : 0;
+  const posY = H > h ? (y / (H - h)) * 100 : 0;
+  return `background-size:${sizeX.toFixed(3)}% ${sizeY.toFixed(3)}%;background-position:${posX.toFixed(3)}% ${posY.toFixed(3)}%;`;
+}
+
 function cardLabelHtml(def) {
   return `<span class="cp-name">${def.name}</span><span class="cp-desc">${def.desc}</span>`;
 }
@@ -165,9 +212,12 @@ function chooseCard(i) {
   rememberCardPick(def.id);   // a escolha não volta nas próximas rodadas
   const cards = CARD_PICK.el.querySelectorAll('.cp-card');
   const btn = cards[i];
-  // Só a arte da carta escolhida é carregada; as outras seguem viradas.
+  // A arte da frente já entra recortada na moldura real da carta.
   const front = btn.querySelector('.cp-front');
-  if (front) front.style.backgroundImage = `url('${def.img}')`;
+  if (front) {
+    front.style.backgroundImage = `url('${def.img}')`;
+    applyCardFrame(front, def);
+  }
   cards.forEach((b, k) => {
     b.disabled = true;
     if (k !== i) b.classList.add('is-dim');
@@ -241,7 +291,7 @@ function addCardFx(def) {
   const ativo = CARD_FX.find((e) => e.id === def.id);
   // Mesma carta de novo: renova a duração em vez de empilhar
   if (ativo) { ativo.waves = Math.max(ativo.waves, fx.waves); renderCardHud(); return; }
-  CARD_FX.push({ id: def.id, name: def.name, img: def.img, cat: def.cat, desc: def.desc, kind: fx.kind, mul: fx.mul, waves: fx.waves });
+  CARD_FX.push({ id: def.id, name: def.name, img: def.img, frame: CARD_FRAME[def.img] || null, cat: def.cat, desc: def.desc, kind: fx.kind, mul: fx.mul, waves: fx.waves });
   renderCardHud();
 }
 
@@ -298,7 +348,7 @@ function renderCardHud() {
   for (const e of CARD_FX) {
     const chip = document.createElement('div');
     chip.className = `card-chip ${e.cat}`;
-    chip.innerHTML = `<span class="card-chip-img" style="background-image:url('${e.img}')"></span>
+    chip.innerHTML = `<span class="card-chip-img" style="background-image:url('${e.img}');${cardFrameStyle(e.frame)}"></span>
       <span class="card-chip-txt"><b>${e.name}</b><i>${e.desc} · ${e.waves} ${e.waves > 1 ? 'ondas' : 'onda'}</i></span>`;
     hud.appendChild(chip);
   }
