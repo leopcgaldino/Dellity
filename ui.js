@@ -354,7 +354,7 @@ function loadMarketBg() {
 const MARKET_NPCS = [
   {
     name: 'Serafim', short: 'Serafim', role: 'Relíquias e bênçãos',
-    x: 300, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8,
+    x: 420, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8,
     ax: 125, ay: 182, scale: 1.4, portrait: 'scenes/seraph_portrait.png',
     lines: [
       'Poções de vida? O fogo também cura, quando bem usado.',
@@ -391,7 +391,7 @@ const MARKET_NPCS = [
   },
   {
     name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto',
-    x: 1110, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
+    x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
     ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png',
     lines: [
       'O deserto cobra caro, mas traz coisas que a noite não tem.',
