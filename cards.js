@@ -132,7 +132,7 @@ const CARD_FRAME = {
   'cards/med_02_ampulheta.png': [10, 16, 224, 310, 236, 331],
   'cards/med_03_bussola.png': [7, 16, 224, 310, 238, 331],
   'cards/med_04_rota_antiga.png': [1, 16, 224, 310, 235, 331],
-  'cards/med_05_fogueira.png': [0, 16, 219, 310, 238, 331],
+  'cards/med_05_fogueira.png': [0, 10, 221, 320, 238, 331],
   'cards/med_06_chave.png': [18, 2, 220, 310, 238, 331],
   'cards/med_07_livro_pena.png': [10, 2, 224, 310, 236, 331],
   'cards/med_08_poco.png': [7, 2, 224, 310, 238, 331],
