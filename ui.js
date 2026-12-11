@@ -1290,6 +1290,8 @@ function applyOptions() {
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
   SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'castle';
   ANTI_LOCK = true;
+  if (![1, 1.5, 2].includes(OPTIONS.renderScale)) OPTIONS.renderScale = 1.5;
+  if (typeof setRenderScale === 'function') setRenderScale(OPTIONS.renderScale);
   updateSpeedButton();
 }
 // Miniatura dos cenários gerados por código; os de arte importada usam a própria imagem.
@@ -1321,6 +1323,7 @@ function setScene(id) {
 function renderOptions() {
   const row = (label, value, key, on) => `<div class="opt-row"><span class="opt-label">${label}</span><div class="opt-value"><button class="toggle ${on ? 'on' : ''}" data-opt="${key}">${value}</button></div></div>`;
   const perfil = OPTIONS.autoUseProfile || 'equilibrado';
+  const renderLabel = OPTIONS.renderScale === 1 ? 'BAIXA (1x)' : OPTIONS.renderScale === 2 ? 'ALTA (2x)' : 'MÉDIA (1.5x)';
   const card = (id, s) => `<button class="scene-card ${OPTIONS.scene === id ? 'active' : ''}" data-scene="${id}" title="${esc(s.label)}">
       <img src="${s.thumb || sceneThumb(id)}" alt="" loading="lazy">
       <span>${esc(s.label)}</span>
@@ -1334,6 +1337,7 @@ function renderOptions() {
     <div class="scene-picker">${principais}</div>${blocoPacote}` +
     row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
     row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
+    row('Qualidade gráfica', renderLabel, 'renderScale', OPTIONS.renderScale !== 1) +
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
@@ -1347,6 +1351,11 @@ function renderOptions() {
 function toggleOption(key) {
   if (key === 'music') OPTIONS.music = OPTIONS.music === false;
   else if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  else if (key === 'renderScale') {
+    const ordem = [2, 1.5, 1];
+    const i = Math.max(0, ordem.indexOf(OPTIONS.renderScale));
+    OPTIONS.renderScale = ordem[(i + 1) % ordem.length];
+  }
   else if (key === 'scene') {
     const ordem = ['castle', 'lava', 'unknown'];
     const i = Math.max(0, ordem.indexOf(OPTIONS.scene));

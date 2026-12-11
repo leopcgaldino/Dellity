@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=2.97">
+<link rel="stylesheet" href="ui.css?v=2.98">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -144,7 +144,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.97 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v2.98 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -407,6 +407,17 @@ const TORCHES = [{ x: 62, y: 92 }, { x: 258, y: 92 }];
 const DASH_T = 28;
 const DASH_SPEED = 3.2;
 const GRAV = 0.33;
+
+// Remove itens sem criar um array novo a cada tick (menos GC durante efeitos).
+function compactArray(arr, keep) {
+  let w = 0;
+  for (let r = 0; r < arr.length; r++) {
+    const v = arr[r];
+    if (keep(v)) arr[w++] = v;
+  }
+  arr.length = w;
+  return arr;
+}
 
 // ===== Personagens selecionáveis =====
 // Escala visual dos campeões em batalha. Os monstros usam a própria escala;
@@ -1410,6 +1421,18 @@ const OB_TARGET = { x: W / 2, obelisk: true };
 const OB_TMP = document.createElement('canvas');
 OB_TMP.width = OB_FRAME_W; OB_TMP.height = OB_FRAME_H;
 const OB_TMP_CTX = OB_TMP.getContext('2d');
+let OB_CACHE = null;
+function getObeliskFrame(fr) {
+  if (!OB_CACHE) OB_CACHE = [];
+  if (OB_CACHE[fr]) return OB_CACHE[fr];
+  if (!(OB_IMG.complete && OB_IMG.naturalWidth)) return null;
+  const cv = document.createElement('canvas');
+  cv.width = OB_FRAME_W; cv.height = OB_FRAME_H;
+  const g = cv.getContext('2d');
+  g.drawImage(OB_IMG, fr * OB_FRAME_W, 0, OB_FRAME_W, OB_FRAME_H, 0, 0, OB_FRAME_W, OB_FRAME_H);
+  OB_CACHE[fr] = cv;
+  return cv;
+}
 function updateObelisk() {
   OBELISK.t++;
   if (OBELISK.flash > 0) OBELISK.flash--;
@@ -1420,15 +1443,20 @@ function drawObelisk() {
   const dx = OBELISK.x - OB_ART_CX * k;
   const dy = GROUND - OB_ART_BASE * k;
   const fr = Math.floor(OBELISK.t / 6) % OB_FRAMES;
-  const t = OB_TMP_CTX;
-  t.clearRect(0, 0, OB_FRAME_W, OB_FRAME_H);
-  t.drawImage(OB_IMG, fr * OB_FRAME_W, 0, OB_FRAME_W, OB_FRAME_H, 0, 0, OB_FRAME_W, OB_FRAME_H);
+  let frame = null;
   if (OBELISK.flash > 0) {
+    const t = OB_TMP_CTX;
+    t.clearRect(0, 0, OB_FRAME_W, OB_FRAME_H);
+    t.drawImage(OB_IMG, fr * OB_FRAME_W, 0, OB_FRAME_W, OB_FRAME_H, 0, 0, OB_FRAME_W, OB_FRAME_H);
     t.globalCompositeOperation = 'source-atop';
     t.fillStyle = 'rgba(255,255,255,0.75)';
     t.fillRect(0, 0, OB_FRAME_W, OB_FRAME_H);
     t.globalCompositeOperation = 'source-over';
+    frame = OB_TMP;
+  } else {
+    frame = getObeliskFrame(fr);
   }
+  if (!frame) return;
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
@@ -1436,7 +1464,7 @@ function drawObelisk() {
   ctx.fill();
   const prev = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(OB_TMP, dx, dy, OB_FRAME_W * k, OB_FRAME_H * k);
+  ctx.drawImage(frame, dx, dy, OB_FRAME_W * k, OB_FRAME_H * k);
   ctx.imageSmoothingEnabled = prev;
   ctx.restore();
   // barra de vida do pilar (é a vida da equipe)
@@ -1712,45 +1740,69 @@ function npcSay(txt) {
   NPC.falaT = 240;                      // 4 s no ar
   NPC.espera = Math.max(NPC.espera, 240);
 }
+const NPC_SRC_Y = 52;   // corta a parte que fica acima da moldura da cena
+function getNpcFrame(fr) {
+  const n = NPC;
+  if (!n._frames) n._frames = [];
+  if (n._frames[fr]) return n._frames[fr];
+  if (!(n.img.complete && n.img.naturalWidth)) return null;
+  const cw = Math.max(1, Math.round(n.fw * n.esc));
+  const sh = Math.max(1, n.corte - NPC_SRC_Y);
+  const ch = Math.max(1, Math.round(sh * n.esc));
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const col = fr % n.cols, row = Math.floor(fr / n.cols);
+  g.drawImage(n.img, col * n.fw, row * n.fh + NPC_SRC_Y, n.fw, sh, 0, 0, cw, ch);
+  n._frameW = cw; n._frameH = ch; n._srcY = NPC_SRC_Y;
+  n._frames[fr] = cv;
+  return cv;
+}
+function getNpcGlow() {
+  const n = NPC;
+  if (n._glow) return n._glow;
+  const cv = document.createElement('canvas');
+  cv.width = 220; cv.height = 220;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(110, 110, 6, 110, 110, 110);
+  gr.addColorStop(0, 'rgba(104,58,140,0.30)');
+  gr.addColorStop(0.55, 'rgba(72,34,104,0.13)');
+  gr.addColorStop(1, 'rgba(72,34,104,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 220, 220);
+  n._glow = cv;
+  return cv;
+}
 function drawNpcSerafim() {
   const n = NPC;
   if (!n.img.complete || !n.img.naturalWidth) return;
   n.t++;
   const nq = n.idle[1] - n.idle[0] + 1;
   const fr = n.idle[0] + (Math.floor(n.t / 9) % nq);
-  const col = fr % n.cols, row = Math.floor(fr / n.cols);
-  const e = n.esc;
   const flutua = Math.sin(n.t * 0.016) * 2.5;       // sobe e desce devagar, como quem paira no céu
-  const w = n.fw * e, h = n.corte * e;
-  const dx = Math.round(n.x - w / 2);
-  const dy = Math.round(n.topo + flutua);
+  const frame = getNpcFrame(fr);
+  if (!frame) return;
+  const dx = Math.round(n.x - n._frameW / 2);
+  const dy = Math.round(n.topo + flutua + n._srcY * n.esc);
+  const fy = n.faceY + flutua;
 
   ctx.save();
-  // Clarão atrás dele: separa o gigante do céu e chama o olho para o rosto
-  const fy = n.faceY + flutua;
-  const gr = ctx.createRadialGradient(n.faceX, fy, 8, n.faceX, fy, 150);
-  gr.addColorStop(0, 'rgba(104,58,140,0.30)');
-  gr.addColorStop(0.55, 'rgba(72,34,104,0.13)');
-  gr.addColorStop(1, 'rgba(72,34,104,0)');
-  ctx.fillStyle = gr;
-  ctx.fillRect(n.faceX - 150, fy - 150, 300, 300);
+  // Clarão atrás dele: separa o gigante do céu e chama o olho para o rosto.
+  ctx.drawImage(getNpcGlow(), n.faceX - 110, fy - 110);
+  ctx.drawImage(frame, dx, dy);
 
-  // Só até a cintura: o resto do corpo fica escondido atrás das casas.
-  // O aumento é enorme, então usa filtro de alta qualidade para a arte não ficar serrilhada.
-  const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(n.img, col * n.fw, row * n.fh, n.fw, n.corte, dx, dy, w, h);
-  ctx.imageSmoothingEnabled = suave;
-  ctx.imageSmoothingQuality = qual;
-
-  // Bruma na base: a parte de baixo dele se dissolve na distância
-  const mc = SCENE === 'lava' ? 'rgba(38,9,6,' : 'rgba(7,5,13,';
-  const mg = ctx.createLinearGradient(0, -4, 0, 92);
-  mg.addColorStop(0, mc + '0)');
-  mg.addColorStop(0.5, mc + '0.24)');
-  mg.addColorStop(1, mc + '0.66)');
-  ctx.fillStyle = mg;
+  // Bruma na base: a parte de baixo dele se dissolve na distância.
+  if (!n._fog || n._fogScene !== SCENE) {
+    const mc = SCENE === 'lava' ? 'rgba(38,9,6,' : 'rgba(7,5,13,';
+    const mg = ctx.createLinearGradient(0, -4, 0, 92);
+    mg.addColorStop(0, mc + '0)');
+    mg.addColorStop(0.5, mc + '0.24)');
+    mg.addColorStop(1, mc + '0.66)');
+    n._fog = mg;
+    n._fogScene = SCENE;
+  }
+  ctx.fillStyle = n._fog;
   ctx.fillRect(0, -4, W, 96);
   ctx.restore();
 }
@@ -3056,9 +3108,9 @@ function updateGlacialFx() {
       GLACIAL_FX.push({ kind: 'shatter', x: b.tx, y: GROUND - 28, t: 0, dur: 26 });
     }
   }
-  GLACIAL_BOLTS = GLACIAL_BOLTS.filter((b) => b.t < b.dur + 8);
+  compactArray(GLACIAL_BOLTS, (b) => b.t < b.dur + 8);
   for (const e of GLACIAL_FX) e.t++;
-  GLACIAL_FX = GLACIAL_FX.filter((e) => e.t < e.dur);
+  compactArray(GLACIAL_FX, (e) => e.t < e.dur);
 }
 
 function clearGlacialFx() {
@@ -3090,7 +3142,7 @@ function drawGlacialFx() {
       ctx.restore();
     } else if (e.kind === 'barrier') {
       const a = Math.max(0, Math.min(1, (e.dur - e.t) / 20)) * Math.min(1, e.t / 8);
-      drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 7), e.x, GROUND + 6, 0.55, a * 0.8);
+      drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 7), e.x, GROUND + 6, 0.55, a * 0.8, true);
       frostDome(e.x, GROUND - 54, 42, 0.14 * a);
     } else if (e.kind === 'shatter') {
       const k = e.t / e.dur;
@@ -3184,13 +3236,13 @@ function serafDamage(f, base, dice, srcX) {
 }
 function updateBloodFx() {
   for (const d of BLOOD_DROPS) { d.x += d.vx; d.y += d.vy; d.vy += 0.14; d.t++; }
-  BLOOD_DROPS = BLOOD_DROPS.filter((d) => d.y < GROUND && d.t < 90);
+  compactArray(BLOOD_DROPS, (d) => d.y < GROUND && d.t < 90);
   for (const a of BLOOD_ARCS) a.t++;
-  BLOOD_ARCS = BLOOD_ARCS.filter((a) => a.t < 14);
+  compactArray(BLOOD_ARCS, (a) => a.t < 14);
   for (const w of BLOOD_WAVES) w.t++;
-  BLOOD_WAVES = BLOOD_WAVES.filter((w) => w.t < SERAF_WAVE_LIFE);
+  compactArray(BLOOD_WAVES, (w) => w.t < SERAF_WAVE_LIFE);
   for (const r of RAIN_DROPS) { r.y += r.vy; r.t++; }
-  RAIN_DROPS = RAIN_DROPS.filter((r) => {
+  compactArray(RAIN_DROPS, (r) => {
     if (r.y < GROUND) return true;
     BLOOD_DROPS.push({ x: r.x, y: GROUND, vx: (Math.random() - 0.5) * 1.2, vy: -1, t: 0 });
     return false;
@@ -3199,10 +3251,10 @@ function updateBloodFx() {
     b.t++;
     if (b.t === 16) boltStrike(b.x);
   }
-  BOLTS = BOLTS.filter((b) => b.t < 26);
+  compactArray(BOLTS, (b) => b.t < 26);
   for (const fl of FLAMES) fl.t++;
   for (const fl of FLAMES) if (fl.t === 12) flameStrike(fl.x);
-  FLAMES = FLAMES.filter((fl) => fl.t < 40);
+  compactArray(FLAMES, (fl) => fl.t < 40);
   updateAcid();
   if (THUNDER > 0) THUNDER--;
 }
@@ -3546,7 +3598,7 @@ function updateAcid() {
     a.t++;
     if (a.t % 30 === 0 && a.t < 180) acidHit(a.x);
   }
-  ACID = ACID.filter((a) => a.t < 180);
+  compactArray(ACID, (a) => a.t < 180);
 }
 function updateBaby(m, alvo) {
   const dist = alvo.x - m.x;
@@ -3692,7 +3744,7 @@ function updateSpikes() {
     s.t++;
     if (s.t >= 0 && s.t % 30 === 0 && s.t < 150) spikeHit(s.x);
   }
-  SPIKES = SPIKES.filter((s) => s.t < 150);
+  compactArray(SPIKES, (s) => s.t < 150);
 }
 function slamImpact(m) {
   addShock(m.x + m.facing * BOSS_IMPACT_X, m.color);
@@ -4003,7 +4055,7 @@ function hazardStrike(h, flame) {
 }
 function updateHazards() {
   if (!RUN_ACTIVE || TEAM_DOWN) return;
-  HAZARDS = HAZARDS.filter((h) => {
+  compactArray(HAZARDS, (h) => {
     h.t += HAZARD_STEP;
     const d = HAZARD_DEFS[h.kind];
     if (!d) return false;
@@ -4421,6 +4473,27 @@ function updateFighter(A) {
   }
 }
 
+// Cache do quadro do herói já no tamanho final de batalha. Evita redimensionar
+// uma folha grande (até 3584 px) várias vezes por frame.
+function getHeroFrame(c, fr) {
+  if (!c._frames) c._frames = [];
+  const cached = c._frames[fr];
+  if (cached) return cached;
+  if (!(c.img.complete && c.img.naturalWidth)) return null;
+  const ss = c.ss || 1;
+  const cw = Math.max(1, Math.round(c.fw / ss * HERO_SCALE));
+  const ch = Math.max(1, Math.round(c.fh / ss * HERO_SCALE));
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d');
+  g.imageSmoothingQuality = 'low';
+  const col = fr % c.cols, row = Math.floor(fr / c.cols);
+  g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, 0, 0, cw, ch);
+  c._frameW = cw; c._frameH = ch;
+  c._frames[fr] = cv;
+  return cv;
+}
+
 function drawFighter(A) {
   const c = CHARS[A.ci];
   if (!(c.img.complete && c.img.naturalWidth)) return;
@@ -4443,14 +4516,16 @@ function drawFighter(A) {
     const t = animTag(c, 'idle'), n = t[1] - t[0] + 1;
     fr = t[0] + Math.floor(monTick / 8) % n;
   }
-  const col = fr % c.cols, row = Math.floor(fr / c.cols);
+  const cache = getHeroFrame(c, fr);
+  if (!cache) return;
   const ss = c.ss || 1;
   ctx.save();
   ctx.translate(Math.round(A.x), GROUND);
   ctx.scale(A.facing, 1);
-  ctx.scale(HERO_SCALE, HERO_SCALE);
   if (A.flash > 0 && A.flash % 2 === 0) ctx.globalAlpha = 0.5;
-  ctx.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, -c.footX / ss, -c.footY / ss, c.fw / ss, c.fh / ss);
+  ctx.drawImage(cache,
+    -c.footX / ss * HERO_SCALE, -c.footY / ss * HERO_SCALE,
+    c._frameW, c._frameH);
   ctx.restore();
 }
 
@@ -4594,7 +4669,7 @@ function updateProjectiles() {
       p.dead = true;
     }
   }
-  MPROJ = MPROJ.filter((p) => !p.dead);
+  compactArray(MPROJ, (p) => !p.dead);
 }
 
 // ===== Necromante: demônios do Vazio, portais e efeitos roxos =====
@@ -4715,7 +4790,7 @@ function updateVoidSummons() {
       s.facing = P.x >= s.x ? 1 : -1;
     }
   }
-  VOID_MINIONS = VOID_MINIONS.filter((s) => !s.dead || s.deadT < 26);
+  compactArray(VOID_MINIONS, (s) => !s.dead || s.deadT < 26);
 }
 
 // Cria o efeito visual da habilidade no cenário (independente do sprite do herói).
@@ -4738,9 +4813,9 @@ function spawnVoidFx(kind, f, ab) {
 
 function updateVoidFx() {
   for (const r of VOID_RIFTS) r.t++;
-  VOID_RIFTS = VOID_RIFTS.filter((r) => r.t < r.dur + 12);
+  compactArray(VOID_RIFTS, (r) => r.t < r.dur + 12);
   for (const e of VOID_VFX) e.t++;
-  VOID_VFX = VOID_VFX.filter((e) => e.t < e.dur);
+  compactArray(VOID_VFX, (e) => e.t < e.dur);
 }
 
 function clearVoidSummons() {
@@ -4787,56 +4862,69 @@ function spawnFrostWolf(f) {
   });
 }
 
+const FROST_FX_LIMIT = 18;
 function spawnFrostFx(kind, f, ab) {
   if (!f) return;
   const dir = f.facing || 1;
   const e = { kind, x: f.x, y: GROUND, dir, t: 0, dur: (ab && ab.dur ? ab.dur : 60) + 30, owner: f };
   if (kind === 'gl_cyclone') e.dur = 54;
-  else if (kind === 'gl_permafrost') e.dur = 200;
-  else if (kind === 'gl_rime') e.dur = 480;
-  else if (kind === 'sf_blizzard') e.dur = 180;
-  else if (kind === 'sf_froststorm') e.dur = 150;
-  else if (kind === 'sf_citadel') e.dur = 420;
-  else if (kind === 'sf_aegis') e.dur = 300;
+  else if (kind === 'gl_permafrost') e.dur = 150;
+  else if (kind === 'gl_rime') e.dur = 300;
+  else if (kind === 'sf_blizzard') e.dur = 150;
+  else if (kind === 'sf_froststorm') e.dur = 130;
+  else if (kind === 'sf_citadel') e.dur = 300;
+  else if (kind === 'sf_aegis') e.dur = 240;
   else if (kind === 'wc_cleave') e.dur = 50;
   else if (kind === 'wc_exec') e.dur = 80;
-  else if (kind === 'wc_decree') e.dur = 360;
-  else if (kind === 'wc_guard') e.dur = 420;
-  else if (kind === 'wc_oath') { e.dur = 300; spawnFrostWolf(f); }
-  else if (kind === 'wc_crown') e.dur = 180;
-  else if (kind === 'trilens') e.dur = 90;
+  else if (kind === 'wc_decree') e.dur = 300;
+  else if (kind === 'wc_guard') e.dur = 300;
+  else if (kind === 'wc_oath') { e.dur = 240; spawnFrostWolf(f); }
+  else if (kind === 'wc_crown') e.dur = 150;
+  else if (kind === 'trilens') e.dur = 80;
+  // Reaproveita o efeito do mesmo herói em vez de empilhar cópias.
+  const prev = FROST_FX.find((x) => x.kind === kind && x.owner === f);
+  if (prev) { prev.t = 0; prev.dur = e.dur; return; }
+  if (FROST_FX.length >= FROST_FX_LIMIT) FROST_FX.shift();
   FROST_FX.push(e);
 }
 
-const FROST_DOMES = new Map();
+const FROST_DOME_SPRITES = new Map();
+function getFrostDomeSprite(color, r) {
+  const key = color + '|' + r;
+  let cv = FROST_DOME_SPRITES.get(key);
+  if (cv) return cv;
+  const w = Math.max(4, Math.ceil(r * 2));
+  const h = Math.max(4, Math.ceil(r * 1.44));
+  cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  const cx = r, cy = h / 2;
+  const grad = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+  grad.addColorStop(0, `rgba(${color},0.10)`);
+  grad.addColorStop(0.7, `rgba(${color},0.18)`);
+  grad.addColorStop(1, `rgba(${color},0.02)`);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.ellipse(cx, cy, r, r * 0.72, 0, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = `rgba(${color},0.75)`;
+  g.lineWidth = 1.1;
+  g.stroke();
+  FROST_DOME_SPRITES.set(key, cv);
+  return cv;
+}
 function frostDome(cx, cy, r, alpha, color = '150,235,255') {
   if (alpha <= 0) return;
-  const key = color + '|' + r;
-  let g = FROST_DOMES.get(key);
-  if (!g) {
-    g = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
-    g.addColorStop(0, `rgba(${color},0.10)`);
-    g.addColorStop(0.7, `rgba(${color},0.18)`);
-    g.addColorStop(1, `rgba(${color},0.02)`);
-    FROST_DOMES.set(key, g);
-  }
+  const sprite = getFrostDomeSprite(color, r);
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = alpha;
-  ctx.translate(cx, cy);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r, r * 0.72, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = `rgba(${color},0.75)`;
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
+  ctx.drawImage(sprite, Math.round(cx - r), Math.round(cy - r * 0.72));
   ctx.restore();
 }
 
 function updateFrostFx() {
   for (const e of FROST_FX) e.t++;
-  FROST_FX = FROST_FX.filter((e) => e.t < e.dur);
+  compactArray(FROST_FX, (e) => e.t < e.dur);
   for (const w of FROST_WOLVES) {
     w.t++;
     if (w.life-- <= 0) continue;
@@ -4880,7 +4968,7 @@ function updateFrostFx() {
       } else w.state = 'idle';
     }
   }
-  FROST_WOLVES = FROST_WOLVES.filter((w) => w.life > 0);
+  compactArray(FROST_WOLVES, (w) => w.life > 0);
 }
 
 function clearFrostFx() {
@@ -4888,26 +4976,44 @@ function clearFrostFx() {
   FROST_WOLVES = [];
 }
 
-function drawFrostArt(art, frame, x, y, scale = 1.4, alpha = 1, additive = true) {
-  if (!(art.img.complete && art.img.naturalWidth)) return;
+function getFrostCache(art) {
+  if (art._cache) return art._cache;
+  if (!(art.img.complete && art.img.naturalWidth)) return null;
+  const cw = Math.max(1, Math.round(art.fw * FROST_VFX_SCALE));
+  const ch = Math.max(1, Math.round(art.fh * FROST_VFX_SCALE));
+  const frames = new Array(art.frames);
+  for (let f = 0; f < art.frames; f++) {
+    const col = f % art.cols, row = Math.floor(f / art.cols);
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'low';
+    g.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh, 0, 0, cw, ch);
+    frames[f] = cv;
+  }
+  art._cache = { cw, ch, frames };
+  return art._cache;
+}
+function drawFrostArt(art, frame, x, y, scale = 1.4, alpha = 1, additive = false) {
   const f = Math.max(0, Math.min(art.frames - 1, frame));
-  const col = f % art.cols, row = Math.floor(f / art.cols);
+  const cache = getFrostCache(art);
+  if (!cache) return;
   const s = scale * FROST_VFX_SCALE;
   const w = art.fw * s, h = art.fh * s;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.imageSmoothingQuality = 'low';
   if (additive) ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh,
+  ctx.drawImage(cache.frames[f],
     Math.round(x - w / 2), Math.round(y - h * 0.78), w, h);
   ctx.restore();
 }
 
 function drawFrostWolf(w) {
-  if (!(FROST_ART.wolf.img.complete && FROST_ART.wolf.img.naturalWidth)) return;
-  const f = Math.floor(w.t / 3) % FROST_ART.wolf.frames;
-  const col = f % FROST_ART.wolf.cols, row = Math.floor(f / FROST_ART.wolf.cols);
   const art = FROST_ART.wolf;
+  const cache = getFrostCache(art);
+  if (!cache) return;
+  const f = Math.floor(w.t / 3) % art.frames;
   const scale = 0.52;
   const wd = art.fw * scale, hg = art.fh * scale;
   ctx.save();
@@ -4915,19 +5021,31 @@ function drawFrostWolf(w) {
   ctx.globalAlpha = 0.92;
   ctx.translate(Math.round(w.x), GROUND + 4);
   ctx.scale(w.facing, 1);
-  ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh,
-    -wd / 2, -hg * 0.78, wd, hg);
+  ctx.drawImage(cache.frames[f], -wd / 2, -hg * 0.78, wd, hg);
   ctx.restore();
 }
 
-let PERMAFROST_GLOW = null;
-function getPermafrostGlow() {
-  if (!PERMAFROST_GLOW) {
-    PERMAFROST_GLOW = ctx.createRadialGradient(0, 0, 8, 0, 0, 76);
-    PERMAFROST_GLOW.addColorStop(0, 'rgba(170,245,255,0.32)');
-    PERMAFROST_GLOW.addColorStop(1, 'rgba(80,180,255,0)');
+let PERMAFROST_SPRITE = null;
+function getPermafrostSprite() {
+  if (PERMAFROST_SPRITE) return PERMAFROST_SPRITE;
+  const cv = document.createElement('canvas');
+  cv.width = 152; cv.height = 36;
+  const g = cv.getContext('2d');
+  const cx = 76, cy = 18;
+  const grad = g.createRadialGradient(cx, cy, 8, cx, cy, 76);
+  grad.addColorStop(0, 'rgba(170,245,255,0.32)');
+  grad.addColorStop(1, 'rgba(80,180,255,0)');
+  g.fillStyle = grad;
+  g.beginPath(); g.ellipse(cx, cy, 76, 18, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(160,240,255,0.55)';
+  g.lineWidth = 1;
+  for (let i = 0; i < 7; i++) {
+    const x = cx + (i - 3) * 18;
+    const h = 8 + (i % 3) * 6;
+    g.beginPath(); g.moveTo(x, 22); g.lineTo(x - 3, 22 - h); g.lineTo(x + 3, 22 - h); g.closePath(); g.stroke();
   }
-  return PERMAFROST_GLOW;
+  PERMAFROST_SPRITE = cv;
+  return cv;
 }
 
 function drawFrostFx() {
@@ -4954,24 +5072,14 @@ function drawFrostFx() {
       }
       ctx.restore();
     } else if (e.kind === 'gl_hammer') {
-      drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 38, GROUND + 8, 0.6, fade);
+      drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 38, GROUND + 8, 0.6, fade, true);
     } else if (e.kind === 'gl_rime') {
       for (const f of fighters) frostDome(f.x, GROUND - 30, 20, 0.20 * fade);
     } else if (e.kind === 'gl_permafrost') {
       const a = Math.min(1, e.t / 18) * fade;
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = a * 0.5;
-      ctx.translate(ox, GROUND - 4);
-      ctx.fillStyle = getPermafrostGlow();
-      ctx.beginPath(); ctx.ellipse(0, 0, 76, 18, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(160,240,255,0.55)';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 7; i++) {
-        const x = (i - 3) * 18;
-        const h = 8 + (i % 3) * 6;
-        ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x - 3, 4 - h); ctx.lineTo(x + 3, 4 - h); ctx.closePath(); ctx.stroke();
-      }
+      ctx.drawImage(getPermafrostSprite(), Math.round(ox - 76), Math.round(GROUND - 22));
       ctx.restore();
     } else if (e.kind === 'sf_icespear') {
       const k = Math.min(1, e.t / 18);
@@ -4988,7 +5096,7 @@ function drawFrostFx() {
     } else if (e.kind === 'sf_blizzard' || e.kind === 'sf_froststorm') {
       const big = e.kind === 'sf_froststorm';
       const art = big ? FROST_ART.stomp : FROST_ART.winter;
-      drawFrostArt(art, Math.floor(e.t / (big ? 5 : 8)), ox, GROUND + 10, big ? 0.95 : 0.7, fade * 0.8);
+      drawFrostArt(art, Math.floor(e.t / (big ? 5 : 8)), ox, GROUND + 10, big ? 0.95 : 0.7, fade * 0.8, !big);
       if (big) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -5004,7 +5112,7 @@ function drawFrostFx() {
     } else if (e.kind === 'sf_citadel') {
       for (const f of fighters) frostDome(f.x, GROUND - 34, 24, 0.17 * fade, '120,220,255');
     } else if (e.kind === 'sf_aegis') {
-      drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 8), ox, GROUND + 8, 0.65, fade);
+      drawFrostArt(FROST_ART.aegis, Math.floor(e.t / 8), ox, GROUND + 8, 0.65, fade, true);
     } else if (e.kind === 'wc_cleave') {
       const k = Math.min(1, e.t / 18);
       ctx.save();
@@ -5017,11 +5125,11 @@ function drawFrostFx() {
       ctx.stroke();
       ctx.restore();
     } else if (e.kind === 'wc_exec') {
-      drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 42, GROUND + 8, 0.6, fade);
+      drawFrostArt(FROST_ART.stomp, Math.floor(e.t / 3), ox + dir * 42, GROUND + 8, 0.6, fade, true);
     } else if (e.kind === 'wc_decree') {
-      drawFrostArt(FROST_ART.winter, Math.floor(e.t / 8), ox, GROUND + 12, 0.75, fade * 0.75);
+      drawFrostArt(FROST_ART.winter, Math.floor(e.t / 8), ox, GROUND + 12, 0.75, fade * 0.75, true);
     } else if (e.kind === 'wc_guard' || e.kind === 'wc_oath') {
-      drawFrostArt(FROST_ART.shield, Math.floor(e.t / 8), ox, GROUND + 8, 0.55, fade);
+      drawFrostArt(FROST_ART.shield, Math.floor(e.t / 8), ox, GROUND + 8, 0.55, fade, true);
     } else if (e.kind === 'wc_crown') {
       drawFrostArt(FROST_ART.crown, Math.floor(e.t / 4), W / 2, GROUND + 14, 1.0, fade);
     } else if (e.kind === 'trilens') {
@@ -5291,7 +5399,7 @@ function spawnElfFx(kind, f, ab) {
 
 function updateElfFx() {
   for (const e of ELF_FX) e.t++;
-  ELF_FX = ELF_FX.filter((e) => e.t < e.dur);
+  compactArray(ELF_FX, (e) => e.t < e.dur);
 }
 
 function clearElfFx() { ELF_FX = []; }
@@ -5431,7 +5539,7 @@ function spawnBloodZone(x, dir, z, ci) {
 
 function updateSamuraiFx() {
   for (const e of SAMURAI_FX) e.t++;
-  SAMURAI_FX = SAMURAI_FX.filter((e) => e.t < e.dur);
+  compactArray(SAMURAI_FX, (e) => e.t < e.dur);
   for (const z of BLOOD_ZONES) {
     z.t++;
     if (z.t >= z.next) {
@@ -5450,7 +5558,7 @@ function updateSamuraiFx() {
       }
     }
   }
-  BLOOD_ZONES = BLOOD_ZONES.filter((z) => z.t < z.dur);
+  compactArray(BLOOD_ZONES, (z) => z.t < z.dur);
 }
 
 function clearSamuraiFx() {
@@ -5604,7 +5712,7 @@ function drawSamuraiFx() {
 function updateMonsters() {
   monTick++;
   for (const p of DMG_POPS) p.t++;
-  DMG_POPS = DMG_POPS.filter((p) => p.t < 45);
+  compactArray(DMG_POPS, (p) => p.t < 45);
   const hit = currentHit();   // só existe nos quadros em que o golpe causa dano
   for (const m of MONSTERS) {
     if (m.dead) { m.deadT++; continue; }
@@ -5652,7 +5760,7 @@ function updateMonsters() {
   updateElfFx();
   updateGlacialFx();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
-  MONSTERS = MONSTERS.filter((m) => {
+  compactArray(MONSTERS, (m) => {
     if (!m.dead) return true;
     if (m.boss) return m.deadT < 78;
     const n = m.def && m.def.sheet && m.def.sheet.anims && m.def.sheet.anims.death ? m.def.sheet.anims.death.n : 9;
@@ -5660,7 +5768,7 @@ function updateMonsters() {
   });
   updateProjectiles();
   for (const s of SHOCKS) s.t++;
-  SHOCKS = SHOCKS.filter((s) => s.t < 26);
+  compactArray(SHOCKS, (s) => s.t < 26);
   updateBloodFx();
   if (SHAKE > 0) SHAKE--;
 }
@@ -5742,26 +5850,31 @@ function drawMonster(m) {
     img = sh.imgs[sh.anims.idle.img || 'idle'];
     if (!(img && img.complete && img.naturalWidth)) return;
   }
-  if (!sh._tmp) {
-    sh._tmp = document.createElement('canvas');
-    sh._tmp.width = cw; sh._tmp.height = ch;
-    sh._tmpCtx = sh._tmp.getContext('2d');
-  }
-  const tctx = sh._tmpCtx;
-  tctx.clearRect(0, 0, cw, ch);
   const row = sh.row ? sh.row(m) : 0;
-  tctx.drawImage(img, a.frame * cw, row * ch, cw, ch, 0, 0, cw, ch);
-  if (m.tint) {
-    tctx.globalCompositeOperation = 'source-atop';
-    tctx.fillStyle = m.tint;
-    tctx.fillRect(0, 0, cw, ch);
-    tctx.globalCompositeOperation = 'source-over';
-  }
-  if (m.flash > 0) {
-    tctx.globalCompositeOperation = 'source-atop';
-    tctx.fillStyle = 'rgba(255,255,255,0.8)';
-    tctx.fillRect(0, 0, cw, ch);
-    tctx.globalCompositeOperation = 'source-over';
+  let drawImg = img, sx = a.frame * cw, sy = row * ch;
+  // Só cria o canvas temporário quando é preciso tingir/iluminar o monstro.
+  if (m.tint || m.flash > 0) {
+    if (!sh._tmp) {
+      sh._tmp = document.createElement('canvas');
+      sh._tmp.width = cw; sh._tmp.height = ch;
+      sh._tmpCtx = sh._tmp.getContext('2d');
+    }
+    const tctx = sh._tmpCtx;
+    tctx.clearRect(0, 0, cw, ch);
+    tctx.drawImage(img, sx, sy, cw, ch, 0, 0, cw, ch);
+    if (m.tint) {
+      tctx.globalCompositeOperation = 'source-atop';
+      tctx.fillStyle = m.tint;
+      tctx.fillRect(0, 0, cw, ch);
+      tctx.globalCompositeOperation = 'source-over';
+    }
+    if (m.flash > 0) {
+      tctx.globalCompositeOperation = 'source-atop';
+      tctx.fillStyle = 'rgba(255,255,255,0.8)';
+      tctx.fillRect(0, 0, cw, ch);
+      tctx.globalCompositeOperation = 'source-over';
+    }
+    drawImg = sh._tmp; sx = 0; sy = 0;
   }
   // a morte toca a animação inteira e só depois desaparece aos poucos
   const deathN = sh.anims.death ? sh.anims.death.n : 9;
@@ -5776,7 +5889,7 @@ function drawMonster(m) {
   ctx.translate(Math.round(m.x), GROUND - (m.hover || 0));
   const flip = sh.facesLeft ? m.facing > 0 : m.facing < 0;
   ctx.scale(flip ? -1 : 1, 1);
-  ctx.drawImage(sh._tmp, 0, 0, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
+  ctx.drawImage(drawImg, sx, sy, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
   ctx.restore();
   // barra de vida (o chefe usa a barra grande no topo)
   const barLift = Math.round(32 * scale);
@@ -6113,32 +6226,55 @@ function currentFrame() {
 function drawPlayer() {
   if (!CUR.img.complete || !CUR.img.naturalWidth) return;
   const fr = currentFrame();
-  const col = fr % CUR.cols, row = Math.floor(fr / CUR.cols);
+  const cache = getHeroFrame(CUR, fr);
+  if (!cache) return;
   ctx.save();
   ctx.translate(Math.round(P.x), Math.round(P.y));
   ctx.scale(P.facing, 1);
-  ctx.scale(HERO_SCALE, HERO_SCALE);
   if (P.crouch) ctx.scale(1, 0.72);
   const ss = CUR.ss || 1;   // pixels da planilha por unidade lógica
-  ctx.drawImage(CUR.img, col * CUR.fw, row * CUR.fh, CUR.fw, CUR.fh,
-                -CUR.footX / ss, -CUR.footY / ss, CUR.fw / ss, CUR.fh / ss);
+  ctx.drawImage(cache,
+                -CUR.footX / ss * HERO_SCALE, -CUR.footY / ss * HERO_SCALE,
+                CUR._frameW, CUR._frameH);
   ctx.restore();
 }
 
 // Efeito da habilidade em uso (por cima do personagem, com brilho aditivo)
+// Pré-renderiza cada quadro de VFX no tamanho de exibição. Assim o jogo não
+// redimensiona uma folha gigante (até 8960 px) a cada frame de habilidade.
+function getVfxCache(v) {
+  if (v._cache) return v._cache;
+  if (!v.img.complete || !v.img.naturalWidth) return null;
+  const n = v.range[1] - v.range[0] + 1;
+  const cw = Math.max(1, Math.round(v.fw / v.ss));
+  const ch = Math.max(1, Math.round(v.fh / v.ss));
+  const frames = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const fr = v.range[0] + i;
+    const col = fr % v.cols, row = Math.floor(fr / v.cols);
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'low';
+    g.drawImage(v.img, col * v.fw, row * v.fh, v.fw, v.fh, 0, 0, cw, ch);
+    frames[i] = cv;
+  }
+  v._cache = { cw, ch, frames };
+  return v._cache;
+}
 function drawVfxAt(x, y, facing, tag, t, dur) {
   const v = VFX[tag];
-  if (!v || !v.img.complete || !v.img.naturalWidth) return;
+  if (!v) return;
+  const cache = getVfxCache(v);
+  if (!cache) return;
   const n = v.range[1] - v.range[0] + 1;
   const k = Math.min(1, t / dur);
-  const fr = v.range[0] + Math.min(n - 1, Math.floor(k * n));
-  const col = fr % v.cols, row = Math.floor(fr / v.cols);
+  const fr = Math.min(n - 1, Math.floor(k * n));
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(facing, 1);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(v.img, col * v.fw, row * v.fh, v.fw, v.fh,
-                -v.footX / v.ss, -v.footY / v.ss, v.fw / v.ss, v.fh / v.ss);
+  ctx.drawImage(cache.frames[fr], -v.footX / v.ss, -v.footY / v.ss, cache.cw, cache.ch);
   ctx.restore();
 }
 function drawPlayerVfx() {
@@ -6152,7 +6288,18 @@ function drawPlayerVfx() {
 // Janela da cena: mostra do céu (y = -100) até o chão (y = 180).
 // O canvas tem 640×560 (2× de 320×280). A interface é DOM por cima.
 const SCENE_H = 280;
-function setSceneTransform() { ctx.setTransform(2, 0, 0, 2, 0, -SCENE_TOP * 2); }
+let RENDER_SCALE = 2;
+function setSceneTransform() { ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, -SCENE_TOP * RENDER_SCALE); }
+function setRenderScale(scale) {
+  const s = Math.max(1, Math.min(2, Number(scale) || 1.5));
+  RENDER_SCALE = s;
+  const w = Math.round(W * s), h = Math.round(SCENE_H * s);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  setSceneTransform();
+}
 
 let TORCH_GLOW = null;
 function getTorchGlow() {
@@ -6239,22 +6386,69 @@ function render(t) {
 // Decodifica só as folhas mais pesadas e as que causam hitches nas habilidades
 // glaciais e no dragão. Decodificar o acervo inteiro de uma vez disputa CPU/GPU
 // com o começo da jornada e piora o desempenho.
+function warmNpcFrames(retry = 12, frame = NPC.idle[0]) {
+  if (typeof mode !== 'undefined' && mode === 'game') return;
+  if (!(NPC.img.complete && NPC.img.naturalWidth)) {
+    if (retry > 0) setTimeout(() => warmNpcFrames(retry - 1, frame), 350);
+    return;
+  }
+  if (frame > NPC.idle[1]) return;
+  getNpcFrame(frame);
+  setTimeout(() => warmNpcFrames(retry, frame + 1), 25);
+}
+function warmFrostCaches(retry = 12) {
+  if (typeof mode !== 'undefined' && mode === 'game') return;
+  let pending = 0;
+  for (const art of Object.values(FROST_ART)) {
+    if (art.img.complete && art.img.naturalWidth) getFrostCache(art);
+    else pending++;
+  }
+  if (pending && retry > 0) setTimeout(() => warmFrostCaches(retry - 1), 350);
+}
+function warmVfxCaches(retry = 12) {
+  if (typeof mode !== 'undefined' && mode === 'game') return;
+  const tags = Object.keys(VFX);
+  let i = 0, pending = 0;
+  function step() {
+    if (typeof mode !== 'undefined' && mode === 'game') return;
+    let built = 0;
+    while (i < tags.length && built < 2) {
+      const v = VFX[tags[i++]];
+      if (v && v.img.complete && v.img.naturalWidth) {
+        getVfxCache(v);
+        built++;
+      } else if (v) {
+        pending++;
+      }
+    }
+    if (i < tags.length) setTimeout(step, 18);
+    else if (pending && retry > 0) setTimeout(() => warmVfxCaches(retry - 1), 350);
+  }
+  step();
+}
 function warmGameImages() {
   if (typeof mode !== 'undefined' && mode === 'game') return;
   const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow', 'santuario', 'magister', 'hierofante', 'inquisidor']);
-  for (const c of CHARS) if (ids.has(c.id)) { warmImage(c.img, c.fw, c.fh); warmImage(c.sulImg); }
+  for (const c of CHARS) {
+    if (ids.has(c.id)) { warmImage(c.img, c.fw, c.fh); warmImage(c.sulImg); }
+    if (c.img.complete && c.img.naturalWidth && c.tags.idle) getHeroFrame(c, c.tags.idle[0]);
+  }
   for (const a of Object.values(FROST_ART)) warmImage(a.img, a.fw, a.fh);
+  for (const img of Object.values(VFX_IMGS)) warmImage(img);
   warmImage(VFX_IMGS['vfx_santuario.png?v=2.96'], 181, 181);
   warmImage(VFX_IMGS['vfx_magister.png'], 256, 256);
   warmImage(VFX_IMGS['vfx_hierofante.png'], 256, 256);
   const glacialBoss = BOSS_SHEETS.find((b) => b.glacial);
   if (glacialBoss) warmImage(glacialBoss.img, glacialBoss.cw, glacialBoss.ch);
   warmImage(DRAGON_ART.img, DRAGON_ART.fw, DRAGON_ART.fh);
+  setTimeout(warmNpcFrames, 700);
+  setTimeout(warmFrostCaches, 900);
+  setTimeout(warmVfxCaches, 1200);
 }
 
 
 </script>
-<script src="items.js?v=2.97"></script>
-<script src="ui.js?v=2.97"></script>
+<script src="items.js?v=2.98"></script>
+<script src="ui.js?v=2.98"></script>
 </body>
 </html>
