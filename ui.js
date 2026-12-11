@@ -960,9 +960,10 @@ function bagMatches(item) {
 }
 function bagGridHtml(limit = 0, mini = false) {
   const entries = [];
-  BAG.forEach((slot, idx) => { if (slot && bagMatches(slot.item)) entries.push({ slot, idx }); });
-  const list = mini ? BAG.slice(0, limit).map((slot, idx) => slot ? { slot, idx } : null) : (limit ? entries.slice(0, limit) : entries.slice());
-  const total = mini ? limit : 48;
+  BAG.forEach((slot, idx) => { if (slot && slot.item && bagMatches(slot.item)) entries.push({ slot, idx }); });
+  const list = mini ? BAG.slice(0, limit).map((slot, idx) => slot && slot.item ? { slot, idx } : null) : entries;
+  // Sem limite de espaço: mostra todos os itens (e um mínimo de casas vazias para o grid).
+  const total = mini ? limit : Math.max(10, entries.length);
   let html = '';
   for (let i = 0; i < total; i++) {
     const e = list[i];
@@ -1082,7 +1083,8 @@ function renderBagDetail() {
   els.bagDestroy.disabled = false;
 }
 function renderBag() {
-  els.bagCap.textContent = `${bagUsed()} / ${BAG_SIZE}`;
+  const total = bagItemCount();
+  els.bagCap.textContent = `${total} ${total === 1 ? 'item' : 'itens'}`;
   els.bagGold.textContent = GOLD;
   els.bagGold2.textContent = GOLD;
   els.bagGrid.innerHTML = bagGridHtml();
@@ -1135,8 +1137,7 @@ function sortBag() {
     }
     return String(ia.name).localeCompare(String(ib.name));
   });
-  BAG = Array(BAG_SIZE).fill(null);
-  entries.forEach((s, i) => { if (i < BAG_SIZE) BAG[i] = s; });
+  BAG = entries;
   BAG_SELECTED = -1;
   markSave();
   renderBag();
