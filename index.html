@@ -163,7 +163,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.26 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.27 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -723,6 +723,51 @@ const CHARS = [
   }
 ];
 CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
+
+// ===== Cinco classes clássicas de RPG =====
+// A classe define o papel de combate. As habilidades continuam únicas por herói,
+// mas cada kit agora segue o arquétipo da classe.
+const CLASS_DEFS = {
+  dano:       { label: 'DANO',       role: 'Dano concentrado, execução e mobilidade' },
+  tanque:     { label: 'TANQUE',     role: 'AGRO por 5s, mitigação e controle' },
+  guerreiro:  { label: 'GUERREIRO',  role: 'Ataque e defesa equilibrados' },
+  mago:       { label: 'MAGO',       role: 'Dano massivo em área' },
+  curandeiro: { label: 'CURANDEIRO', role: 'Cura, regeneração e suporte' }
+};
+const CHAR_CLASS_BY_ID = {
+  crimson: 'dano',
+  huntress: 'dano',
+  cyber: 'dano',
+  santuario: 'curandeiro',
+  orc: 'guerreiro',
+  inquisidor: 'tanque',
+  magister: 'mago',
+  hierofante: 'mago',
+  guardiao: 'curandeiro',
+  necromante: 'mago',
+  samurai: 'dano',
+  relampago: 'dano',
+  sombrio: 'dano',
+  walker: 'tanque',
+  drone: 'guerreiro',
+  glacierbreaker: 'guerreiro',
+  silverstorm: 'tanque',
+  chieftain: 'guerreiro',
+  elvenbow: 'dano'
+};
+const TANK_ROLE_TEXT = {
+  inquisidor: 'Tanque: AGRO por 5s, proteção da equipe e punição em área',
+  walker: 'Tanque: AGRO por 5s, blindagem reativa e impacto sísmico',
+  silverstorm: 'Tanque: AGRO por 5s, cidadela de gelo e defesa da equipe'
+};
+for (const c of CHARS) {
+  const key = CHAR_CLASS_BY_ID[c.id];
+  if (!key) continue;
+  c.classKey = key;
+  c.classe = CLASS_DEFS[key].label;
+  c.classRole = CLASS_DEFS[key].role;
+  if (TANK_ROLE_TEXT[c.id]) c.papel = TANK_ROLE_TEXT[c.id];
+}
 
 // Pré-decodifica sprites grandes fora do quadro de gameplay. Sem isso, o
 // primeiro desenho de uma folha pesada (dragão, gelo, chefes) pode travar.
@@ -1957,6 +2002,7 @@ function clearCombatFx() {
   BLOOD_WAVES = [];
   SHOCKS = [];
   BOSS_AOE_FX = [];
+  if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
   DMG_POPS = [];
   THUNDER = 0;
   SHAKE = 0;
@@ -2050,23 +2096,23 @@ const ABIL = {
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
     { key: 'a', tag: 'inq_judge', nome: 'Julgamento de Ferro', sub: 'julgamento', info: '2d8 · atordoa 0,7s', dur: 48, cd: 130, cost: 24, box: [-12, -48, 74, -4], from: 0.35, to: 0.78, dice: [2, 8], stun: 42, icon: 'icons/abilities/cleric_8.png', eff: { who: 'self', def: 0.8, ticks: 300, label: 'DEFESA +20%' } },
-    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano', dur: 58, cd: 220, cost: 30, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano · AGRO 5s', dur: 58, cd: 420, cost: 30, taunt: 300, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'AGRO · DEFESA +45%' } },
     { key: 'd', tag: 'inq_zeal', nome: 'Bênção do Zelote', sub: 'bênção', info: 'equipe +25% dano · +20 essência', dur: 60, cd: 250, cost: 36, box: [-14, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_4.png', eff: { who: 'team', dmg: 1.25, ticks: 420, essence: 20, label: 'EQUIPE DANO +25%' } },
     { key: 'f', tag: 'inq_smite', nome: 'Martelo da Fé', sub: 'martelo', info: '3d6 · atordoa 1s', dur: 42, cd: 160, cost: 42, box: [0, -46, 40, -6], from: 0.2, to: 0.8, dice: [3, 6], melee: true, stun: 60, icon: 'icons/abilities/cleric_1.png', eff: { who: 'self', dmg: 1.35, ticks: 300, label: 'DANO +35%' } }
   ],
   // Magister: dano elétrico, atordoamento e suporte de recarga para o grupo.
   magister: [
-    { key: 'a', tag: 'mag_discharge', nome: 'Descarga do Bastão', sub: 'descarga', info: '2d8 · atordoa 0,4s', dur: 50, cd: 110, cost: 20, box: [-8, -48, 82, -4], from: 0.35, to: 0.8, dice: [2, 8], stun: 26, icon: 'icons/abilities/mage_2.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 'a', tag: 'mag_discharge', nome: 'Descarga do Bastão', sub: 'descarga', info: '3d8 em área · atordoa 0,4s', dur: 50, cd: 110, cost: 20, box: [-12, -50, 88, -4], from: 0.35, to: 0.8, dice: [3, 8], stun: 26, icon: 'icons/abilities/mage_2.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
     { key: 's', tag: 'mag_relay', nome: 'Relé Temporal', sub: 'relé', info: 'equipe -2s recarga · +20 essência', dur: 50, cd: 170, cost: 28, box: [-6, -46, 64, -4], from: 0.35, to: 0.75, dice: [2, 6], icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', cdCut: 120, essence: 20, label: 'EQUIPE RECARGA -2s' } },
     { key: 'd', tag: 'mag_storm', nome: 'Manto de Tempestade', sub: 'manto', info: 'equipe -30% dano · +25% agi', dur: 52, cd: 200, cost: 32, box: [-12, -50, 52, -2], from: 0.35, to: 0.78, dice: [1, 6], icon: 'icons/abilities/mage_3.png', eff: { who: 'team', def: 0.7, agi: 1.25, ticks: 420, label: 'EQUIPE DEFESA +30%' } },
-    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '3d10 · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-30, -56, 96, -2], from: 0.4, to: 0.86, dice: [3, 10], stun: 60, icon: 'icons/abilities2/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
+    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '4d10 em área · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-36, -58, 104, -2], from: 0.4, to: 0.86, dice: [4, 10], stun: 60, icon: 'icons/abilities2/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
   ],
   // Hierofante: dreno, controle e essência para a equipe.
   hierofante: [
     { key: 'a', tag: 'hie_bolt', nome: 'Dardo Abissal', sub: 'dardo', info: '2d6 · +15 essência', dur: 48, cd: 105, cost: 18, box: [0, -44, 78, -6], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities/necromancer_1.png', eff: { who: 'self', dmg: 1.15, ticks: 300, essence: 15, label: 'DANO +15%' } },
-    { key: 's', tag: 'hie_triad', nome: 'Tríade Umbral', sub: 'tríade', info: '3d6 · atordoa 0,5s', dur: 52, cd: 145, cost: 26, box: [-14, -48, 66, -2], from: 0.3, to: 0.8, dice: [3, 6], stun: 30, icon: 'icons/abilities/necromancer_3.png', eff: { who: 'self', dmg: 1.1, ticks: 240, label: 'DANO +10%' } },
+    { key: 's', tag: 'hie_triad', nome: 'Tríade Umbral', sub: 'tríade', info: '3d8 em área · atordoa 0,5s', dur: 52, cd: 145, cost: 26, box: [-26, -54, 88, -2], from: 0.3, to: 0.8, dice: [3, 8], stun: 30, icon: 'icons/abilities/necromancer_3.png', eff: { who: 'self', dmg: 1.1, ticks: 240, label: 'DANO +10%' } },
     { key: 'd', tag: 'hie_gate', nome: 'Portal do Vazio', sub: 'portal', info: 'equipe +35 essência · +30% agi', dur: 52, cd: 210, cost: 30, box: [-22, -50, 58, -2], from: 0.35, to: 0.75, dice: [1, 8], icon: 'icons/abilities/necromancer_7.png', eff: { who: 'team', agi: 1.3, ticks: 360, essence: 35, label: 'EQUIPE ESSÊNCIA +35' } },
-    { key: 'f', tag: 'hie_rev', nome: 'Revelação Proibida', sub: 'revelação', info: '4d8 · atordoa 1,2s · equipe +30% dano', dur: 78, cd: 320, cost: 55, box: [-40, -58, 104, -2], from: 0.4, to: 0.86, dice: [4, 8], stun: 72, icon: 'icons/abilities/necromancer_2.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+    { key: 'f', tag: 'hie_rev', nome: 'Revelação Proibida', sub: 'revelação', info: '4d10 em área · atordoa 1,2s · equipe +30% dano', dur: 78, cd: 320, cost: 55, box: [-46, -60, 112, -2], from: 0.4, to: 0.86, dice: [4, 10], stun: 72, icon: 'icons/abilities/necromancer_2.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
   ],
   // Guardião: cura, barreira e bênção. O suporte mais direto do elenco.
   guardiao: [
@@ -2111,7 +2157,7 @@ const ABIL = {
     { key: 'a', tag: 'slam', nome: 'Pisão Hidráulico', sub: 'pisão', info: '2d8 · atordoa 0,6s', dur: 48, cd: 90, box: [4, -40, 52, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 36, icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.85, ticks: 300, label: 'DEFESA +15%' } },
     { key: 's', tag: 'reactor', nome: 'Sobrecarga do Reator', sub: 'reator', info: '1d10 · equipe +20% dano', dur: 50, cd: 160, box: [-12, -50, 50, -2], from: 0.3, to: 0.8, dice: [1, 10], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.2, ticks: 420, label: 'EQUIPE DANO +20%' } },
     { key: 'd', tag: 'quake', nome: 'Impacto Sísmico', sub: 'sísmico', info: '3d8 · atordoa 0,9s', dur: 54, cd: 150, box: [-8, -46, 64, -2], from: 0.3, to: 0.82, dice: [3, 8], stun: 54, icon: 'icons/abilities/warrior_5.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 300, label: 'DANO +30%' } },
-    { key: 'f', tag: 'armor', nome: 'Blindagem Reativa', sub: 'blindagem', info: '1d6 · equipe -20% dano', dur: 58, cd: 210, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'EQUIPE DEFESA +20%' } }
+    { key: 'f', tag: 'armor', nome: 'Blindagem Reativa', sub: 'blindagem', info: 'equipe -20% dano · AGRO 5s', dur: 58, cd: 420, taunt: 300, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'AGRO · DEFESA +20%' } }
   ],
   // Recon Drone: pulso óptico, sensores, rajada ancorada e domínio de vigilância.
   drone: [
@@ -2136,7 +2182,7 @@ const ABIL = {
     { key: 'a', tag: 'sf_icespear', nome: 'Lança de Gelo', sub: 'lança', info: '2d8 · estocada perfurante', dur: 56, cd: 90, cost: 20, box: [8, -50, 82, -6], from: 0.25, to: 0.8, dice: [2, 8], fx: 'sf_icespear', icon: 'icons/abilities2/warrior_3.png', eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
     { key: 's', tag: 'sf_blizzard', nome: 'Comando da Nevasca', sub: 'nevasca', info: '2d6 · nevasca em área · equipe +25% agi', dur: 64, cd: 150, cost: 28, box: [-44, -64, 94, -2], from: 0.3, to: 0.82, dice: [2, 6], fx: 'sf_blizzard', icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', agi: 1.25, ticks: 360, label: 'EQUIPE AGI +25%' } },
     { key: 'd', tag: 'sf_froststorm', nome: 'Liberação da Tempestade', sub: 'tempestade', info: '3d8 · explosão de gelo em área', dur: 76, cd: 190, cost: 34, box: [-72, -72, 114, -2], from: 0.3, to: 0.84, dice: [3, 8], stun: 24, fx: 'sf_froststorm', icon: 'icons/abilities3/warrior_7.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
-    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: '1d6 · equipe -45% dano · regen 1%/s', dur: 60, cd: 240, cost: 40, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: 'equipe -45% dano · regen 1%/s · AGRO 5s', dur: 60, cd: 480, cost: 40, taunt: 300, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'AGRO · DEFESA +45%' } },
     { key: 'g', tag: 'sf_aegis', nome: 'Égide Cristalina', sub: 'égide', info: '1d4 · cura 25% · equipe -30% dano', dur: 56, cd: 280, cost: 50, box: [-18, -56, 50, -2], from: 0.25, to: 0.75, dice: [1, 4], fx: 'sf_aegis', icon: 'icons/abilities3/cleric_0.png', eff: { who: 'team', heal: 0.25, def: 0.7, ticks: 360, label: 'ÉGIDE CRISTALINA' } }
   ],
   // Skarde, Chefe de Guerra Boreal: o kit mais completo do elenco, com seis habilidades
@@ -2366,6 +2412,7 @@ function teamEssenceFrac() {
 }
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
+  if (ab.taunt) setTaunt(f, ab.taunt);
   // Invocações e efeitos de cenário do Necromante saem mesmo quando a
   // habilidade não tem buff (por exemplo, o portal e o eclipse).
   if (ab.summon) summonVoidMinions(f, ab.summon);
@@ -2391,17 +2438,45 @@ function applyAbilityEffect(ab, f) {
   }
   if (ef.label) DMG_POPS.push({ x: f.x, t: 0, text: ef.label, dice: '', col: '#8fd9ff' });
 }
-// Escolhe a habilidade que faz mais sentido agora: cura se a equipe está ferida, depois reforços, depois dano
-function pickAbility(list, cool, hurt, dist) {
-  const pronto = (ab) => !(cool[ab.tag] > 0);
+// Poder médio dos dados de uma habilidade, usado para escolher o melhor golpe.
+function abilityPower(ab) {
+  return ab && ab.dice ? ab.dice[0] * (ab.dice[1] + 1) * 0.5 : 0;
+}
+// A IA segue a classe de quem conjura:
+// tanque abre com AGRO; curandeiro prioriza cura; dano e mago priorizam golpes
+// (o mago prefere área quando há vários monstros); guerreiro equilibra reforço e ataque.
+function pickAbility(list, cool, hurt, dist, caster) {
+  const cls = caster && caster.ci !== undefined && CHARS[caster.ci] ? CHARS[caster.ci].classKey : null;
+  const pronto = (ab) => !(cool[ab.tag] > 0) && TEAM_ESS >= abilityCost(ab);
   const perto = (ab) => dist <= (ab.melee ? 40 : 96);
-  const cura = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.heal || ab.eff.regen) && hurt < 0.75);
+  const golpes = list.filter((ab) => pronto(ab) && ab.dice && ab.dice[0] > 0 && perto(ab));
+  const melhorGolpe = (arr) => arr.slice().sort((a, b) => abilityPower(b) - abilityPower(a))[0] || null;
+  // Tanques abrem com AGRO quando a provocação está livre.
+  if (cls === 'tanque' && TAUNT.ticks <= 0) {
+    const taunt = list.find((ab) => pronto(ab) && ab.taunt);
+    if (taunt) return taunt;
+  }
+  const cura = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.heal || ab.eff.regen) && hurt < (cls === 'curandeiro' ? 0.9 : 0.75));
   if (cura) return cura;
+  // Magos procuram a maior área quando a onda traz vários alvos.
+  if (cls === 'mago') {
+    const vivos = MONSTERS.reduce((n, m) => n + (m.dead ? 0 : 1), 0);
+    if (vivos >= 2) {
+      const area = golpes.filter((ab) => (ab.box[2] - ab.box[0]) >= 90);
+      const alvoArea = melhorGolpe(area);
+      if (alvoArea) return alvoArea;
+    }
+  }
+  // Dano e magia gastam a recarga em golpes antes de reforços.
+  if (cls === 'dano' || cls === 'mago') {
+    const golpe = melhorGolpe(golpes);
+    if (golpe) return golpe;
+  }
   const apoio = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.essence || ab.eff.cdCut) && (teamEssenceFrac() < 0.65 || hurt < 0.85));
   if (apoio) return apoio;
   const buff = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.dmg || ab.eff.agi || ab.eff.def) && perto(ab));
   if (buff) return buff;
-  return list.find((ab) => pronto(ab) && perto(ab)) || null;
+  return list.find((ab) => pronto(ab) && perto(ab)) || melhorGolpe(golpes);
 }
 
 const HIT_DUR = 40;
@@ -4862,7 +4937,7 @@ function autoPilot(e) {
   // Habilidades sozinhas: cura/apoio quando vale a pena, dano quando o alvo está no alcance
   const lista = abilityList();
   if (lista.length && P.act.t <= 0 && P.atk.t <= 0 && P.roll.t <= 0) {
-    const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist));
+    const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist), P);
     if (ab && CUR.tags[ab.tag] && TEAM_ESS >= abilityCost(ab)) e[ab.key] = true;
   }
   if (Math.abs(dist) > 26) {
@@ -4921,8 +4996,45 @@ function makeFighter(ci, x, slot) {
 // Animação que não existe usa o Idle (ex.: o Fogo só tem Idle)
 function animTag(c, name) { return c.tags[name] || c.tags.idle; }
 
+// AGRO: o tanque puxa monstros e chefes para si por alguns segundos, tirando o
+// foco do obelisco. Só uma provocação fica ativa por vez.
+const TAUNT = { f: null, ticks: 0 };
+function tauntTarget() {
+  return TAUNT.f && !TAUNT.f.dead && TAUNT.ticks > 0 && allFighters().includes(TAUNT.f) ? TAUNT.f : null;
+}
+function setTaunt(f, ticks) {
+  if (!f || f.dead || !(ticks > 0)) return;
+  TAUNT.f = f;
+  TAUNT.ticks = ticks;
+  DMG_POPS.push({ x: f.x, t: 0, text: 'AGRO', dice: '5s', col: '#ffd75e' });
+}
+function updateTaunt() {
+  if (TAUNT.ticks <= 0) { TAUNT.f = null; TAUNT.ticks = 0; return; }
+  TAUNT.ticks--;
+  if (!TAUNT.f || TAUNT.f.dead || !allFighters().includes(TAUNT.f)) { TAUNT.f = null; TAUNT.ticks = 0; }
+}
+function drawTauntRing(x) {
+  if (!TAUNT.f || TAUNT.ticks <= 0) return;
+  const pulse = 0.5 + 0.5 * Math.sin(monTick * 0.16);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(255,205,90,${0.45 + 0.35 * pulse})`;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND + 1, 25 + 4 * pulse, 8 + 2 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,238,180,0.45)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND + 1, 18 + 3 * pulse, 5 + 1.5 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // Monstro escolhe o personagem da equipe mais perto (inclui o controlado)
 function nearestFighter(m) {
+  const tank = tauntTarget();
+  if (tank) return tank;
   let best = P, bd = Math.abs(m.x - P.x);
   for (const f of TEAM_AI) {
     const d = Math.abs(m.x - f.x);
@@ -5082,7 +5194,7 @@ function updateFighter(A) {
   // Habilidade pronta: usa antes do golpe comum (cura → apoio/debuff → dano)
   const lista = abilityList(CHARS[A.ci]);
   if (!A.walking && lista.length) {
-    const ab = pickAbility(lista, A.cool, teamHpFrac(), Math.abs(alvo.x - A.x));
+    const ab = pickAbility(lista, A.cool, teamHpFrac(), Math.abs(alvo.x - A.x), A);
     if (ab && TEAM_ESS >= abilityCost(ab)) {
       spendEssence(abilityCost(ab));
       A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL };
@@ -5142,6 +5254,7 @@ function drawFighter(A) {
   }
   const cache = getHeroFrame(c, fr);
   if (!cache) return;
+  if (TAUNT.f === A) drawTauntRing(Math.round(A.x));
   const ss = c.ss || 1;
   const hs = c._heroScale || heroScaleOf(c);
   ctx.save();
@@ -5230,8 +5343,11 @@ function updateMonster(m) {
     return;
   }
   // Todos os monstros convergem para o obelisco: o pilar é a vida da equipe.
-  const alvoM = OB_TARGET;
-  const dist = OBELISK.x - m.x;
+  // Com AGRO ativo, os monstros perseguem o tanque; sem ele, convergem para o obelisco.
+  const taunted = tauntTarget();
+  const alvoM = taunted || OB_TARGET;
+  const alvoX = taunted ? taunted.x : OBELISK.x;
+  const dist = alvoX - m.x;
   m.facing = dist >= 0 ? 1 : -1;
   const abs = Math.abs(dist);
   // Voadores mantêm distância e atiram: aproximam se longe, recuam se o alvo colar neles.
@@ -6336,6 +6452,7 @@ function drawSamuraiFx() {
 
 function updateMonsters() {
   monTick++;
+  updateTaunt();
   for (const p of DMG_POPS) p.t++;
   compactArray(DMG_POPS, (p) => p.t < 45);
   const hit = currentHit();   // só existe nos quadros em que o golpe causa dano
@@ -6852,6 +6969,7 @@ function drawPlayer() {
   const fr = currentFrame();
   const cache = getHeroFrame(CUR, fr);
   if (!cache) return;
+  if (TAUNT.f === P) drawTauntRing(Math.round(P.x));
   ctx.save();
   ctx.translate(Math.round(P.x), Math.round(P.y));
   ctx.scale(P.facing, 1);
@@ -7103,7 +7221,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.20"></script>
 <script src="cards.js?v=9"></script>
-<script src="ui.js?v=3.20"></script>
+<script src="ui.js?v=3.21"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>

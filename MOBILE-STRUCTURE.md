@@ -44,6 +44,18 @@ Princípios:
 - A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
 - Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
 
+### Classes de RPG
+O elenco é dividido em cinco classes clássicas:
+- **Dano** — golpes concentrados, execução e mobilidade.
+- **Tanque** — AGRO por 5 segundos, mitigação e controle. Enquanto o AGRO está ativo, monstros e chefes perseguem o tanque em vez do obelisco.
+- **Guerreiro** — equilíbrio entre ataque e defesa.
+- **Mago** — dano massivo em área.
+- **Curandeiro** — cura, regeneração e suporte da equipe.
+
+O AGRO é aplicado por uma habilidade de cada tanque: **Santuário de Ferro** (Malachar), **Blindagem Reativa** (Walker) e **Cidadela de Gelo** (Sigrun). A duração é de 300 ticks (5 segundos) e a recarga impede mantê-lo permanentemente.
+
+A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros priorizam cura, guerreiros alternam reforço e ataque, personagens de dano gastam a recarga em golpes e magos preferem a maior habilidade de área quando há dois ou mais monstros. As magias de área dos magos usam caixas de acerto mais largas e dados maiores (até 4d10).
+
 ## Conta e autenticação
 - Login **opcional** com Google.
 - Convidado: joga e salva em `localStorage` normalmente.
