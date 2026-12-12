@@ -51,6 +51,24 @@ const SKILL_DEFS = {
   garras_magma:     { name: 'Garras de Magma', eff: 'burn', radius: 88 }
 };
 
+// Texto explícito da habilidade: dano direto e o que o efeito faz, em português ou inglês
+function skillDesc(id, en = window.GAME_LANG === 'en') {
+  const sk = SKILL_DEFS[id];
+  const eff = SKILL_EFFECTS[sk.eff];
+  const seg = (n) => String(n).replace('.', en ? '.' : ',');
+  const dano = en
+    ? `Direct damage 8 + 2 per stage to every hero within ${sk.radius} units.`
+    : `Dano direto de 8 + 2 por onda em todos os heróis num raio de ${sk.radius} unidades.`;
+  const efeito = {
+    poison: en ? 'Poison: loses 4 + half the stage HP every 1 s for 5 s.' : 'Veneno: perde 4 + metade da onda de vida a cada 1 s por 5 s.',
+    bleed:  en ? 'Bleeding: loses 5 + half the stage HP every 1.5 s for 5 s.' : 'Sangramento: perde 5 + metade da onda de vida a cada 1,5 s por 5 s.',
+    burn:   en ? 'Burning: loses 6 + half the stage HP every 1 s for 4 s.' : 'Queimadura: perde 6 + metade da onda de vida a cada 1 s por 4 s.',
+    slow:   en ? 'Slowed: moves 40% slower for 5 s.' : 'Lentidão: anda 40% mais devagar por 5 s.',
+    weak:   en ? 'Vulnerable: takes 30% more damage from every hit for 5 s.' : 'Vulnerável: recebe 30% mais dano de todos os golpes por 5 s.'
+  }[sk.eff];
+  return dano + ' ' + efeito;
+}
+
 // Habilidades de cada chefe, na ordem em que são usadas (BOSS_DEFS[i] -> índice i)
 const BOSS_SKILL_SETS = [
   ['bote_venenoso', 'nevoa_fantasmal', 'esporos_toxicos'],        // Medusa Abissal
@@ -125,6 +143,17 @@ function resetSkills() {
   for (const f of allFighters()) if (f) f.negs = [];
 }
 
+// Banner no palco: nome da habilidade, ícone e o que ela faz, por 6 segundos
+let SKILL_BANNER_T = null;
+function mostraBannerHabilidade(id, nome, desc) {
+  const el = document.getElementById('skill-banner');
+  if (!el) return;
+  el.innerHTML = `<span class="skill-banner-icon"><img src="skills/${id}.png" alt=""></span><span><span class="skill-banner-name">${nome}</span><span class="skill-banner-desc" style="display:block">${desc}</span></span>`;
+  el.classList.remove('hidden');
+  clearTimeout(SKILL_BANNER_T);
+  SKILL_BANNER_T = setTimeout(() => el.classList.add('hidden'), 6000);
+}
+
 // Chefe escolhe um personagem vivo para mirar; sem alvo, mira o obelisco
 function startSkillCast(m, id) {
   const vivos = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
@@ -132,6 +161,11 @@ function startSkillCast(m, id) {
   const x = alvo ? alvo.x : OBELISK.x;
   SKILL_CASTS.push({ id, x, t: 0, done: false, boss: m });
   DMG_POPS.push({ x, t: 0, text: SKILL_DEFS[id].name, dice: '', col: '#ffd75e' });
+  if (typeof showToast === 'function') {
+    const en = window.GAME_LANG === 'en';
+    const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
+    mostraBannerHabilidade(id, nome, skillDesc(id, en));
+  }
 }
 
 function resolveSkill(c) {
@@ -215,7 +249,10 @@ function drawSkillFx() {
     ctx.font = 'bold 7px monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fff';
-    ctx.fillText(sk.name, c.x, GROUND - 66);
+    ctx.fillText(sk.name, c.x, GROUND - 68);
+    ctx.font = 'bold 6px monospace';
+    ctx.fillStyle = cor;
+    ctx.fillText(SKILL_EFFECTS[sk.eff].label.toUpperCase() + ' · ' + sk.radius + 'u', c.x, GROUND - 60 + 0);
     ctx.restore();
   }
 }
@@ -246,10 +283,10 @@ function renderStatusPanel() {
     const eff = SKILL_EFFECTS[sk.eff];
     const seg = Math.ceil(g.t / 60);
     const quem = g.n + (en ? (g.n > 1 ? ' heroes' : ' hero') : (g.n > 1 ? ' heróis' : ' herói'));
-    linhas.push({ cls: 'neg', img: 'skills/' + id + '.png', nome: tr(sk.name) + ' · ' + tr(eff.label), sub: seg + 's · ' + quem });
+    linhas.push({ cls: 'neg', img: 'skills/' + id + '.png', nome: tr(sk.name) + ' · ' + tr(eff.label), sub: seg + 's · ' + quem, dica: skillDesc(id, en) });
   }
   contador.textContent = String(linhas.length);
   lista.innerHTML = linhas.length
-    ? linhas.map((l) => `<div class="status-chip ${l.cls}"><span class="status-chip-icon"><img src="${l.img}" alt=""></span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
+    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"><span class="status-chip-icon"><img src="${l.img}" alt=""></span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
     : `<div class="status-chat-empty">${en ? 'No active effects' : 'Sem efeitos ativos'}</div>`;
 }
