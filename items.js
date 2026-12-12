@@ -1378,6 +1378,9 @@ function randomConsumableItem(boss = false) {
 }
 // Equipamento é recompensa rara: a chance começa muito baixa e sobe devagar
 // com o estágio. O nível do item acompanha a onda, então ele é básico para o momento.
+// DROP_RATE_MULT dobra a generosidade dos drops normais (itens, materiais,
+// consumíveis e ouro) em relação à tabela anterior.
+const DROP_RATE_MULT = 2;
 function normalItemChance(baseInfo, wave = WAVE) {
   const tierChance = (baseInfo && baseInfo.itemChance) || 0.14;
   return Math.min(0.02, 0.004 + wave * 0.0005 + tierChance * 0.015);
@@ -1412,13 +1415,13 @@ function dropLootFor(m) {
     return;
   }
 
-  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
+  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1) * DROP_RATE_MULT));
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
-  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 3%.
+  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 6%.
   const dropMul = typeof cardDropMul === 'function' ? cardDropMul() : 1;
-  const itemChance = Math.min(0.03, normalItemChance(baseInfo, WAVE) * dropMul);
-  const materialChance = 0.018;
-  const consumableChance = Math.min(0.11, (baseInfo.consumable || 0.3) * 0.32);
+  const itemChance = Math.min(0.06, normalItemChance(baseInfo, WAVE) * DROP_RATE_MULT * dropMul);
+  const materialChance = 0.018 * DROP_RATE_MULT;
+  const consumableChance = Math.min(0.22, (baseInfo.consumable || 0.3) * 0.32 * DROP_RATE_MULT);
   const roll = Math.random();
   if (roll < itemChance) {
     const item = makeLootItem(ci, level, baseInfo.bias, { tier: baseInfo.tier, boss: false, exclude });
