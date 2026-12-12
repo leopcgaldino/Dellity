@@ -386,20 +386,24 @@ function rarityProfile(tier = 1, wave = 1, boss = false) {
       ? { magic: 8, rare: 30, legendary: 42, mythic: 20 }
       : { magic: 18, rare: 42, legendary: 32, mythic: 8 };
   }
-  const luck = Math.min(25, Math.floor(wave * 1.5));
-  const base = tier >= 3
-    ? { common: 24, magic: 37, rare: 26, legendary: 10, mythic: 3 }
-    : tier === 2
-      ? { common: 42, magic: 36, rare: 17, legendary: 4, mythic: 1 }
-      : { common: 60, magic: 29, rare: 9, legendary: 1.8, mythic: 0.2 };
-  const common = Math.max(15, base.common - luck);
+  // Drops comuns dominam em qualquer estágio; a sorte sobe devagar e o tier do
+  // monstro melhora um pouco a qualidade. Itens raros continuam excepcionais.
+  const luck = Math.min(12, Math.floor((wave - 1) / 2));
+  const base = tier >= 4
+    ? { common: 74, magic: 21, rare: 4.2, legendary: 0.7, mythic: 0.1 }
+    : tier === 3
+      ? { common: 80, magic: 17, rare: 2.6, legendary: 0.35, mythic: 0.05 }
+      : tier === 2
+        ? { common: 86, magic: 12, rare: 1.8, legendary: 0.18, mythic: 0.02 }
+        : { common: 92, magic: 7.2, rare: 0.7, legendary: 0.09, mythic: 0.01 };
+  const common = Math.max(55, base.common - luck);
   const shift = base.common - common;
   return {
     common,
     magic: base.magic,
-    rare: base.rare + shift * 0.5,
-    legendary: base.legendary + shift * 0.35,
-    mythic: base.mythic + shift * 0.15
+    rare: base.rare + shift * 0.6,
+    legendary: base.legendary + shift * 0.3,
+    mythic: base.mythic + shift * 0.1
   };
 }
 function rollRarityFor(tier = 1, wave = 1, boss = false) {
@@ -1306,13 +1310,19 @@ function randomConsumableItem(boss = false) {
   const kind = Math.random() < 0.75 ? 'health' : (Math.random() < 0.7 ? 'essence' : 'elixir');
   return makePotion(kind);
 }
+// Equipamento é recompensa rara: a chance começa muito baixa e sobe devagar
+// com o estágio. O nível do item acompanha a onda, então ele é básico para o momento.
+function normalItemChance(baseInfo, wave = WAVE) {
+  const tierChance = (baseInfo && baseInfo.itemChance) || 0.14;
+  return Math.min(0.02, 0.004 + wave * 0.0005 + tierChance * 0.015);
+}
 function dropLootFor(m) {
   const boss = !!m.boss;
   const ci = Number.isInteger(m.killer) ? m.killer : (P.ci !== undefined ? P.ci : CHARS.indexOf(CUR));
   const baseInfo = boss
     ? { tier: m.boss >= 2 ? 5 : 4 }
     : (MON_LOOT[m.key] || MON_LOOT[m.def && m.def.key] || { tier: 1, bias: ['weapon', 'armor'], itemChance: 0.14, consumable: 0.3 });
-  const level = Math.max(1, WAVE + (boss ? 4 : (baseInfo.tier - 1) * 2));
+  const level = Math.max(1, WAVE + (boss ? 4 : 0));
   const exclude = new Set();
 
   if (boss) {
@@ -1338,7 +1348,7 @@ function dropLootFor(m) {
 
   logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
-  const itemChance = Math.min(0.085, (baseInfo.itemChance || 0.14) * 0.38 + WAVE * 0.0012);
+  const itemChance = normalItemChance(baseInfo, WAVE);
   const materialChance = 0.018;
   const consumableChance = Math.min(0.11, (baseInfo.consumable || 0.3) * 0.32);
   const roll = Math.random();

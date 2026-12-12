@@ -77,6 +77,12 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - Nenhuma carta repete a habilidade de outra: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração, perda de vida e perda de essência.
 - O baralho gira sem repetir a última escolha e cada estágio oferece três cartas distintas.
 
+## Drops de equipamento
+- Equipamentos são raros: a chance por abate começa em cerca de **0,7%** no estágio 1, chega a **1,1%** no estágio 10, **1,6%** no estágio 20 e tem teto de **2%**.
+- A maior parte dos equipamentos que caem é **comum**; mágicos, raros, lendários e míticos ficam progressivamente mais improváveis.
+- O nível do item acompanha a onda atual, então o drop é básico para o momento. Chefes continuam com o tesouro próprio, mais forte.
+- Materiais e consumíveis mantêm as chances atuais para sustentar a forja e a sobrevivência.
+
 ## Conta e autenticação
 - Login **opcional** com Google.
 - Convidado: joga e salva em `localStorage` normalmente.
