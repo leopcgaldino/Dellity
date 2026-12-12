@@ -1601,7 +1601,7 @@ function toggleSpeed() {
 function applyOptions() {
   FIGHT = !!OPTIONS.auto;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
-  SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'castle';
+  SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'eyes';
   ANTI_LOCK = true;
   if (![1, 1.5, 2].includes(OPTIONS.renderScale)) OPTIONS.renderScale = 1.5;
   if (!COMBAT_MUSIC_ORDER.includes(OPTIONS.combatMusic)) OPTIONS.combatMusic = 'auto';
@@ -1684,7 +1684,7 @@ function toggleOption(key) {
     OPTIONS.renderScale = ordem[(i + 1) % ordem.length];
   }
   else if (key === 'scene') {
-    const ordem = ['castle', 'lava', 'unknown'];
+    const ordem = ['lava', 'unknown'];
     const i = Math.max(0, ordem.indexOf(OPTIONS.scene));
     OPTIONS.scene = ordem[(i + 1) % ordem.length];
   }

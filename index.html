@@ -396,7 +396,6 @@
       <div class="credits-line"><span>Elven Bow Scout — Lirael, a Arqueira Élfica</span><b>elie automata · Verdant Wilds Pack</b></div>
       <div class="credits-line"><span>Efeitos de cenário (PVFX Foundry)</span><b>VFX from PVFX Foundry by Studio Deimos · CC0</b></div>
       <div class="credits-line"><span>VFX extras — Huntress, Magister, Drone, Crimson e Hierofante</span><b>Elie Studio · Free VFX Gift Collection</b></div>
-      <div class="credits-line"><span>Caranguejo Obsidiano — 5 variações de cor</span><b>Obsidian Crab · All Colors · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>Bebê Monstruoso (BOSS VI)</span><b>arte fornecida pelo usuário</b></div>
@@ -981,12 +980,12 @@ window.addEventListener('keydown', (e) => {
   if (k === '0') MONSTERS = [];                                      // 0: remove todos
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
-  if (k === "'" || k === '"') spawnBoss(2);                          // ': invoca o BOSS III (Caranguejo)
-  if (k === '/' || k === '?') spawnBoss(3);                          // /: invoca o BOSS IV (Serafim)
-  if (k === ';' || k === ':') spawnBoss(4);                          // ;: invoca o BOSS V (General)
-  if (k === '\\') spawnBoss(5);
-  if (k === '=') spawnBoss(6);                                      // =: invoca o BOSS VII (ogro de guerra)
-  if (k === '-') spawnBoss(7);                                      // -: invoca o BOSS VIII (samurai caído)                                      // \: invoca o BOSS VI (Bebê)
+  if (k === '/' || k === '?') spawnBoss(2);                          // /: invoca o BOSS IV (Serafim)
+  if (k === ';' || k === ':') spawnBoss(3);                          // ;: invoca o BOSS V (General)
+  if (k === '\\') spawnBoss(4);                                      // \: invoca o BOSS VI (Bebê)
+  if (k === '=') spawnBoss(5);                                      // =: invoca o BOSS VII (ogro de guerra)
+  if (k === '-') spawnBoss(6);                                      // -: invoca o BOSS VIII (samurai caído)
+  if (k === '`') spawnBoss(8);                                      // `: invoca a Sentinela de Obsidiana (teste)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -1391,7 +1390,6 @@ const SCENE_CACHE = {};
 const SCENE_CACHE_MAX = 2;
 // decor: desenha casas/cabra/Serafim · torches: tochas do castelo
 const SCENES = {
-  castle: { label: 'Castelo Sombrio', bgCanvas: BG_CANVAS, decor: true, torches: true },
   eyes: {
     label: 'Olhos na Névoa',
     // Sequência widescreen dos olhos na tempestade: nuvem, veios vermelhos,
@@ -1490,7 +1488,7 @@ function blendCanvas(a, b, alpha) {
   g.globalAlpha = 1;
   return BLEND_CV;
 }
-let SCENE = 'castle';
+let SCENE = 'eyes';
 function sceneBg() {
   const s = SCENES[SCENE];
   if (!s) return BG_CANVAS;
@@ -2837,7 +2835,6 @@ const MON_FAMILIES = {
 };
 // Cada cenário tem sua fauna preferida; se nenhuma família preferida estiver liberada, cai no pool geral.
 const SCENE_FAMILIES = {
-  castle: ['fungal', 'bones', 'crypt', 'cavern', 'demon'],
   eyes: ['forest_sacred', 'forest_corrupted', 'crypt', 'fungal'],
   ghost: ['forest_corrupted', 'crypt', 'bones', 'fungal'],
   village: ['forest_corrupted', 'crypt', 'demon', 'bones'],
@@ -3248,7 +3245,7 @@ function updateCombatEvents() {
 }
 
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
-// Planilhas dos chefes: as duas primeiras usam 16 colunas; o caranguejo e o General usam atlas próprios.
+// Planilhas dos chefes: as duas primeiras usam 16 colunas; o General e os demais usam atlas próprios.
 // A arte original só tem a direção leste; a oeste é espelhada na hora de desenhar.
 const BOSS_SHEETS = [
   {
@@ -3258,12 +3255,6 @@ const BOSS_SHEETS = [
   {
     src: 'boss_eldritch.png', cols: 16, cw: 177, ch: 173, footX: 84, footY: 123, bwL: 53, bwR: 43,
     tags: { idle: [0, 18], move: [19, 33], attack: [34, 49], death: [50, 73] }
-  },
-  {
-    // Obsidian Crab Pixel Art v1.0 All Colors: Idle, Walk, Death, Attack e Stand
-    // em 8 direções. O rodízio usa a cor roxa; as outras cores ficam no teste de chefes.
-    src: 'caranguejo.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
   },
   {
     // Serafim Sangrento: duas tiras de 9 quadros (voo e golpe), arte fornecida pelo usuário via PixelLab.
@@ -3300,21 +3291,9 @@ const BOSS_SHEETS = [
     tags: { idle: [0, 11], bolt: [16, 31], barrier: [32, 47], zero: [48, 63], death: [64, 79] }
   },
   {
-    // Obsidian Crab · variantes de cor do pacote All Colors (teste de chefes).
-    src: 'caranguejo_red.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
-  },
-  {
-    src: 'caranguejo_blue.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
-  },
-  {
-    src: 'caranguejo_green.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
-  },
-  {
-    src: 'caranguejo_gold.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
+    // Sentinela de Obsidiana (PixelLab): 7 linhas de 9 quadros, vista lateral virada para a direita.
+    sentinel: true, src: 'sentinela_obsidiana.webp', cols: 9, cw: 153, ch: 165, footX: 62, footY: 145, bwL: 34, bwR: 34,
+    tags: { idle: [0, 3], move: [9, 17], attack: [18, 26], atk2: [27, 35], atk3: [36, 44], atk4: [45, 53], death: [54, 62] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -3324,23 +3303,18 @@ for (const b of BOSS_SHEETS) {
 const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
   { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 20000, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
-  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
-  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
-  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
-  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
-  { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
-  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 8, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
-  // Variantes de cor do Obsidian Crab: disponíveis no teste de chefes,
-  // fora do rodízio normal das ondas para não alterar a progressão.
-  { sheet: 9, name: 'CARANGUEJO OBSIDIANO · RUBRO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,90,80)' },
-  { sheet: 10, name: 'CARANGUEJO OBSIDIANO · CELESTE', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(90,170,255)' },
-  { sheet: 11, name: 'CARANGUEJO OBSIDIANO · ESMERALDA', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(120,220,120)' },
-  { sheet: 12, name: 'CARANGUEJO OBSIDIANO · DOURADO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,210,90)' }
+  { sheet: 2, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
+  { sheet: 3, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
+  { sheet: 4, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
+  { sheet: 5, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
+  { sheet: 6, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
+  { sheet: 7, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
+  // Sentinela de Obsidiana: só no Teste de Chefes (tecla `), fora do rodízio das ondas.
+  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 24000, scale: 1.9, hover: 0, color: 'rgb(90,220,255)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
-const WAVE_BOSS_COUNT = 9;   // só os nove chefes do rodízio; variantes de cor ficam no teste
+const WAVE_BOSS_COUNT = 8;   // só os oito chefes do rodízio; a Sentinela fica no teste de chefes
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % WAVE_BOSS_COUNT + WAVE_BOSS_COUNT) % WAVE_BOSS_COUNT;
@@ -3364,7 +3338,7 @@ function spawnBoss(i) {
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'Uma carapaça rubra emerge da obsidiana!', 'Uma carapaça celeste emerge da obsidiana!', 'Uma carapaça esmeralda emerge da obsidiana!', 'Uma carapaça dourada emerge da obsidiana!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'A Sentinela de Obsidiana ergue os punhos de cristal!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -4160,6 +4134,88 @@ function updateSamurai(m, alvo) {
   }
 }
 
+// ===== Chefe X · Sentinela de Obsidiana (teste de chefes): punho sísmico, varredura, erupção de cristal e grito sombrio =====
+// Folha: 0-3 idle, 9-17 andar, 18-26 punho, 27-35 varredura, 36-44 erupção, 45-53 grito, 54-62 morte.
+const SENT_ACT_T = 54, SENT_RECOVER_T = 24;
+// Grito sombrio: onda de choque ao redor do chefe que fere quem estiver perto (raio de 96 unidades).
+function sentinelRoar(m) {
+  addShock(m.x, m.color);
+  SHAKE = Math.max(SHAKE, 12);
+  for (const f of allFighters()) {
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    if (Math.abs(f.x - m.x) > 96) continue;
+    const guard = f === P ? guardMul(m.x) : 1;
+    const dmg = Math.max(2, Math.round((rollDice(2, 8) + WAVE) * fxMul(f, 'def') * guard));
+    damagePool(dmg);
+    gainEssence(4);
+    DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '2d8', col: '#8fe8ff' });
+    if (f === P) {
+      P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
+    } else {
+      f.flash = 10; f.ab = null; f.atk.t = 0;
+    }
+  }
+}
+function updateSentinel(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = c.bwL * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    if (Math.abs(dist) > 110) { m.facing = dir; m.x = clamp(m.x + dir * 0.6, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      m.facing = dir;
+      const k = m.cycle % 4;
+      m.state = k === 0 ? 'punch' : k === 1 ? 'sweep' : k === 2 ? 'erupt' : 'roar';
+    }
+  } else if (m.state === 'punch') {
+    // Punho sísmico: ergue os dois punhos e bate no chão à frente
+    if (m.st === 40) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); SHAKE = 9; bossSmash(m); }
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'sweep') {
+    // Varredura de cristal: avança e corta à frente
+    m.x = clamp(m.x + m.facing * 1.8, lo, hi);
+    if (m.st === 28) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); SHAKE = 8; bossSmash(m); }
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'erupt') {
+    // Erupção de cristal: três estacas brotam ao redor do herói
+    if (m.st === 30) {
+      const cx = clamp(alvo.x, 12, W - 12);
+      [-30, 0, 30].forEach((dx, i) => SPIKES.push({ x: clamp(cx + dx, 10, W - 10), t: -i * 5 }));
+      addShock(m.x, m.color);
+      SHAKE = Math.max(SHAKE, 10);
+    }
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'roar') {
+    if (m.st === 32) sentinelRoar(m);
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= SENT_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+// Quadro do atlas da Sentinela, de acordo com o golpe em curso
+function bossSentinelFrame(m) {
+  const t = BOSS_SHEETS[m.sheet].tags;
+  if (m.dead) return t.death[0] + Math.min(t.death[1] - t.death[0], Math.floor(m.deadT / 3));
+  const step = (tag) => tag[0] + Math.min(tag[1] - tag[0], Math.floor(m.st / 6));
+  switch (m.state) {
+    case 'punch': return step(t.attack);
+    case 'sweep': return step(t.atk2);
+    case 'erupt': return step(t.atk3);
+    case 'roar': return step(t.atk4);
+    default: {
+      if (m.moving) return t.move[0] + Math.floor(m.animT / 5) % (t.move[1] - t.move[0] + 1);
+      return t.idle[0] + Math.floor(m.animT / 7) % (t.idle[1] - t.idle[0] + 1);
+    }
+  }
+}
+
 // ===== Chefe VI · Ogro de guerra: pisão com o tronco de espinhos, chute, soco e espinhos que brotam do chão =====
 const OGRE_ACT_T = 54, OGRE_RECOVER_T = 24, OGRE_THUNDER_AT = 30;
 let SPIKES = [];               // espinhos que brotam do chão { x, t } (t < 0 = ainda não saíram)
@@ -4292,13 +4348,6 @@ const BOSS_AOE_DEFS = {
     warn: 56, act: 80, hitAt: 34, life: 90,
     dice: [2, 6], waveDiv: 3, diceLabel: 'vazio',
     color: '#a99bff', warnColor: 'rgb(42,26,90)', shock: '#a99bff', shake: 18
-  },
-  crab: {
-    label: 'MAREMOTO DE OBSIDIANA', title: 'Maremoto de Obsidiana',
-    warnText: 'O Caranguejo racha o chão. Uma muralha de obsidiana vai atravessar a arena!',
-    warn: 54, act: 78, hitAt: 33, life: 88,
-    dice: [2, 6], waveDiv: 2, diceLabel: 'obsidiana',
-    color: '#ff7a2a', warnColor: 'rgb(70,26,20)', shock: '#ff7a2a', shake: 20
   }
 };
 let BOSS_AOE_FX = [];
@@ -4307,7 +4356,6 @@ function bossAoeKind(m) {
   if (!m || !m.boss) return null;
   if (m.sheet === 0) return 'medusa';
   if (m.sheet === 1) return 'eye';
-  if (m.sheet === 2 || m.sheet >= 9) return 'crab';
   return null;
 }
 function startBossAoe(m) {
@@ -4382,15 +4430,6 @@ function drawBossAoeWarnings() {
       }
       for (let i = 0; i < 3; i++) {
         drawHazardArt(HAZARD_ART.aoeCircle, Math.min(1200, m.st * 20), 80 + i * 80, 0.2 + 0.32 * k, 1.1);
-      }
-    } else if (m.aoeKind === 'crab') {
-      const g = ctx.createLinearGradient(0, GROUND - 40, 0, GROUND + 30);
-      g.addColorStop(0, 'rgba(255,110,40,0)');
-      g.addColorStop(1, `rgba(150,50,20,${0.18 + 0.26 * k})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, GROUND - 40, W, 70);
-      for (let i = 0; i < 4; i++) {
-        drawHazardArt(HAZARD_ART.groundCrack, Math.min(1080, m.st * 21), 42 + i * 79, 0.28 + 0.35 * k, 1.18);
       }
     }
 
@@ -4543,54 +4582,6 @@ function drawVoidCollapse(fx, k) {
   ctx.restore();
 }
 
-function drawObsidianWave(fx, k) {
-  const rise = Math.min(1, k * 3.4);
-  const recede = k > 0.62 ? Math.max(0, 1 - (k - 0.62) / 0.38) : 1;
-  const h = 88 * rise * recede;
-  if (h < 1) return;
-  const base = GROUND + 12;
-  ctx.save();
-  ctx.globalAlpha = recede;
-  const glow = ctx.createLinearGradient(0, base - h, 0, base + 18);
-  glow.addColorStop(0, 'rgba(255,120,40,0)');
-  glow.addColorStop(0.55, 'rgba(120,35,20,0.28)');
-  glow.addColorStop(1, 'rgba(255,90,30,0.22)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, base - h, W, h + 18);
-
-  const n = 18;
-  for (let i = 0; i < n; i++) {
-    const x = (i + 0.5) * W / n + Math.sin(fx.seed + i * 1.7) * 3;
-    const hh = h * (0.38 + 0.62 * Math.abs(Math.sin(i * 1.9 + fx.seed)));
-    const w = 4 + ((i * 7) % 4);
-    ctx.fillStyle = 'rgba(22,6,18,0.94)';
-    ctx.beginPath();
-    ctx.moveTo(x - w, base);
-    ctx.lineTo(x, base - hh);
-    ctx.lineTo(x + w, base);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = fx.color;
-    ctx.globalAlpha = recede * 0.7;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.globalAlpha = recede;
-    ctx.strokeStyle = 'rgba(255,210,130,0.45)';
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.25, base - 2);
-    ctx.lineTo(x, base - hh * 0.8);
-    ctx.stroke();
-  }
-
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = 'rgba(255,150,60,0.65)';
-  for (let i = 0; i < 16; i++) {
-    const x = (i * 47 + fx.seed * 9) % W;
-    const y = base - ((fx.t * 1.1 + i * 19) % Math.max(1, h));
-    ctx.fillRect(x, y, 2, 2);
-  }
-  ctx.restore();
-}
 
 function drawBossAoeFx() {
   for (const fx of BOSS_AOE_FX) {
@@ -4599,7 +4590,6 @@ function drawBossAoeFx() {
     const k = fx.t / d.life;
     if (fx.kind === 'medusa') drawMedusaTide(fx, k);
     else if (fx.kind === 'eye') drawVoidCollapse(fx, k);
-    else if (fx.kind === 'crab') drawObsidianWave(fx, k);
   }
   drawBossAoeLabels();
 }
@@ -4612,6 +4602,7 @@ function updateBoss(m, alvo) {
   if (sheet.baby) { updateBaby(m, alvo); return; }
   if (sheet.ogre) { updateOgre(m, alvo); return; }
   if (sheet.samurai) { updateSamurai(m, alvo); return; }
+  if (sheet.sentinel) { updateSentinel(m, alvo); return; }
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
   const c = BOSS_SHEETS[m.sheet];
@@ -4660,7 +4651,7 @@ function bossFrame(m, c) {
     return a + Math.min(n - 1, Math.floor(m.deadT / 2.2));
   }
   if (m.state === 'aoeWarn' || m.state === 'aoe') {
-    const d = BOSS_AOE_DEFS[m.aoeKind] || BOSS_AOE_DEFS.crab;
+    const d = BOSS_AOE_DEFS[m.aoeKind];
     const [a, b] = t.attack, n = b - a + 1;
     const p = m.state === 'aoeWarn'
       ? 0.45 * Math.min(1, m.st / d.warn)
@@ -4837,7 +4828,6 @@ const HAZARD_DEFS = {
   }
 };
 const HAZARD_POOLS = {
-  castle: ['meteor', 'rune', 'fire'],
   eyes: ['earth', 'meteor'],
   ghost: ['earth', 'lightning', 'rune'],
   village: ['lightning', 'rune'],
@@ -6855,7 +6845,7 @@ function drawBoss(m) {
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
   const sf = c.glacial ? null : c.still ? bossStillFrame(m) : null;
   const img = c.glacial ? c.img : (c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img);
-  const fr = c.glacial ? bossGlacialFrame(m) : c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
+  const fr = c.glacial ? bossGlacialFrame(m) : c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : c.sentinel ? bossSentinelFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
@@ -7405,10 +7395,10 @@ function warmGameImages() {
     </div>
   </div>
 
-<script src="items.js?v=3.29"></script>
+<script src="items.js?v=3.30"></script>
 <script src="cards.js?v=15"></script>
 <script src="i18n.js?v=17"></script>
-<script src="ui.js?v=3.33"></script>
+<script src="ui.js?v=3.34"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>
