@@ -32,7 +32,7 @@ Princípios:
 4. **Pausa**
    - Mesmo menu principal, com a conta acessível.
 5. **Mercado**
-   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende poções, elixires, ervas e o Âmbar.
+   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende apenas poções, elixires e o Âmbar. Nenhum NPC vende matérias-primas de forja.
    - O elenco inicial é Crimson, Lyra, Kaldr e Aurelia. Os demais heróis custam ouro e são permanentes.
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
@@ -71,7 +71,8 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - São cinco receitas, uma para cada matéria-prima: **Osso Antigo**, **Gema Infernal**, **Minério de Ferro**, **Erva Sombria** e **Essência Arcana**.
 - Cada relíquia é uma arma mítica com atributos próprios: **Cetro do Ossuário Eterno** (osso), **Lâmina do Eclipse Rubro** (gema), **Carrasco da Forja Negra** (ferro), **Presa da Última Primavera** (erva) e **Arco da Estrela Morta** (essência).
 - O nível da arma acompanha a onda atual: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
-- O **Mestre da Caravana** vende as cinco matérias-primas; **Ugor** continua com poções, elixires e erva sombria.
+- As cinco matérias-primas **não são vendidas por NPCs**: só caem de monstros e do loot de combate. O **Mestre da Caravana** permanece na praça apenas como figura de lore e avisa que a estrada enterrou o comércio de materiais.
+- **Ugor** vende somente poções, elixires e o Âmbar da Segunda Chama.
 - Cada receita exige **200 unidades** da matéria-prima correspondente e **1.000.000 de ouro**. A linha fica desabilitada até os dois requisitos serem atendidos.
 
 ## Estágios e farm

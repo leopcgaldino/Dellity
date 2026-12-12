@@ -476,32 +476,20 @@ const MARKET_NPCS = [
     actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }]
   },
   {
-    name: 'Mestre da Caravana', short: 'Caravana', role: 'Matérias-primas das cinco rotas',
+    name: 'Mestre da Caravana', short: 'Caravana', role: 'Materiais só caem em combate',
     x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
     ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png',
     lines: [
-      'Osso, ferro, erva, gema e essência. A forja do Serafim precisa dos cinco.',
-      'Minério escuro das montanhas. Vinte moedas a peça.',
-      'Osso antigo, direto dos campos de batalha. Não pergunte de quem.',
-      'Erva sombria colhida antes do amanhecer. Dezoito moedas.',
-      'Gema do sul, pura. Sessenta moedas e ela é sua.',
-      'Essência arcana, colhida nas tempestades. Vale cada moeda.'
-    ],
-    reacts: {
-      buy: ['{item}, direto das dunas. Bom negócio.', 'Fechado. Que dure até o próximo oásis.', 'A caravana agradece.'],
-      poor: ['Ouro insuficiente. O deserto não faz fiado.', 'Volte quando puder pagar o preço da areia.'],
-      full: ['Sem espaço na bolsa. Nem uma gema cabe.']
-    },
-    actions: [
-      { label: 'Comprar osso antigo · 12 ouro', act: 'material', key: 'bone', cost: 12 },
-      { label: 'Comprar minério de ferro · 20 ouro', act: 'material', key: 'ore', cost: 20 },
-      { label: 'Comprar erva sombria · 18 ouro', act: 'material', key: 'herb', cost: 18 },
-      { label: 'Comprar gema infernal · 60 ouro', act: 'material', key: 'gem', cost: 60 },
-      { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }
+      'Osso, ferro, erva, gema e essência? Só caem dos monstros agora.',
+      'A caravana não vende mais matérias-primas. A estrada as enterrou.',
+      'Quer forjar? Faça os monstros cuspirem o que a bigorna precisa.',
+      'Minério? Osso? Nada disso está à venda. Só o campo entrega.',
+      'A forja do Serafim vive de drops, não de moedas.',
+      'Traga o que a noite deixar cair.'
     ]
   },
   {
-    name: 'Ugor, o Alquimista', short: 'Ugor', role: 'Poções, elixires e ervas',
+    name: 'Ugor, o Alquimista', short: 'Ugor', role: 'Poções e elixires',
     x: 180, y: 812, sheet: 'orc_alchemist', fw: 256, fh: 256, frames: 20, fps: 8,
     ax: 130, ay: 186, scale: 1.6, labelLift: 205, portrait: 'scenes/orc_alchemist_portrait.png',
     lines: [
@@ -509,20 +497,19 @@ const MARKET_NPCS = [
       'Poção de vida? Sangue engarrafado, mas de qualidade.',
       'O Rei Caiu, mas o elixir dele ainda levanta qualquer um.',
       'Âmbar da Segunda Chama? Caro como uma alma. Só uma por morte.',
-      'Erva sombria? Só colhida em cova fresca. Sempre fresca.',
+      'Erva sombria? Nem eu vendo mais. Só cai em cova fresca.',
       'Cuidado com o javali. Ele morde mais que a conta.'
     ],
     reacts: {
       buy: ['{item} é seu. Não beba tudo de uma vez.', 'Boa escolha. O javali aprova.', 'Fresquinho. Direto do alambique.'],
       poor: ['Ouro insuficiente. Nem o javali trabalha de graça.', 'Volte com moedas. Alquimia não cresce em árvore.'],
-      full: ['Sua bolsa está cheia. Nem uma erva cabe aí.']
+      full: ['Sua bolsa está cheia. Nem uma poção cabe aí.']
     },
     actions: [
       { label: 'Âmbar da Segunda Chama · 3500', act: 'potion', key: 'revive', cost: 3500 },
       { label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 },
       { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 },
-      { label: 'Elixir do Rei Caído · 160', act: 'potion', key: 'elixir', cost: 160 },
-      { label: 'Erva Sombria · 20', act: 'material', key: 'herb', cost: 20 }
+      { label: 'Elixir do Rei Caído · 160', act: 'potion', key: 'elixir', cost: 160 }
     ]
   },
   {
@@ -705,12 +692,25 @@ function refreshMarketShop() {
   els.marketShopList.scrollTop = scroll;
 }
 function openMarketShop(npc) {
+  if (!npc) return;
+  const actions = npc.actions || [];
+  // NPC sem loja (a Caravana não vende mais materiais) só mostra a fala.
+  if (!actions.length) {
+    hideMarketShop();
+    const line = marketPickLine(npc, 'lines', npc.line);
+    npc.bubbleText = line;
+    npc.bubbleUntil = performance.now() + 5200;
+    if (typeof showToast === 'function') {
+      showToast(typeof window.tr === 'function' ? window.tr(npc.name) : npc.name, line, 'coin');
+    }
+    return;
+  }
   MARKET.selected = npc;
   if (els.marketShopIcon) els.marketShopIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
   if (els.marketShopName) els.marketShopName.textContent = typeof window.tr === 'function' ? window.tr(npc.name) : npc.name;
   if (els.marketShopRole) els.marketShopRole.textContent = typeof window.tr === 'function' ? window.tr(npc.role) : npc.role;
   marketSay(marketPickLine(npc, 'lines', npc.line));
-  if (els.marketShopList) els.marketShopList.innerHTML = (npc.actions || []).map(marketShopRow).join('');
+  if (els.marketShopList) els.marketShopList.innerHTML = actions.map(marketShopRow).join('');
   updateMarketGold();
   if (els.marketShop) els.marketShop.classList.remove('hidden');
   if (els.marketShopList) els.marketShopList.scrollTop = 0;
