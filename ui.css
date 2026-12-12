@@ -462,6 +462,7 @@ body.mode-menu .event-alert, body.panel-open .event-alert { display: none !impor
 .status-chat-list { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; padding: 4px 6px; max-height: 58px; overflow-y: auto; overscroll-behavior: contain; }
 .status-chat-empty { font: 9px/1.2 var(--font-title); color: var(--bone-dim); padding: 2px 4px; }
 .status-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 150px; padding: 2px 6px 2px 2px; background: rgba(255, 255, 255, .02); border: 1px solid #3a2a22; box-shadow: inset 2px 0 0 rgba(255, 255, 255, .08); max-width: 100%; }
+.status-chip[data-skill] { cursor: pointer; pointer-events: auto; }
 .status-chip.pos { box-shadow: inset 2px 0 0 rgba(255, 215, 94, .6); }
 .status-chip.neg { box-shadow: inset 2px 0 0 rgba(255, 90, 106, .7); }
 .status-chip-icon { width: 22px; height: 22px; flex: none; }

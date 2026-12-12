@@ -283,10 +283,24 @@ function renderStatusPanel() {
     const eff = SKILL_EFFECTS[sk.eff];
     const seg = Math.ceil(g.t / 60);
     const quem = g.n + (en ? (g.n > 1 ? ' heroes' : ' hero') : (g.n > 1 ? ' heróis' : ' herói'));
-    linhas.push({ cls: 'neg', img: 'skills/' + id + '.png', nome: tr(sk.name) + ' · ' + tr(eff.label), sub: seg + 's · ' + quem, dica: skillDesc(id, en) });
+    linhas.push({ cls: 'neg', skill: id, img: 'skills/' + id + '.png', nome: tr(sk.name) + ' · ' + tr(eff.label), sub: seg + 's · ' + quem, dica: skillDesc(id, en) });
   }
   contador.textContent = String(linhas.length);
   lista.innerHTML = linhas.length
-    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"><span class="status-chip-icon"><img src="${l.img}" alt=""></span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
+    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon"><img src="${l.img}" alt=""></span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
     : `<div class="status-chat-empty">${en ? 'No active effects' : 'Sem efeitos ativos'}</div>`;
+}
+
+// Toque (mobile) ou clique em um efeito do painel STATUS mostra a explicação no banner
+const STATUS_LIST_EL = document.getElementById('status-chat-list');
+if (STATUS_LIST_EL) {
+  STATUS_LIST_EL.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-skill]');
+    if (!chip) return;
+    const id = chip.dataset.skill;
+    if (!SKILL_DEFS[id]) return;
+    const en = window.GAME_LANG === 'en';
+    const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
+    mostraBannerHabilidade(id, nome, skillDesc(id, en));
+  });
 }
