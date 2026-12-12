@@ -53,6 +53,8 @@ Princípios:
 - A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
 - Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
 - O botão **AUTO-EQUIPAR TODOS** distribui os melhores itens da bolsa apenas entre os personagens da equipe ativa. Heróis fora da equipe mantêm o equipamento atual e não são alterados.
+- Na primeira chegada ao **primeiro chefe** (estágio 5) de cada jornada, o jogador recebe uma **arma lendária** para um dos personagens de ataque da equipe. A recompensa é única e fica gravada em `milestones.firstBossWeapon` no save local e na nuvem.
+- Em saves antigos que já passaram do estágio 5 sem a flag, a recompensa é entregue no próximo estágio jogado a partir do 5.
 
 ### Classes de RPG
 O elenco é dividido em cinco classes clássicas:
@@ -89,7 +91,7 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - Nenhuma carta repete a habilidade de outra na mesma oferta: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração de vida, regeneração de essência, sorte de drop, restauração combinada, perda de vida e perda de essência.
 - O baralho gira sem repetir as **três cartas oferecidas** (escolhidas ou recusadas) e seus efeitos por duas rodadas. Assim é raro o mesmo efeito aparecer em estágios consecutivos.
 - A carta **Balança** (item aleatório) tem peso menor na oferta e usa uma tabela de raridade própria, bem mais conservadora que os drops normais: a maioria dos itens é comum, e lendários/míticos são excepcionais. O foco continua sendo farmar abates para dropar equipamento.
-- A carta **Baú do Tesouro** aumenta a chance de drop de equipamento por dois estágios, com teto de 3% por abate.
+- A carta **Baú do Tesouro** aumenta a chance de drop de equipamento por dois estágios, com teto de 6% por abate.
 
 ## Morte, revive e comida
 - Ao cair, o jogador escolhe **TENTAR NOVAMENTE** (reinicia o estágio com vida cheia, perdendo o progresso da tentativa) ou usar o **Âmbar da Segunda Chama**.
@@ -98,7 +100,9 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - Comidas não curam mais: todas concedem apenas buffs temporários. As poções continuam sendo a fonte de cura.
 
 ## Drops de equipamento
-- Equipamentos são raros: a chance por abate começa em cerca de **0,7%** no estágio 1, chega a **1,1%** no estágio 10, **1,6%** no estágio 20 e tem teto de **2%**.
+- Os drops normais estão **2× mais generosos**: ouro, equipamentos, materiais e consumíveis.
+- Equipamentos: a chance por abate começa em cerca de **1,3%** no estágio 1, chega a **2,2%** no estágio 10, **3,2%** no estágio 20 e tem teto de **4%** sem carta de sorte.
+- Cada monstro da onda conta **uma única vez** na meta de abates, independentemente da fonte do dano. Invocações não contam; chefes continuam como objetivo extra.
 - A maior parte dos equipamentos que caem é **comum**; mágicos, raros, lendários e míticos ficam progressivamente mais improváveis.
 - O nível do item acompanha a onda atual, então o drop é básico para o momento. Chefes continuam com o tesouro próprio, mais forte.
 - Materiais e consumíveis mantêm as chances atuais para sustentar a forja e a sobrevivência.
@@ -166,6 +170,7 @@ ui-logo.png            emblema do canto superior esquerdo (recorte do ícone)
   "selected": 0,
   "selectedId": "crimson",
   "ownedChars": ["crimson", "huntress", "glacierbreaker", "santuario"],
+  "milestones": { "firstBossWeapon": false },
   "options": { "language": "pt" }
 }
 ```

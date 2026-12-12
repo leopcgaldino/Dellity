@@ -330,6 +330,7 @@ let PENDING_AUTO_EQUIP = [];   // equipamentos que acabaram de cair e aguardam o
 let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
+let MILESTONES = { firstBossWeapon: false };
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
 let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
@@ -548,15 +549,61 @@ function makeLootItem(ci, level, bias, opts = {}) {
   return null;
 }
 
+const CHAR_STARTER_WEAPON_KEYS = { crimson: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', orc: 'machado', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', necromante: 'cajado', samurai: 'espada', relampago: 'espada', sombrio: 'espada', walker: 'machado', drone: 'cajado', glacierbreaker: 'machado', silverstorm: 'lanca', chieftain: 'machado', elvenbow: 'arco' };
 function makeStarterWeapon(ci) {
   const id = CHARS[ci].id;
-  const keys = { crimson: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', orc: 'machado', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', necromante: 'cajado', samurai: 'espada', relampago: 'espada', sombrio: 'espada', walker: 'machado', drone: 'cajado', glacierbreaker: 'machado', silverstorm: 'lanca', chieftain: 'machado', elvenbow: 'arco' };
-  const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
+  const base = BASES.find((b) => b.key === CHAR_STARTER_WEAPON_KEYS[id]) || BASES[0];
   const it = makeItem(base, 'common', 1);
   it.name = base.name + ' de Treino';
   it.stats = { atk: 1 };
   it.value = 6;
   return it;
+}
+// Recompensa única ao chegar no primeiro Boss (estágio 5): uma arma lendária
+// para um dos personagens de ataque da equipe atual.
+function maybeGrantFirstBossWeapon(wave = WAVE) {
+  if (MILESTONES.firstBossWeapon) return false;
+  // Para saves antigos que já passaram do estágio 5, concede no próximo estágio
+  // jogado a partir do 5, em vez de deixar a recompensa perdida.
+  if (Math.floor(Number(wave) || 1) < 5) return false;
+  const team = (Array.isArray(TEAM) ? TEAM : [])
+    .map((ci) => ({ ci, c: CHARS[ci] }))
+    .filter((entry) => entry.c);
+  const damage = team.filter((entry) => entry.c.classe === 'DANO');
+  const preferred = damage.filter((entry) => entry.c.id === 'crimson' || entry.c.id === 'huntress');
+  const pool = preferred.length ? preferred : (damage.length ? damage : team);
+  const chosen = pool[0] || (CHARS.find((c) => c.id === 'crimson') ? { ci: CHARS.findIndex((c) => c.id === 'crimson'), c: CHARS.find((c) => c.id === 'crimson') } : null);
+  if (!chosen) return false;
+  const base = BASES.find((b) => b.key === CHAR_STARTER_WEAPON_KEYS[chosen.c.id]) || BASES.find((b) => b.slot === 'weapon');
+  if (!base) return false;
+  MILESTONES.firstBossWeapon = true;
+  const level = Math.min(5, Math.max(1, Math.floor(Number(wave) || 1)));
+  const item = makeItem(base, 'legendary', level);
+  if (!EQUIP[chosen.c.id]) EQUIP[chosen.c.id] = defaultEquip()[chosen.c.id];
+  const target = EQUIP[chosen.c.id];
+  let equipped = false;
+  if (target) {
+    const current = target.weapon;
+    if (!current || autoEquipScore(item, chosen.ci) > autoEquipScore(current, chosen.ci)) {
+      target.weapon = item;
+      if (current && !/ de Treino$/.test(current.name)) addToBag(current, 1);
+      refreshStats(chosen.ci);
+      equipped = true;
+    }
+  }
+  if (!equipped) {
+    if (!addToBag(item, 1) && target) {
+      if (target.weapon && !/ de Treino$/.test(target.weapon.name)) addToBag(target.weapon, 1);
+      target.weapon = item;
+      refreshStats(chosen.ci);
+      equipped = true;
+    }
+  }
+  addLootLog({ kind: 'item', item, name: item.name, icon: item.icon, rarity: item.rarity, qty: 1, status: equipped ? 'equipped' : 'bag' });
+  if (typeof showToast === 'function') showToast('Arma lendária', `${itemName(item)} · ${chosen.c.name}`, item.icon, 'legendary');
+  markSave();
+  saveGame();
+  return true;
 }
 
 function defaultEquip() {
@@ -664,6 +711,10 @@ function loadSave() {
       delete OPTIONS.skin;
       if (OPTIONS.music === undefined) OPTIONS.music = true;
     }
+    MILESTONES = Object.assign(
+      { firstBossWeapon: false },
+      data.milestones && typeof data.milestones === 'object' ? data.milestones : {}
+    );
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
       if (!EQUIP[c.id]) {
@@ -697,6 +748,7 @@ function saveGame() {
       selected: SELECTED, selectedId: CHARS[SELECTED] && CHARS[SELECTED].id,
       wave: WAVE, waveMax: WAVE_MAX,
       ownedChars: OWNED_CHARS.slice(),
+      milestones: MILESTONES,
       options: OPTIONS
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -733,6 +785,7 @@ function resetProgress() {
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   SKILL_POINTS = CHARS.map(() => 1);
   SKILL_RANKS = defaultSkills();
+  MILESTONES = { firstBossWeapon: false };
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
@@ -1378,6 +1431,9 @@ function randomConsumableItem(boss = false) {
 }
 // Equipamento é recompensa rara: a chance começa muito baixa e sobe devagar
 // com o estágio. O nível do item acompanha a onda, então ele é básico para o momento.
+// DROP_RATE_MULT dobra a generosidade dos drops normais (itens, materiais,
+// consumíveis e ouro) em relação à tabela anterior.
+const DROP_RATE_MULT = 2;
 function normalItemChance(baseInfo, wave = WAVE) {
   const tierChance = (baseInfo && baseInfo.itemChance) || 0.14;
   return Math.min(0.02, 0.004 + wave * 0.0005 + tierChance * 0.015);
@@ -1412,13 +1468,13 @@ function dropLootFor(m) {
     return;
   }
 
-  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
+  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1) * DROP_RATE_MULT));
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
-  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 3%.
+  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 6%.
   const dropMul = typeof cardDropMul === 'function' ? cardDropMul() : 1;
-  const itemChance = Math.min(0.03, normalItemChance(baseInfo, WAVE) * dropMul);
-  const materialChance = 0.018;
-  const consumableChance = Math.min(0.11, (baseInfo.consumable || 0.3) * 0.32);
+  const itemChance = Math.min(0.06, normalItemChance(baseInfo, WAVE) * DROP_RATE_MULT * dropMul);
+  const materialChance = 0.018 * DROP_RATE_MULT;
+  const consumableChance = Math.min(0.22, (baseInfo.consumable || 0.3) * 0.32 * DROP_RATE_MULT);
   const roll = Math.random();
   if (roll < itemChance) {
     const item = makeLootItem(ci, level, baseInfo.bias, { tier: baseInfo.tier, boss: false, exclude });
