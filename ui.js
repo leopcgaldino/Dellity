@@ -1761,20 +1761,20 @@ function eventTestTitle(k) { return k === 'dragon' ? 'Dragão do portal' : STOMP
 function renderEventTest() {
   const only = EVENT_TEST.only;
   const anyOn = EVENT_KEYS.some((k) => eventAllowed(k));
-  const mode = only ? `Modo teste: somente ${eventTestTitle(only)} acontece.`
-    : (anyOn ? 'Ciclo normal: os eventos ativos se alternam pela ordem das ondas.'
+  const mode = only ? `Selecionado: ${eventTestTitle(only)} acontece a cada 30 s.`
+    : (anyOn ? 'Ciclo normal: os eventos ativos se alternam a cada 30 s.'
       : 'Nenhum evento ativo: nenhum dano de evento acontece.');
   const rows = EVENT_KEYS.map((k) => {
     const on = eventAllowed(k);
     const isOnly = only === k;
     return `<div class="event-test-row${on ? '' : ' off'}">
       <span class="event-test-name">${eventTestTitle(k)}</span>
-      <button class="btn small${on ? ' primary' : ' ghost'}" data-event-toggle="${k}">${on ? 'ATIVO' : 'DESLIGADO'}</button>
-      <button class="btn small${isOnly ? ' primary' : ''}" data-event-only="${k}">${isOnly ? 'SÓ ESTE ✓' : 'SÓ ESTE'}</button>
+      <button class="btn small${on ? ' primary' : ' ghost'}" data-event-toggle="${k}"${only ? ' disabled' : ''}>${on ? 'ATIVO' : 'DESLIGADO'}</button>
+      <button class="btn small${isOnly ? ' primary' : ''}" data-event-only="${k}">${isOnly ? 'SELECIONADO ✓' : 'SELECIONAR'}</button>
     </div>`;
   }).join('');
   els.eventTestList.innerHTML = `<div class="event-test-mode">${mode}</div>${rows}
-    <div class="modal-actions"><button class="btn small ghost" data-event-clear>CICLO NORMAL</button></div>`;
+    <div class="modal-actions"><button class="btn small${only ? ' ghost' : ' primary'}" data-event-clear>CICLO NORMAL</button></div>`;
 }
 els.eventTestList.addEventListener('click', (e) => {
   const tg = e.target.closest('[data-event-toggle]');
