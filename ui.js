@@ -47,7 +47,7 @@ const els = {
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
-  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuEvents: $('#menu-events'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
   marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
   marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
@@ -58,7 +58,7 @@ const els = {
   selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
   panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'), panelStages: $('#panel-stages'),
   stageList: $('#stage-list'), stageRecord: $('#stage-record'), stageNote: $('#stage-note'),
-  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'),
+  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'), modalEvents: $('#modal-events'), eventTestList: $('#event-test-list'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
   charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'), charTeam: $('#char-team'),
@@ -365,7 +365,7 @@ function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
 function hidePanels() {
-  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.modalOptions, els.modalCredits, els.modalBosses]) el.classList.add('hidden');
+  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.modalOptions, els.modalCredits, els.modalBosses, els.modalEvents]) el.classList.add('hidden');
   els.tooltip.classList.add('hidden');
 }
 function setScreen(name) {
@@ -1757,6 +1757,44 @@ function summonBossForTest(i) {
 }
 
 /* ---------- painéis ---------- */
+function eventTestTitle(k) { return k === 'dragon' ? 'Dragão do portal' : STOMP_KINDS[k].title; }
+function renderEventTest() {
+  const only = EVENT_TEST.only;
+  const anyOn = EVENT_KEYS.some((k) => eventAllowed(k));
+  const mode = only ? `Modo teste: somente ${eventTestTitle(only)} acontece.`
+    : (anyOn ? 'Ciclo normal: os eventos ativos se alternam pela ordem das ondas.'
+      : 'Nenhum evento ativo: nenhum dano de evento acontece.');
+  const rows = EVENT_KEYS.map((k) => {
+    const on = eventAllowed(k);
+    const isOnly = only === k;
+    return `<div class="event-test-row${on ? '' : ' off'}">
+      <span class="event-test-name">${eventTestTitle(k)}</span>
+      <button class="btn small${on ? ' primary' : ' ghost'}" data-event-toggle="${k}">${on ? 'ATIVO' : 'DESLIGADO'}</button>
+      <button class="btn small${isOnly ? ' primary' : ''}" data-event-only="${k}">${isOnly ? 'SÓ ESTE ✓' : 'SÓ ESTE'}</button>
+    </div>`;
+  }).join('');
+  els.eventTestList.innerHTML = `<div class="event-test-mode">${mode}</div>${rows}
+    <div class="modal-actions"><button class="btn small ghost" data-event-clear>CICLO NORMAL</button></div>`;
+}
+els.eventTestList.addEventListener('click', (e) => {
+  const tg = e.target.closest('[data-event-toggle]');
+  const on = e.target.closest('[data-event-only]');
+  const clear = e.target.closest('[data-event-clear]');
+  if (!tg && !on && !clear) return;
+  if (tg) {
+    const k = tg.dataset.eventToggle;
+    EVENT_TEST.enabled[k] = !eventAllowed(k);
+    if (!eventAllowed(k) && EVENT_TEST.only === k) EVENT_TEST.only = null;
+  }
+  if (on) {
+    const k = on.dataset.eventOnly;
+    EVENT_TEST.only = EVENT_TEST.only === k ? null : k;
+    if (EVENT_TEST.only) EVENT_TEST.enabled[k] = true;
+  }
+  if (clear) EVENT_TEST.only = null;
+  saveEventTest();
+  renderEventTest();
+});
 function openPanel(name) {
   if (UI_PANEL === name) { closePanel(); return; }
   const returnTo = UI_PANEL ? PAUSE_RETURN : UI_SCREEN;
@@ -1783,6 +1821,7 @@ function openPanel(name) {
   if (name === 'options') { els.modalOptions.classList.remove('hidden'); renderOptions(); }
   if (name === 'credits') { els.modalCredits.classList.remove('hidden'); }
   if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
+  if (name === 'events') { els.modalEvents.classList.remove('hidden'); renderEventTest(); }
 }
 function renderStages() {
   const max = Math.max(1, WAVE_MAX);
@@ -2300,6 +2339,7 @@ function bindEvents() {
     if (card) selectStage(+card.dataset.stage);
   });
   els.menuBosses.addEventListener('click', () => openPanel('bosses'));
+  els.menuEvents.addEventListener('click', () => openPanel('events'));
   els.bossPicker.addEventListener('click', (e) => {
     const card = e.target.closest('[data-boss]');
     if (card) summonBossForTest(+card.dataset.boss);
