@@ -381,3 +381,20 @@ Branch `leopcgaldino/perf-mobile` (sem PR aberto):
 4. **Fontes self-hosted**: o fallback de sistema removeu o request bloqueante, mas mudou a tipografia; self-host com subset (ex.: só os pesos usados) manteria o visual sem terceiro.
 5. **Áudio**: bitrate/streaming e WebAudio; hoje 4,1 MB no Android e 7,3 MB no iPhone.
 
+### 9.6 Merge na main (12/12/2026)
+
+- **Main de origem:** `C:/Users/leona/orca/Dellity`, branch `main`. No início do merge estava **suja** (`M MOBILE-STRUCTURE.md`, `M index.html`, `M items.js`) e com outro agente ativo; por isso a main não foi tocada enquanto estava suja.
+- **Commits da main desde o fork `4c23231`:** 65 no momento da primeira integração (topo `1fcc763`), depois `cfca63d`/`327c184` e, por fim, `d38b8ea` (`Remove time limits from boss stages`). Todos foram integrados na `perf-mobile` em três merges:
+  - `ed18bda` — integra `1fcc763` (65 commits) preservando gameplay e otimizações.
+  - `4f8882f` — integra `327c184` (drops/arma lendária).
+  - `a003a22` — integra `d38b8ea` (remoção dos limites de tempo dos estágios).
+- **Main final:** fast-forward de `d38b8ea` para **`a003a22`** quando a worktree da main ficou limpa. A main agora aponta para o mesmo topo da `perf-mobile`; `git status` limpo nas duas worktrees.
+- **Conflitos resolvidos:**
+  - `index.html`: mantidos os metas/PWA/manifest/scripts/account da main, mas **sem** os metas `no-store`; lazy `CHARS` + classes `CLASS_DEFS`/`CHAR_CLASS_BY_ID`; caveira com versão da main + `noteAsset`; `drawNpcSerafim(cg)` com o balão morto removido; imagens de evento (`punhos/espinhos/lâmina/raio/olho`) em lazy `__asset`; `updateStomp` com a lógica de 3 golpes da main; `drawStomp` com trim + `cfg`; `spikeHit` com `damagePool/syncPool` + `pushDmgPop`; `drawHazardArt` com `scale` + recorte; `drawBossBars` morto removido; `render` com aviso AOE + barra do obelisco; versões de script atualizadas (`items 3.33`, `i18n 22`, `ui 3.37`).
+  - `ui.css`: alertas de evento/`side-log`/`status-chat` da main combinados com o layout compacto de 320/paisagem, safe-area e alvos de toque da perf; em paisagem, palco com HUD de 88 px fora da topbar.
+  - `ui.js`: `renderParty` incremental da perf com as traduções `window.tr` da main; loop combinando `stageFailurePause`/`cardPickOpen` da main com `u0`, `MAX_CATCHUP_STEPS=3` e descarte de backlog da perf.
+  - `items.js`: merge automático preservou o log incremental e as mudanças de drop/kill da main.
+- **Regressão pós-merge:** `0` erros de console/`unhandledrejection` nas duas cópias (perf e main), em **375×812 @DPR3, 320×568 @DPR2 e 844×390 @DPR3**. Roteiro: menu → batalha → 2× → bolsa → personagem → drop; estado final `mode=game`, `RUN_ACTIVE=true`, `SPEED=2`, canvas 480×420, log funcionando.
+- **Push/PR:** **não**. O remoto existe e `main` rastreia `origin/main`, mas a main já estava **11 commits à frente** do remoto com trabalho de outro agente; publicar isso junto seria arriscado. Nenhum push/PR foi feito.
+
+
