@@ -2331,6 +2331,8 @@ function updateFx() { for (const f of allFighters()) tickFx(f); }
    chão e causa dano em quem estiver na área, com impacto crescente. */
 const STOMP_IMG = new Image();
 STOMP_IMG.src = 'pe_gigante.png';
+const FIST_IMG = new Image();
+FIST_IMG.src = 'punhos_gigantes.webp';
 const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
 const STOMP_COUNT = 3;         // três pisadas por evento
 const STOMP_FRAME_T = 14;      // ticks por quadro; três ciclos cabem na janela do evento
@@ -2339,26 +2341,35 @@ const STOMP_RADIUS = 115;      // metade da largura do pisão, em unidades da ar
 const STOMP_SCALE = 0.85;      // escala base do quadro na arena
 const STOMP_CONTACT = { x: 168, y: 348 };   // ponto de contato da sola dentro do quadro
 const STOMP_POWER = [0, 0.7, 0.9, 1.15];    // dano de cada pisada: 70%, 90% e 115% da base
+// Dois golpes de cenário com a mesma rotina de dano, tremor e área: pé (padrão) e punhos.
+// Punhos: 20 quadros, impacto no quadro 7, sprite com contato em (154, 355); tamanho próximo ao do pé.
+const STOMP_KINDS = {
+  foot: { img: STOMP_IMG, cell: STOMP_CELL, frameT: STOMP_FRAME_T, impact: STOMP_IMPACT, radius: STOMP_RADIUS, scale: STOMP_SCALE, contact: STOMP_CONTACT, label: 'PISADA' },
+  fist: { img: FIST_IMG, cell: { w: 321, h: 436, cols: 5, frames: 20 }, frameT: 7, impact: 6, radius: 125, scale: 1, contact: { x: 154, y: 355 }, label: 'GOLPE' },
+};
 function newStomp() {
-  return { active: false, f: 0, t: 0, x: W / 2, stomps: 0, hit: false, flash: 0 };
+  return { active: false, f: 0, t: 0, x: W / 2, stomps: 0, hit: false, flash: 0, kind: 'foot' };
 }
 let STOMP = newStomp();
+const stompCfg = () => STOMP_KINDS[STOMP.kind] || STOMP_KINDS.foot;
 function resetStomp() { STOMP = newStomp(); }
 function pisadaGigante(step = 1) {
   const n = clamp(step, 1, STOMP_COUNT);
   const mult = STOMP_POWER[n] || 1;
-  const radius = STOMP_RADIUS * (1 + (n / STOMP_COUNT) * 0.12);
+  const cfg = stompCfg();
+  const radius = cfg.radius * (1 + (n / STOMP_COUNT) * 0.12);
   const base = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
   const dmg = Math.round(base * mult * eventDamageScale());
   for (const f of allFighters()) {
     if (!f || f.dead || Math.abs(f.x - STOMP.x) > radius) continue;
-    serafDamage(f, dmg, 'PISADA ' + n, STOMP.x);
+    serafDamage(f, dmg, cfg.label + ' ' + n, STOMP.x);
   }
   STOMP.flash = 1;
   SHAKE = Math.max(SHAKE, 26 + n * 7);
   SHOCKS.push({ x: STOMP.x, t: 0, color: n === STOMP_COUNT ? '#ffd08a' : '#ff6a3c' });
   if (n === STOMP_COUNT && typeof showToast === 'function') {
-    showToast('Pé gigante', 'Terceira pisada: impacto devastador!', 'skull');
+    showToast(STOMP.kind === 'fist' ? 'Punhos gigantes' : 'Pé gigante',
+      STOMP.kind === 'fist' ? 'Terceiro golpe: impacto devastador!' : 'Terceira pisada: impacto devastador!', 'skull');
   }
 }
 function updateStomp() {
@@ -2366,15 +2377,15 @@ function updateStomp() {
   if (TEAM_DOWN) { STOMP.active = false; return; }
   if (STOMP.flash > 0) STOMP.flash = Math.max(0, STOMP.flash - 0.08);
   STOMP.t++;
-  if (STOMP.t < STOMP_FRAME_T) return;
+  if (STOMP.t < stompCfg().frameT) return;
   STOMP.t = 0;
   STOMP.f++;
-  if (STOMP.f >= STOMP_IMPACT && !STOMP.hit) {
+  if (STOMP.f >= stompCfg().impact && !STOMP.hit) {
     STOMP.hit = true;
     STOMP.stomps++;
     pisadaGigante(STOMP.stomps);
   }
-  if (STOMP.f >= STOMP_CELL.frames) {
+  if (STOMP.f >= stompCfg().cell.frames) {
     if (STOMP.stomps < STOMP_COUNT) {
       STOMP.f = 0;
       STOMP.hit = false;
@@ -2385,13 +2396,14 @@ function updateStomp() {
 }
 function drawStomp() {
   if (!STOMP.active) return;
-  const { w, h, cols } = STOMP_CELL;
+  const cfg = stompCfg();
+  const { w, h, cols } = cfg.cell;
   const power = Math.min(1, (STOMP.stomps + 1) / STOMP_COUNT);
-  const radius = STOMP_RADIUS * (1 + power * 0.12);
+  const radius = cfg.radius * (1 + power * 0.12);
   // A área de dano fica marcada durante as três pisadas; só desaparece no fim da última.
-  const k = Math.min(1, (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T));
-  const fade = (STOMP.stomps >= STOMP_COUNT && STOMP.f >= STOMP_IMPACT)
-    ? Math.max(0, 1 - (STOMP.f - STOMP_IMPACT) / 4)
+  const k = Math.min(1, (STOMP.f * cfg.frameT + STOMP.t) / (cfg.impact * cfg.frameT));
+  const fade = (STOMP.stomps >= STOMP_COUNT && STOMP.f >= cfg.impact)
+    ? Math.max(0, 1 - (STOMP.f - cfg.impact) / 4)
     : 1;
   ctx.save();
   if (STOMP.flash > 0) {
@@ -2414,12 +2426,13 @@ function drawStomp() {
   ctx.setLineDash([5, 4]);
   ctx.stroke();
   ctx.restore();
-  if (!STOMP_IMG.complete || !STOMP_IMG.naturalWidth) return;
-  const f = Math.min(STOMP.f, STOMP_CELL.frames - 1);
+  const img = cfg.img;
+  if (!img.complete || !img.naturalWidth) return;
+  const f = Math.min(STOMP.f, cfg.cell.frames - 1);
   const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
-  const scale = STOMP_SCALE * (1 + power * 0.16);
-  ctx.drawImage(STOMP_IMG, sx, sy, w, h,
-    Math.round(STOMP.x - STOMP_CONTACT.x * scale), Math.round(GROUND - STOMP_CONTACT.y * scale),
+  const scale = cfg.scale * (1 + power * 0.16);
+  ctx.drawImage(img, sx, sy, w, h,
+    Math.round(STOMP.x - cfg.contact.x * scale), Math.round(GROUND - cfg.contact.y * scale),
     w * scale, h * scale);
 }
 function healFighter(f, amount) {
@@ -3057,13 +3070,14 @@ function drawDragonOverlay() {
 const EVENT_MIN_WAVE = 1;       // eventos de cenário desde o primeiro estágio
 const EVENT_INTERVAL_MS = 20000;
 const EVENT_WARNING_MS = 5000;
+const EVENT_FIST_CHANCE = 0.5;   // chance de uma pisada ser de punhos em vez de pé
 // Dano moderado até o estágio 10; a partir do 11 cresce a cada estágio.
 function eventDamageScale() {
   const wave = Math.max(1, Math.floor(WAVE || 1));
   if (wave <= 10) return 0.45 + 0.03 * (wave - 1);
   return 0.95 + 0.08 * (wave - 10);
 }
-const EVENT = { nextAt: 0, kind: 'stomp', warned: false, lastSec: -1, lastKind: '', lastWarn: null };
+const EVENT = { nextAt: 0, kind: 'stomp', fist: false, warned: false, lastSec: -1, lastKind: '', lastWarn: null };
 const EVENT_ALERT = {
   root: document.getElementById('event-alert'),
   name: document.getElementById('event-alert-name'),
@@ -3087,26 +3101,28 @@ function updateEventAlert(now) {
   EVENT.lastSec = sec; EVENT.lastKind = kind; EVENT.lastWarn = warning;
   const isDragon = kind === 'dragon';
   const lowWave = WAVE <= 10;
-  a.name.textContent = isDragon ? 'DRAGÃO' : 'PÉ GIGANTE';
+  a.name.textContent = isDragon ? 'DRAGÃO' : (EVENT.fist ? 'PUNHOS GIGANTES' : 'PÉ GIGANTE');
   a.time.textContent = sec + 's';
   a.sub.textContent = warning
-    ? (isDragon ? (lowWave ? 'PREPARE-SE · DANO MODERADO' : 'PREPARE-SE · DANO MUITO ELEVADO') : 'PREPARE-SE · 3 PISADAS')
+    ? (isDragon ? (lowWave ? 'PREPARE-SE · DANO MODERADO' : 'PREPARE-SE · DANO MUITO ELEVADO') : (EVENT.fist ? 'PREPARE-SE · 3 GOLPES' : 'PREPARE-SE · 3 PISADAS'))
     : (isDragon
       ? (lowWave ? 'DANO MODERADO · CHÃO INTEIRO' : 'DANO MUITO ELEVADO · CHÃO INTEIRO')
-      : (lowWave ? 'DANO MODERADO · 3 PISADAS' : 'DANO ELEVADO · 3 PISADAS'));
+      : (EVENT.fist
+        ? (lowWave ? 'DANO MODERADO · 3 GOLPES' : 'DANO ELEVADO · 3 GOLPES')
+        : (lowWave ? 'DANO MODERADO · 3 PISADAS' : 'DANO ELEVADO · 3 PISADAS')));
   a.root.classList.toggle('warning', warning);
   a.root.classList.toggle('dragon', isDragon);
 }
 function resetCombatEvents() {
   EVENT.nextAt = performance.now() + EVENT_INTERVAL_MS;
-  EVENT.kind = 'stomp';
+  EVENT.kind = 'stomp'; EVENT.fist = Math.random() < EVENT_FIST_CHANCE;
   EVENT.warned = false;
   EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
   if (EVENT_ALERT.root) EVENT_ALERT.root.classList.add('hidden');
 }
-function startStompEvent() {
+function startStompEvent(kind = 'foot') {
   if (STOMP.active) return;
-  STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false; STOMP.stomps = 0; STOMP.flash = 0;
+  STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false; STOMP.stomps = 0; STOMP.flash = 0; STOMP.kind = kind;
   STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
   SHAKE = Math.max(SHAKE, 8);
 }
@@ -3117,7 +3133,7 @@ function updateCombatEvents() {
   // Ondas 1–4 são livres: nenhum pé gigante nem dragão, e o aviso fica oculto.
   if (WAVE < EVENT_MIN_WAVE) {
     EVENT.nextAt = now + EVENT_INTERVAL_MS;
-    EVENT.kind = 'stomp';
+    EVENT.kind = 'stomp'; EVENT.fist = Math.random() < EVENT_FIST_CHANCE;
     EVENT.warned = false;
     EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
     updateEventAlert(now);
@@ -3134,18 +3150,21 @@ function updateCombatEvents() {
     EVENT.warned = true;
     const isDragon = EVENT.kind === 'dragon';
     if (typeof showToast === 'function') {
-      showToast(isDragon ? 'Dragão do portal' : 'Pé gigante',
+      showToast(isDragon ? 'Dragão do portal' : (EVENT.fist ? 'Punhos gigantes' : 'Pé gigante'),
         isDragon
           ? (WAVE <= 10 ? 'O chão inteiro vai queimar. Dano moderado!' : 'O chão inteiro vai queimar. Dano muito elevado!')
-          : 'O pé gigante vai pisar três vezes. Saia da área!',
+          : (EVENT.fist ? 'Os punhos vão esmagar o chão três vezes. Saia da área!' : 'O pé gigante vai pisar três vezes. Saia da área!'),
         'skull');
     }
-    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!' : 'O pé gigante está vindo. Três pisadas. Saiam da área!');
+    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!'
+      : (EVENT.fist ? 'Os punhos gigantes estão descendo. Três golpes. Saiam da área!' : 'O pé gigante está vindo. Três pisadas. Saiam da área!'));
   }
   if (remain <= 0) {
-    if (EVENT.kind === 'stomp') startStompEvent();
-    else if (!startDragonEvent()) startStompEvent();
+    if (EVENT.kind === 'stomp') startStompEvent(EVENT.fist ? 'fist' : 'foot');
+    else if (!startDragonEvent()) startStompEvent(EVENT.fist ? 'fist' : 'foot');
     EVENT.kind = EVENT.kind === 'stomp' ? 'dragon' : 'stomp';
+    // Ao voltar a ser pisada, sorteia se a próxima será de pé ou de punhos
+    if (EVENT.kind === 'stomp') EVENT.fist = Math.random() < EVENT_FIST_CHANCE;
     EVENT.nextAt = now + EVENT_INTERVAL_MS;
     EVENT.warned = false;
     EVENT.lastSec = -1;
