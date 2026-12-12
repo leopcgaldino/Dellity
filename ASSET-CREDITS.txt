@@ -139,8 +139,11 @@ aglomeração, vórtice e explosão de partículas. O oitavo arquivo enviado era
 
 Vila do Corvo
 -------------
-Quatro imagens fornecidas pelo usuário (2000x1091): o espectro sobre a taverna
-"The Skull & Raven Inn" — calmo, rugindo, com a boca aberta e com olhos vermelhos.
+Doze imagens fornecidas pelo usuário (1024x1024) com o novo espectro sobre a vila.
+Onze formam a sequência animada: base calma, névoa, olhos vermelhos, morcegos,
+luzes intensas, piscadas e o sorriso final com as luzes apagando e reacendendo.
+O quadro "08_luzes_piscando_03" foi descartado por desalinhar a composição e
+quebrar a continuidade da cena.
 
 Mercado Noturno
 ---------------

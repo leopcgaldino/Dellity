@@ -165,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.39 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.40 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1428,17 +1428,26 @@ const SCENES = {
   },
   village: {
     label: 'Vila do Corvo',
-    // O espectro sobre a taverna: calmo, ruge, abre a boca e encara com olhos vermelhos.
+    // Sequência nova do espectro: base calma, névoa, olhos vermelhos, morcegos,
+    // luzes intensas, piscadas e o sorriso/luzes finais. O quadro 08 original
+    // ficou de fora por desalinhar a composição da vila.
     anim: {
-      fade: 520, loopFade: 900,
+      fade: 620, loopFade: 1200,
       frames: [
-        { src: 'scenes/village_0.jpg', ms: 2600 },
-        { src: 'scenes/village_1.jpg', ms: 650 },
-        { src: 'scenes/village_2.jpg', ms: 650 },
-        { src: 'scenes/village_3.jpg', ms: 2200 }
+        { src: 'scenes/village_ghost_0.jpg', ms: 2600 },
+        { src: 'scenes/village_ghost_1.jpg', ms: 1400 },
+        { src: 'scenes/village_ghost_2.jpg', ms: 1600 },
+        { src: 'scenes/village_ghost_3.jpg', ms: 1400 },
+        { src: 'scenes/village_ghost_4.jpg', ms: 1400 },
+        { src: 'scenes/village_ghost_5.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_6.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_7.jpg', ms: 2200 },
+        { src: 'scenes/village_ghost_8.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_9.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_10.jpg', ms: 2400 }
       ]
     },
-    ground: 0.92, floor: 'stone', thumb: 'scenes/village_0.jpg'
+    ground: 0.92, floor: 'stone', thumb: 'scenes/village_ghost_0.jpg'
   }
 };
 function artScene(id) {
@@ -7296,7 +7305,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.29"></script>
 <script src="cards.js?v=15"></script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <script src="ui.js?v=3.29"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
