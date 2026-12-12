@@ -3292,7 +3292,7 @@ const BOSS_SHEETS = [
   },
   {
     // Sentinela de Obsidiana (PixelLab): 7 linhas de 9 quadros, vista lateral virada para a direita.
-    sentinel: true, src: 'sentinela_obsidiana.webp', cols: 9, cw: 153, ch: 165, footX: 62, footY: 145, bwL: 34, bwR: 34,
+    sentinel: true, src: 'sentinela_obsidiana.webp?v=2', cols: 9, cw: 153, ch: 165, footX: 62, footY: 159, bwL: 34, bwR: 34,
     tags: { idle: [0, 3], move: [9, 17], attack: [18, 26], atk2: [27, 35], atk3: [36, 44], atk4: [45, 53], death: [54, 62] }
   }
 ];
@@ -3310,7 +3310,7 @@ const BOSS_DEFS = [
   { sheet: 6, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
   { sheet: 7, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
   // Sentinela de Obsidiana: só no Teste de Chefes (tecla `), fora do rodízio das ondas.
-  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 24000, scale: 1.9, hover: 0, color: 'rgb(90,220,255)' }
+  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 24000, scale: 1.5, hover: 0, color: 'rgb(90,220,255)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
@@ -4171,8 +4171,9 @@ function updateSentinel(m, alvo) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
       m.facing = dir;
-      const k = m.cycle % 4;
-      m.state = k === 0 ? 'punch' : k === 1 ? 'sweep' : k === 2 ? 'erupt' : 'roar';
+      // Soco é o golpe mais comum: metade da sequência
+      const SENT_SEQ = ['punch', 'sweep', 'punch', 'erupt', 'punch', 'roar'];
+      m.state = SENT_SEQ[m.cycle % SENT_SEQ.length];
     }
   } else if (m.state === 'punch') {
     // Punho sísmico: ergue os dois punhos e bate no chão à frente
