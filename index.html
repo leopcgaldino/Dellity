@@ -165,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.43 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.44 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1343,47 +1343,23 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
   const b = document.createElement('canvas');
   b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;
   const g = b.getContext('2d');
-  const worldH = H * PX;
   const toCanvas = (wy) => (wy - SCENE_TOP) * PX;   // mundo -> canvas (SCENE_TOP = topo da cena)
   const ground = opts.ground === undefined ? 0.85 : opts.ground;
-  const imgTop = toCanvas(GROUND - ground * H);      // canvas y do topo da arte
-  const imgBottom = imgTop + worldH;
+  // Estica a arte até o topo da moldura, mantendo a linha do chão em GROUND.
+  // Isso elimina o céu espelhado/borrado atrás do botão de velocidade.
+  const artHeight = ((GROUND - SCENE_TOP) / Math.max(0.05, ground)) * PX;
   const base = new Image();
   const over = overSrc ? new Image() : null;
   let loaded = 0;
   const need = over ? 2 : 1;
   const paint = () => {
     if (++loaded < need) return;
-    // Compõe base + camada de sprites uma única vez, na resolução do canvas.
-    const world = document.createElement('canvas');
-    world.width = b.width; world.height = worldH;
-    const wg = world.getContext('2d');
-    wg.imageSmoothingEnabled = opts.smooth !== false;
-    wg.imageSmoothingQuality = 'high';
-    wg.drawImage(base, 0, 0, world.width, world.height);
-    if (over) wg.drawImage(over, 0, 0, world.width, world.height);
-
     g.clearRect(0, 0, b.width, b.height);
     g.imageSmoothingEnabled = opts.smooth !== false;
     g.imageSmoothingQuality = 'high';
-    g.drawImage(world, 0, imgTop, b.width, worldH);
+    g.drawImage(base, 0, 0, b.width, artHeight);
+    if (over) g.drawImage(over, 0, 0, b.width, artHeight);
 
-    // Céu: espelha o topo da arte para preencher a moldura acima.
-    if (imgTop > 0) {
-      const srcH = Math.max(4, Math.round(world.height * 0.22));
-      g.save();
-      g.translate(0, imgTop);
-      g.scale(1, -1);
-      g.filter = 'blur(14px)';   // desmancha formas reconhecíveis (cabeça invertida etc.)
-      g.drawImage(world, 0, 0, world.width, srcH, 0, 0, b.width, imgTop);
-      g.restore();
-      const grd = g.createLinearGradient(0, 0, 0, imgTop);
-      grd.addColorStop(0, 'rgba(3,2,8,0.95)');
-      grd.addColorStop(0.55, 'rgba(3,2,8,0.55)');
-      grd.addColorStop(1, 'rgba(3,2,8,0)');
-      g.fillStyle = grd;
-      g.fillRect(0, 0, b.width, imgTop);
-    }
     // Piso da faixa dos pés: cobre o que a arte tiver abaixo dela e dá chão a todos.
     // Sobe 4 unidades acima da linha dos pés para a beirada aparecer atrás do personagem.
     const floorTop = toCanvas(GROUND) - 8;
@@ -7325,7 +7301,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.29"></script>
 <script src="cards.js?v=15"></script>
-<script src="i18n.js?v=12"></script>
+<script src="i18n.js?v=13"></script>
 <script src="ui.js?v=3.30"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
