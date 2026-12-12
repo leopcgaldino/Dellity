@@ -77,10 +77,10 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 
 ## Estágios e farm
 - Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.
-- Concluir a meta dentro do tempo avança para o próximo estágio. O tempo esgotado não concede recompensa e reinicia o mesmo estágio após 5 segundos.
+- Concluir a meta dentro do tempo avança para o próximo estágio. O tempo esgotado não concede recompensa e deixa uma janela aberta até o jogador escolher **tentar novamente do zero** ou **selecionar outro andar**.
 - Chefes contam como objetivo extra: o estágio com chefe só termina quando a meta é cumprida e o chefe cai.
 - O botão do estágio no topo (ou **ESCOLHER ESTÁGIO** no painel lateral) abre o seletor.
-- É possível voltar no máximo **3 estágios** em relação ao estágio mais alto já liberado. Estágios abaixo da fronteira são ciclos de farm e se repetem ao serem concluídos.
+- É possível voltar no máximo **3 estágios** em relação ao estágio mais alto já liberado. Ao concluir um estágio anterior selecionado, a jornada avança normalmente para o próximo, sem repetir aquele andar em loop.
 - A fronteira e o estágio ativo ficam salvos no `localStorage` e na nuvem.
 - Os eventos de cenário **Pé Gigante** e **Dragão do Portal** começam já no estágio 1, com dano moderado até o estágio 10. Do estágio 11 em diante o dano aumenta a cada estágio.
 

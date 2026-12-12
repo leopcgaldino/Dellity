@@ -1835,10 +1835,10 @@ function renderStages() {
     const ativo = n === WAVE;
     const fronteira = n === max;
     html += `<button class="stage-card ${ativo ? 'active' : ''} ${fronteira ? 'frontier' : ''}" data-stage="${n}">
-      <span class="stage-card-top"><span class="stage-card-kicker">${fronteira ? 'FRONTEIRA' : ativo ? 'ATUAL' : 'FARM'}</span><span class="stage-card-number">${String(n).padStart(2, '0')}</span></span>
+      <span class="stage-card-top"><span class="stage-card-kicker">${fronteira ? 'FRONTEIRA' : ativo ? 'ATUAL' : 'ANTERIOR'}</span><span class="stage-card-number">${String(n).padStart(2, '0')}</span></span>
       <span class="stage-card-name">ESTÁGIO ${n}</span>
       <span class="stage-card-goal"><b>${waveQuota(n)}</b> abates em <b>${formatStageTime(waveTimeLimit(n))}</b></span>
-      <span class="stage-card-state">${ativo ? 'EM ANDAMENTO' : fronteira ? 'CONCLUA PARA AVANÇAR' : 'REPETIR FARM'}</span>
+      <span class="stage-card-state">${ativo ? 'EM ANDAMENTO' : fronteira ? 'CONCLUA PARA AVANÇAR' : 'JOGAR ESTÁGIO'}</span>
     </button>`;
   }
   els.stageList.innerHTML = html;
@@ -2247,11 +2247,10 @@ function updateHUD(now = performance.now(), force = false) {
         const bossIdx = bossForWave(WAVE);
         const bossVivo = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
         const motivo = bossVivo ? 'O chefe ainda estava vivo' : `${waveKilled} / ${waveQuota(WAVE)} abates`;
-        html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">Reiniciando em ${Math.ceil(left)} s · volte até 3 estágios</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><button class="btn small primary" data-stage-panel>ESCOLHER ESTÁGIO</button></div>`;
+        html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">O tempo acabou. Reinicie o estágio do zero ou escolha outro andar.</div><div class="notice-actions"><button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-stage-panel>ESCOLHER ESTÁGIO</button></div></div>`;
       } else {
-        const fronteira = WAVE >= WAVE_MAX;
-        const next = fronteira ? WAVE + 1 : WAVE;
-        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">${fronteira ? `ESTÁGIO ${next}` : `FARMANDO ESTÁGIO ${WAVE}`}</div><div class="notice-sub">${waveQuota(next)} abates em ${formatStageTime(waveTimeLimit(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">${fronteira ? 'Próximo estágio' : 'Novo ciclo'} em ${Math.ceil(left)} s</div></div>`;
+        const next = WAVE + 1;
+        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${waveQuota(next)} abates em ${formatStageTime(waveTimeLimit(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
       }
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
@@ -2733,7 +2732,10 @@ let gameAcc = 0, gameLast = performance.now(), lastSaveFlush = 0;
 function loop(now) {
   const dt = Math.min(now - gameLast, 100);
   gameLast = now;
-  if (mode === 'game') {
+  const stageFailurePause = mode === 'game'
+    && typeof waveEnding !== 'undefined' && waveEnding
+    && typeof waveFailed !== 'undefined' && waveFailed;
+  if (mode === 'game' && !stageFailurePause) {
     // Com a escolha de carta aberta o jogo fica parado (sem acumular tempo)
     gameAcc += cardPickOpen() ? 0 : dt;
     while (gameAcc >= STEP) {
