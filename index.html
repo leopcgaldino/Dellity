@@ -2345,7 +2345,7 @@ const STOMP_POWER = [0, 0.7, 0.9, 1.15];    // dano de cada pisada: 70%, 90% e 1
 // Punhos: 20 quadros, impacto no quadro 7, sprite com contato em (154, 355); tamanho próximo ao do pé.
 const STOMP_KINDS = {
   foot: { img: STOMP_IMG, cell: STOMP_CELL, frameT: STOMP_FRAME_T, impact: STOMP_IMPACT, radius: STOMP_RADIUS, scale: STOMP_SCALE, contact: STOMP_CONTACT, label: 'PISADA' },
-  fist: { img: FIST_IMG, cell: { w: 321, h: 436, cols: 5, frames: 20 }, frameT: 7, impact: 6, radius: 125, scale: 1, contact: { x: 154, y: 355 }, label: 'GOLPE' },
+  fist: { img: FIST_IMG, cell: { w: 321, h: 436, cols: 5, frames: 20 }, frameT: 7, impact: 6, radius: 125, scale: 1.05, contact: { x: 154, y: 355 }, label: 'GOLPE' },
 };
 function newStomp() {
   return { active: false, f: 0, t: 0, x: W / 2, stomps: 0, hit: false, flash: 0, kind: 'foot' };
@@ -2434,6 +2434,18 @@ function drawStomp() {
   ctx.drawImage(img, sx, sy, w, h,
     Math.round(STOMP.x - cfg.contact.x * scale), Math.round(GROUND - cfg.contact.y * scale),
     w * scale, h * scale);
+  // Punhos: o contorno da área de dano é redesenhado por cima, senão fica escondido atrás dos punhos
+  if (cfg === STOMP_KINDS.fist) {
+    ctx.save();
+    ctx.globalAlpha = (0.6 + 0.25 * power + 0.15 * k) * fade;
+    ctx.strokeStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff5a3c';
+    ctx.lineWidth = 1.5 + power * 0.7;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(STOMP.x, GROUND + 1, radius, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 function healFighter(f, amount) {
   if (!(amount > 0)) return;
