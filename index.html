@@ -3187,7 +3187,7 @@ function updateEventAlert(now) {
 function resetCombatEvents() {
   EVENT.nextAt = performance.now() + EVENT_INTERVAL_MS;
   EVENT.seq = 0;
-  EVENT.kind = 'stomp'; EVENT.stomp = 'fist';
+  applyNextEvent();
   EVENT.warned = false;
   EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
   if (EVENT_ALERT.root) EVENT_ALERT.root.classList.add('hidden');
@@ -3232,8 +3232,13 @@ function updateCombatEvents() {
       : STOMP_KINDS[EVENT.stomp].npc);
   }
   if (remain <= 0) {
+    if (EVENT.kind === 'dragon' && !startDragonEvent()) {
+      // Portal ainda ocupado ou sem partida ativa: tenta de novo em breve, sem trocar o evento.
+      EVENT.nextAt = now + 1000;
+      updateEventAlert(now);
+      return;
+    }
     if (EVENT.kind === 'stomp') startStompEvent(EVENT.stomp);
-    else if (EVENT.kind === 'dragon' && !startDragonEvent()) startStompEvent(EVENT.stomp);
     applyNextEvent();
     EVENT.nextAt = now + EVENT_INTERVAL_MS;
     EVENT.warned = false;
