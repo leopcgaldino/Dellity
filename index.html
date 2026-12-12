@@ -2133,7 +2133,7 @@ const ABIL = {
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
     { key: 'a', tag: 'inq_judge', nome: 'Julgamento de Ferro', sub: 'julgamento', info: '2d8 · atordoa 0,7s', dur: 48, cd: 130, cost: 24, box: [-12, -48, 74, -4], from: 0.35, to: 0.78, dice: [2, 8], stun: 42, icon: 'icons/abilities/cleric_8.png', eff: { who: 'self', def: 0.8, ticks: 300, label: 'DEFESA +20%' } },
-    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano · AGRO 5s', dur: 58, cd: 420, cost: 30, taunt: 300, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'AGRO · DEFESA +45%' } },
+    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano · AGRO 5s', dur: 58, cd: 900, cost: 30, taunt: 300, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'AGRO · DEFESA +45%' } },
     { key: 'd', tag: 'inq_zeal', nome: 'Bênção do Zelote', sub: 'bênção', info: 'equipe +25% dano · +20 essência', dur: 60, cd: 250, cost: 36, box: [-14, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_4.png', eff: { who: 'team', dmg: 1.25, ticks: 420, essence: 20, label: 'EQUIPE DANO +25%' } },
     { key: 'f', tag: 'inq_smite', nome: 'Martelo da Fé', sub: 'martelo', info: '3d6 · atordoa 1s', dur: 42, cd: 160, cost: 42, box: [0, -46, 40, -6], from: 0.2, to: 0.8, dice: [3, 6], melee: true, stun: 60, icon: 'icons/abilities/cleric_1.png', eff: { who: 'self', dmg: 1.35, ticks: 300, label: 'DANO +35%' } }
   ],
@@ -2194,7 +2194,7 @@ const ABIL = {
     { key: 'a', tag: 'slam', nome: 'Pisão Hidráulico', sub: 'pisão', info: '2d8 · atordoa 0,6s', dur: 48, cd: 90, box: [4, -40, 52, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 36, icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.85, ticks: 300, label: 'DEFESA +15%' } },
     { key: 's', tag: 'reactor', nome: 'Sobrecarga do Reator', sub: 'reator', info: '1d10 · equipe +20% dano', dur: 50, cd: 160, box: [-12, -50, 50, -2], from: 0.3, to: 0.8, dice: [1, 10], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.2, ticks: 420, label: 'EQUIPE DANO +20%' } },
     { key: 'd', tag: 'quake', nome: 'Impacto Sísmico', sub: 'sísmico', info: '3d8 · atordoa 0,9s', dur: 54, cd: 150, box: [-8, -46, 64, -2], from: 0.3, to: 0.82, dice: [3, 8], stun: 54, icon: 'icons/abilities/warrior_5.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 300, label: 'DANO +30%' } },
-    { key: 'f', tag: 'armor', nome: 'Blindagem Reativa', sub: 'blindagem', info: 'equipe -20% dano · AGRO 5s', dur: 58, cd: 420, taunt: 300, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'AGRO · DEFESA +20%' } }
+    { key: 'f', tag: 'armor', nome: 'Blindagem Reativa', sub: 'blindagem', info: 'equipe -20% dano · AGRO 5s', dur: 58, cd: 900, taunt: 300, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'AGRO · DEFESA +20%' } }
   ],
   // Recon Drone: pulso óptico, sensores, rajada ancorada e domínio de vigilância.
   drone: [
@@ -2219,7 +2219,7 @@ const ABIL = {
     { key: 'a', tag: 'sf_icespear', nome: 'Lança de Gelo', sub: 'lança', info: '2d8 · estocada perfurante', dur: 56, cd: 90, cost: 20, box: [8, -50, 82, -6], from: 0.25, to: 0.8, dice: [2, 8], fx: 'sf_icespear', icon: 'icons/abilities2/warrior_3.png', eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
     { key: 's', tag: 'sf_blizzard', nome: 'Comando da Nevasca', sub: 'nevasca', info: '2d6 · nevasca em área · equipe +25% agi', dur: 64, cd: 150, cost: 28, box: [-44, -64, 94, -2], from: 0.3, to: 0.82, dice: [2, 6], fx: 'sf_blizzard', icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', agi: 1.25, ticks: 360, label: 'EQUIPE AGI +25%' } },
     { key: 'd', tag: 'sf_froststorm', nome: 'Liberação da Tempestade', sub: 'tempestade', info: '3d8 · explosão de gelo em área', dur: 76, cd: 190, cost: 34, box: [-72, -72, 114, -2], from: 0.3, to: 0.84, dice: [3, 8], stun: 24, fx: 'sf_froststorm', icon: 'icons/abilities3/warrior_7.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
-    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: 'equipe -45% dano · regen 1%/s · AGRO 5s', dur: 60, cd: 480, cost: 40, taunt: 300, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'AGRO · DEFESA +45%' } },
+    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: 'equipe -45% dano · regen 1%/s · AGRO 5s', dur: 60, cd: 900, cost: 40, taunt: 300, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'AGRO · DEFESA +45%' } },
     { key: 'g', tag: 'sf_aegis', nome: 'Égide Cristalina', sub: 'égide', info: '1d4 · cura 25% · equipe -30% dano', dur: 56, cd: 280, cost: 50, box: [-18, -56, 50, -2], from: 0.25, to: 0.75, dice: [1, 4], fx: 'sf_aegis', icon: 'icons/abilities3/cleric_0.png', eff: { who: 'team', heal: 0.25, def: 0.7, ticks: 360, label: 'ÉGIDE CRISTALINA' } }
   ],
   // Skarde, Chefe de Guerra Boreal: o kit mais completo do elenco, com seis habilidades
@@ -4159,6 +4159,8 @@ function sentinelRoar(m) {
 function updateSentinel(m, alvo) {
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
+  // Sempre encara o alvo atual (inclusive quando o AGRO troca o foco no meio de um golpe)
+  if (Math.abs(dist) > 8) m.facing = dir;
   const c = BOSS_SHEETS[m.sheet];
   const mw = c.bwL * m.scale;
   const lo = mw, hi = W - mw;
@@ -4181,8 +4183,8 @@ function updateSentinel(m, alvo) {
     if (m.st === 40) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); SHAKE = 9; bossSmash(m); }
     if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
   } else if (m.state === 'sweep') {
-    // Varredura de cristal: avança e corta à frente
-    m.x = clamp(m.x + m.facing * 1.8, lo, hi);
+    // Varredura de cristal: avança até o alcance do corte, sem passar do alvo nem sair do trilho
+    if (Math.abs(dist) > 40) m.x = clamp(m.x + m.facing * 1.8, lo, hi);
     if (m.st === 28) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); SHAKE = 8; bossSmash(m); }
     if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
   } else if (m.state === 'erupt') {
@@ -5187,6 +5189,10 @@ function updateTaunt() {
   if (TAUNT.ticks <= 0) { TAUNT.f = null; TAUNT.ticks = 0; return; }
   TAUNT.ticks--;
   if (!TAUNT.f || TAUNT.f.dead || !allFighters().includes(TAUNT.f)) { TAUNT.f = null; TAUNT.ticks = 0; }
+}
+// Foco da Sentinela: o obelisco, a menos que um tanque esteja com AGRO ativo
+function bossFocus() {
+  return tauntTarget() || OB_TARGET;
 }
 function drawTauntRing(x) {
   if (!TAUNT.f || TAUNT.ticks <= 0) return;
@@ -6644,7 +6650,7 @@ function updateMonsters() {
       m.st = 0;
     } else if (m.boss) {
       // General e Bebê caçam o lutador mais próximo; os demais chefes atacam o pilar.
-      updateBoss(m, nearestFighter(m));   // todo chefe anda até o personagem mais próximo e ataca ele
+      updateBoss(m, bossFocus());   // todo chefe foca o obelisco, ou o tanque enquanto o AGRO estiver ativo
     } else {
       updateMonster(m);
     }
