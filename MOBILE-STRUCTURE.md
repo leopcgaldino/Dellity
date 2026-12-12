@@ -82,9 +82,11 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - A fronteira e o estágio ativo ficam salvos no `localStorage` e na nuvem.
 
 ## Cartas de estágio
-- São **15 cartas únicas**, cinco positivas, cinco medianas e cinco negativas.
-- Nenhuma carta repete a habilidade de outra: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração, perda de vida e perda de essência.
-- O baralho gira sem repetir a última escolha e cada estágio oferece três cartas distintas.
+- São **18 cartas únicas**: sete positivas, seis medianas e cinco negativas.
+- Nenhuma carta repete a habilidade de outra na mesma oferta: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração de vida, regeneração de essência, sorte de drop, restauração combinada, perda de vida e perda de essência.
+- O baralho gira sem repetir as **três cartas oferecidas** (escolhidas ou recusadas) e seus efeitos por duas rodadas. Assim é raro o mesmo efeito aparecer em estágios consecutivos.
+- A carta **Balança** (item aleatório) tem peso menor na oferta e usa uma tabela de raridade própria, bem mais conservadora que os drops normais: a maioria dos itens é comum, e lendários/míticos são excepcionais. O foco continua sendo farmar abates para dropar equipamento.
+- A carta **Baú do Tesouro** aumenta a chance de drop de equipamento por dois estágios, com teto de 3% por abate.
 
 ## Morte, revive e comida
 - Ao cair, o jogador escolhe **TENTAR NOVAMENTE** (reinicia o estágio com vida cheia, perdendo o progresso da tentativa) ou usar o **Âmbar da Segunda Chama**.

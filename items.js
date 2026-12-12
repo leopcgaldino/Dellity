@@ -446,6 +446,25 @@ function rollRarityFor(tier = 1, wave = 1, boss = false) {
   }
   return 'common';
 }
+// A carta "item aleatório" é um bônus, não um atalho para equipamento forte.
+// A sorte sobe bem devagar e fica muito abaixo da tabela normal de drops.
+function rollCardItemRarity(wave = 1) {
+  const luck = Math.min(8, Math.floor((wave - 1) / 3));
+  const weights = {
+    common: 96 - luck,
+    magic: 3.4 + luck * 0.65,
+    rare: 0.55 + luck * 0.22,
+    legendary: 0.04 + luck * 0.035,
+    mythic: 0.004 + luck * 0.004
+  };
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (const rarity of ['common', 'magic', 'rare', 'legendary', 'mythic']) {
+    r -= weights[rarity] || 0;
+    if (r <= 0) return rarity;
+  }
+  return 'common';
+}
 
 function makeItem(base, rarity, level = 1, opts = {}) {
   const item = {
@@ -1390,7 +1409,9 @@ function dropLootFor(m) {
 
   logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
-  const itemChance = normalItemChance(baseInfo, WAVE);
+  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 3%.
+  const dropMul = typeof cardDropMul === 'function' ? cardDropMul() : 1;
+  const itemChance = Math.min(0.03, normalItemChance(baseInfo, WAVE) * dropMul);
   const materialChance = 0.018;
   const consumableChance = Math.min(0.11, (baseInfo.consumable || 0.3) * 0.32);
   const roll = Math.random();

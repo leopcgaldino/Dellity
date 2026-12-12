@@ -19,23 +19,28 @@ const CARD_VERSO_IMG = 'cards/flip/verso.webp';
 const CARD_FLIP_FRAMES = 24, CARD_FLIP_COLS = 8, CARD_FLIP_ROWS = 3, CARD_FLIP_MS = 1100;
 
 // fx.type: 'mul' (buff/debuff temporário), 'regen' (cura por onda),
-// 'heal' (cura imediata), 'hurt' (perda imediata, nunca mata a equipe),
-// 'gold', 'essence', 'cooldown', 'skill' e 'item' (recompensas instantâneas).
+// 'essenceRegen' (essência por onda), 'drop' (sorte de equipamento),
+// 'heal' (cura imediata), 'restore' (vida + essência), 'hurt' (perda imediata,
+// nunca mata a equipe), 'gold', 'essence', 'cooldown', 'skill' e 'item'.
 // Para 'mul': kind = dmg | def | agi. Em def, mul < 1 é bom (sofre menos dano).
+// 'weight' reduz a frequência de cartas muito impactantes sem removê-las.
 const CARD_DEFS = [
-  // ----- positivas (5) -----
+  // ----- positivas (7) -----
   { id: 'amanhecer',     cat: 'pos', img: 'cards/pos_01_amanhecer.png',     name: 'Amanhecer',      desc: 'Dano da equipe +20%',          fx: { type: 'mul', kind: 'dmg', mul: 1.20, waves: 2 } },
   { id: 'coracao_alado', cat: 'pos', img: 'cards/pos_03_coracao_alado.png', name: 'Coração Alado',  desc: 'Sofre 20% menos dano',         fx: { type: 'mul', kind: 'def', mul: 0.80, waves: 2 } },
   { id: 'trevo',         cat: 'pos', img: 'cards/pos_04_trevo.png',         name: 'Trevo da Sorte', desc: 'Agilidade da equipe +25%',     fx: { type: 'mul', kind: 'agi', mul: 1.25, waves: 2 } },
   { id: 'fenix',         cat: 'pos', img: 'cards/pos_06_fenix.png',         name: 'Fênix',          desc: 'Restaura 35% da vida',         fx: { type: 'heal', frac: 0.35 } },
   { id: 'trofeu',        cat: 'pos', img: 'cards/pos_05_trofeu.png',        name: 'Troféu Dourado', desc: 'Ganha 300 de ouro',            fx: { type: 'gold', amount: 300 } },
+  { id: 'bau',           cat: 'pos', img: 'cards/pos_02_bau_tesouro.png',   name: 'Baú do Tesouro', desc: 'Chance de drop +60%',          fx: { type: 'drop', mul: 1.60, waves: 2 } },
+  { id: 'fonte',         cat: 'pos', img: 'cards/pos_08_fonte.png',         name: 'Fonte',          desc: 'Restaura 20% da vida e 35 de essência', fx: { type: 'restore', heal: 0.20, essence: 35 } },
 
-  // ----- medianas (5) -----
-  { id: 'balanca',    cat: 'med', img: 'cards/med_01_balanca.png',    name: 'Balança',      desc: 'Recebe 1 item aleatório',       fx: { type: 'item', count: 1 } },
+  // ----- medianas (6) -----
+  { id: 'balanca',    cat: 'med', img: 'cards/med_01_balanca.png',    weight: 0.5, name: 'Balança', desc: 'Recebe 1 item aleatório', fx: { type: 'item', count: 1 } },
   { id: 'poco',       cat: 'med', img: 'cards/med_08_poco.png',       name: 'Poço',         desc: 'Restaura 60% da essência',      fx: { type: 'essence', frac: 0.60 } },
   { id: 'ampulheta',  cat: 'med', img: 'cards/med_02_ampulheta.png',  name: 'Ampulheta',    desc: 'Reduz recargas em 30%',         fx: { type: 'cooldown', frac: 0.30 } },
   { id: 'livro_pena', cat: 'med', img: 'cards/med_07_livro_pena.png', name: 'Livro e Pena', desc: 'Ganha 1 ponto de habilidade',   fx: { type: 'skill', points: 1 } },
   { id: 'fogueira',   cat: 'med', img: 'cards/med_05_fogueira.png',   name: 'Fogueira',     desc: 'Regenera 10% por estágio', fx: { type: 'regen', frac: 0.10, waves: 2 } },
+  { id: 'moinho',     cat: 'med', img: 'cards/med_09_moinho.png',     name: 'Moinho',       desc: 'Regenera 12% de essência por estágio', fx: { type: 'essenceRegen', frac: 0.12, waves: 2 } },
 
   // ----- negativas (5) -----
   { id: 'ceifador', cat: 'neg', img: 'cards/neg_01_ceifador.png',         name: 'Ceifador',          desc: 'Dano da equipe -20%',      fx: { type: 'mul', kind: 'dmg', mul: 0.80, waves: 2 } },
@@ -51,10 +56,13 @@ let CARD_FX = [];       // { id, name, img, cat, desc, kind, mul, waves }
 let CARD_PENDING_WAVE = 0;   // onda vencida aguardando o fim do intervalo de 5 s
 
 // Baralho rotativo: todas as cartas são sorteadas antes de repetirem. As últimas
-// escolhas ficam bloqueadas por algumas rodadas para nunca virem em sequência.
-const CARD_RECENT_LIMIT = 3;
+// cartas oferecidas (escolhidas ou não) e seus efeitos ficam bloqueados por duas
+// rodadas, evitando que o mesmo efeito surja em ofertas consecutivas.
+const CARD_RECENT_LIMIT = 6;
+const CARD_RECENT_KEY_LIMIT = 6;
 let CARD_DECK = [];
 let CARD_RECENT = [];
+let CARD_RECENT_KEYS = [];
 
 const cardPickOpen = () => !!CARD_PICK;
 
@@ -78,35 +86,70 @@ function cardMul(kind) {
   return m;
 }
 
+const cardAbilityKey = (def) => def.fx.type + ':' + (def.fx.kind || '');
+const cardWeight = (def) => Math.max(0.05, Number(def.weight) || 1);
+
 function shuffleCardDeck() {
-  CARD_DECK = CARD_DEFS.slice();
+  // Cartas de peso baixo (como a Balança) entram em parte dos ciclos do baralho,
+  // em vez de aparecerem obrigatoriamente em todos.
+  CARD_DECK = CARD_DEFS.filter((def) => Math.random() < cardWeight(def));
+  if (!CARD_DECK.length) CARD_DECK = CARD_DEFS.slice();
   for (let i = CARD_DECK.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [CARD_DECK[i], CARD_DECK[j]] = [CARD_DECK[j], CARD_DECK[i]];
   }
 }
 
-function rememberCardPick(id) {
-  CARD_RECENT.push(id);
+function rememberOfferedCards(defs) {
+  for (const def of defs) {
+    CARD_RECENT.push(def.id);
+    CARD_RECENT_KEYS.push(cardAbilityKey(def));
+  }
   while (CARD_RECENT.length > CARD_RECENT_LIMIT) CARD_RECENT.shift();
+  while (CARD_RECENT_KEYS.length > CARD_RECENT_KEY_LIMIT) CARD_RECENT_KEYS.shift();
 }
 
-const cardAbilityKey = (def) => def.fx.type + ':' + (def.fx.kind || '');
+function weightedCardPick(pool) {
+  let total = 0;
+  for (const def of pool) total += cardWeight(def);
+  let roll = Math.random() * total;
+  for (const def of pool) {
+    roll -= cardWeight(def);
+    if (roll <= 0) return def;
+  }
+  return pool[pool.length - 1];
+}
+
 function pickCards(n) {
   const out = [];
-  const blocked = new Set(CARD_RECENT);
+  const blockedIds = new Set(CARD_RECENT);
+  const blockedKeys = new Set(CARD_RECENT_KEYS);
   const livre = (d) => !out.some((o) => o.id === d.id || cardAbilityKey(o) === cardAbilityKey(d));
-  // Evita travar quando o baralho acaba e as cartas recentes estão bloqueadas.
+  const elegivel = (d) => !blockedIds.has(d.id) && !blockedKeys.has(cardAbilityKey(d)) && livre(d);
+  // Renova o ciclo antes do fim para não precisar liberar cartas bloqueadas
+  // no meio de uma oferta e acabar repetindo efeitos recentes.
+  if (CARD_DECK.length < n + 3) shuffleCardDeck();
   for (let guard = 0; guard < 500 && out.length < n; guard++) {
     if (!CARD_DECK.length) shuffleCardDeck();
-    let idx = CARD_DECK.findIndex((d) => !blocked.has(d.id) && livre(d));
-    if (idx < 0) {
-      // Libera a carta mais antiga do histórico e tenta novamente.
-      if (blocked.size) { blocked.delete(CARD_RECENT.find((id) => blocked.has(id))); continue; }
-      idx = CARD_DECK.findIndex(livre);
-      if (idx < 0) idx = CARD_DECK.findIndex((d) => !out.some((o) => o.id === d.id));
-      if (idx < 0) break;
+    let pool = CARD_DECK.filter(elegivel);
+    if (!pool.length) {
+      // Libera o histórico mais antigo, primeiro por carta e depois por efeito.
+      while (!pool.length && blockedIds.size) {
+        const oldId = CARD_RECENT.find((id) => blockedIds.has(id));
+        if (oldId === undefined) break;
+        blockedIds.delete(oldId);
+        pool = CARD_DECK.filter(elegivel);
+      }
+      if (!pool.length && blockedKeys.size) {
+        blockedKeys.clear();
+        pool = CARD_DECK.filter(elegivel);
+      }
+      if (!pool.length) pool = CARD_DECK.filter(livre);
+      if (!pool.length) pool = CARD_DECK.slice();
     }
+    const chosen = weightedCardPick(pool);
+    const idx = CARD_DECK.indexOf(chosen);
+    if (idx < 0) break;
     out.push(CARD_DECK.splice(idx, 1)[0]);
   }
   return out;
@@ -169,6 +212,8 @@ function cardLabelHtml(def) {
 function openCardPick(wave) {
   if (CARD_PICK) return;
   const options = pickCards(3);
+  // Bloqueia as três ofertas, não só a escolhida: as recusadas não voltam já.
+  rememberOfferedCards(options);
   const el = document.createElement('div');
   el.id = 'card-pick';
   el.className = 'card-pick';
@@ -199,7 +244,6 @@ function chooseCard(i) {
   if (!CARD_PICK || CARD_PICK.chosen >= 0) return;
   const def = CARD_PICK.options[i];
   CARD_PICK.chosen = i;
-  rememberCardPick(def.id);   // a escolha não volta nas próximas rodadas
   const cards = CARD_PICK.el.querySelectorAll('.cp-card');
   const btn = cards[i];
   // A arte da frente já entra recortada na moldura real da carta.
@@ -256,6 +300,21 @@ function applyCardEffect(def, wave) {
   if (fx.type === 'regen') {
     addCardFx(def);
     return `A equipe recupera ${Math.round(fx.frac * 100)}% no início dos próximos ${fx.waves} estágios.`;
+  }
+  if (fx.type === 'drop') {
+    addCardFx(def);
+    return `${def.desc} por ${fx.waves} ${fx.waves > 1 ? 'estágios' : 'estágio'}.`;
+  }
+  if (fx.type === 'essenceRegen') {
+    addCardFx(def);
+    return `A equipe regenera ${Math.round(fx.frac * 100)}% de essência por estágio nos próximos ${fx.waves} estágios.`;
+  }
+  if (fx.type === 'restore') {
+    const hpAntes = TEAM_HP, essAntes = TEAM_ESS;
+    healPool(Math.round(TEAM_HP_MAX * (fx.heal || 0)));
+    gainEssence(Math.max(0, Math.round(fx.essence || 0)));
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return `A equipe recuperou ${Math.round(TEAM_HP - hpAntes)} de vida e ${Math.round(TEAM_ESS - essAntes)} de essência.`;
   }
   if (fx.type === 'heal') {
     const antes = TEAM_HP;
@@ -317,7 +376,7 @@ function applyCardEffect(def, wave) {
     const got = [];
     for (let k = 0; k < fx.count; k++) {
       const base = BASES[Math.floor(Math.random() * BASES.length)];
-      const item = makeItem(base, rollRarityFor(1, wave), wave);
+      const item = makeItem(base, rollCardItemRarity(wave), wave);
       if (addToBag(item)) got.push(item);
     }
     if (!got.length) return 'A bolsa está cheia: nenhum item coube.';
@@ -336,6 +395,21 @@ function applyCardEffectEn(def, wave) {
   if (fx.type === 'regen') {
     addCardFx(def);
     return `The team regenerates ${Math.round(fx.frac * 100)}% at the start of the next ${fx.waves} stages.`;
+  }
+  if (fx.type === 'drop') {
+    addCardFx(def);
+    return `${desc} for ${fx.waves} ${fx.waves > 1 ? 'stages' : 'stage'}.`;
+  }
+  if (fx.type === 'essenceRegen') {
+    addCardFx(def);
+    return `The team regenerates ${Math.round(fx.frac * 100)}% essence per stage for the next ${fx.waves} stages.`;
+  }
+  if (fx.type === 'restore') {
+    const hpAntes = TEAM_HP, essAntes = TEAM_ESS;
+    healPool(Math.round(TEAM_HP_MAX * (fx.heal || 0)));
+    gainEssence(Math.max(0, Math.round(fx.essence || 0)));
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return `The team recovered ${Math.round(TEAM_HP - hpAntes)} health and ${Math.round(TEAM_ESS - essAntes)} essence.`;
   }
   if (fx.type === 'heal') {
     const antes = TEAM_HP;
@@ -394,7 +468,7 @@ function applyCardEffectEn(def, wave) {
     const got = [];
     for (let k = 0; k < fx.count; k++) {
       const base = BASES[Math.floor(Math.random() * BASES.length)];
-      const item = makeItem(base, rollRarityFor(1, wave), wave);
+      const item = makeItem(base, rollCardItemRarity(wave), wave);
       if (addToBag(item)) got.push(item);
     }
     if (!got.length) return 'The bag is full: no item fit.';
@@ -411,9 +485,18 @@ function addCardFx(def) {
   const entry = { id: def.id, name: def.name, img: def.img, frame: CARD_FRAME[def.img] || null, cat: def.cat, desc: def.desc, waves: fx.waves };
   if (fx.type === 'mul') { entry.kind = fx.kind; entry.mul = fx.mul; }
   else if (fx.type === 'regen') { entry.kind = 'regen'; entry.heal = fx.frac; }
+  else if (fx.type === 'essenceRegen') { entry.kind = 'essenceRegen'; entry.essence = fx.frac; }
+  else if (fx.type === 'drop') { entry.kind = 'drop'; entry.mul = fx.mul; }
   else return;
   CARD_FX.push(entry);
   renderCardHud();
+}
+
+// Multiplicador de chance de equipamento vindo das cartas ativas.
+function cardDropMul() {
+  let m = 1;
+  for (const e of CARD_FX) if (e.kind === 'drop') m *= e.mul;
+  return m;
 }
 
 function closeCardPick() {
@@ -425,9 +508,10 @@ function closeCardPick() {
 
 // Chamado no início de cada onda: regenera, encurta os efeitos e tira os que acabaram
 function onCardWaveStart() {
-  // Fogueira cura no início de cada onda antes de descontar a duração.
+  // Fogueira e Moinho agem no início de cada onda antes de descontar a duração.
   for (const e of CARD_FX) {
     if (e.kind === 'regen' && e.heal > 0) healPool(Math.round(TEAM_HP_MAX * e.heal));
+    if (e.kind === 'essenceRegen' && e.essence > 0) gainEssence(Math.round(TEAM_ESS_MAX * e.essence));
   }
   const perdidos = [];
   CARD_FX = CARD_FX.filter((e) => {
@@ -443,6 +527,7 @@ function resetCardRun() {
   CARD_FX = [];
   CARD_DECK = [];
   CARD_RECENT = [];
+  CARD_RECENT_KEYS = [];
   CARD_PENDING_WAVE = 0;
   if (CARD_PICK) { CARD_PICK.el.remove(); CARD_PICK = null; }
   renderCardHud();
