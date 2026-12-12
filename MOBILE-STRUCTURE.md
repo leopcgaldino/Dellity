@@ -116,6 +116,7 @@ favicon.png            ícone da aba
 apple-touch-icon.png   ícone iOS (fundo escuro)
 pwa-192/512.png        ícones instaláveis (fundo transparente)
 pwa-maskable-512.png   ícone maskable Android (fundo escuro)
+ui-logo.png            emblema do canto superior esquerdo (recorte do ícone)
 ```
 
 ## Contrato de save

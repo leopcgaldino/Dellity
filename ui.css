@@ -243,7 +243,7 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
   width: 32px;
   height: 32px;
   flex: none;
-  background: url("ui-shield.png") center / contain no-repeat;
+  background: url("ui-logo.png") center / contain no-repeat;
   filter: drop-shadow(0 0 7px rgba(127, 82, 210, .3)) drop-shadow(0 2px 3px rgba(0, 0, 0, .55));
 }
 .brand .brand-name { font-family: var(--font-title); font-size: 15px; letter-spacing: .22em; color: var(--bone); white-space: nowrap; }
