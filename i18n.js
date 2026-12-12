@@ -83,7 +83,7 @@
     'Progresso salvo apenas neste dispositivo.': 'Progress saved only on this device.',
     'Entre com Google para salvar a jornada na nuvem e continuar em outro aparelho.': 'Sign in with Google to save your journey to the cloud and continue on another device.',
     'Login Google ainda não configurado. Preencha firebase-config.js para ativar.': 'Google login is not configured. Fill in firebase-config.js to enable it.',
-    'v3.40 · arte original · inspire-se na escuridão': 'v3.40 · original art · embrace the darkness',
+    'v3.41 · arte original · inspire-se na escuridão': 'v3.41 · original art · embrace the darkness',
     'Sua jornada': 'Your journey',
     'Fechar conta': 'Close account',
     'O login é opcional. Jogar como convidado mantém o progresso neste dispositivo.': 'Login is optional. Playing as a guest keeps progress on this device.',

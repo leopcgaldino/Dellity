@@ -165,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.40 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.41 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1406,10 +1406,24 @@ const SCENES = {
   castle: { label: 'Castelo Sombrio', bgCanvas: BG_CANVAS, decor: true, torches: true },
   eyes: {
     label: 'Olhos na Névoa',
-    // As 4 fotos enviadas: três iguais (olhos abertos) e uma sem os olhos.
-    // O cenário cruza as duas imagens num piscar curto a cada ~4,6 s.
-    blink: { open: 'scenes/eyes_open.png', closed: 'scenes/eyes_closed.png', period: 4600, duration: 240 },
-    ground: 0.86, floor: 'stone', thumb: 'scenes/eyes_open.png'
+    // Sequência widescreen dos olhos na tempestade: nuvem, veios vermelhos,
+    // relâmpagos em lados alternados e a grande descarga central.
+    anim: {
+      fade: 480, loopFade: 1100,
+      frames: [
+        { src: 'scenes/eyes_storm_0.jpg', ms: 2200 },
+        { src: 'scenes/eyes_storm_1.jpg', ms: 1000 },
+        { src: 'scenes/eyes_storm_2.jpg', ms: 1300 },
+        { src: 'scenes/eyes_storm_3.jpg', ms: 900 },
+        { src: 'scenes/eyes_storm_4.jpg', ms: 1200 },
+        { src: 'scenes/eyes_storm_5.jpg', ms: 800 },
+        { src: 'scenes/eyes_storm_6.jpg', ms: 1500 },
+        { src: 'scenes/eyes_storm_7.jpg', ms: 900 },
+        { src: 'scenes/eyes_storm_8.jpg', ms: 1200 },
+        { src: 'scenes/eyes_storm_9.jpg', ms: 2500 }
+      ]
+    },
+    ground: 0.86, floor: 'stone', thumb: 'scenes/eyes_storm_0.jpg'
   },
   ghost: {
     label: 'Pântano dos Espíritos',
@@ -7305,7 +7319,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.29"></script>
 <script src="cards.js?v=15"></script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script src="ui.js?v=3.29"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>

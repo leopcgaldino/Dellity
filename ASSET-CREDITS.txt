@@ -129,8 +129,10 @@ Obelisco
 
 Olhos na Névoa
 --------------
-Quatro imagens fornecidas pelo usuário (2814x1536). Três são idênticas (olhos abertos) e
-uma é a versão sem os olhos; o cenário alterna entre elas para criar o piscar.
+Dez imagens widescreen fornecidas pelo usuário (1348x736), recortadas em 16:9.
+A sequência alterna a nuvem de olhos, veios vermelhos e relâmpagos em lados
+diferentes, terminando na grande descarga central. As versões quadradas 1:1
+do mesmo pacote não foram usadas para evitar distorção na moldura do jogo.
 
 Pântano dos Espíritos
 ---------------------
