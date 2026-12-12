@@ -429,6 +429,7 @@ const MARKET_NPCS = [
       'Elixires fresquinhos! O javali carrega, eu preparo, você bebe.',
       'Poção de vida? Sangue engarrafado, mas de qualidade.',
       'O Rei Caiu, mas o elixir dele ainda levanta qualquer um.',
+      'Âmbar da Segunda Chama? Caro como uma alma. Só uma por morte.',
       'Erva sombria? Só colhida em cova fresca. Sempre fresca.',
       'Cuidado com o javali. Ele morde mais que a conta.'
     ],
@@ -438,6 +439,7 @@ const MARKET_NPCS = [
       full: ['Sua bolsa está cheia. Nem uma erva cabe aí.']
     },
     actions: [
+      { label: 'Âmbar da Segunda Chama · 3500', act: 'potion', key: 'revive', cost: 3500 },
       { label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 },
       { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 },
       { label: 'Elixir do Rei Caído · 160', act: 'potion', key: 'elixir', cost: 160 },
@@ -445,7 +447,7 @@ const MARKET_NPCS = [
     ]
   },
   {
-    name: 'Vaskra, a Mercadora de Sangue', short: 'Vaskra', role: 'Compra e venda de heróis',
+    name: 'Vaskra, a Mercadora de Sangue', short: 'Vaskra', role: 'Heróis e relíquias de sangue',
     x: 860, y: 812, sheet: 'bloodstone_trader', fw: 256, fh: 256, frames: 16, fps: 8,
     ax: 124.5, ay: 189, scale: 1.5, labelLift: 205, portrait: 'scenes/bloodstone_trader_portrait.png',
     lines: [
@@ -453,17 +455,22 @@ const MARKET_NPCS = [
       'Só os quatro primeiros vieram de graça. Os outros custam.',
       'Cada lâmina tem um preço. Cada nome também.',
       'Traga ouro. Heróis não brotam do chão.',
+      'A morte tem preço. O Âmbar da Segunda Chama também.',
       'Escolha bem. Um herói comprado carrega a dívida no olhar.'
     ],
     reacts: {
-      buy: ['{item} agora luta por você. Que não se arrependa.', 'Recrutado. O sangue reconhece o novo dono.', 'Pagou o preço. O nome dele é seu.'],
-      poor: ['Ouro insuficiente. Heróis custam caro.', 'Volte quando puder comprar uma vida.'],
+      buy: ['{item} é seu. O sangue reconhece o valor.', 'Fechado. Que o âmbar arda quando precisar.', 'Pagou o preço. Agora pertence a você.'],
+      character: ['{item} agora luta por você. Que não se arrependa.', 'Recrutado. O sangue reconhece o novo dono.', 'Pagou o preço. O nome dele é seu.'],
+      poor: ['Ouro insuficiente. Heróis e relíquias custam caro.', 'Volte quando puder comprar uma vida.'],
       full: ['Sua bolsa está cheia. Nem uma alma cabe.']
     },
-    actions: CHAR_SHOP_IDS.map((id) => {
-      const c = CHARS.find((ch) => ch.id === id);
-      return { label: c ? `Recrutar ${c.name}` : id, act: 'character', key: id, cost: charPrice(id) };
-    })
+    actions: [
+      { label: 'Âmbar da Segunda Chama · 4000', act: 'potion', key: 'revive', cost: 4000 },
+      ...CHAR_SHOP_IDS.map((id) => {
+        const c = CHARS.find((ch) => ch.id === id);
+        return { label: c ? `Recrutar ${c.name}` : id, act: 'character', key: id, cost: charPrice(id) };
+      })
+    ]
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
@@ -696,7 +703,7 @@ function marketBuyCharacter(id, cost) {
   updateMarketGold();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', c.name));
+  marketSay(marketReaction('character', c.name));
   showToast('Herói recrutado', c.name + ' está disponível na tela de equipe.', c.sul, 'rare');
 }
 function marketRest(cost) {
@@ -1176,16 +1183,16 @@ function itemStatsRows(item) {
 }
 function itemEffectText(item) {
   if (item.type === 'potion') {
+    if (item.potion === 'revive') return 'Revive a equipe com 30% da vida máxima. Use quando a equipe cair.';
     if (item.potion === 'health') return 'Recupera 35% da vida máxima.';
     if (item.potion === 'essence') return 'Recupera 55 de essência.';
     return 'Recupera 50% da vida, 60 de essência e concede +20% de dano por 15s.';
   }
   if (item.type === 'food') {
-    const u = item.use || {}, parts = [];
-    if (u.heal) parts.push(`+${Math.round(u.heal * 100)}% de vida`);
-    if (u.essence) parts.push(`+${u.essence} de essência`);
-    if (u.fx) parts.push(`${u.fx.label || 'reforço temporário'} · dura 1 estágio`);
-    return parts.length ? parts.join(' · ') : 'Comida restauradora.';
+    const u = item.use || {};
+    const def = typeof FOOD_DEFS !== 'undefined' ? FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) : null;
+    const fx = def ? def.fx : u.fx;
+    return fx ? `${fx.label || 'reforço temporário'} · dura 1 estágio` : 'Comida de buff.';
   }
   return '';
 }
@@ -1708,8 +1715,9 @@ function selectStage(n) {
     showToast('Sem jornada', 'Inicie uma jornada para escolher o estágio.', 'skull');
     return;
   }
-  if (typeof TEAM_DOWN !== 'undefined' && (TEAM_DOWN || P.dead)) revivePlayer();
-  startStage(stage, { ageCards: true, heal: WAVE_HEAL });
+  const wasDown = typeof TEAM_DOWN !== 'undefined' && (TEAM_DOWN || P.dead);
+  if (wasDown) prepareNewAttempt();
+  startStage(stage, { ageCards: true, heal: wasDown ? 0 : WAVE_HEAL });
   UI_PANEL = null;
   document.body.classList.remove('panel-open');
   hidePanels();
@@ -1980,17 +1988,60 @@ function useEssencePotion() {
   renderActionBar();
   updateHUD(performance.now(), true);
 }
-function revivePlayer() {
+// Reinício do estágio após a morte: vida e essência cheias, sem custo de item,
+// mas perde o progresso da tentativa (abates, tempo e chefe).
+function prepareNewAttempt() {
   P.dead = false; P.deathT = 0;
   TEAM_DOWN = false;
-  TEAM_HP = Math.max(1, Math.round(TEAM_HP_MAX * 0.6));   // renasce com 60% do pool
-  TEAM_ESS = Math.max(TEAM_ESS, Math.round(TEAM_ESS_MAX * 0.35));
+  initPool();
+  P.hitT = 0; P.immuneT = 60; P.vy = 0; P.y = GROUND; P.onGround = true;
+  P.x = clamp(P.x, 30, W - 30);
+  P.atk.t = 0; P.act.t = 0; P.roll.t = 0; P.sheatheT = 0;
+  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
+  clearPressed();
+}
+function retryStage() {
+  if (!RUN_ACTIVE) { startRun(); return; }
+  UI_PANEL = null;
+  document.body.classList.remove('panel-open');
+  hidePanels();
+  setScreen('game');
+  prepareNewAttempt();
+  startStage(WAVE, { ageCards: true });
+  showToast('Tentando novamente', `Estágio ${WAVE} reiniciado.`, 'hourglass', 'rare');
+  updateHUD(performance.now(), true);
+}
+// O Âmbar da Segunda Chama volta no mesmo combate, com no máximo 30% da vida.
+function useReviveItem() {
+  if (!P.dead && !TEAM_DOWN) {
+    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'icons/potion_elixir.png?v=2.55', 'mythic');
+    return false;
+  }
+  const idx = BAG.findIndex((s) => s && s.item && s.item.type === 'potion' && s.item.potion === 'revive');
+  if (idx < 0) {
+    showToast('Sem Âmbar', 'Compre o Âmbar da Segunda Chama com Ugor ou Vaskra.', 'skull');
+    return false;
+  }
+  if (!removeFromBag(idx, 1)) return false;
+  P.dead = false; P.deathT = 0;
+  TEAM_DOWN = false;
+  TEAM_HP = Math.max(1, Math.round(TEAM_HP_MAX * 0.30));
+  TEAM_ESS = Math.max(TEAM_ESS, Math.round(TEAM_ESS_MAX * 0.30));
   syncPool();
   P.hitT = 0; P.immuneT = 90; P.vy = 0; P.y = GROUND; P.onGround = true;
   P.x = clamp(P.x, 30, W - 30);
-  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; }
-  showToast('Renascido', 'A escuridão ainda não terminou com você.', 'heart', 'rare');
+  P.atk.t = 0; P.act.t = 0; P.roll.t = 0; P.sheatheT = 0;
+  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
+  if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
+  markSave();
+  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'icons/potion_elixir.png?v=2.55', 'mythic');
   updateHUD(performance.now(), true);
+  return true;
+}
+function buyReviveItem() {
+  openMarket();
+  const npc = MARKET.npcs.find((n) => /Ugor/i.test(n.name)) || MARKET.npcs.find((n) => /Vaskra/i.test(n.name));
+  if (npc) openMarketShop(npc);
 }
 function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
@@ -2041,7 +2092,11 @@ function updateHUD(now = performance.now(), force = false) {
     lastNoticeAt = now;
     let html = '';
     if (P.dead) {
-      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊ CAIU</div><div class="notice-sub">A escuridão aguarda sua próxima decisão.</div><button class="btn small primary" data-revive>RENASCER</button></div>`;
+      const reviveCount = countPotion('revive');
+      const actions = reviveCount > 0
+        ? `<button class="btn small primary" data-use-revive>USAR ÂMBAR (${reviveCount})</button><button class="btn small ghost" data-retry>TENTAR NOVAMENTE</button>`
+        : `<button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>COMPRAR ÂMBAR</button>`;
+      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">${reviveCount > 0 ? 'Use o Âmbar da Segunda Chama para voltar com 30% de vida.' : 'Sem Âmbar. Tente novamente ou compre com Ugor ou Vaskra.'}</div><div class="notice-actions">${actions}</div></div>`;
     } else if (waveEnding) {
       const total = breakLen();
       const left = Math.max(0, (total - waveWait) / (60 * SPEED));
@@ -2383,8 +2438,12 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-close]');
     if (c) closePanel();
-    const rev = e.target.closest('[data-revive]');
-    if (rev) revivePlayer();
+    const retry = e.target.closest('[data-retry]');
+    if (retry) { retryStage(); return; }
+    const rev = e.target.closest('[data-use-revive]');
+    if (rev) { useReviveItem(); return; }
+    const buy = e.target.closest('[data-death-market]');
+    if (buy) { buyReviveItem(); return; }
     const st = e.target.closest('[data-stage-panel]');
     if (st) openPanel('stages');
   });

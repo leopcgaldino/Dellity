@@ -271,19 +271,19 @@ const AFFIXES = [
 const PREFIXES = ['Sombria', 'Infernal', 'Ossuária', 'Sangrenta', 'Profana', 'Gélida', 'Rúnica', 'Amaldiçoada'];
 const SUFFIXES = ['do Crepúsculo', 'das Brasas', 'do Abismo', 'da Caveira', 'do Carrasco', 'da Noite Eterna'];
 
-// Comida: cura essência e/ou concede reforços temporários.
-// Buffs de comida duram só a onda atual; não usam ticks nem se acumulam com habilidades.
+// Comida não cura mais: serve apenas para buffs temporários do estágio atual.
+// Buffs de comida não usam ticks nem se acumulam com habilidades.
 const FOOD_DEFS = [
-  { key: 'pao', name: 'Pão de Centeio', icon: 'icons/food_bread.png', rarity: 'common', heal: 0.12, value: 10, flavor: 'Duro por fora, ainda quente por dentro.' },
-  { key: 'carne', name: 'Carne Assada', icon: 'icons/food_meat.png', rarity: 'common', heal: 0.18, fx: { kind: 'dmg', mul: 1.12, label: 'DANO +12%' }, value: 18, flavor: 'Mal passada, como os caçadores gostam.' },
-  { key: 'queijo', name: 'Queijo Curado', icon: 'icons/food_cheese.png', rarity: 'common', heal: 0.1, fx: { kind: 'def', mul: 0.9, label: 'DEFESA +10%' }, value: 14, flavor: 'O sabor melhora quanto mais perto da morte.' },
-  { key: 'peixe', name: 'Peixe Grelhado', icon: 'icons/food_fish.png', rarity: 'common', heal: 0.12, essence: 18, value: 16, flavor: 'Apanhado no rio que corre atrás do castelo.' },
-  { key: 'fruta', name: 'Fruta Silvestre', icon: 'icons/food_fruit.png', rarity: 'common', heal: 0.08, essence: 12, value: 8, flavor: 'Doce, mas com um fundo amargo de lembrança.' },
-  { key: 'torta', name: 'Torta da Vovó', icon: 'icons/food_pie.png', rarity: 'common', heal: 0.25, value: 22, flavor: 'A receita foi encontrada num livro que não deveria ser aberto.' },
-  { key: 'bolo', name: 'Bolo de Mel', icon: 'icons/food_cake.png', rarity: 'magic', heal: 0.3, essence: 15, value: 30, flavor: 'Coberto com uma calda que brilha no escuro.' },
-  { key: 'vinho', name: 'Vinho Élfico', icon: 'icons/food_wine.png', rarity: 'magic', essence: 35, fx: { kind: 'dmg', mul: 1.1, label: 'DANO +10%' }, value: 28, flavor: 'Uma taça custa mais que uma armadura.' },
-  { key: 'sushi', name: 'Sushi do Abismo', icon: 'icons/food_sushi.png', rarity: 'magic', heal: 0.1, essence: 25, fx: { kind: 'agi', mul: 1.12, label: 'AGI +12%' }, value: 26, flavor: 'O peixe ainda se mexe. É melhor não perguntar.' },
-  { key: 'banquete', name: 'Banquete do Rei Caído', icon: 'icons/food_pizza.png', rarity: 'rare', heal: 0.5, essence: 50, fx: { kind: 'dmg', mul: 1.2, label: 'DANO +20%' }, value: 80, flavor: 'Servido pela última vez na noite em que o reino caiu.' }
+  { key: 'pao', name: 'Pão de Centeio', icon: 'icons/food_bread.png', rarity: 'common', fx: { kind: 'def', mul: 0.90, label: 'DEFESA +10%' }, value: 10, flavor: 'Duro por fora, ainda quente por dentro.' },
+  { key: 'carne', name: 'Carne Assada', icon: 'icons/food_meat.png', rarity: 'common', fx: { kind: 'dmg', mul: 1.12, label: 'DANO +12%' }, value: 18, flavor: 'Mal passada, como os caçadores gostam.' },
+  { key: 'queijo', name: 'Queijo Curado', icon: 'icons/food_cheese.png', rarity: 'common', fx: { kind: 'def', mul: 0.88, label: 'DEFESA +12%' }, value: 14, flavor: 'O sabor melhora quanto mais perto da morte.' },
+  { key: 'peixe', name: 'Peixe Grelhado', icon: 'icons/food_fish.png', rarity: 'common', fx: { kind: 'agi', mul: 1.10, label: 'AGI +10%' }, value: 16, flavor: 'Apanhado no rio que corre atrás do castelo.' },
+  { key: 'fruta', name: 'Fruta Silvestre', icon: 'icons/food_fruit.png', rarity: 'common', fx: { kind: 'agi', mul: 1.08, label: 'AGI +8%' }, value: 8, flavor: 'Doce, mas com um fundo amargo de lembrança.' },
+  { key: 'torta', name: 'Torta da Vovó', icon: 'icons/food_pie.png', rarity: 'common', fx: { kind: 'def', mul: 0.90, label: 'DEFESA +10%' }, value: 22, flavor: 'A receita foi encontrada num livro que não deveria ser aberto.' },
+  { key: 'bolo', name: 'Bolo de Mel', icon: 'icons/food_cake.png', rarity: 'magic', fx: { kind: 'dmg', mul: 1.12, label: 'DANO +12%' }, value: 30, flavor: 'Coberto com uma calda que brilha no escuro.' },
+  { key: 'vinho', name: 'Vinho Élfico', icon: 'icons/food_wine.png', rarity: 'magic', fx: { kind: 'dmg', mul: 1.10, label: 'DANO +10%' }, value: 28, flavor: 'Uma taça custa mais que uma armadura.' },
+  { key: 'sushi', name: 'Sushi do Abismo', icon: 'icons/food_sushi.png', rarity: 'magic', fx: { kind: 'agi', mul: 1.12, label: 'AGI +12%' }, value: 26, flavor: 'O peixe ainda se mexe. É melhor não perguntar.' },
+  { key: 'banquete', name: 'Banquete do Rei Caído', icon: 'icons/food_pizza.png', rarity: 'rare', fx: { kind: 'dmg', mul: 1.20, label: 'DANO +20%' }, value: 80, flavor: 'Servido pela última vez na noite em que o reino caiu.' }
 ];
 
 // Cada passiva tem 10 ranks. O custo do próximo rank dobra: 1, 2, 4, 8... 512.
@@ -334,13 +334,15 @@ const makePotion = (kind = 'health') => {
   const defs = {
     health: { name: 'Poção de Vida', icon: 'icons/potion_health.png?v=2.55', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
     essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png?v=2.55', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
-    elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png?v=2.55', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' }
+    elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png?v=2.55', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
+    revive: { name: 'Âmbar da Segunda Chama', icon: 'icons/potion_elixir.png?v=2.55', value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
   };
   const d = defs[kind] || defs.health;
+  const rarity = kind === 'revive' ? 'mythic' : kind === 'elixir' ? 'rare' : 'common';
   return {
     uid: 'potion_' + kind, key: 'potion_' + kind, name: d.name,
-    type: 'potion', potion: kind, icon: d.icon, rarity: kind === 'elixir' ? 'rare' : 'common',
-    stackable: true, maxStack: 999, value: d.value, flavor: d.flavor
+    type: 'potion', potion: kind, icon: d.icon, rarity,
+    stackable: true, maxStack: kind === 'revive' ? 9 : 999, value: d.value, flavor: d.flavor
   };
 };
 const makeMaterial = (kind = 'bone') => {
@@ -354,12 +356,29 @@ const makeMaterial = (kind = 'bone') => {
   const d = defs[kind] || defs.bone;
   return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
 };
+function foodDefinition(item) {
+  if (!item) return null;
+  return FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) || null;
+}
+function normalizeFoodItems() {
+  for (const slot of BAG) {
+    if (!slot || !slot.item || slot.item.type !== 'food') continue;
+    const def = foodDefinition(slot.item);
+    if (!def) continue;
+    slot.item.name = def.name;
+    slot.item.icon = def.icon;
+    slot.item.rarity = def.rarity || 'common';
+    slot.item.value = def.value || 10;
+    slot.item.flavor = def.flavor;
+    slot.item.use = { fx: def.fx };
+  }
+}
 function makeFood(key) {
   const d = FOOD_DEFS.find((f) => f.key === key) || FOOD_DEFS[0];
   return {
     uid: 'food_' + d.key, key: 'food_' + d.key, name: d.name, type: 'food', food: d.key,
     icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 999, value: d.value || 10,
-    flavor: d.flavor, use: { heal: d.heal, essence: d.essence, fx: d.fx }
+    flavor: d.flavor, use: { fx: d.fx }
   };
 }
 
@@ -555,6 +574,7 @@ function loadSave() {
     GOLD = Number(data.gold) || 0;
     BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
     compactBag();
+    normalizeFoodItems();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
     const CHAR_ALIASES = { assassino: 'crimson', espadachim: 'orc' };
     const CHAR_ALIAS_IDS = { crimson: 'assassino', orc: 'espadachim' };
@@ -695,6 +715,7 @@ function initItems() {
     WAVE = 1; WAVE_MAX = 1; waveTimeLeft = 0; waveFailed = false;
     GOLD = 75;
     BAG = defaultBag();
+    normalizeFoodItems();
     EQUIP = defaultEquip();
     LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
     SKILL_POINTS = CHARS.map(() => 1);
@@ -1051,14 +1072,15 @@ function autoEquipPendingLoot() {
 function consumableEffect(item) {
   if (!item) return null;
   if (item.type === 'potion') {
+    // O Âmbar da Segunda Chama só é usado na tela de morte.
+    if (item.potion === 'revive') return null;
     if (item.potion === 'health') return { heal: 0.35 };
     if (item.potion === 'essence') return { essence: 55 };
     return { heal: 0.5, essence: 60, buff: { kind: 'dmg', mul: 1.2, ticks: 900 } };
   }
   if (item.type === 'food') {
-    const u = item.use || {};
-    if (!u.heal && !u.essence && !u.fx) return null;
-    return { heal: u.heal || 0, essence: u.essence || 0, foodFx: u.fx || null };
+    const def = foodDefinition(item);
+    return def && def.fx ? { foodFx: def.fx } : null;
   }
   return null;
 }
@@ -1086,6 +1108,10 @@ function useItemFromBag(idx) {
   if (!slot) return false;
   const item = slot.item;
   if (item.type !== 'potion' && item.type !== 'food') return false;
+  if (item.potion === 'revive') {
+    if (typeof showToast === 'function') showToast('Segunda Chama', 'Use quando a equipe cair.', item.icon, item.rarity);
+    return false;
+  }
   if (item.type === 'potion') {
     const left = potionCooldownLeft();
     if (left > 0) {
@@ -1099,7 +1125,7 @@ function useItemFromBag(idx) {
     return false;
   }
   if (P.dead) {
-    if (typeof showToast === 'function') showToast('Sem vida', 'Renasça antes de usar consumíveis.', 'heart');
+    if (typeof showToast === 'function') showToast('Sem vida', 'Use o Âmbar da Segunda Chama ou tente novamente.', 'heart');
     return false;
   }
   if (!consumableUseful(item)) {
@@ -1128,6 +1154,7 @@ function autoConsumables() {
     if (!slot) return;
     const it = slot.item;
     if (it.type !== 'potion' && it.type !== 'food') return;
+    if (it.potion === 'revive') return;
     if (it.type === 'potion' && potionCooldownLeft() > 0) return;
     const ef = consumableEffect(it);
     if (ef) out.push({ idx, item: it, ef });

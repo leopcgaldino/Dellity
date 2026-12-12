@@ -32,7 +32,7 @@ Princípios:
 4. **Pausa**
    - Mesmo menu principal, com a conta acessível.
 5. **Mercado**
-   - Vaskra vende heróis; Ugor vende poções e elixires.
+   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende poções, elixires, ervas e o Âmbar.
    - O elenco inicial é Crimson, Lyra, Kaldr e Aurelia. Os demais heróis custam ouro e são permanentes.
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
@@ -76,6 +76,12 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - São **15 cartas únicas**, cinco positivas, cinco medianas e cinco negativas.
 - Nenhuma carta repete a habilidade de outra: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração, perda de vida e perda de essência.
 - O baralho gira sem repetir a última escolha e cada estágio oferece três cartas distintas.
+
+## Morte, revive e comida
+- Ao cair, o jogador escolhe **TENTAR NOVAMENTE** (reinicia o estágio com vida cheia, perdendo o progresso da tentativa) ou usar o **Âmbar da Segunda Chama**.
+- O Âmbar revive no mesmo combate com **30% da vida máxima**. Ele é consumível, mítico e extremamente caro: **3.500 ouro** com Ugor e **4.000 ouro** com Vaskra.
+- O renascer gratuito foi removido.
+- Comidas não curam mais: todas concedem apenas buffs temporários. As poções continuam sendo a fonte de cura.
 
 ## Drops de equipamento
 - Equipamentos são raros: a chance por abate começa em cerca de **0,7%** no estágio 1, chega a **1,1%** no estágio 10, **1,6%** no estágio 20 e tem teto de **2%**.
