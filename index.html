@@ -165,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.41 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.42 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1427,18 +1427,24 @@ const SCENES = {
   },
   ghost: {
     label: 'Pântano dos Espíritos',
-    // Só os três primeiros quadros, em ping-pong (0→1→2→1→0): fantasmas à deriva,
-    // sem o vórtice e a explosão, que puxavam demais a atenção.
+    // Nova sequência da floresta dos espíritos: o vórtice cresce, gira,
+    // explode em partículas e recua até o quadro inicial.
     anim: {
-      fade: 480, loopFade: 700,
+      fade: 620, loopFade: 1000,
       frames: [
-        { src: 'scenes/ghost_0.jpg', ms: 3000 },
-        { src: 'scenes/ghost_1.jpg', ms: 1600 },
-        { src: 'scenes/ghost_2.jpg', ms: 1600 },
-        { src: 'scenes/ghost_1.jpg', ms: 1600 }
+        { src: 'scenes/ghost_forest_0.jpg', ms: 2000 },
+        { src: 'scenes/ghost_forest_1.jpg', ms: 1000 },
+        { src: 'scenes/ghost_forest_2.jpg', ms: 1100 },
+        { src: 'scenes/ghost_forest_3.jpg', ms: 1100 },
+        { src: 'scenes/ghost_forest_4.jpg', ms: 1200 },
+        { src: 'scenes/ghost_forest_5.jpg', ms: 1200 },
+        { src: 'scenes/ghost_forest_6.jpg', ms: 1100 },
+        { src: 'scenes/ghost_forest_7.jpg', ms: 1200 },
+        { src: 'scenes/ghost_forest_8.jpg', ms: 800 },
+        { src: 'scenes/ghost_forest_9.jpg', ms: 2200 }
       ]
     },
-    ground: 0.88, floor: 'moss', thumb: 'scenes/ghost_0.jpg'
+    ground: 0.88, floor: 'moss', thumb: 'scenes/ghost_forest_0.jpg'
   },
   village: {
     label: 'Vila do Corvo',
@@ -7319,7 +7325,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.29"></script>
 <script src="cards.js?v=15"></script>
-<script src="i18n.js?v=10"></script>
+<script src="i18n.js?v=11"></script>
 <script src="ui.js?v=3.29"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>

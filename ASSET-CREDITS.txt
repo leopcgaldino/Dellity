@@ -136,8 +136,9 @@ do mesmo pacote não foram usadas para evitar distorção na moldura do jogo.
 
 Pântano dos Espíritos
 ---------------------
-Sete imagens fornecidas pelo usuário (2000x1091), em sequência: fantasmas dispersos,
-aglomeração, vórtice e explosão de partículas. O oitavo arquivo enviado era duplicado.
+Dez imagens fornecidas pelo usuário (1024x1024), em sequência: a floresta dos
+espíritos, o vórtice crescendo, a explosão de partículas e o recuo até o quadro
+inicial. As imagens quadradas são esticadas para preencher a moldura 16:9 do jogo.
 
 Vila do Corvo
 -------------
