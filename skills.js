@@ -1,0 +1,306 @@
+/* =====================================================================
+   Habilidades dos chefes e efeitos negativos (status)
+   - Cada chefe usa três habilidades de área. Antes de cair, o aviso mostra
+     o ícone e o nome; depois, causa dano em quem estiver no raio e aplica o efeito.
+   - Os eventos de campo (pé, punhos, espinhos, lâmina, raio, olho e dragão)
+     também aplicam um efeito negativo em quem for atingido.
+   - O painel STATUS, acima do registro de drops, lista as cartas ativas
+     (positivas e negativas) e os efeitos negativos que estão nos heróis.
+   ===================================================================== */
+
+// Efeitos negativos. dot = dano por intervalo; agi/def = multiplicadores temporários.
+const SKILL_EFFECTS = {
+  poison: { label: 'Veneno', dot: 4, every: 60, ticks: 300, color: '#9be35a' },
+  bleed:  { label: 'Sangramento', dot: 5, every: 90, ticks: 300, color: '#ff5a6a' },
+  burn:   { label: 'Queimadura', dot: 6, every: 60, ticks: 240, color: '#ff9a3c' },
+  slow:   { label: 'Lentidão', agi: 0.6, ticks: 300, color: '#8fd9ff' },
+  weak:   { label: 'Vulnerável', def: 1.3, ticks: 300, color: '#ffd75e' }
+};
+
+// Habilidades: uma por arte enviada (ícone em skills/<id>.png).
+const SKILL_DEFS = {
+  bote_venenoso:    { name: 'Bote Venenoso', eff: 'poison', radius: 64 },
+  nevoa_fantasmal:  { name: 'Névoa Fantasmal', eff: 'poison', radius: 96 },
+  chuva_acida:      { name: 'Chuva Ácida', eff: 'poison', radius: 96 },
+  garra_pegajosa:   { name: 'Garra Pegajosa', eff: 'slow', radius: 64 },
+  ninho_escorpioes: { name: 'Ninho de Escorpiões', eff: 'poison', radius: 80 },
+  esporos_toxicos:  { name: 'Esporos Tóxicos', eff: 'poison', radius: 80 },
+  sopro_corrosivo:  { name: 'Sopro Corrosivo', eff: 'weak', radius: 80 },
+  casulo_pegajoso:  { name: 'Casulo Pegajoso', eff: 'slow', radius: 64 },
+  gueiser_gosma:    { name: 'Gêiser de Gosma', eff: 'poison', radius: 72 },
+  foice_gotejante:  { name: 'Foice Gotejante', eff: 'bleed', radius: 72 },
+  tempestade_sangue:{ name: 'Tempestade de Sangue', eff: 'bleed', radius: 96 },
+  coracao_pulsante: { name: 'Coração Pulsante', eff: 'bleed', radius: 80 },
+  espada_sangrenta: { name: 'Lâmina Sangrenta', eff: 'bleed', radius: 64 },
+  mare_almas:       { name: 'Maré de Almas', eff: 'slow', radius: 110 },
+  turbilhao_sangrento: { name: 'Turbilhão Sangrento', eff: 'slow', radius: 96 },
+  mao_do_abismo:    { name: 'Mão do Abismo', eff: 'weak', radius: 72 },
+  altar_maldito:    { name: 'Altar Maldito', eff: 'weak', radius: 88 },
+  arauto_alado:     { name: 'Arauto Alado', eff: 'burn', radius: 96 },
+  erupcao_sangrenta:{ name: 'Erupção Sangrenta', eff: 'burn', radius: 80 },
+  vortice_espinhos: { name: 'Vórtice de Espinhos', eff: 'bleed', radius: 96 },
+  punhada:          { name: 'Punhada Esmagadora', eff: 'weak', radius: 72 },
+  martelada:        { name: 'Martelada Sísmica', eff: 'slow', radius: 88 },
+  estacas_cristal:  { name: 'Estacas de Cristal', eff: 'bleed', radius: 80 },
+  espada_igne:      { name: 'Espada Ígnea', eff: 'burn', radius: 64 },
+  meteoro:          { name: 'Meteoro Flamejante', eff: 'burn', radius: 96 },
+  pisao:            { name: 'Pisão Colossal', eff: 'slow', radius: 96 },
+  mordida:          { name: 'Mordida Colossal', eff: 'bleed', radius: 72 },
+  maca:             { name: 'Maça de Espinhos', eff: 'weak', radius: 72 },
+  pilar:            { name: 'Pilar Desabando', eff: 'slow', radius: 80 },
+  garras_magma:     { name: 'Garras de Magma', eff: 'burn', radius: 88 }
+};
+
+// Texto explícito da habilidade: dano direto e o que o efeito faz, em português ou inglês
+function skillDesc(id, en = window.GAME_LANG === 'en') {
+  const sk = SKILL_DEFS[id];
+  const eff = SKILL_EFFECTS[sk.eff];
+  const seg = (n) => String(n).replace('.', en ? '.' : ',');
+  const dano = en
+    ? `Direct damage 8 + 2 per stage to every hero within ${sk.radius} units.`
+    : `Dano direto de 8 + 2 por onda em todos os heróis num raio de ${sk.radius} unidades.`;
+  const efeito = {
+    poison: en ? 'Poison: loses 4 + half the stage HP every 1 s for 5 s.' : 'Veneno: perde 4 + metade da onda de vida a cada 1 s por 5 s.',
+    bleed:  en ? 'Bleeding: loses 5 + half the stage HP every 1.5 s for 5 s.' : 'Sangramento: perde 5 + metade da onda de vida a cada 1,5 s por 5 s.',
+    burn:   en ? 'Burning: loses 6 + half the stage HP every 1 s for 4 s.' : 'Queimadura: perde 6 + metade da onda de vida a cada 1 s por 4 s.',
+    slow:   en ? 'Slowed: moves 40% slower for 5 s.' : 'Lentidão: anda 40% mais devagar por 5 s.',
+    weak:   en ? 'Vulnerable: takes 30% more damage from every hit for 5 s.' : 'Vulnerável: recebe 30% mais dano de todos os golpes por 5 s.'
+  }[sk.eff];
+  return dano + ' ' + efeito;
+}
+
+// Habilidades de cada chefe, na ordem em que são usadas (BOSS_DEFS[i] -> índice i)
+const BOSS_SKILL_SETS = [
+  ['bote_venenoso', 'nevoa_fantasmal', 'esporos_toxicos'],        // Medusa Abissal
+  ['turbilhao_sangrento', 'mao_do_abismo', 'vortice_espinhos'],   // Olho do Vazio
+  ['tempestade_sangue', 'coracao_pulsante', 'arauto_alado'],      // Serafim Sangrento
+  ['espada_sangrenta', 'punhada', 'altar_maldito'],               // General Sangrento
+  ['ninho_escorpioes', 'casulo_pegajoso', 'gueiser_gosma'],       // Bebê Monstruoso
+  ['martelada', 'maca', 'pisao'],                                 // Ogro de Guerra
+  ['foice_gotejante', 'mordida', 'estacas_cristal'],              // Samurai Caído
+  ['pilar', 'meteoro', 'garras_magma'],                           // Coração Glacial
+  ['erupcao_sangrenta', 'mare_almas', 'espada_igne']              // Sentinela de Obsidiana
+];
+
+// Eventos de campo que também aplicam um efeito negativo
+const FIELD_SKILLS = {
+  foot: 'pisao', fist: 'punhada', spike: 'estacas_cristal', sword: 'espada_igne',
+  lightning: 'meteoro', eye: 'nevoa_fantasmal', dragon: 'sopro_corrosivo'
+};
+
+const SKILL_WARN_T = 60;     // aviso no chão antes da habilidade cair (1 s)
+const SKILL_FX_LIFE = 24;    // brilho depois da queda
+const SKILL_FIRST_T = 240;   // primeira habilidade do chefe, 4 s após aparecer
+const SKILL_EVERY_T = 540;   // depois, uma a cada 9 s
+
+let SKILL_CASTS = [];
+let SKILL_UI_T = 0;
+const SKILL_IMGS = {};
+
+function skillImg(id) {
+  if (!SKILL_IMGS[id]) {
+    const img = new Image();
+    img.src = 'skills/' + id + '.png';
+    SKILL_IMGS[id] = img;
+  }
+  return SKILL_IMGS[id];
+}
+
+function skillPower() {
+  return 8 + WAVE * 2;
+}
+
+// Aplica (ou renova) um efeito negativo em um personagem
+function applyNegStatus(f, skillId) {
+  if (!f || f.dead || !SKILL_DEFS[skillId]) return;
+  const eff = SKILL_EFFECTS[SKILL_DEFS[skillId].eff];
+  f.negs = f.negs || [];
+  const atual = f.negs.find((e) => e.skill === skillId);
+  if (atual) { atual.t = Math.max(atual.t, eff.ticks); atual.tick = 0; }
+  else f.negs.push({ skill: skillId, t: eff.ticks, tick: 0 });
+  DMG_POPS.push({ x: f.x, t: 0, text: eff.label, dice: '', col: eff.color });
+}
+
+// Multiplicador vindo dos status negativos ativos ('agi' = velocidade, 'def' = dano recebido)
+function negMul(f, kind) {
+  let m = 1;
+  for (const e of f.negs || []) {
+    const eff = SKILL_EFFECTS[SKILL_DEFS[e.skill].eff];
+    if (kind === 'agi' && eff.agi) m *= eff.agi;
+    if (kind === 'def' && eff.def) m *= eff.def;
+  }
+  return m;
+}
+
+// Evento de campo: pé, punhos, espinhos, lâmina, raio, olho e dragão
+function applyFieldSkill(f, kind) {
+  const id = FIELD_SKILLS[kind];
+  if (id) applyNegStatus(f, id);
+}
+
+function resetSkills() {
+  SKILL_CASTS = [];
+  for (const f of allFighters()) if (f) f.negs = [];
+}
+
+// Banner no palco: nome da habilidade, ícone e o que ela faz, por 6 segundos
+let SKILL_BANNER_T = null;
+function mostraBannerHabilidade(id, nome, desc) {
+  const el = document.getElementById('skill-banner');
+  if (!el) return;
+  el.innerHTML = `<span class="skill-banner-icon"><img src="skills/${id}.png" alt=""></span><span><span class="skill-banner-name">${nome}</span><span class="skill-banner-desc" style="display:block">${desc}</span></span>`;
+  el.classList.remove('hidden');
+  clearTimeout(SKILL_BANNER_T);
+  SKILL_BANNER_T = setTimeout(() => el.classList.add('hidden'), 6000);
+}
+
+// Chefe escolhe um personagem vivo para mirar; sem alvo, mira o obelisco
+function startSkillCast(m, id) {
+  const vivos = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
+  const alvo = vivos.length ? vivos[Math.floor(Math.random() * vivos.length)] : null;
+  const x = alvo ? alvo.x : OBELISK.x;
+  SKILL_CASTS.push({ id, x, t: 0, done: false, boss: m });
+  DMG_POPS.push({ x, t: 0, text: SKILL_DEFS[id].name, dice: '', col: '#ffd75e' });
+  if (typeof showToast === 'function') {
+    const en = window.GAME_LANG === 'en';
+    const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
+    mostraBannerHabilidade(id, nome, skillDesc(id, en));
+  }
+}
+
+function resolveSkill(c) {
+  const sk = SKILL_DEFS[c.id];
+  const dano = Math.max(2, Math.round(skillPower() * (sk.power || 1)));
+  for (const f of allFighters()) {
+    if (!f || f.dead) continue;
+    if (Math.abs(f.x - c.x) > sk.radius) continue;
+    serafDamage(f, dano, sk.name, c.x);
+    applyNegStatus(f, c.id);
+  }
+  SHOCKS.push({ x: c.x, t: 0, color: SKILL_EFFECTS[sk.eff].color });
+  SHAKE = Math.max(SHAKE, 8);
+}
+
+// Chamado a cada quadro, junto com a atualização de combate
+function updateSkillSystem() {
+  // 1) Efeitos negativos: dano ao longo do tempo e fim da duração
+  for (const f of allFighters()) {
+    if (!f || f.dead || !f.negs || !f.negs.length) continue;
+    for (let i = f.negs.length - 1; i >= 0; i--) {
+      const e = f.negs[i];
+      const eff = SKILL_EFFECTS[SKILL_DEFS[e.skill].eff];
+      e.t--;
+      if (eff.dot) {
+        e.tick++;
+        if (e.tick >= eff.every) {
+          e.tick = 0;
+          serafDamage(f, eff.dot + Math.floor(WAVE / 2), eff.label, f.x);
+        }
+      }
+      if (e.t <= 0) f.negs.splice(i, 1);
+    }
+  }
+
+  // 2) Chefes agendam suas habilidades
+  for (const m of MONSTERS) {
+    if (!m.boss || m.dead) continue;
+    const set = BOSS_SKILL_SETS[m.boss - 1];
+    if (!set) continue;
+    if (m.skillT === undefined) { m.skillT = SKILL_FIRST_T; m.skillN = 0; }
+    m.skillT--;
+    if (m.skillT <= 0) {
+      m.skillT = SKILL_EVERY_T;
+      startSkillCast(m, set[m.skillN % set.length]);
+      m.skillN++;
+    }
+  }
+
+  // 3) Habilidades em curso: cair depois do aviso
+  for (const c of SKILL_CASTS) {
+    c.t++;
+    if (!c.done && c.t >= SKILL_WARN_T) { c.done = true; resolveSkill(c); }
+  }
+  SKILL_CASTS = SKILL_CASTS.filter((c) => c.t < SKILL_WARN_T + SKILL_FX_LIFE);
+
+  if (++SKILL_UI_T % 6 === 0) renderStatusPanel();
+}
+
+// Desenha o aviso no chão e o brilho da queda
+function drawSkillFx() {
+  if (!SKILL_CASTS.length) return;
+  for (const c of SKILL_CASTS) {
+    const sk = SKILL_DEFS[c.id];
+    const cor = SKILL_EFFECTS[sk.eff].color;
+    const aviso = c.t < SKILL_WARN_T;
+    const k = aviso ? c.t / SKILL_WARN_T : 1;
+    const fade = aviso ? 1 : Math.max(0, 1 - (c.t - SKILL_WARN_T) / SKILL_FX_LIFE);
+    ctx.save();
+    ctx.globalAlpha = (aviso ? 0.2 + 0.4 * k : 0.6) * fade;
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.ellipse(c.x, GROUND, sk.radius * (aviso ? 0.5 + 0.5 * k : 1 + 0.3 * (1 - fade)), 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = fade;
+    const img = skillImg(c.id);
+    if (img.complete && img.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, c.x - 14, GROUND - 60 - (aviso ? 6 * k : 0), 28, 28);
+    }
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(sk.name, c.x, GROUND - 68);
+    ctx.font = 'bold 6px monospace';
+    ctx.fillStyle = cor;
+    ctx.fillText(SKILL_EFFECTS[sk.eff].label.toUpperCase() + ' · ' + sk.radius + 'u', c.x, GROUND - 60 + 0);
+    ctx.restore();
+  }
+}
+
+// Painel STATUS: cartas ativas (positivas e negativas) e efeitos negativos nos heróis
+function renderStatusPanel() {
+  const lista = document.getElementById('status-chat-list');
+  const contador = document.getElementById('status-chat-count');
+  if (!lista || !contador) return;
+  const en = window.GAME_LANG === 'en';
+  const tr = (t) => (typeof window.tr === 'function' ? window.tr(t) : t);
+  const linhas = [];
+  for (const e of CARD_FX) {
+    const sub = e.waves + ' ' + (en ? (e.waves > 1 ? 'stages' : 'stage') : (e.waves > 1 ? 'estágios' : 'estágio'));
+    linhas.push({ cls: e.cat === 'neg' ? 'neg' : 'pos', img: e.img, nome: tr(e.name), sub });
+  }
+  const grupos = new Map();
+  for (const f of allFighters()) {
+    if (!f || f.dead || !f.negs) continue;
+    for (const e of f.negs) {
+      const g = grupos.get(e.skill) || { n: 0, t: 0 };
+      g.n++; g.t = Math.max(g.t, e.t);
+      grupos.set(e.skill, g);
+    }
+  }
+  for (const [id, g] of grupos) {
+    const sk = SKILL_DEFS[id];
+    const eff = SKILL_EFFECTS[sk.eff];
+    const seg = Math.ceil(g.t / 60);
+    const quem = g.n + (en ? (g.n > 1 ? ' heroes' : ' hero') : (g.n > 1 ? ' heróis' : ' herói'));
+    linhas.push({ cls: 'neg', skill: id, img: 'skills/' + id + '.png', nome: tr(sk.name) + ' · ' + tr(eff.label), sub: seg + 's · ' + quem, dica: skillDesc(id, en) });
+  }
+  contador.textContent = String(linhas.length);
+  lista.innerHTML = linhas.length
+    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon"><img src="${l.img}" alt=""></span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
+    : `<div class="status-chat-empty">${en ? 'No active effects' : 'Sem efeitos ativos'}</div>`;
+}
+
+// Toque (mobile) ou clique em um efeito do painel STATUS mostra a explicação no banner
+const STATUS_LIST_EL = document.getElementById('status-chat-list');
+if (STATUS_LIST_EL) {
+  STATUS_LIST_EL.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-skill]');
+    if (!chip) return;
+    const id = chip.dataset.skill;
+    if (!SKILL_DEFS[id]) return;
+    const en = window.GAME_LANG === 'en';
+    const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
+    mostraBannerHabilidade(id, nome, skillDesc(id, en));
+  });
+}

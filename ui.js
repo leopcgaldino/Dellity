@@ -39,14 +39,15 @@ function clearPressed() {
 const els = {
   topbar: $('#topbar'), gameLayout: $('#game-layout'), screenMenu: $('#screen-menu'), screenSelect: $('#screen-select'), screenMarket: $('#screen-market'),
   hudWave: $('#hud-wave'), hudWaveSub: $('#hud-wave-sub'), hudGold: $('#hud-gold'), bagBadge: $('#bag-badge'),
-  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnSkills: $('#btn-skills'),
+  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnMarket: $('#btn-market'),
+  btnStages: $('#btn-stages'), btnStagesSide: $('#btn-stages-side'), rightTime: $('#right-time'),
   partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
-  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuSelect: $('#menu-select'), menuMarket: $('#menu-market'), menuBosses: $('#menu-bosses'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuEvents: $('#menu-events'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
   marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
   marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
@@ -55,11 +56,12 @@ const els = {
   selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
   selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
   selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
-  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'),
-  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'),
+  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'), panelStages: $('#panel-stages'),
+  stageList: $('#stage-list'), stageRecord: $('#stage-record'), stageNote: $('#stage-note'),
+  modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'), modalEvents: $('#modal-events'), eventTestList: $('#event-test-list'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
-  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'),
+  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'), charTeam: $('#char-team'),
   charBagGrid: $('#char-bag-grid'),
   charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
@@ -81,6 +83,7 @@ let BAG_FILTER = 'all';
 let BAG_SELECTED = -1;
 let CHAR_TAB = 'equipment';
 let SKILL_SELECTED = null;
+let SELECTED_SLOT = -1;   // vaga de equipe associada à ficha aberta (para heróis duplicados)
 let LOOT_CHAT_SELECTED = null;
 let LOOT_CHAT_SCROLL = 0;
 let LOOT_CHAT_FRESH = 0;
@@ -94,11 +97,20 @@ const previewBoxes = new Map();
 const TOASTS = [];
 /* ---------- trilha sonora ---------- */
 // Menu: funeral march · Castelo: batalha · Floresta/pântano: caçada · Chefes: valsa macabra.
+const COMBAT_MUSIC_ORDER = ['auto', 'combat', 'forest', 'boss'];
+const COMBAT_MUSIC_LABELS = { auto: 'AUTOMÁTICA', combat: 'BATALHA', forest: 'CAÇADA', boss: 'VALSA MACABRA' };
+function combatMusicLabel() {
+  return COMBAT_MUSIC_LABELS[OPTIONS.combatMusic] || COMBAT_MUSIC_LABELS.auto;
+}
 function desiredMusic() {
   if (!RUN_ACTIVE || UI_SCREEN === 'menu' || UI_SCREEN === 'select' || UI_SCREEN === 'market' || TEAM_DOWN) return 'menu';
+  const escolha = OPTIONS.combatMusic;
+  // Escolha manual vale para qualquer combate, inclusive chefes.
+  if (escolha === 'combat' || escolha === 'forest' || escolha === 'boss') return escolha;
+  // Automática: chefes têm tema próprio e as ondas alternam batalha/caçada.
   if (MONSTERS.some((m) => m.boss && !m.dead)) return 'boss';
   if (SCENE === 'eyes' || SCENE === 'ghost' || SCENE === 'village') return 'forest';
-  return 'combat';
+  return WAVE % 2 === 0 ? 'forest' : 'combat';
 }
 const Music = {
   baseVolume: 0.45,
@@ -212,6 +224,28 @@ const DESC = {
   chieftain: 'Chefe de guerra boreal. Machado de cristal, decreto do inverno, guarda de ferro, lobo de gelo e a coroa eterna.',
   elvenbow: 'Batedora élfica. Flecha perfurante, passo do vento, vórtice de folhas e visão aguçada.'
 };
+const DESC_EN = {
+  crimson: 'Hooded assassin. Quick cuts, a dance of blades and a mantle of blood.',
+  huntress: 'Cyborg duelist with a plasma blade. Fast energy slashes.',
+  cyber: 'Street assassin. Dagger combo and four techniques with their own VFX.',
+  santuario: 'Sanctuary angel. Staff, wing beat and halos of sacred light.',
+  orc: 'Orc commander. Axe strike, war cry and a second wind for the team.',
+  inquisidor: 'Heavily armored crusader. Judges an area, raises an iron sanctuary and blesses the team\'s zeal.',
+  magister: 'Mage of the Academy of Lightning. Electric discharges, stuns and a relay that speeds up everyone\'s cooldowns.',
+  hierofante: 'Void hierophant. Abyssal darts, umbral triads and portals that return essence to the team.',
+  guardiao: 'Crystal sentinel. Healing, hexagonal barriers and beams of light that hold the front line.',
+  necromante: 'Void necromancer archon. Piercing lance, umbral nova, a portal that summons demons and an eclipse that empowers the team.',
+  samurai: 'Fallen samurai angel. Katana dash cuts, blood rain, a vital seal and a scarlet execution.',
+  walker: 'Quadruped war machine. Hydraulic stomp, seismic impact and reactive armor.',
+  drone: 'Quadruped recon drone. Optical pulse, sensors and surveillance domain.',
+  glacierbreaker: 'Glacial knight. Blade cyclone, winter hammer, rime bastion and permafrost.',
+  silverstorm: 'Storm defender. Ice spear, blizzard, glacial storm, citadel and crystal aegis.',
+  chieftain: 'Boreal war chief. Crystal axe, winter decree, iron guard, ice wolf and the eternal crown.',
+  elvenbow: 'Elven ranger. Piercing arrow, wind step, leaf vortex and keen sight.'
+};
+function charDescription(c) {
+  return (window.GAME_LANG === 'en' ? DESC_EN[c.id] : DESC[c.id]) || c.papel;
+}
 
 /* ---------- inicialização visual ---------- */
 function buildEmbers() {
@@ -232,17 +266,42 @@ function portraitSrc(c) {
   return (c.sulImg && c.sulImg.src) ? c.sulImg.src : c.sul;
 }
 function charIndexById(id) { return CHARS.findIndex((c) => c.id === id); }
+// Nas fichas de equipamento e habilidades, a equipe ativa aparece primeiro.
+function characterPriorityOrder() {
+  const order = [];
+  const add = (ci) => {
+    if (Number.isInteger(ci) && ci >= 0 && ci < CHARS.length && !order.includes(ci)) order.push(ci);
+  };
+  if (typeof TEAM !== 'undefined') TEAM.forEach(add);
+  CHARS.forEach((_, ci) => add(ci));
+  return order;
+}
 function currentCi() { return Math.max(0, CHARS.indexOf(CUR)); }
 function slotLabel(slot) {
-  const map = { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', potion: 'Consumível', food: 'Comida', material: 'Material' };
+  const map = window.GAME_LANG === 'en'
+    ? { weapon: 'Weapon', offhand: 'Offhand', helm: 'Helmet', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet', earring: 'Earring', bracelet: 'Bracelet', potion: 'Consumable', food: 'Food', material: 'Material' }
+    : { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', potion: 'Consumível', food: 'Comida', material: 'Material' };
   return map[slot] || slot;
 }
+function statName(key) {
+  const labels = window.GAME_LANG === 'en'
+    ? { atk: 'Attack', dmg: 'Damage', def: 'Defense', hp: 'Health', agi: 'Agility', crit: 'Critical', cdr: 'Cooldown', leech: 'Life Steal' }
+    : { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
+  return labels[key] || key;
+}
 function abilityIcon(ab) { return ab.icon || ({ a: 'sword', s: 'bolt', d: 'shield', f: 'star' }[ab.key] || 'rune'); }
-function abilitySeconds(ticks) { return String(Math.round((ticks || 0) / 6) / 10).replace('.', ','); }
-function abilityPercent(frac) { return String(Math.round((frac || 0) * 1000) / 10).replace('.', ','); }
+function abilitySeconds(ticks) {
+  const value = String(Math.round((ticks || 0) / 6) / 10);
+  return window.GAME_LANG === 'en' ? value : value.replace('.', ',');
+}
+function abilityPercent(frac) {
+  const value = String(Math.round((frac || 0) * 1000) / 10);
+  return window.GAME_LANG === 'en' ? value : value.replace('.', ',');
+}
 // Traduz os números da habilidade em uma frase simples para a ficha do personagem.
 function abilityDescription(ab) {
   if (!ab) return '';
+  if (window.GAME_LANG === 'en') return abilityDescriptionEn(ab);
   const eff = ab.eff || {};
   const team = eff.who === 'team';
   const parts = [];
@@ -280,11 +339,43 @@ function abilityDescription(ab) {
   for (let i = 1; i < parts.length; i++) text += (i === parts.length - 1 ? ' e ' : ', ') + parts[i];
   return text + '.';
 }
+function abilityDescriptionEn(ab) {
+  const eff = ab.eff || {};
+  const team = eff.who === 'team';
+  const parts = [];
+  if (ab.dice) parts.push(`deals ${ab.dice[0]} to ${ab.dice[0] * ab.dice[1]} damage`);
+  if (ab.stun) parts.push(`stuns for ${abilitySeconds(ab.stun)}s`);
+  if (eff.heal) parts.push(team ? `heals the team for ${abilityPercent(eff.heal)}% health` : `heals you for ${abilityPercent(eff.heal)}% health`);
+  if (eff.regen) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team
+      ? `regenerates ${abilityPercent(eff.regen)}% team health per second${dur}`
+      : `regenerates ${abilityPercent(eff.regen)}% of your health per second${dur}`);
+  }
+  if (eff.dmg) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team ? `increases team damage by ${abilityPercent(eff.dmg - 1)}%${dur}` : `increases your damage by ${abilityPercent(eff.dmg - 1)}%${dur}`);
+  }
+  if (eff.def) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team ? `reduces team damage taken by ${abilityPercent(1 - eff.def)}%${dur}` : `reduces damage you take by ${abilityPercent(1 - eff.def)}%${dur}`);
+  }
+  if (eff.agi) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team ? `increases team agility by ${abilityPercent(eff.agi - 1)}%${dur}` : `increases your agility by ${abilityPercent(eff.agi - 1)}%${dur}`);
+  }
+  if (eff.essence) parts.push(team ? `restores ${eff.essence} essence to the team` : `restores ${eff.essence} essence`);
+  if (eff.cdCut) parts.push(team ? `reduces team cooldowns by ${abilitySeconds(eff.cdCut)}s` : `reduces your cooldowns by ${abilitySeconds(eff.cdCut)}s`);
+  if (!parts.length) return ab.info || '';
+  let text = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+  for (let i = 1; i < parts.length; i++) text += (i === parts.length - 1 ? ' and ' : ', ') + parts[i];
+  return text + '.';
+}
 function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
 function hidePanels() {
-  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.modalOptions, els.modalCredits, els.modalBosses]) el.classList.add('hidden');
+  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.modalOptions, els.modalCredits, els.modalBosses, els.modalEvents]) el.classList.add('hidden');
   els.tooltip.classList.add('hidden');
 }
 function setScreen(name) {
@@ -335,44 +426,47 @@ function openSelect() {
 /* ---------- mercado noturno (hub sem combate) ---------- */
 const MARKET_BG = [];
 const CARAVAN_SHEET = new Image();
-const CARAVAN_GUILD = new Image();
 const SERAPH_SHEET = new Image();
 const GOAT_SHEET = new Image();
-const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET };
+const ORC_ALCHEMIST_SHEET = new Image();
+const BLOODSTONE_TRADER_SHEET = new Image();
+const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET, orc_alchemist: ORC_ALCHEMIST_SHEET, bloodstone_trader: BLOODSTONE_TRADER_SHEET };
 function loadMarketBg() {
   if (MARKET_BG.length) return;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 14; i++) {
     const im = new Image();
-    im.src = 'scenes/market_' + i + '.jpg';
+    im.src = 'scenes/market_street_' + i + '.jpg';
     MARKET_BG.push(im);
   }
   CARAVAN_SHEET.src = 'scenes/caravan_idle.png';
-  CARAVAN_GUILD.src = 'scenes/caravan_guild.png';
   SERAPH_SHEET.src = 'scenes/seraph_idle.png';
   GOAT_SHEET.src = 'scenes/goat_idle.png';
+  ORC_ALCHEMIST_SHEET.src = 'scenes/orc_alchemist_idle.png';
+  BLOODSTONE_TRADER_SHEET.src = 'scenes/bloodstone_trader_idle.png';
 }
 const MARKET_NPCS = [
   {
-    name: 'Serafim', short: 'Serafim', role: 'Relíquias e bênçãos',
-    x: 300, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8,
+    name: 'Serafim, o Forjador', short: 'Serafim', role: 'Forja de relíquias · armas supremas',
+    x: 420, y: 812, sheet: 'seraph', fw: 256, fh: 256, frames: 16, fps: 8,
     ax: 125, ay: 182, scale: 1.4, portrait: 'scenes/seraph_portrait.png',
     lines: [
-      'Poções de vida? O fogo também cura, quando bem usado.',
-      'Elixir de Essência: uma chama engarrafada. Beba e sinta o poder.',
-      'Quarenta moedas pela vida. Barato demais para quem não compra.',
-      'Leve uma poção. A noite não perdoa bolsa vazia.',
-      'Bênçãos eu dou de graça. As relíquias custam.'
+      'Cinco matérias, cinco relíquias. Traga o que a noite enterrou.',
+      'Osso, gema, ferro, erva e essência. Nada disso vira arma sozinho.',
+      'A melhor lâmina do reino ainda está dormindo na bigorna.',
+      'Fogo, martelo e paciência. O resto é material.',
+      'A forja não pergunta de onde vem o metal. Só o que ele aguenta.'
     ],
     reacts: {
-      buy: ['{item} é sua. Que a chama o guie.', 'Boa escolha. O fogo reconhece os seus.', 'Guarde com cuidado. Ela morde se cair.'],
-      poor: ['Ouro insuficiente. A fé não paga minhas relíquias.', 'Volte quando a bolsa pesar mais que a consciência.'],
-      full: ['Sua bolsa transborda. Nem uma bênção caberia aí.']
+      craft: ['{item} saiu da bigorna. Poucas armas verão outra noite.', 'A relíquia está pronta. Que o aço reconheça o seu dono.', 'Forjada com as cinco matérias. Agora ela pertence a você.'],
+      missing: ['Faltam {n} de {material}. A bigorna não inventa metal.', 'Traga mais {material}. Relíquias não nascem do nada.'],
+      poor: ['Ouro insuficiente. Até relíquias têm preço.', 'Volte quando a bolsa pesar mais que a consciência.'],
+      full: ['Sua bolsa transborda. Nem uma relíquia caberia aí.']
     },
-    actions: [{ label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 }, { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 }]
+    actions: CRAFT_RECIPES.map((r) => ({ label: r.name, act: 'craft', key: r.key, cost: r.gold }))
   },
   {
     name: 'Bode Viajante', short: 'Bode', role: 'Mantimentos da estrada',
-    x: 720, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8,
+    x: 690, y: 812, sheet: 'goat', fw: 168, fh: 168, frames: 20, fps: 8,
     ax: 83, ay: 143, scale: 1.3, portrait: 'scenes/goat_portrait.png',
     lines: [
       'Pão de centeio, queijo curado, vinho élfico. A estrada agradece.',
@@ -390,41 +484,89 @@ const MARKET_NPCS = [
     actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }]
   },
   {
-    name: 'Mestre da Caravana', short: 'Caravana', role: 'Especiarias e rotas do deserto',
-    x: 1110, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
-    ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png',
+    name: 'Mestre da Caravana', short: 'Caravana', role: 'Materiais só caem em combate',
+    x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
+    ax: 154.5, ay: 187, scale: 1.6, portrait: 'scenes/caravan_portrait.png',
     lines: [
-      'O deserto cobra caro, mas traz coisas que a noite não tem.',
-      'Gema do sul, pura. Sessenta moedas e ela é sua.',
-      'Essência arcana, colhida nas tempestades. Vale cada moeda.',
-      'Rotas seguras custam caro. A mercadoria também.',
-      'Compre agora. Amanhã a caravana parte e o preço sobe.',
-      'Tudo o que vê veio de além das dunas. Nada foi barato.'
+      'Osso, ferro, erva, gema e essência? Só caem dos monstros agora.',
+      'A caravana não vende mais matérias-primas. A estrada as enterrou.',
+      'Quer forjar? Faça os monstros cuspirem o que a bigorna precisa.',
+      'Minério? Osso? Nada disso está à venda. Só o campo entrega.',
+      'A forja do Serafim vive de drops, não de moedas.',
+      'Traga o que a noite deixar cair.'
+    ]
+  },
+  {
+    name: 'Ugor, o Alquimista', short: 'Ugor', role: 'Poções e elixires',
+    x: 180, y: 812, sheet: 'orc_alchemist', fw: 256, fh: 256, frames: 20, fps: 8,
+    ax: 130, ay: 186, scale: 1.6, labelLift: 205, portrait: 'scenes/orc_alchemist_portrait.png',
+    lines: [
+      'Elixires fresquinhos! O javali carrega, eu preparo, você bebe.',
+      'Poção de vida? Sangue engarrafado, mas de qualidade.',
+      'O Rei Caiu, mas o elixir dele ainda levanta qualquer um.',
+      'Âmbar da Segunda Chama? Caro como uma alma. Só uma por morte.',
+      'Erva sombria? Nem eu vendo mais. Só cai em cova fresca.',
+      'Cuidado com o javali. Ele morde mais que a conta.'
     ],
     reacts: {
-      buy: ['{item}, direto das dunas. Bom negócio.', 'Fechado. Que dure até o próximo oásis.', 'A caravana agradece.'],
-      poor: ['Ouro insuficiente. O deserto não faz fiado.', 'Volte quando puder pagar o preço da areia.'],
-      full: ['Sem espaço na bolsa. Nem uma gema cabe.']
+      buy: ['{item} é seu. Não beba tudo de uma vez.', 'Boa escolha. O javali aprova.', 'Fresquinho. Direto do alambique.'],
+      poor: ['Ouro insuficiente. Nem o javali trabalha de graça.', 'Volte com moedas. Alquimia não cresce em árvore.'],
+      full: ['Sua bolsa está cheia. Nem uma poção cabe aí.']
     },
-    actions: [{ label: 'Comprar gema · 60 ouro', act: 'material', key: 'gem', cost: 60 }, { label: 'Comprar essência arcana · 80 ouro', act: 'material', key: 'essence', cost: 80 }]
+    actions: [
+      { label: 'Âmbar da Segunda Chama · 3500', act: 'potion', key: 'revive', cost: 3500 },
+      { label: 'Poção de Vida · 40', act: 'potion', key: 'health', cost: 40 },
+      { label: 'Elixir de Essência · 60', act: 'potion', key: 'essence', cost: 60 },
+      { label: 'Elixir do Rei Caído · 160', act: 'potion', key: 'elixir', cost: 160 }
+    ]
+  },
+  {
+    name: 'Vaskra, a Mercadora de Sangue', short: 'Vaskra', role: 'Heróis e relíquias de sangue',
+    x: 860, y: 812, sheet: 'bloodstone_trader', fw: 256, fh: 256, frames: 16, fps: 8,
+    ax: 124.5, ay: 189, scale: 1.5, labelLift: 205, portrait: 'scenes/bloodstone_trader_portrait.png',
+    lines: [
+      'Heróis? Tenho. Almas? Também. O preço é que decide.',
+      'Só os quatro primeiros vieram de graça. Os outros custam.',
+      'Cada lâmina tem um preço. Cada nome também.',
+      'Traga ouro. Heróis não brotam do chão.',
+      'A morte tem preço. O Âmbar da Segunda Chama também.',
+      'Escolha bem. Um herói comprado carrega a dívida no olhar.'
+    ],
+    reacts: {
+      buy: ['{item} é seu. O sangue reconhece o valor.', 'Fechado. Que o âmbar arda quando precisar.', 'Pagou o preço. Agora pertence a você.'],
+      character: ['{item} agora luta por você. Que não se arrependa.', 'Recrutado. O sangue reconhece o novo dono.', 'Pagou o preço. O nome dele é seu.'],
+      poor: ['Ouro insuficiente. Heróis e relíquias custam caro.', 'Volte quando puder comprar uma vida.'],
+      full: ['Sua bolsa está cheia. Nem uma alma cabe.']
+    },
+    actions: [
+      { label: 'Âmbar da Segunda Chama · 4000', act: 'potion', key: 'revive', cost: 4000 },
+      ...CHAR_SHOP_IDS.map((id) => {
+        const c = CHARS.find((ch) => ch.id === id);
+        return { label: c ? `Recrutar ${c.name}` : id, act: 'character', key: id, cost: charPrice(id) };
+      })
+    ]
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
 const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
 
 function marketPickLine(npc, key, fallback) {
   const arr = (npc && npc[key]) || [];
-  if (!arr.length) return fallback || '';
+  if (!arr.length) return typeof window.tr === 'function' ? window.tr(fallback || '') : (fallback || '');
   let i = Math.floor(Math.random() * arr.length);
   if (arr.length > 1 && i === npc[key + 'Last']) i = (i + 1) % arr.length;
   npc[key + 'Last'] = i;
-  return arr[i];
+  const line = arr[i];
+  return typeof window.tr === 'function' ? window.tr(line) : line;
 }
-function marketReaction(kind, item) {
+function marketReaction(kind, item, vars) {
   const npc = MARKET.selected;
   const arr = (npc && npc.reacts && npc.reacts[kind]) || [];
   let line = arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
-  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : '{item} comprado.';
-  return line.replace('{item}', item || 'O item');
+  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : kind === 'missing' ? 'Faltam materiais para a forja.' : '{item} comprado.';
+  if (typeof window.tr === 'function') line = window.tr(line);
+  let out = line.replace('{item}', item || (typeof window.tr === 'function' ? window.tr('O item') : 'O item'));
+  for (const [key, value] of Object.entries(vars || {})) out = out.split('{' + key + '}').join(String(value));
+  return out;
 }
 
 function marketNpcAt(x, y) {
@@ -467,7 +609,7 @@ function hideMarketShop() {
   MARKET.selected = null;
   if (els.marketShop) els.marketShop.classList.add('hidden');
 }
-function marketSay(text) { if (els.marketShopLine) els.marketShopLine.textContent = text; }
+function marketSay(text) { if (els.marketShopLine) els.marketShopLine.textContent = typeof window.tr === 'function' ? window.tr(text) : text; }
 function marketActionItem(a) {
   if (!a) return null;
   if (a.act === 'potion') return makePotion(a.key);
@@ -478,9 +620,61 @@ function marketActionItem(a) {
 function bagQtyOf(key) {
   return BAG.reduce((n, slot) => n + (slot && slot.item && slot.item.key === key ? (slot.qty || 1) : 0), 0);
 }
+function marketCharacterRow(a) {
+  const c = CHARS.find((ch) => ch.id === a.key);
+  if (!c) return '';
+  const owned = charOwned(c.id);
+  const tr = window.tr || ((s) => s);
+  return `<div class="shop-item shop-character ${owned ? 'owned' : ''}">
+    <span class="shop-item-icon shop-char-icon"><img src="${c.sul}" alt="" draggable="false"></span>
+    <div class="shop-item-info">
+      <div class="shop-item-name">${esc(c.name)}</div>
+      <div class="shop-item-sub">${esc(tr(c.classe))} · ${owned ? tr('RECRUTADO') : tr('BLOQUEADO')}</div>
+      <div class="shop-item-effect">${esc(tr(c.papel || ''))}</div>
+    </div>
+    <div class="shop-item-buy">
+      <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
+      <button class="btn small primary" data-market-action="character" data-market-key="${esc(c.id)}" data-market-cost="${a.cost || 0}" ${owned ? 'disabled' : ''}>${owned ? 'RECRUTADO' : 'RECRUTAR'}</button>
+    </div>
+  </div>`;
+}
+function marketCraftRow(a) {
+  const r = CRAFT_RECIPES.find((x) => x.key === a.key);
+  if (!r) return '';
+  const mat = makeMaterial(r.material);
+  const have = bagQtyOf(mat.key);
+  const stats = craftWeaponStats(r);
+  const level = craftWeaponLevel();
+  const matOk = have >= r.qty;
+  const goldOk = GOLD >= r.gold;
+  const ok = matOk && goldOk;
+  const statLine = Object.entries(stats)
+    .filter(([, value]) => value)
+    .map(([key, value]) => itemStatLabel(key, value))
+    .join(' · ');
+  const tr = window.tr || ((s) => s);
+  return `<div class="shop-item shop-craft ${ok ? 'ready' : ''}">
+    <span class="shop-item-icon">${iconMarkup(r.icon)}</span>
+    <div class="shop-item-info">
+      <div class="shop-item-name rarity-mythic">${esc(itemName(r))}</div>
+      <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}</div>
+      <div class="shop-craft-stats">${statLine}</div>
+      <div class="shop-craft-req">
+        <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(itemName(mat))} ${have}/${r.qty}</span>
+        <span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${r.gold} ${esc(tr('ouro'))}</span>
+      </div>
+      <div class="shop-item-flavor">${esc(tr(r.flavor))}</div>
+    </div>
+    <div class="shop-item-buy">
+      <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>FORJAR</button>
+    </div>
+  </div>`;
+}
 function marketShopRow(a) {
+  if (a.act === 'character') return marketCharacterRow(a);
+  if (a.act === 'craft') return marketCraftRow(a);
   const item = marketActionItem(a);
-  const name = item ? item.name : a.label;
+  const name = item ? itemName(item) : a.label;
   const effect = item ? itemEffectText(item) : '';
   const owned = item ? bagQtyOf(item.key) : 0;
   const sub = item ? `${RARITY_LABEL[item.rarity] || 'Comum'} · ${slotLabel(item.type)}` : '';
@@ -490,7 +684,7 @@ function marketShopRow(a) {
       <div class="shop-item-name rarity-${item ? (item.rarity || 'common') : 'common'}">${esc(name)}</div>
       <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">NA BOLSA: ${owned}</span>` : ''}</div>
       ${effect ? `<div class="shop-item-effect">${esc(effect)}</div>` : ''}
-      ${item && item.flavor ? `<div class="shop-item-flavor">${esc(item.flavor)}</div>` : ''}
+      ${item && item.flavor ? `<div class="shop-item-flavor">${esc(itemFlavor(item))}</div>` : ''}
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
@@ -506,12 +700,25 @@ function refreshMarketShop() {
   els.marketShopList.scrollTop = scroll;
 }
 function openMarketShop(npc) {
+  if (!npc) return;
+  const actions = npc.actions || [];
+  // NPC sem loja (a Caravana não vende mais materiais) só mostra a fala.
+  if (!actions.length) {
+    hideMarketShop();
+    const line = marketPickLine(npc, 'lines', npc.line);
+    npc.bubbleText = line;
+    npc.bubbleUntil = performance.now() + 5200;
+    if (typeof showToast === 'function') {
+      showToast(typeof window.tr === 'function' ? window.tr(npc.name) : npc.name, line, 'coin');
+    }
+    return;
+  }
   MARKET.selected = npc;
   if (els.marketShopIcon) els.marketShopIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
-  if (els.marketShopName) els.marketShopName.textContent = npc.name;
-  if (els.marketShopRole) els.marketShopRole.textContent = npc.role;
+  if (els.marketShopName) els.marketShopName.textContent = typeof window.tr === 'function' ? window.tr(npc.name) : npc.name;
+  if (els.marketShopRole) els.marketShopRole.textContent = typeof window.tr === 'function' ? window.tr(npc.role) : npc.role;
   marketSay(marketPickLine(npc, 'lines', npc.line));
-  if (els.marketShopList) els.marketShopList.innerHTML = (npc.actions || []).map(marketShopRow).join('');
+  if (els.marketShopList) els.marketShopList.innerHTML = actions.map(marketShopRow).join('');
   updateMarketGold();
   if (els.marketShop) els.marketShop.classList.remove('hidden');
   if (els.marketShopList) els.marketShopList.scrollTop = 0;
@@ -525,7 +732,7 @@ function marketBuyPotion(kind, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', potion.name));
+  marketSay(marketReaction('buy', itemName(potion)));
 }
 function marketBuyFood(key, cost) {
   const food = makeFood(key);
@@ -535,7 +742,7 @@ function marketBuyFood(key, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', food.name));
+  marketSay(marketReaction('buy', itemName(food)));
 }
 function marketBuyMaterial(key, cost) {
   const mat = makeMaterial(key);
@@ -546,10 +753,53 @@ function marketBuyMaterial(key, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', mat.name));
+  marketSay(marketReaction('buy', itemName(mat)));
+}
+function marketCraft(key) {
+  const recipe = CRAFT_RECIPES.find((r) => r.key === key);
+  if (!recipe) return;
+  const mat = makeMaterial(recipe.material);
+  const have = bagQtyOf(mat.key);
+  if (GOLD < recipe.gold) { marketSay(marketReaction('poor')); return; }
+  if (have < recipe.qty) {
+    marketSay(marketReaction('missing', null, { n: recipe.qty - have, material: itemName(mat) }));
+    return;
+  }
+  if (!removeBagQty(mat.key, recipe.qty)) {
+    marketSay(marketReaction('missing', null, { n: recipe.qty, material: itemName(mat) }));
+    return;
+  }
+  const weapon = makeCraftedWeapon(recipe);
+  addToBag(weapon, 1);
+  BAG_NEW = true;
+  GOLD -= recipe.gold;
+  markSave();
+  updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('craft', itemName(weapon)));
+  if (typeof showToast === 'function') showToast('Relíquia forjada', `${itemName(weapon)} · ${typeof window.tr === 'function' ? window.tr('Nível') : 'Nível'} ${weapon.ilvl}`, weapon.icon, 'mythic');
+}
+function marketBuyCharacter(id, cost) {
+  const c = CHARS.find((ch) => ch.id === id);
+  if (!c) return;
+  if (charOwned(id)) { marketSay('Este herói já pertence à sua companhia.'); return; }
+  if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
+  GOLD -= cost;
+  OWNED_CHARS.push(id);
+  markSave();
+  if (typeof saveGame === 'function') saveGame();
+  updateMarketGold();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('character', c.name));
+  showToast('Herói recrutado', c.name + ' está disponível na tela de equipe.', c.sul, 'rare');
 }
 function marketRest(cost) {
   if (!RUN_ACTIVE) { marketSay('A taverna só serve quem está em jornada. Comece uma e volte.'); return; }
+  if (TEAM_HP >= TEAM_HP_MAX) { marketSay('A equipe já está com a vida cheia.'); return; }
   if (GOLD < cost) { marketSay('Ouro insuficiente. O descanso não é de graça.'); return; }
   const before = TEAM_HP;
   GOLD -= cost;
@@ -572,7 +822,7 @@ function drawMarket(now) {
   g.clearRect(0, 0, W, H);
   g.imageSmoothingEnabled = true;
   const t = now - MARKET.startedAt;
-  const period = 4000, fade = 450;
+  const period = 2000, fade = 500;
   const idx = Math.floor(t / period) % MARKET_BG.length;
   const next = (idx + 1) % MARKET_BG.length;
   const phase = t % period;
@@ -586,11 +836,6 @@ function drawMarket(now) {
   const grd = g.createLinearGradient(0, H * 0.78, 0, H);
   grd.addColorStop(0, 'rgba(4,3,8,0)'); grd.addColorStop(1, 'rgba(4,3,8,.62)');
   g.fillStyle = grd; g.fillRect(0, H * 0.78, W, H * 0.22);
-
-  // guild da caravana no fim da praça
-  if (CARAVAN_GUILD.complete && CARAVAN_GUILD.naturalWidth) {
-    g.drawImage(CARAVAN_GUILD, 960, 512, 300, 300);
-  }
 
   g.imageSmoothingEnabled = false;
   for (const npc of MARKET.npcs) {
@@ -623,11 +868,13 @@ function drawMarket(now) {
     const fs = 13 * uiScale;
     const padX = 7 * uiScale;
     const plateH = 20 * uiScale;
-    const label = uiScale > 1.8 ? (npc.short || npc.name) : npc.name;
+    const labelSource = uiScale > 1.8 ? (npc.short || npc.name) : npc.name;
+    const label = typeof window.tr === 'function' ? window.tr(labelSource) : labelSource;
     g.font = `700 ${fs}px Cinzel, Georgia, serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(label).width;
-    const ly = npc.y - 176 - (plateH - 20) / 2;
+    const plateLift = npc.labelLift || 176;
+    const ly = npc.y - plateLift - (plateH - 20) / 2;
     const hovered = MARKET.hover === npc;
     g.fillStyle = hovered ? 'rgba(60,38,20,.92)' : 'rgba(6,5,9,.78)';
     g.fillRect(npc.x - tw / 2 - padX, ly - plateH / 2, tw + padX * 2, plateH);
@@ -662,7 +909,8 @@ function drawMarketBubble(g, npc, uiScale, stageW, now) {
   const bw = tw + padX * 2;
   const bh = lines.length * lh + padY * 2;
   const tail = 7 * uiScale;
-  const plateTop = npc.y - 176 - 10 * uiScale;
+  const plateLift = npc.labelLift || 176;
+  const plateTop = npc.y - plateLift - 10 * uiScale;
   const by = plateTop - 8 * uiScale - tail - bh;
   const bx = Math.max(8 * uiScale, Math.min(stageW - 8 * uiScale - bw, npc.x - bw / 2));
   const born = npc.bubbleUntil - 5200;
@@ -703,9 +951,10 @@ function selectBack() {
 }
 function startRun() {
   clearPressed();
-  if (!TEAM.length) TEAM = [SELECTED];
-  TEAM = TEAM.slice(0, 4);
+  TEAM = TEAM.filter((ci) => Number.isInteger(ci) && ci >= 0 && CHARS[ci] && charOwned(CHARS[ci].id)).slice(0, 4);
+  if (!TEAM.length) TEAM = defaultTeam();
   SELECTED = TEAM[0];
+  SELECTED_SLOT = 0;
   PLAYER_SLOT = 0;
   CUR = CHARS[TEAM[0]];
   TEAM.forEach((ci) => ensureHeroAssets(CHARS[ci], true));
@@ -720,11 +969,17 @@ function startRun() {
     return f;
   });
   initPool();
-  resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  clearCombatFx();
+  resetStomp();
+  WAVE_MAX = Math.max(1, Number(WAVE_MAX) || 1);
+  const minStage = Math.max(1, WAVE_MAX - 3);
+  WAVE = Math.max(minStage, Math.min(WAVE_MAX, Number(WAVE) || 1));
+  resetCardRun();
   spawnT = 0; autoT = 0;
   WAVE_THEME = 'fungal'; WAVE_MIX = null;
-  beginWave(1);
-  MONSTERS = []; LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
+  MONSTERS = [];
+  startStage(WAVE, { ageCards: false });
+  LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   OPTIONS.auto = true;
   applyOptions();
@@ -741,7 +996,7 @@ function startRun() {
   updateHUD(performance.now(), true);
   markSave();
   const teamLabel = TEAM.length > 1 ? 'campeões' : 'campeão';
-  showToast('A jornada começa', `Onda 1 · ${TEAM.length} ${teamLabel}`, 'skull');
+  showToast(WAVE > 1 ? 'A jornada continua' : 'A jornada começa', `Estágio ${WAVE} · ${TEAM.length} ${teamLabel}`, 'skull');
 }
 function continueGame() {
   if (RUN_ACTIVE) resumeGame();
@@ -750,7 +1005,7 @@ function continueGame() {
 }
 function newGame() {
   const hasJourney = RUN_ACTIVE || SAVE_EXISTED;
-  if (hasJourney && !confirm('Começar um novo jogo apaga o progresso salvo (itens, ouro, níveis e habilidades). Continuar?')) return;
+  if (hasJourney && !confirm('Começar um novo jogo apaga itens, ouro, níveis e habilidades. Os heróis recrutados são mantidos. Continuar?')) return;
   if (hasJourney) {
     resetProgress();
     SAVE_EXISTED = false;
@@ -773,7 +1028,10 @@ function resetRuntime() {
   LOOT_CHAT_FRESH = 0;
   DMG_POPS = [];
   SHOCKS = []; SHAKE = 0;
-  resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetStomp(); WAVE = 1; WAVE_MAX = 1;
+  waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
+  waveTimeLeft = 0;
+  resetCardRun();
   spawnT = 0; autoT = 0;
   SELECT_TEAM_BACKUP = null;
   PLAYER_SLOT = 0;
@@ -783,19 +1041,25 @@ function resetRuntime() {
   P.ci = first;
   P.maxHp = mhpOf(first);
   initPool();
+  clearCombatFx();
   SELECTED = first;
+  SELECTED_SLOT = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   hidePanels();
 }
 /* ---------- seleção ---------- */
 function renderSelect() {
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
+  if (!charOwned(CHARS[SELECTED].id)) {
+    const teamOwned = TEAM.find((i) => charOwned(CHARS[i].id));
+    SELECTED = teamOwned !== undefined ? teamOwned : Math.max(0, CHARS.findIndex((ch) => charOwned(ch.id)));
+  }
   const c = selectedChar();
   els.selectName.textContent = c.name;
   els.selectClass.textContent = c.classe;
   const t = statTotals(SELECTED);
-  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${Math.round((COOLDOWN[ab.tag] || 90) / 60)}s</span></span></div>`).join('');
-  els.selectInfo.innerHTML = `<div class="box-title">${esc(c.papel)}</div>
+  const abilities = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span></span></div>`).join('');
+  els.selectInfo.innerHTML = `<div class="box-title">${esc(c.classe)} · ${esc(c.classRole || c.papel)}</div>
     <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
       <div class="stat-row"><span class="stat-label">Vida</span><span class="stat-value">${mhpOf(SELECTED)}</span></div>
       <div class="stat-row"><span class="stat-label">Dano</span><span class="stat-value">+${forBonus(SELECTED) + t.atk} <small>${t.dmg ? '+' + t.dmg + '%' : ''}</small></span></div>
@@ -804,12 +1068,14 @@ function renderSelect() {
     </div>
     <div class="char-abilities">${abilities}</div>`;
   els.selectRoster.innerHTML = CHARS.map((ch, i) => {
+    const owned = charOwned(ch.id);
     const inTeam = TEAM.filter((x) => x === i).length;
-    return `<button class="roster-card ${i === SELECTED ? 'active' : ''}" data-select="${i}">
+    return `<button class="roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-select="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(ch.name) : 'Herói bloqueado — recrute na Vaskra, no Mercado Noturno'}">
       <img src="${portraitSrc(ch)}" alt="${esc(ch.name)}">
       <span class="r-name">${esc(ch.short || ch.name)}</span>
       <span class="r-class">${esc(ch.classe)}</span>
-      ${inTeam ? `<span class="r-inteam">×${inTeam}</span>` : ''}
+      ${owned && inTeam ? `<span class="r-inteam">×${inTeam}</span>` : ''}
+      ${owned ? '' : '<span class="r-lock">RECRUTE</span>'}
     </button>`;
   }).join('');
   els.teamCount.textContent = `${TEAM.length}/4`;
@@ -823,20 +1089,26 @@ function renderSelect() {
       <button class="t-remove" data-team-remove="${slot}" aria-label="Remover ${esc(ch.name)} da equipe">×</button>
     </div>`;
   }).join('');
-  els.selectAdd.disabled = TEAM.length >= 4;
-  els.selectAdd.textContent = TEAM.length >= 4 ? 'EQUIPE CHEIA' : 'ADICIONAR À EQUIPE';
+  const selectedOwned = charOwned(c.id);
+  els.selectAdd.disabled = TEAM.length >= 4 || !selectedOwned;
+  els.selectAdd.textContent = TEAM.length >= 4 ? 'EQUIPE CHEIA' : (selectedOwned ? 'ADICIONAR À EQUIPE' : 'HERÓI BLOQUEADO');
   els.selectStart.disabled = TEAM.length === 0;
-  els.selectStart.textContent = TEAM.length ? `INICIAR JORNADA · ${TEAM.length}/4` : 'ESCOLHA AO MENOS UM';
+  els.selectStart.textContent = TEAM.length
+    ? `${RUN_ACTIVE ? 'INICIAR NOVA JORNADA' : 'INICIAR JORNADA'} · ${TEAM.length}/4`
+    : 'ESCOLHA AO MENOS UM';
   drawCharPreview(els.selectCanvas, SELECTED, performance.now());
 }
 
 /* ---------- ficha ---------- */
 function renderCharRoster() {
-  els.charRoster.innerHTML = CHARS.map((c, i) => {
+  els.charRoster.innerHTML = characterPriorityOrder().map((i) => {
+    const c = CHARS[i];
+    const owned = charOwned(c.id);
     const inTeam = TEAM.includes(i);
-    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-char-roster="${i}" title="${esc(c.name)}">
+    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-char-roster="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(c.name) : 'Herói bloqueado — recrute na Vaskra'}">
       <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
-      ${inTeam ? '<span class="cr-inteam">◆</span>' : ''}
+      ${owned && inTeam ? '<span class="cr-inteam">◆</span>' : ''}
+      ${owned ? '' : '<span class="cr-lock">BLOQ.</span>'}
     </button>`;
   }).join('');
 }
@@ -850,6 +1122,10 @@ function equipSlotHtml(slot) {
     ${item ? `<span class="slot-icon">${iconMarkup(item.icon)}</span>` : `<span class="slot-icon" style="opacity:.22">${iconSvg(slot.icon)}</span>`}
     <span class="slot-label">${esc(slot.label)}</span>
   </div>`;
+}
+function selectedTeamSlot() {
+  if (SELECTED_SLOT >= 0 && TEAM[SELECTED_SLOT] === SELECTED) return SELECTED_SLOT;
+  return TEAM.indexOf(SELECTED);
 }
 function renderCharacter() {
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
@@ -877,8 +1153,9 @@ function renderCharacter() {
     <div class="stat-row"><span class="stat-label">Roubo de vida</span><span class="stat-value">${t.leech}%</span></div>
     <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
   els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
-  els.charLore.innerHTML = `<b>${esc(c.classe)}</b><br>${esc(DESC[c.id] || c.papel)}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
-  const slot = TEAM.indexOf(SELECTED);
+  const role = window.GAME_LANG === 'en' && window.tr ? window.tr(c.classRole || '') : (c.classRole || '');
+  els.charLore.innerHTML = `<b>${esc(c.classe)}</b> · ${esc(role)}<br>${esc(charDescription(c))}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
+  const slot = selectedTeamSlot();
   if (!RUN_ACTIVE) {
     els.charControl.textContent = 'FORA DE JOGO';
     els.charControl.disabled = true;
@@ -897,7 +1174,9 @@ function renderCharacter() {
   }
   els.charBagGrid.innerHTML = bagGridHtml(16, true);
   els.charAutoEquip.textContent = 'AUTO-EQUIPAR ' + (c.short || c.name).toUpperCase();
-  els.charAutoEquip.title = 'Equipa automaticamente os melhores itens da bolsa em ' + c.name;
+  els.charAutoEquip.title = window.GAME_LANG === 'en'
+    ? `Auto-equips the best items in the bag on ${c.name}`
+    : 'Equipa automaticamente os melhores itens da bolsa em ' + c.name;
   drawCharPreview(els.charPreview, SELECTED, performance.now());
 }
 function autoEquipCurrentUi() {
@@ -914,25 +1193,31 @@ function autoEquipCurrentUi() {
   }
 }
 function autoEquipAllUi() {
-  const result = autoEquipAllCharacters();
+  const result = autoEquipTeamCharacters();
   BAG_SELECTED = -1;
   renderCharacter();
   renderQuickBag();
   updateHUD(performance.now(), true);
   if (result.equipped) {
-    const itemLabel = result.equipped === 1 ? '1 item equipado' : result.equipped + ' itens equipados';
-    const charLabel = result.characters === 1 ? '1 personagem' : result.characters + ' personagens';
-    showToast('Auto-equipar', itemLabel + ' em ' + charLabel, 'star', 'rare');
+    const en = window.GAME_LANG === 'en';
+    const itemLabel = result.equipped === 1
+      ? (en ? '1 item equipped' : '1 item equipado')
+      : (en ? result.equipped + ' items equipped' : result.equipped + ' itens equipados');
+    const charLabel = result.characters === 1
+      ? (en ? '1 team member' : '1 personagem da equipe')
+      : (en ? result.characters + ' team members' : result.characters + ' personagens da equipe');
+    showToast('Auto-equipar', itemLabel + (en ? ' on ' : ' em ') + charLabel, 'star', 'rare');
   } else {
     showToast('Auto-equipar', 'Nenhum item melhor na bolsa', 'bag');
   }
 }
 function controlSelected() {
   if (!RUN_ACTIVE) return;
-  const slot = TEAM.indexOf(SELECTED);
+  const slot = selectedTeamSlot();
   if (slot < 0 || slot === PLAYER_SLOT) return;
   switchTo(slot);
   SELECTED = currentCi();
+  SELECTED_SLOT = PLAYER_SLOT;
   actionBarChar = '';
   renderActionBar();
   closePanel();
@@ -952,9 +1237,10 @@ function bagMatches(item) {
 }
 function bagGridHtml(limit = 0, mini = false) {
   const entries = [];
-  BAG.forEach((slot, idx) => { if (slot && bagMatches(slot.item)) entries.push({ slot, idx }); });
-  const list = mini ? BAG.slice(0, limit).map((slot, idx) => slot ? { slot, idx } : null) : (limit ? entries.slice(0, limit) : entries.slice());
-  const total = mini ? limit : 48;
+  BAG.forEach((slot, idx) => { if (slot && slot.item && bagMatches(slot.item)) entries.push({ slot, idx }); });
+  const list = mini ? BAG.slice(0, limit).map((slot, idx) => slot && slot.item ? { slot, idx } : null) : entries;
+  // Sem limite de espaço: mostra todos os itens (e um mínimo de casas vazias para o grid).
+  const total = mini ? limit : Math.max(10, entries.length);
   let html = '';
   for (let i = 0; i < total; i++) {
     const e = list[i];
@@ -962,7 +1248,7 @@ function bagGridHtml(limit = 0, mini = false) {
     const item = e.slot.item;
     html += `<div class="bag-slot rarity-${item.rarity} ${BAG_SELECTED === e.idx ? 'selected' : ''}" data-idx="${e.idx}" data-tip="bag:${e.idx}" draggable="true">
       <span class="item-icon">${iconMarkup(item.icon)}</span>
-      ${e.slot.qty > 1 ? `<span class="stack">${e.slot.qty}</span>` : ''}
+      ${e.slot.qty > 1 ? `<span class="stack">${e.slot.qty}x</span>` : ''}
       ${BAG_NEW ? '<span class="new-dot"></span>' : ''}
     </div>`;
   }
@@ -979,10 +1265,11 @@ function statDiffHtml(item) {
     const d = b - a;
     if (!d) continue;
     const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'].includes(k);
-    const label = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' }[k] || k;
-    html += `<div class="item-stat-line"><span>vs. equipado (${label})</span><b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}${pct ? '%' : ''}</b></div>`;
+    const label = statName(k);
+    const vs = window.GAME_LANG === 'en' ? 'vs. equipped' : 'vs. equipado';
+    html += `<div class="item-stat-line"><span>${vs} (${label})</span><b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}${pct ? '%' : ''}</b></div>`;
   }
-  return html || '<div class="item-stat-line"><span>vs. equipado</span><b>—</b></div>';
+  return html || `<div class="item-stat-line"><span>${window.GAME_LANG === 'en' ? 'vs. equipped' : 'vs. equipado'}</span><b>—</b></div>`;
 }
 function equippedFor(item) {
   const eq = EQUIP[CHARS[SELECTED].id];
@@ -992,33 +1279,37 @@ function equippedFor(item) {
 }
 function itemStatsRows(item) {
   const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'];
-  const labels = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
-  return Object.entries(item.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="item-stat-line"><span>${labels[k] || k}</span><b>+${v}${pct.includes(k) ? '%' : ''}</b></div>`).join('');
+  return Object.entries(item.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="item-stat-line"><span>${statName(k)}</span><b>+${v}${pct.includes(k) ? '%' : ''}</b></div>`).join('');
 }
 function itemEffectText(item) {
+  const tr = window.tr || ((s) => s);
+  const en = window.GAME_LANG === 'en';
   if (item.type === 'potion') {
-    if (item.potion === 'health') return 'Recupera 35% da vida máxima.';
-    if (item.potion === 'essence') return 'Recupera 55 de essência.';
-    return 'Recupera 50% da vida, 60 de essência e concede +20% de dano por 15s.';
+    if (item.potion === 'revive') return en ? 'Revives the team with 30% of max health. Use when the team falls.' : 'Revive a equipe com 30% da vida máxima. Use quando a equipe cair.';
+    if (item.potion === 'health') return en ? 'Restores 35% of max health.' : 'Recupera 35% da vida máxima.';
+    if (item.potion === 'essence') return en ? 'Restores 55 essence.' : 'Recupera 55 de essência.';
+    return en ? 'Restores 50% health, 60 essence and grants +20% damage for 15s.' : 'Recupera 50% da vida, 60 de essência e concede +20% de dano por 15s.';
   }
   if (item.type === 'food') {
-    const u = item.use || {}, parts = [];
-    if (u.heal) parts.push(`+${Math.round(u.heal * 100)}% de vida`);
-    if (u.essence) parts.push(`+${u.essence} de essência`);
-    if (u.fx) parts.push(`${u.fx.label || 'reforço temporário'} · dura 1 onda`);
-    return parts.length ? parts.join(' · ') : 'Comida restauradora.';
+    const u = item.use || {};
+    const def = typeof FOOD_DEFS !== 'undefined' ? FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) : null;
+    const fx = def ? def.fx : u.fx;
+    if (!fx) return en ? 'Buff food.' : 'Comida de buff.';
+    const label = tr(fx.label || 'reforço temporário');
+    return en ? `${label} · lasts 1 stage` : `${label} · dura 1 estágio`;
   }
   return '';
 }
 function itemTooltipHtml(item) {
-  return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
-    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+  const level = window.tr ? window.tr('Nível') : 'Nível';
+  return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
+    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${level} ${item.ilvl || 1}</div>
     <div class="tt-rule"></div>
     <div class="tt-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="tt-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="tt-compare">${statDiffHtml(item)}</div>
-    <div class="tt-flavor">${esc(item.flavor || '')}</div>
-    <div class="tt-value">VALOR: ${item.value} OURO</div>`;
+    <div class="tt-flavor">${esc(itemFlavor(item))}</div>
+    <div class="tt-value">VALOR: ${item.value} ${window.tr ? window.tr('OURO') : 'OURO'}</div>`;
 }
 function showItemTooltip(item, target) {
   if (!item || !target) return;
@@ -1057,24 +1348,25 @@ function renderBagDetail() {
   els.bagDetail.innerHTML = `<div class="detail-head">
       <div class="detail-icon">${iconMarkup(item.icon)}</div>
       <div class="detail-head-text">
-        <div class="detail-title rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
-        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+        <div class="detail-title rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
+        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</div>
       </div>
     </div>
     <div class="detail-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
-    <div class="detail-stats">${canEquip ? statDiffHtml(item) : '<div class="item-stat-line"><span>Consumível</span><b>—</b></div>'}</div>
-    <div class="detail-flavor">${esc(item.flavor || '')}</div>
+    <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${window.tr ? window.tr('Consumível') : 'Consumível'}</span><b>—</b></div>`}</div>
+    <div class="detail-flavor">${esc(itemFlavor(item))}</div>
     <div class="bag-actions">
-      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">EQUIPAR EM ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
+      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
       ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
       <button class="btn small ghost" data-bag-action="destroy">DESCARTAR</button>
     </div>`;
   els.bagDestroy.disabled = false;
 }
 function renderBag() {
-  els.bagCap.textContent = `${bagUsed()} / ${BAG_SIZE}`;
+  const total = bagItemCount();
+  els.bagCap.textContent = `${total} ${total === 1 ? 'item' : 'itens'}`;
   els.bagGold.textContent = GOLD;
   els.bagGold2.textContent = GOLD;
   els.bagGrid.innerHTML = bagGridHtml();
@@ -1097,16 +1389,33 @@ function revealBagDetail() {
     els.bagBody.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
+function ownedCharacterAt(ci) {
+  const idx = clamp(ci, 0, CHARS.length - 1);
+  if (!charOwned(CHARS[idx].id)) {
+    if (typeof showToast === 'function') showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user');
+    return -1;
+  }
+  return idx;
+}
 function openBag() {
   BAG_NEW = false;
   openPanel('bag');
 }
-function openCharacter(ci) {
-  if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+function openCharacter(ci, slot) {
+  const idx = ownedCharacterAt(ci === undefined ? SELECTED : ci);
+  if (idx < 0) return;
+  SELECTED = idx;
+  if (ci !== undefined) markSave();
+  if (slot !== undefined) SELECTED_SLOT = slot;
+  else if (TEAM[PLAYER_SLOT] === SELECTED) SELECTED_SLOT = PLAYER_SLOT;
+  else SELECTED_SLOT = -1;
   openPanel('character');
 }
 function openSkills(ci) {
-  if (ci !== undefined) { SELECTED = clamp(ci, 0, CHARS.length - 1); markSave(); }
+  const idx = ownedCharacterAt(ci === undefined ? SELECTED : ci);
+  if (idx < 0) return;
+  SELECTED = idx;
+  if (ci !== undefined) markSave();
   openPanel('skills');
 }
 function sortBag() {
@@ -1124,8 +1433,7 @@ function sortBag() {
     }
     return String(ia.name).localeCompare(String(ib.name));
   });
-  BAG = Array(BAG_SIZE).fill(null);
-  entries.forEach((s, i) => { if (i < BAG_SIZE) BAG[i] = s; });
+  BAG = entries;
   BAG_SELECTED = -1;
   markSave();
   renderBag();
@@ -1145,10 +1453,15 @@ const SKILL_MAX_RANK = 10;
 // Custo do próximo rank: 1, 2, 4, 8... 512.
 function skillUpgradeCost(rank) { return Math.pow(2, Math.max(0, rank)); }
 function renderSkillRoster() {
-  els.skillRoster.innerHTML = CHARS.map((c, i) => `<button class="char-roster-card ${i === SELECTED ? 'active' : ''}" data-skill-roster="${i}">
-    <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
-    <span class="sr-info"><span class="sr-name">${esc(c.short || c.name)}</span><span class="sr-class">${esc(c.classe)}</span></span>
-  </button>`).join('');
+  els.skillRoster.innerHTML = characterPriorityOrder().map((i) => {
+    const c = CHARS[i];
+    const owned = charOwned(c.id);
+    return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-skill-roster="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(c.name) : 'Herói bloqueado — recrute na Vaskra'}">
+      <img src="${portraitSrc(c)}" alt="${esc(c.name)}">
+      <span class="sr-info"><span class="sr-name">${esc(c.short || c.name)}</span><span class="sr-class">${esc(c.classe)}</span></span>
+      ${owned ? '' : '<span class="cr-lock">BLOQ.</span>'}
+    </button>`;
+  }).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
 const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior', elvenbow: 'rogue' };
@@ -1179,10 +1492,10 @@ function renderSkillTree() {
     (SKILL_SELECTED.startsWith('passive:') && PASSIVES.some((p) => 'passive:' + p.key === SKILL_SELECTED))
   );
   if (!valid) SKILL_SELECTED = abilities.length ? 'active:' + abilities[0].tag : 'passive:' + PASSIVES[0].key;
-  const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178] };
+  const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178], g: [80, 190], h: [620, 190] };
   const passivePos = { fury: [110, 380], vigor: [235, 452], precision: [465, 452], focus: [590, 380], swift: [215, 250], bloodthirst: [485, 250] };
   // Posições da teia em retrato: porcentagens dentro da área da árvore.
-  const activeMobile = { a: [16, 16], s: [50, 8], d: [84, 16], f: [50, 28] };
+  const activeMobile = { a: [16, 16], s: [50, 8], d: [84, 16], f: [50, 28], g: [14, 34], h: [86, 34] };
   const passiveMobile = { fury: [15, 58], vigor: [34, 80], precision: [66, 80], focus: [85, 58], swift: [24, 42], bloodthirst: [76, 42] };
   const cx = 350, cy = 300, mx = 50, my = 45;
   let lines = '', mobileLines = '';
@@ -1302,9 +1615,10 @@ function toggleSpeed() {
 function applyOptions() {
   FIGHT = !!OPTIONS.auto;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
-  SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'castle';
+  SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'eyes';
   ANTI_LOCK = true;
   if (![1, 1.5, 2].includes(OPTIONS.renderScale)) OPTIONS.renderScale = 1.5;
+  if (!COMBAT_MUSIC_ORDER.includes(OPTIONS.combatMusic)) OPTIONS.combatMusic = 'auto';
   if (typeof setRenderScale === 'function') setRenderScale(OPTIONS.renderScale);
   updateSpeedButton();
 }
@@ -1355,15 +1669,28 @@ function renderOptions() {
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
+    row('Música de combate', combatMusicLabel(), 'combatMusic', OPTIONS.combatMusic !== 'auto') +
+    row('Idioma', OPTIONS.language === 'en' ? 'ENGLISH' : 'PORTUGUÊS', 'language', OPTIONS.language === 'en') +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
-      ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C dash<br>
-      A/S/D/F/G/H habilidades · Q poção · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
+      ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C essência<br>
+      A/S/D/F/G/H habilidades · Q poção de vida · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
       R reinicia o personagem · B troca cenário · N dragão do portal · 1-9 monstros · , . ' / ; \ = - chefes
     </div>`;
 }
 function toggleOption(key) {
+  if (key === 'language') {
+    OPTIONS.language = OPTIONS.language === 'en' ? 'pt' : 'en';
+    markSave();
+    if (typeof saveGame === 'function') saveGame();
+    location.reload();
+    return;
+  }
   if (key === 'music') OPTIONS.music = OPTIONS.music === false;
+  else if (key === 'combatMusic') {
+    const i = Math.max(0, COMBAT_MUSIC_ORDER.indexOf(OPTIONS.combatMusic));
+    OPTIONS.combatMusic = COMBAT_MUSIC_ORDER[(i + 1) % COMBAT_MUSIC_ORDER.length];
+  }
   else if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
   else if (key === 'renderScale') {
     const ordem = [2, 1.5, 1];
@@ -1371,7 +1698,7 @@ function toggleOption(key) {
     OPTIONS.renderScale = ordem[(i + 1) % ordem.length];
   }
   else if (key === 'scene') {
-    const ordem = ['castle', 'lava', 'unknown'];
+    const ordem = ['lava', 'unknown'];
     const i = Math.max(0, ordem.indexOf(OPTIONS.scene));
     OPTIONS.scene = ordem[(i + 1) % ordem.length];
   }
@@ -1396,14 +1723,15 @@ function bossPreviewFrame(c) {
 function renderBossPicker() {
   if (!els.bossPicker) return;
   els.bossPicker.innerHTML = BOSS_DEFS.map((d, i) => {
-    const parts = d.name.split(' · ');
+    const localized = typeof window.tr === 'function' ? window.tr(d.name) : d.name;
+    const parts = localized.split(' · ');
     const kicker = parts[0] || 'BOSS';
-    const name = parts.slice(1).join(' · ') || d.name;
+    const name = parts.slice(1).join(' · ') || localized;
     return `<button class="boss-card" data-boss="${i}" style="--boss-color:${d.color}">
       <canvas width="72" height="72" data-boss-preview="${i}"></canvas>
       <span class="boss-card-kicker">${esc(kicker)}</span>
       <span class="boss-card-name">${esc(name)}</span>
-      <span class="boss-card-hp">${d.hp} PV</span>
+      <span class="boss-card-hp">${d.hp} ${window.GAME_LANG === 'en' ? 'HP' : 'PV'}</span>
     </button>`;
   }).join('');
   els.bossPicker.querySelectorAll('canvas[data-boss-preview]').forEach((cv) => {
@@ -1426,11 +1754,7 @@ function renderBossPicker() {
 }
 function clearBossArena() {
   MONSTERS = [];
-  ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
-  DMG_POPS = []; SHAKE = 0;
-  if (typeof clearGlacialFx === 'function') clearGlacialFx();
-  if (typeof clearFrostFx === 'function') clearFrostFx();
-  if (typeof clearElfFx === 'function') clearElfFx();
+  clearCombatFx();
   showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
 }
 function summonBossForTest(i) {
@@ -1440,17 +1764,51 @@ function summonBossForTest(i) {
   if (!RUN_ACTIVE || TEAM_DOWN) startRun();
   else if (UI_SCREEN !== 'game') resumeGame();
   MONSTERS = [];
-  waveSpawned = 99999;   // arena de teste: sem monstros comuns
-  ACID = []; FLAMES = []; BLOOD_DROPS = []; BLOOD_ARCS = []; BLOOD_WAVES = []; RAIN_DROPS = []; BOLTS = []; THUNDER = 0; SHOCKS = [];
-  DMG_POPS = []; SHAKE = 0;
-  if (typeof clearGlacialFx === 'function') clearGlacialFx();
-  if (typeof clearFrostFx === 'function') clearFrostFx();
-  if (typeof clearElfFx === 'function') clearElfFx();
+  clearCombatFx();
+  TEST_ARENA = true;   // não conta abates, não fecha onda nem concede recompensa
   spawnBoss(i);
   showToast('Chefe invocado', d.name, 'skull');
 }
 
 /* ---------- painéis ---------- */
+function eventTestTitle(k) { return k === 'dragon' ? 'Dragão do portal' : STOMP_KINDS[k].title; }
+function renderEventTest() {
+  const only = EVENT_TEST.only;
+  const anyOn = EVENT_KEYS.some((k) => eventAllowed(k));
+  const mode = only ? `Selecionado: ${eventTestTitle(only)} acontece a cada 30 s.`
+    : (anyOn ? 'Ciclo normal: os eventos ativos se alternam a cada 30 s.'
+      : 'Nenhum evento ativo: nenhum dano de evento acontece.');
+  const rows = EVENT_KEYS.map((k) => {
+    const on = eventAllowed(k);
+    const isOnly = only === k;
+    return `<div class="event-test-row${on ? '' : ' off'}">
+      <span class="event-test-name">${eventTestTitle(k)}</span>
+      <button class="btn small${on ? ' primary' : ' ghost'}" data-event-toggle="${k}"${only ? ' disabled' : ''}>${on ? 'ATIVO' : 'DESLIGADO'}</button>
+      <button class="btn small${isOnly ? ' primary' : ''}" data-event-only="${k}">${isOnly ? 'SELECIONADO ✓' : 'SELECIONAR'}</button>
+    </div>`;
+  }).join('');
+  els.eventTestList.innerHTML = `<div class="event-test-mode">${mode}</div>${rows}
+    <div class="modal-actions"><button class="btn small${only ? ' ghost' : ' primary'}" data-event-clear>CICLO NORMAL</button></div>`;
+}
+els.eventTestList.addEventListener('click', (e) => {
+  const tg = e.target.closest('[data-event-toggle]');
+  const on = e.target.closest('[data-event-only]');
+  const clear = e.target.closest('[data-event-clear]');
+  if (!tg && !on && !clear) return;
+  if (tg) {
+    const k = tg.dataset.eventToggle;
+    EVENT_TEST.enabled[k] = !eventAllowed(k);
+    if (!eventAllowed(k) && EVENT_TEST.only === k) EVENT_TEST.only = null;
+  }
+  if (on) {
+    const k = on.dataset.eventOnly;
+    EVENT_TEST.only = EVENT_TEST.only === k ? null : k;
+    if (EVENT_TEST.only) EVENT_TEST.enabled[k] = true;
+  }
+  if (clear) EVENT_TEST.only = null;
+  saveEventTest();
+  renderEventTest();
+});
 function openPanel(name) {
   if (UI_PANEL === name) { closePanel(); return; }
   const returnTo = UI_PANEL ? PAUSE_RETURN : UI_SCREEN;
@@ -1473,9 +1831,57 @@ function openPanel(name) {
     renderBag();
   }
   if (name === 'skills') { els.panelSkills.classList.remove('hidden'); renderSkills(); }
+  if (name === 'stages') { els.panelStages.classList.remove('hidden'); renderStages(); }
   if (name === 'options') { els.modalOptions.classList.remove('hidden'); renderOptions(); }
   if (name === 'credits') { els.modalCredits.classList.remove('hidden'); }
   if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
+  if (name === 'events') { els.modalEvents.classList.remove('hidden'); renderEventTest(); }
+}
+function renderStages() {
+  const max = Math.max(1, WAVE_MAX);
+  const min = Math.max(1, max - 3);
+  els.stageRecord.textContent = `ESTÁGIO ${max}`;
+  els.stageNote.textContent = max <= 1
+    ? `Conclua o estágio ${max} para liberar o próximo.`
+    : `Você pode voltar até o estágio ${min}. Conclua o estágio ${max} para liberar o próximo.`;
+  let html = '';
+  for (let n = max; n >= min; n--) {
+    const ativo = n === WAVE;
+    const fronteira = n === max;
+    html += `<button class="stage-card ${ativo ? 'active' : ''} ${fronteira ? 'frontier' : ''}" data-stage="${n}">
+      <span class="stage-card-top"><span class="stage-card-kicker">${fronteira ? 'FRONTEIRA' : ativo ? 'ATUAL' : 'ANTERIOR'}</span><span class="stage-card-number">${String(n).padStart(2, '0')}</span></span>
+      <span class="stage-card-name">ESTÁGIO ${n}</span>
+      <span class="stage-card-goal"><b>${waveQuota(n)}</b> abates em <b>${formatStageTime(waveTimeLimit(n))}</b></span>
+      <span class="stage-card-state">${ativo ? 'EM ANDAMENTO' : fronteira ? 'CONCLUA PARA AVANÇAR' : 'JOGAR ESTÁGIO'}</span>
+    </button>`;
+  }
+  els.stageList.innerHTML = html;
+}
+function selectStage(n) {
+  const max = Math.max(1, WAVE_MAX);
+  const min = Math.max(1, max - 3);
+  const stage = Math.max(1, Math.round(Number(n) || 0));
+  if (stage < min || stage > max) {
+    showToast('Estágio bloqueado', `Você pode voltar no máximo 3 estágios (${min}–${max}).`, 'hourglass', 'rare');
+    return;
+  }
+  if (!RUN_ACTIVE) {
+    showToast('Sem jornada', 'Inicie uma jornada para escolher o estágio.', 'skull');
+    return;
+  }
+  const wasDown = typeof TEAM_DOWN !== 'undefined' && (TEAM_DOWN || P.dead);
+  if (wasDown) prepareNewAttempt();
+  startStage(stage, { ageCards: true, heal: wasDown ? 0 : WAVE_HEAL });
+  UI_PANEL = null;
+  document.body.classList.remove('panel-open');
+  hidePanels();
+  PAUSE_RETURN = 'game';
+  setScreen('game');
+  clearPressed();
+  showToast(`Estágio ${stage}`, `${waveQuota(stage)} abates em ${formatStageTime(waveTimeLimit(stage))}`, 'skull');
+  markSave();
+  updateHUD(performance.now(), true);
+  if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
 }
 function closePanel() {
   const ret = PAUSE_RETURN || 'menu';
@@ -1495,7 +1901,7 @@ function renderActionBar() {
   const abilities = abilityList();
   let html = '';
   if (abilities.length) {
-    html = abilities.map((ab) => `<button class="action-slot" data-kind="ability" data-key="${esc(ab.key)}" data-tag="${esc(ab.tag)}" title="${esc(ab.nome)} · ${abilityCost(ab)} essência">
+    html = abilities.map((ab) => `<button class="action-slot" data-kind="ability" data-key="${esc(ab.key)}" data-tag="${esc(ab.tag)}" title="${window.tr ? window.tr(ab.nome) : esc(ab.nome)} · ${abilityCost(ab)} ${window.tr ? window.tr('essência') : 'essência'}">
       <span class="action-key">${esc(ab.key.toUpperCase())}</span>
       <span class="action-icon">${iconMarkup(abilityIcon(ab))}</span>
       <span class="action-cost">${abilityCost(ab)}</span>
@@ -1509,18 +1915,18 @@ function renderActionBar() {
       { key: ' ', label: 'SPC', name: 'Pular', icon: 'wing', kind: 'base' },
       { key: 'p', label: 'P', name: 'Ficha', icon: 'user', kind: 'sheet' }
     ];
-    html = base.map((b) => `<button class="action-slot" data-kind="${b.kind}" data-key="${esc(b.key)}" title="${b.name}">
+    html = base.map((b) => `<button class="action-slot" data-kind="${b.kind}" data-key="${esc(b.key)}" title="${window.tr ? window.tr(b.name) : b.name}">
       <span class="action-key">${b.label}</span><span class="action-icon">${iconSvg(b.icon)}</span>
     </button>`).join('');
   }
   const potions = countPotion('health');
-  html += `<button class="action-slot" data-kind="potion" title="Poção de vida (Q)">
+  html += `<button class="action-slot" data-kind="potion" title="${window.tr ? window.tr('Poção de vida (Q)') : 'Poção de vida (Q)'}">
     <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png?v=2.55')}</span>
     <span class="action-cost" data-potion-count>${potions}</span><span class="action-cd hidden"></span>
   </button>`;
-  html += `<button class="action-slot" data-kind="dash" title="Dash (C)">
-    <span class="action-key">C</span><span class="action-icon">${iconSvg('wing')}</span>
-    <span class="action-cost">DASH</span><span class="action-cd hidden"></span>
+  html += `<button class="action-slot" data-kind="essence" title="${window.tr ? window.tr('Elixir de Essência (C)') : 'Elixir de Essência (C)'}">
+    <span class="action-key">C</span><span class="action-icon">${iconMarkup('icons/potion_essence.png?v=2.55')}</span>
+    <span class="action-cost" data-essence-count>${countPotion('essence')}</span><span class="action-cd hidden"></span>
   </button>`;
   els.actionBar.innerHTML = html;
   updateActionBar();
@@ -1530,18 +1936,30 @@ function updateActionBar() {
   for (const b of $$('.action-slot', els.actionBar)) {
     const kind = b.dataset.kind;
     if (kind === 'base' || kind === 'sheet') continue;
-    if (kind === 'dash') {
-      const cd = P.roll.cd || 0;
+    if (kind === 'essence') {
+      const n = countPotion('essence');
+      const countEl = $('[data-essence-count]', b);
+      if (countEl) countEl.textContent = n;
+      const left = typeof potionCooldownLeft === 'function' ? potionCooldownLeft() : 0;
       const cdEl = $('.action-cd', b);
-      if (cdEl) { cdEl.textContent = cd > 0 ? (cd / 60).toFixed(1) : ''; cdEl.classList.toggle('hidden', cd <= 0); }
-      b.classList.toggle('disabled', cd > 0);
+      if (cdEl) {
+        cdEl.textContent = left > 0 ? (left / 1000).toFixed(1) : '';
+        cdEl.classList.toggle('hidden', left <= 0);
+      }
+      b.classList.toggle('disabled', n <= 0 || TEAM_ESS >= TEAM_ESS_MAX || P.dead || left > 0);
       continue;
     }
     if (kind === 'potion') {
       const n = countPotion('health');
       const countEl = $('[data-potion-count]', b);
       if (countEl) countEl.textContent = n;
-      b.classList.toggle('disabled', n <= 0 || P.hp >= P.maxHp || P.dead);
+      const left = typeof potionCooldownLeft === 'function' ? potionCooldownLeft() : 0;
+      const cdEl = $('.action-cd', b);
+      if (cdEl) {
+        cdEl.textContent = left > 0 ? (left / 1000).toFixed(1) : '';
+        cdEl.classList.toggle('hidden', left <= 0);
+      }
+      b.classList.toggle('disabled', n <= 0 || P.hp >= P.maxHp || P.dead || left > 0);
       continue;
     }
     const tag = b.dataset.tag;
@@ -1594,7 +2012,9 @@ function renderParty() {
     const name = c.short || c.name;
     if (nameEl.textContent !== name) nameEl.textContent = name;
     const lv = card.querySelector('.party-lv');
-    const lvHtml = `Nv <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ess.</span>`;
+    const nvLabel = window.tr ? window.tr('Nv') : 'Nv';
+    const essLabel = window.tr ? window.tr('ess.') : 'ess.';
+    const lvHtml = `${nvLabel} <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ${essLabel}</span>`;
     if (lv.innerHTML !== lvHtml) lv.innerHTML = lvHtml;
     const bars = card.querySelectorAll('.bar > i');
     if (bars[0]) bars[0].style.width = Math.max(0, Math.min(100, f.hp / f.maxHp * 100)) + '%';
@@ -1609,16 +2029,17 @@ function renderQuickBag() {
   quickSig = sig;
   els.quickBag.innerHTML = slice.map((slot) => {
     if (!slot) return `<div class="quick-slot"></div>`;
-    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(slot.item.name)}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}</span>` : ''}</div>`;
+    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(itemName(slot.item))}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}x</span>` : ''}</div>`;
   }).join('');
 }
 function lootChatSub(entry) {
-  if (!entry || entry.kind === 'gold') return 'Ouro recolhido';
-  if (entry.status === 'full') return 'Bolsa cheia · item perdido';
-  const rarity = RARITY_LABEL[entry.rarity] || 'Comum';
-  if (entry.status === 'equipped') return `${rarity} · equipado automaticamente`;
+  const en = window.GAME_LANG === 'en';
+  if (!entry || entry.kind === 'gold') return en ? 'Gold collected' : 'Ouro recolhido';
+  if (entry.status === 'full') return en ? 'Bag full · item lost' : 'Bolsa cheia · item perdido';
+  const rarity = RARITY_LABEL[entry.rarity] || (en ? 'Common' : 'Comum');
+  if (entry.status === 'equipped') return en ? `${rarity} · auto-equipped` : `${rarity} · equipado automaticamente`;
   const isEquip = entry.item && entry.item.type === 'equipment';
-  return `${rarity} · ${isEquip ? 'equipamento' : 'adicionado à bolsa'}`;
+  return en ? `${rarity} · ${isEquip ? 'equipment' : 'added to bag'}` : `${rarity} · ${isEquip ? 'equipamento' : 'adicionado à bolsa'}`;
 }
 function lootChatRowHtml(entry) {
   const rarity = entry.rarity || 'common';
@@ -1628,7 +2049,7 @@ function lootChatRowHtml(entry) {
   return `<button type="button" class="loot-chat-row rarity-${rarity}${fresh}" data-loot-id="${entry.id}">
     <span class="loot-chat-icon">${iconMarkup(icon)}</span>
     <span class="loot-chat-main">
-      <span class="loot-chat-name rarity-${rarity}">${esc(entry.name)}</span>
+      <span class="loot-chat-name rarity-${rarity}">${esc(entry.item ? itemName(entry.item) : (window.tr ? window.tr(entry.name) : entry.name))}</span>
       <span class="loot-chat-sub">${esc(lootChatSub(entry))}</span>
     </span>
     ${qty ? `<span class="loot-chat-qty">${qty}</span>` : ''}
@@ -1639,30 +2060,31 @@ function lootChatDetailHtml(entry) {
   if (entry.kind === 'gold') {
     return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup('coin')}</span>
-      <span><span class="loot-chat-detail-name">Ouro</span><span class="loot-chat-detail-sub">Butim recolhido</span></span>
-      <button type="button" class="loot-chat-back" data-loot-back aria-label="Voltar">←</button>
+      <span><span class="loot-chat-detail-name">${window.tr ? window.tr('Ouro') : 'Ouro'}</span><span class="loot-chat-detail-sub">${window.GAME_LANG === 'en' ? 'Loot collected' : 'Butim recolhido'}</span></span>
+      <button type="button" class="loot-chat-back" data-loot-back aria-label="${window.GAME_LANG === 'en' ? 'Back' : 'Voltar'}">←</button>
     </div>
-    <div class="loot-chat-detail-amount">+${entry.gold} ouro</div>
-    <div class="loot-chat-detail-flavor">Somado direto à bolsa. Nada aqui fica para trás.</div>`;
+    <div class="loot-chat-detail-amount">+${entry.gold} ${window.tr ? window.tr('ouro') : 'ouro'}</div>
+    <div class="loot-chat-detail-flavor">${window.GAME_LANG === 'en' ? 'Added straight to the bag. Nothing here is left behind.' : 'Somado direto à bolsa. Nada aqui fica para trás.'}</div>`;
   }
   const item = entry.item;
   if (!item) return '';
   const rarity = item.rarity || 'common';
+  const en = window.GAME_LANG === 'en';
   const status = entry.status === 'full'
-    ? '<div class="loot-chat-detail-status full">Bolsa cheia — o item foi perdido</div>'
+    ? `<div class="loot-chat-detail-status full">${en ? 'Bag full — the item was lost' : 'Bolsa cheia — o item foi perdido'}</div>`
     : entry.status === 'equipped'
-      ? '<div class="loot-chat-detail-status">Equipado automaticamente</div>'
-      : '<div class="loot-chat-detail-status">Adicionado à bolsa</div>';
+      ? `<div class="loot-chat-detail-status">${en ? 'Auto-equipped' : 'Equipado automaticamente'}</div>`
+      : `<div class="loot-chat-detail-status">${en ? 'Added to bag' : 'Adicionado à bolsa'}</div>`;
   return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup(item.icon)}</span>
-      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(item.name)}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</span></span>
-      <button type="button" class="loot-chat-back" data-loot-back aria-label="Voltar">←</button>
+      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(itemName(item))}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</span></span>
+      <button type="button" class="loot-chat-back" data-loot-back aria-label="${en ? 'Back' : 'Voltar'}">←</button>
     </div>
     <div class="loot-chat-detail-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="loot-chat-detail-effect">${esc(itemEffectText(item))}</div>` : ''}
-    ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(item.flavor)}</div>` : ''}
+    ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(itemFlavor(item))}</div>` : ''}
     ${status}
-    <div class="loot-chat-detail-value">VALOR: ${item.value || 0} OURO</div>`;
+    <div class="loot-chat-detail-value">VALOR: ${item.value || 0} ${window.tr ? window.tr('OURO') : 'OURO'}</div>`;
 }
 const LOOT_CHAT_VISIBLE = 24;
 function renderLootChat() {
@@ -1729,10 +2151,22 @@ function openLootLogEntry(id) {
   renderLootChat();
   return true;
 }
-// Avisos do canto superior esquerdo desativados: o Registro de Drops (rodapé) e a
-// própria bolsa já mostram o resultado das ações, e os avisos cobriam a cena.
-function showToast(/* title, sub, icon, rarity */) {
-  return;
+// Avisos compactos: uma linha curta no topo, no máximo dois por vez. O Registro de
+// Drops continua cuidando do loot; estes avisos dão retorno imediato às ações que
+// falham (essência, pontos, ouro, bolsa cheia) sem cobrir a cena como os antigos.
+const TOAST_LIMIT = 2, TOAST_LIFE = 2200;
+function showToast(title, sub, icon, rarity) {
+  if (!els.toasts || !title) return;
+  while (els.toasts.children.length >= TOAST_LIMIT) els.toasts.firstElementChild.remove();
+  const node = document.createElement('div');
+  node.className = 'toast compact';
+  if (rarity) node.classList.add('rarity-' + rarity);
+  node.innerHTML = `${icon ? `<span class="toast-icon">${iconMarkup(icon)}</span>` : ''}<span class="toast-text"><span class="toast-title">${esc(title)}</span></span>`;
+  els.toasts.appendChild(node);
+  setTimeout(() => {
+    node.classList.add('leaving');
+    setTimeout(() => node.remove(), 300);
+  }, TOAST_LIFE);
 }
 function essenceWarn() {
   const now = performance.now();
@@ -1750,17 +2184,71 @@ function useHealthPotion() {
   renderActionBar();
   updateHUD(performance.now(), true);
 }
-function revivePlayer() {
+// Elixir de Essência no botão C: mesma recarga de 5 s das demais poções.
+function useEssencePotion() {
+  if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
+  if (P.dead) return;
+  if (TEAM_ESS >= TEAM_ESS_MAX) { showToast('Essência cheia', 'Você não precisa de elixir agora.', 'icons/potion_essence.png'); return; }
+  const idx = BAG.findIndex((s) => s && s.item.key === 'potion_essence');
+  if (idx < 0) { showToast('Sem elixires de essência', 'Compre na bolsa ou derrote monstros.', 'icons/potion_essence.png'); return; }
+  useItemFromBag(idx);
+  renderActionBar();
+  updateHUD(performance.now(), true);
+}
+// Reinício do estágio após a morte: vida e essência cheias, sem custo de item,
+// mas perde o progresso da tentativa (abates, tempo e chefe).
+function prepareNewAttempt() {
   P.dead = false; P.deathT = 0;
   TEAM_DOWN = false;
-  TEAM_HP = Math.max(1, Math.round(TEAM_HP_MAX * 0.6));   // renasce com 60% do pool
-  TEAM_ESS = Math.max(TEAM_ESS, Math.round(TEAM_ESS_MAX * 0.35));
+  initPool();
+  P.hitT = 0; P.immuneT = 60; P.vy = 0; P.y = GROUND; P.onGround = true;
+  P.x = clamp(P.x, 30, W - 30);
+  P.atk.t = 0; P.act.t = 0; P.roll.t = 0; P.sheatheT = 0;
+  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
+  clearPressed();
+}
+function retryStage() {
+  if (!RUN_ACTIVE) { startRun(); return; }
+  UI_PANEL = null;
+  document.body.classList.remove('panel-open');
+  hidePanels();
+  setScreen('game');
+  prepareNewAttempt();
+  startStage(WAVE, { ageCards: true });
+  showToast('Tentando novamente', `Estágio ${WAVE} reiniciado.`, 'hourglass', 'rare');
+  updateHUD(performance.now(), true);
+}
+// O Âmbar da Segunda Chama volta no mesmo combate, com no máximo 30% da vida.
+function useReviveItem() {
+  if (!P.dead && !TEAM_DOWN) {
+    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'icons/potion_elixir.png?v=2.55', 'mythic');
+    return false;
+  }
+  const idx = BAG.findIndex((s) => s && s.item && s.item.type === 'potion' && s.item.potion === 'revive');
+  if (idx < 0) {
+    showToast('Sem Âmbar', 'Compre o Âmbar da Segunda Chama com Ugor ou Vaskra.', 'skull');
+    return false;
+  }
+  if (!removeFromBag(idx, 1)) return false;
+  P.dead = false; P.deathT = 0;
+  TEAM_DOWN = false;
+  TEAM_HP = Math.max(1, Math.round(TEAM_HP_MAX * 0.30));
+  TEAM_ESS = Math.max(TEAM_ESS, Math.round(TEAM_ESS_MAX * 0.30));
   syncPool();
   P.hitT = 0; P.immuneT = 90; P.vy = 0; P.y = GROUND; P.onGround = true;
   P.x = clamp(P.x, 30, W - 30);
-  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; }
-  showToast('Renascido', 'A escuridão ainda não terminou com você.', 'heart', 'rare');
+  P.atk.t = 0; P.act.t = 0; P.roll.t = 0; P.sheatheT = 0;
+  for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
+  if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
+  markSave();
+  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'icons/potion_elixir.png?v=2.55', 'mythic');
   updateHUD(performance.now(), true);
+  return true;
+}
+function buyReviveItem() {
+  openMarket();
+  const npc = MARKET.npcs.find((n) => /Ugor/i.test(n.name)) || MARKET.npcs.find((n) => /Vaskra/i.test(n.name));
+  if (npc) openMarketShop(npc);
 }
 function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
@@ -1779,14 +2267,22 @@ function updateHUD(now = performance.now(), force = false) {
   els.xpText.textContent = `Nv ${L.lvl} · ${Math.floor(xp * 100)}%`;
   const quota = waveQuota(WAVE);
   const remaining = Math.max(0, quota - waveKilled);
+  const leftSec = Math.max(0, Math.ceil(waveTimeLeft / 60));
+  const clock = stageClock(waveTimeLeft);
+  const urgente = leftSec <= 10 && !waveEnding;
   els.hudWave.textContent = WAVE;
-  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · faltam ${remaining}`;
+  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
+  els.hudWaveSub.classList.toggle('danger', urgente);
   els.sideGold.textContent = GOLD;
   els.sideWave.textContent = WAVE;
   els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
   els.hudGold.textContent = GOLD;
   els.rightWave.textContent = WAVE;
   els.rightRemaining.textContent = remaining;
+  if (els.rightTime) {
+    els.rightTime.textContent = clock;
+    els.rightTime.classList.toggle('danger', urgente);
+  }
   els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
   els.bagBadge.classList.toggle('hidden', !BAG_NEW);
   if (actionBarChar !== CUR.id) renderActionBar(); else updateActionBar();
@@ -1803,12 +2299,24 @@ function updateHUD(now = performance.now(), force = false) {
     lastNoticeAt = now;
     let html = '';
     if (P.dead) {
-      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊ CAIU</div><div class="notice-sub">A escuridão aguarda sua próxima decisão.</div><button class="btn small primary" data-revive>RENASCER</button></div>`;
+      const reviveCount = countPotion('revive');
+      const actions = reviveCount > 0
+        ? `<button class="btn small primary" data-use-revive>USAR ÂMBAR (${reviveCount})</button><button class="btn small ghost" data-retry>TENTAR NOVAMENTE</button>`
+        : `<button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>COMPRAR ÂMBAR</button>`;
+      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">${reviveCount > 0 ? 'Use o Âmbar da Segunda Chama para voltar com 30% de vida.' : 'Sem Âmbar. Tente novamente ou compre com Ugor ou Vaskra.'}</div><div class="notice-actions">${actions}</div></div>`;
     } else if (waveEnding) {
       const total = breakLen();
       const left = Math.max(0, (total - waveWait) / (60 * SPEED));
       const pct = Math.max(0, Math.min(1, (total - waveWait) / total));
-      html = `<div class="notice-card"><div class="notice-kicker">ONDA ${WAVE} COMPLETA</div><div class="notice-title">ONDA ${WAVE + 1}</div><div class="notice-sub">${MON_FAMILIES[WAVE_THEME] ? MON_FAMILIES[WAVE_THEME].label : ''}</div><div class="notice-sub">${waveQuota(WAVE + 1)} monstros · +25% de vida</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Começa em ${Math.ceil(left)} s</div></div>`;
+      if (waveFailed) {
+        const bossIdx = bossForWave(WAVE);
+        const bossVivo = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
+        const motivo = bossVivo ? 'O chefe ainda estava vivo' : `${waveKilled} / ${waveQuota(WAVE)} abates`;
+        html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">O tempo acabou. Reinicie o estágio do zero ou escolha outro andar.</div><div class="notice-actions"><button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-stage-panel>ESCOLHER ESTÁGIO</button></div></div>`;
+      } else {
+        const next = WAVE + 1;
+        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${waveQuota(next)} abates em ${formatStageTime(waveTimeLimit(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
+      }
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
   }
@@ -1886,11 +2394,17 @@ function drawPreviews(now) {
 function bindEvents() {
   els.menuContinue.addEventListener('click', continueGame);
   els.menuPlay.addEventListener('click', newGame);
-  els.menuSelect.addEventListener('click', openSelect);
   els.menuOptions.addEventListener('click', () => openPanel('options'));
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
-  els.menuMarket.addEventListener('click', openMarket);
+  els.btnMarket.addEventListener('click', openMarket);
+  els.btnStages.addEventListener('click', () => openPanel('stages'));
+  els.btnStagesSide.addEventListener('click', () => openPanel('stages'));
+  els.stageList.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-stage]');
+    if (card) selectStage(+card.dataset.stage);
+  });
   els.menuBosses.addEventListener('click', () => openPanel('bosses'));
+  els.menuEvents.addEventListener('click', () => openPanel('events'));
   els.bossPicker.addEventListener('click', (e) => {
     const card = e.target.closest('[data-boss]');
     if (card) summonBossForTest(+card.dataset.boss);
@@ -1906,6 +2420,8 @@ function bindEvents() {
     if (act === 'potion') { marketBuyPotion(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'food') { marketBuyFood(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'material') { marketBuyMaterial(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'craft') { marketCraft(btn.dataset.marketKey); return; }
+    if (act === 'character') { marketBuyCharacter(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
   });
   const mcv = els.marketCanvas;
@@ -1931,7 +2447,6 @@ function bindEvents() {
   els.btnMenu.addEventListener('click', () => openMenu());
   els.btnCharacter.addEventListener('click', () => openCharacter(currentCi()));
   els.btnBag.addEventListener('click', () => openBag());
-  els.btnSkills.addEventListener('click', () => openSkills(currentCi()));
   els.btnSpeed.addEventListener('click', toggleSpeed);
   els.btnOpenBag.addEventListener('click', openBag);
 
@@ -1946,9 +2461,14 @@ function bindEvents() {
   });
 
   els.selectBack.addEventListener('click', selectBack);
-  els.selectStart.addEventListener('click', () => { if (TEAM.length) startRun(); });
+  els.selectStart.addEventListener('click', () => {
+    if (!TEAM.length) return;
+    if (RUN_ACTIVE && !confirm('Iniciar uma nova jornada agora? O estágio atual recomeça. Ouro, itens, níveis e personagens são mantidos.')) return;
+    startRun();
+  });
   els.selectAdd.addEventListener('click', () => {
     if (TEAM.length >= 4) return;
+    if (!charOwned(CHARS[SELECTED].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
     TEAM.push(SELECTED);
     markSave();
     renderSelect();
@@ -1958,7 +2478,9 @@ function bindEvents() {
   els.selectRoster.addEventListener('click', (e) => {
     const card = e.target.closest('[data-select]');
     if (!card) return;
-    SELECTED = +card.dataset.select;
+    const idx = +card.dataset.select;
+    if (!charOwned(CHARS[idx].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+    SELECTED = idx;
     markSave();
     renderSelect();
   });
@@ -1976,17 +2498,23 @@ function bindEvents() {
     if (!slotEl) return;
     const slot = +slotEl.dataset.teamSlot;
     if (slotEl.dataset.teamCi !== undefined) { SELECTED = +slotEl.dataset.teamCi; renderSelect(); }
-    else if (TEAM.length < 4) { TEAM.push(SELECTED); markSave(); renderSelect(); }
+    else if (TEAM.length < 4) {
+      if (!charOwned(CHARS[SELECTED].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+      TEAM.push(SELECTED); markSave(); renderSelect();
+    }
   });
 
   els.charRoster.addEventListener('click', (e) => {
     const card = e.target.closest('[data-char-roster]');
     if (!card) return;
-    SELECTED = +card.dataset.charRoster;
+    const idx = +card.dataset.charRoster;
+    if (!charOwned(CHARS[idx].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+    SELECTED = idx;
     markSave();
     renderCharacter();
   });
   els.charControl.addEventListener('click', controlSelected);
+  els.charTeam.addEventListener('click', () => openSelect());
   els.charAutoEquip.addEventListener('click', autoEquipCurrentUi);
   els.charAutoEquipAll.addEventListener('click', autoEquipAllUi);
   els.charBagGrid.addEventListener('click', (e) => { if (e.target.closest('.bag-slot[data-idx]')) openBag(); });
@@ -2084,14 +2612,16 @@ function bindEvents() {
   els.partyList.addEventListener('click', (e) => {
     const card = e.target.closest('[data-party-slot]');
     if (!card) return;
-    openCharacter(+card.dataset.partyCi);
+    openCharacter(+card.dataset.partyCi, +card.dataset.partySlot);
   });
   els.quickBag.addEventListener('click', openBag);
 
   els.skillRoster.addEventListener('click', (e) => {
     const card = e.target.closest('[data-skill-roster]');
     if (!card) return;
-    SELECTED = +card.dataset.skillRoster;
+    const idx = +card.dataset.skillRoster;
+    if (!charOwned(CHARS[idx].id)) { showToast('Herói bloqueado', 'Recrute este personagem com Vaskra, no Mercado Noturno.', 'user'); return; }
+    SELECTED = idx;
     SKILL_SELECTED = null;
     markSave();
     renderSkills();
@@ -2116,8 +2646,14 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-close]');
     if (c) closePanel();
-    const rev = e.target.closest('[data-revive]');
-    if (rev) revivePlayer();
+    const retry = e.target.closest('[data-retry]');
+    if (retry) { retryStage(); return; }
+    const rev = e.target.closest('[data-use-revive]');
+    if (rev) { useReviveItem(); return; }
+    const buy = e.target.closest('[data-death-market]');
+    if (buy) { buyReviveItem(); return; }
+    const st = e.target.closest('[data-stage-panel]');
+    if (st) openPanel('stages');
   });
 
   els.actionBar.addEventListener('click', (e) => {
@@ -2129,7 +2665,7 @@ function bindEvents() {
     }
     const kind = b.dataset.kind;
     if (kind === 'potion') useHealthPotion();
-    else if (kind === 'dash') { pressed.c = true; }
+    else if (kind === 'essence') useEssencePotion();
     else if (kind === 'base') { pressed[b.dataset.key] = true; }
     else if (kind === 'sheet') { openCharacter(currentCi()); }
     else if (kind === 'ability') { pressed[b.dataset.key] = true; }
@@ -2138,12 +2674,14 @@ function bindEvents() {
   // controles de toque
   for (const b of $$('.touch-btn')) {
     const key = b.dataset.key;
+    const essenceBtn = key === 'c';
     const down = (e) => {
       e.preventDefault();
       if (!RUN_ACTIVE || UI_PANEL) return;
-      keys[key] = true; pressed[key] = true;
       b.classList.add('pressed');
       try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      if (essenceBtn) { useEssencePotion(); return; }
+      keys[key] = true; pressed[key] = true;
     };
     const up = (e) => {
       e.preventDefault();
@@ -2173,6 +2711,7 @@ function bindEvents() {
   // atalhos
   window.addEventListener('keydown', (e) => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.repeat) return;
     if (k === 'Escape') {
       if (UI_PANEL) { e.preventDefault(); closePanel(); return; }
       if (UI_SCREEN === 'market') { e.preventDefault(); if (els.marketShop && !els.marketShop.classList.contains('hidden')) hideMarketShop(); else closeMarket(); return; }
@@ -2192,6 +2731,7 @@ function bindEvents() {
       else if (k === 'p') { e.preventDefault(); openCharacter(currentCi()); }
       else if (k === 'k') { e.preventDefault(); openSkills(currentCi()); }
       else if (k === 'q') { e.preventDefault(); useHealthPotion(); }
+      else if (k === 'c') { e.preventDefault(); useEssencePotion(); }
     }
   });
 
@@ -2324,8 +2864,12 @@ function loop(now) {
   const dt = Math.min(now - gameLast, 100);
   gameLast = now;
   const u0 = performance.now();
-  if (mode === 'game') {
-    gameAcc += dt;
+  const stageFailurePause = mode === 'game'
+    && typeof waveEnding !== 'undefined' && waveEnding
+    && typeof waveFailed !== 'undefined' && waveFailed;
+  if (mode === 'game' && !stageFailurePause) {
+    // Com a escolha de carta aberta o jogo fica parado (sem acumular tempo)
+    gameAcc += cardPickOpen() ? 0 : dt;
     let steps = 0;
     while (gameAcc >= STEP && steps < MAX_CATCHUP_STEPS) {
       for (let k = 0; k < SPEED; k++) {
@@ -2333,6 +2877,9 @@ function loop(now) {
         update(autoPilot(takeEdges()));
         updateMonsters();
         updateFight();
+        // A escolha de carta abre no fim do intervalo: pausa imediatamente,
+        // sem simular o resto deste passo.
+        if (cardPickOpen()) break;
         updateTeam();
         updateLock();
         updateFx();
@@ -2342,6 +2889,7 @@ function loop(now) {
       }
       gameAcc -= STEP;
       steps++;
+      if (cardPickOpen()) { gameAcc = 0; break; }
     }
     // Depois de um engasgo, joga fora o backlog em vez de acumular updates.
     if (gameAcc >= STEP) gameAcc = 0;

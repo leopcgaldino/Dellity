@@ -3,8 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css?v=3.00">
+<meta name="theme-color" content="#09060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Castelo Sombrio">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="ui.css?v=3.29">
+<link rel="stylesheet" href="cards.css?v=3">
+<link rel="stylesheet" href="account.css?v=2">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -17,6 +25,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 5v6c0 5-3.3 8.3-8 10.5C7.3 19.3 4 16 4 11V5l8-2.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6v8" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-potion" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-3.5 5.5A3 3 0 0 0 9 18h6a3 3 0 0 0 2.5-4.5L14 8V3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 13h7" stroke="currentColor" stroke-width="1.4"/></symbol>
   <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 9h6v2.5c0 2-1.3 3.5-3 3.5s-3-1.5-3-3.5V9Zm3 6v3" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-market" viewBox="0 0 24 24"><path d="M4 4h16l-1.5 5H5.5L4 4Zm1.5 5V20h13V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 </defs></svg>
 
@@ -27,19 +36,19 @@
 
   <header id="topbar" class="topbar hidden">
     <div class="brand">
-      <span class="skull small" aria-hidden="true"></span>
+      <span class="brand-emblem" aria-hidden="true"></span>
       <div><div class="brand-name">CASTELO SOMBRIO</div><div class="brand-sub">A NOITE DEVORA OS FRACOS</div></div>
     </div>
     <div class="top-center">
-      <div class="wave-chip"><span class="label">ONDA</span><strong id="hud-wave">1</strong></div>
-      <div class="wave-sub" id="hud-wave-sub">0 / 50</div>
+      <button class="wave-chip" id="btn-stages" type="button" title="Escolher estágio" aria-label="Escolher estágio"><span class="label">ESTÁGIO</span><strong id="hud-wave">1</strong><span class="wave-caret">▾</span></button>
+      <div class="wave-sub" id="hud-wave-sub">0 / 40 · 1:00</div>
     </div>
     <div class="top-actions">
       <div class="gold-chip"><span class="coin"></span><span id="hud-gold">0</span></div>
+      <button class="icon-btn" id="btn-market" title="Mercado" aria-label="Mercado"><svg><use href="#i-market"/></svg></button>
       <button class="icon-btn" id="btn-menu" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
       <button class="icon-btn" id="btn-character" title="Personagem (P)" aria-label="Personagem"><svg><use href="#i-user"/></svg></button>
       <button class="icon-btn" id="btn-bag" title="Bolsa (I)" aria-label="Bolsa"><svg><use href="#i-bag"/></svg><span class="badge hidden" id="bag-badge">!</span></button>
-      <button class="icon-btn" id="btn-skills" title="Habilidades (K)" aria-label="Habilidades"><svg><use href="#i-skills"/></svg></button>
     </div>
   </header>
 
@@ -49,9 +58,9 @@
       <div id="party-list" class="party-list"></div>
       <div class="side-box">
         <div class="box-title">Santuário</div>
-        <p class="lore">“O castelo nunca dorme. Cada onda traz algo faminto.”</p>
+        <p class="lore">“O castelo nunca dorme. Cada estágio traz algo faminto.”</p>
         <div class="mini-stat"><span>Ouro</span><b id="side-gold">0</b></div>
-        <div class="mini-stat"><span>Onda</span><b id="side-wave">1</b></div>
+        <div class="mini-stat"><span>Estágio</span><b id="side-wave">1</b></div>
         <div class="mini-stat"><span>Inimigos</span><b id="side-enemies">0</b></div>
       </div>
     </aside>
@@ -62,10 +71,25 @@
         <div class="stage-vignette"></div>
         <div class="stage-top-overlay">
           <div id="boss-bars" class="boss-bars"></div>
+          <div id="event-alert" class="event-alert hidden" aria-live="polite">
+            <span class="event-alert-kicker">PRÓXIMO EVENTO</span>
+            <span class="event-alert-main"><b id="event-alert-name">PÉ GIGANTE</b><span id="event-alert-time">20s</span></span>
+            <span class="event-alert-sub" id="event-alert-sub">Dano moderado</span>
+          </div>
           <button class="stage-speed-btn" id="btn-speed" type="button" aria-label="Velocidade da batalha" title="Ativar velocidade 2x">2x</button>
         </div>
         <div class="stage-notice" id="stage-notice"></div>
+        <div class="skill-banner hidden" id="skill-banner" aria-live="polite"></div>
       </div>
+
+      <div class="side-log">
+      <section id="status-chat" class="status-chat" aria-label="Status">
+        <div class="status-chat-head">
+          <span class="status-chat-title">STATUS</span>
+          <span id="status-chat-count" class="status-chat-count">0</span>
+        </div>
+        <div id="status-chat-list" class="status-chat-list"></div>
+      </section>
 
       <section id="loot-chat" class="loot-chat" aria-label="Registro de drops">
         <div class="loot-chat-head">
@@ -77,6 +101,7 @@
           <div id="loot-chat-detail" class="loot-chat-detail hidden"></div>
         </div>
       </section>
+      </div>
 
       <div class="hud-bar">
         <div class="globe-wrap life">
@@ -86,7 +111,7 @@
         <div class="action-bar-wrap">
           <div class="xp-line"><i id="xp-fill"></i><span id="xp-text">Nv 0</span></div>
           <div class="action-bar" id="action-bar"></div>
-          <div class="action-hints"><span><kbd>Z</kbd> ataque</span><span><kbd>C</kbd> dash</span><span><kbd>X</kbd> bloquear</span><span><kbd>Espaço</kbd> pular</span><span><kbd>Q</kbd> poção</span><span><kbd>A–H</kbd> habilidades</span></div>
+          <div class="action-hints"><span><kbd>Z</kbd> ataque</span><span><kbd>C</kbd> essência</span><span><kbd>X</kbd> bloquear</span><span><kbd>Espaço</kbd> pular</span><span><kbd>Q</kbd> poção</span><span><kbd>A–H</kbd> habilidades</span></div>
         </div>
         <div class="globe-wrap essence">
           <div class="globe ess"><div class="globe-liquid" id="essence-liquid"></div><div class="globe-shine"></div><div class="globe-frame"></div></div>
@@ -98,10 +123,12 @@
     <aside class="side-panel side-right">
       <div class="panel-heading">Crônica</div>
       <div class="side-box wave-box">
-        <div class="box-title">Onda <span id="right-wave">1</span></div>
-        <div class="big-count" id="right-remaining">50</div>
-        <div class="muted">inimigos restantes</div>
+        <div class="box-title">Estágio <span id="right-wave">1</span></div>
+        <div class="big-count" id="right-remaining">40</div>
+        <div class="muted">abates restantes</div>
         <div class="wave-progress"><i id="wave-progress-fill"></i></div>
+        <div class="wave-time"><span>TEMPO</span><b id="right-time">1:00</b></div>
+        <button class="btn small ghost" id="btn-stages-side">ESCOLHER ESTÁGIO</button>
       </div>
       <div class="side-box quick-bag-box">
         <div class="box-title">Bolsa Rápida</div>
@@ -120,13 +147,20 @@
       <button class="touch-btn" data-key="x" aria-label="Bloquear">DEF</button>
       <button class="touch-btn" data-key=" " aria-label="Pular">PULO</button>
       <button class="touch-btn big" data-key="z" aria-label="Atacar">ATK</button>
-      <button class="touch-btn" data-key="c" aria-label="Dash">DASH</button>
+      <button class="touch-btn" data-key="c" aria-label="Elixir de Essência">ESS</button>
     </div>
   </div>
 
   <!-- MENU PRINCIPAL -->
   <section id="screen-menu" class="screen menu-screen">
     <div class="menu-bg"></div>
+    <button id="account-chip" class="account-chip" type="button" aria-haspopup="dialog" aria-controls="account-sheet">
+      <span class="account-chip-avatar" id="account-chip-avatar" aria-hidden="true"></span>
+      <span class="account-chip-copy">
+        <b id="account-chip-name">CONVIDADO</b>
+        <small id="account-chip-status">ENTRAR COM GOOGLE</small>
+      </span>
+    </button>
     <div class="menu-frame">
       <div class="menu-title-wrap">
         <div class="menu-title">CASTELO<br><span>SOMBRIO</span></div>
@@ -135,13 +169,12 @@
       <div class="menu-buttons">
         <button class="btn primary big" id="menu-continue">CONTINUAR</button>
         <button class="btn primary big" id="menu-play">NOVO JOGO</button>
-        <button class="btn big" id="menu-select">PERSONAGENS</button>
-        <button class="btn big" id="menu-market">MERCADO</button>
         <button class="btn big" id="menu-bosses">TESTAR BOSSES</button>
+        <button class="btn big" id="menu-events">TESTAR EVENTOS</button>
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v2.99 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.48 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -156,7 +189,7 @@
         </div>
         <div class="market-top-right">
           <div class="gold-chip market-gold"><span class="coin"></span><span id="market-gold">0</span></div>
-          <button class="close-btn market-back" id="market-back" aria-label="Voltar ao menu" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+          <button class="close-btn market-back" id="market-back" aria-label="Voltar" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
         </div>
       </div>
       <div class="market-hint" id="market-hint">Clique em um mercador para ver a loja</div>
@@ -240,6 +273,7 @@
           <div class="char-lore" id="char-lore"></div>
           <div class="bag-actions">
             <button class="btn small primary" id="char-control">CONTROLAR</button>
+            <button class="btn small ghost" id="char-team">EQUIPE</button>
           </div>
         </div>
         <div class="char-right">
@@ -247,7 +281,7 @@
             <div class="box-title">Bolsa Compartilhada</div>
             <div class="bag-actions char-bag-actions">
               <button class="btn small primary" id="char-auto-equip" title="Equipa automaticamente os melhores itens da bolsa neste personagem">AUTO-EQUIPAR</button>
-              <button class="btn small" id="char-auto-equip-all" title="Equipa os melhores itens da bolsa em todos os personagens">AUTO-EQUIPAR TODOS</button>
+              <button class="btn small" id="char-auto-equip-all" title="Equipa os melhores itens da bolsa nos personagens da equipe">AUTO-EQUIPAR TODOS</button>
             </div>
             <div id="char-bag-grid" class="bag-grid mini"></div>
           </div>
@@ -267,7 +301,7 @@
           <button class="panel-tab" data-bag-tab="skills">HABILIDADES</button>
           <button class="panel-tab active" data-bag-tab="bag">BOLSA</button>
         </div>
-        <div class="bag-capacity" id="bag-cap">0 / 48</div>
+        <div class="bag-capacity" id="bag-cap">0 itens</div>
         <button class="close-btn" data-close="bag" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
       <div class="bag-toolbar">
@@ -318,6 +352,25 @@
     </div>
   </section>
 
+  <!-- ESTÁGIOS -->
+  <section id="panel-stages" class="panel-screen hidden">
+    <div class="panel-window stage-window">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="panel-bar stages-bar">
+        <div><div class="panel-title">Estágios</div><div class="panel-sub">Volte até 3 estágios anteriores</div></div>
+        <button class="close-btn" data-close="stages" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+      </div>
+      <div class="stage-panel-body">
+        <div class="stage-panel-hero">
+          <div class="stage-panel-kicker">SEU RECORDE</div>
+          <div class="stage-panel-record" id="stage-record">ESTÁGIO 1</div>
+          <p class="stage-panel-note" id="stage-note">Conclua o estágio mais alto para liberar o próximo.</p>
+        </div>
+        <div class="stage-list" id="stage-list"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- OPÇÕES -->
   <section id="modal-options" class="modal-screen hidden">
     <div class="modal-window">
@@ -336,6 +389,7 @@
       <div class="credits-line"><span>Crimson Hood Assassin e Orc Warmaster</span><b>elie automata</b></div>
       <div class="credits-line"><span>Combat Walker e Recon Drone</span><b>elie automata</b></div>
       <div class="credits-line"><span>Monstros da Floresta (7)</span><b>Free Forest Monster Pack · elie automata</b></div>
+      <div class="credits-line"><span>Monstros da Cripta e Caverna (7)</span><b>Free Crypt &amp; Cavern Monster Pack · elie automata</b></div>
       <div class="credits-line"><span>Inquisidor, Magister, Hierofante e Guardião</span><b>elie automata</b></div>
       <div class="credits-line"><span>Ironclad Inquisitor — Malachar (COMPLETE FREE)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Lightning Academy Magister — Orin (pacote completo + VFX)</span><b>elie automata</b></div>
@@ -350,7 +404,6 @@
       <div class="credits-line"><span>Elven Bow Scout — Lirael, a Arqueira Élfica</span><b>elie automata · Verdant Wilds Pack</b></div>
       <div class="credits-line"><span>Efeitos de cenário (PVFX Foundry)</span><b>VFX from PVFX Foundry by Studio Deimos · CC0</b></div>
       <div class="credits-line"><span>VFX extras — Huntress, Magister, Drone, Crimson e Hierofante</span><b>Elie Studio · Free VFX Gift Collection</b></div>
-      <div class="credits-line"><span>Caranguejo Obsidiano — 5 variações de cor</span><b>Obsidian Crab · All Colors · pacote free</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>General Sangrento (BOSS V)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
       <div class="credits-line"><span>Bebê Monstruoso (BOSS VI)</span><b>arte fornecida pelo usuário</b></div>
@@ -365,9 +418,11 @@
       <div class="credits-line"><span>Cenário Vila do Corvo</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Cenário Mercado Noturno</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Mercado Noturno (NPCs)</span><b>Demonic Gothic Seraph &amp; Northern Pack Goat · elie automata</b></div>
+      <div class="credits-line"><span>Mercadores — Orc Boar Caravan Alchemist e Bloodstone Demon Trader</span><b>elie automata</b></div>
       <div class="credits-line"><span>Caravana do Deserto (NPC e guild)</span><b>Camel Caravan Master · elie automata · guild fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Interface gótica</span><b>arte original do projeto</b></div>
       <div class="credits-line"><span>Ícones de itens</span><b>Raven Fantasy Icons · Clockwork Raven Studios</b></div>
+      <div class="credits-line"><span>Ícone do projeto (castelo e caveira)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Armas (ícones)</span><b>Fantasy Weapons Pack 1 · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Habilidades (ícones)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Poções e materiais</span><b>PixelPotions · Paint Pixel Icons · Craftpix</b></div>
@@ -386,6 +441,17 @@
       <div class="modal-actions">
         <button class="btn small ghost" id="boss-clear">LIMPAR ARENA</button>
         <button class="btn" data-close="bosses">FECHAR</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="modal-events" class="modal-screen hidden">
+    <div class="modal-window">
+      <h2>TESTAR EVENTOS</h2>
+      <p>Escolha o evento que acontece a cada 30 segundos. Em “CICLO NORMAL”, os eventos ativos se alternam.</p>
+      <div id="event-test-list" class="event-test-list"></div>
+      <div class="modal-actions">
+        <button class="btn" data-close="events">FECHAR</button>
       </div>
     </div>
   </section>
@@ -828,6 +894,51 @@ function ensureHeroAssets(c, decode) {
   ensureImageSrc(c.img, c.src, decode);
   if (c.sul) { const im = sulImg(c.sul); if (decode) queueDecode(im); }
 }
+
+// ===== Cinco classes clássicas de RPG =====
+// A classe define o papel de combate. As habilidades continuam únicas por herói,
+// mas cada kit agora segue o arquétipo da classe.
+const CLASS_DEFS = {
+  dano:       { label: 'DANO',       role: 'Dano concentrado, execução e mobilidade' },
+  tanque:     { label: 'TANQUE',     role: 'AGRO por 5s, mitigação e controle' },
+  guerreiro:  { label: 'GUERREIRO',  role: 'Ataque e defesa equilibrados' },
+  mago:       { label: 'MAGO',       role: 'Dano massivo em área' },
+  curandeiro: { label: 'CURANDEIRO', role: 'Cura, regeneração e suporte' }
+};
+const CHAR_CLASS_BY_ID = {
+  crimson: 'dano',
+  huntress: 'dano',
+  cyber: 'dano',
+  santuario: 'curandeiro',
+  orc: 'guerreiro',
+  inquisidor: 'tanque',
+  magister: 'mago',
+  hierofante: 'mago',
+  guardiao: 'curandeiro',
+  necromante: 'mago',
+  samurai: 'dano',
+  relampago: 'dano',
+  sombrio: 'dano',
+  walker: 'tanque',
+  drone: 'guerreiro',
+  glacierbreaker: 'guerreiro',
+  silverstorm: 'tanque',
+  chieftain: 'guerreiro',
+  elvenbow: 'dano'
+};
+const TANK_ROLE_TEXT = {
+  inquisidor: 'Tanque: AGRO por 5s, proteção da equipe e punição em área',
+  walker: 'Tanque: AGRO por 5s, blindagem reativa e impacto sísmico',
+  silverstorm: 'Tanque: AGRO por 5s, cidadela de gelo e defesa da equipe'
+};
+for (const c of CHARS) {
+  const key = CHAR_CLASS_BY_ID[c.id];
+  if (!key) continue;
+  c.classKey = key;
+  c.classe = CLASS_DEFS[key].label;
+  c.classRole = CLASS_DEFS[key].role;
+  if (TANK_ROLE_TEXT[c.id]) c.papel = TANK_ROLE_TEXT[c.id];
+}
 function ensureSheet(sh) {
   if (!sh || !sh.imgs) return;
   for (const k in sh.imgs) ensureLoaded(sh.imgs[k]);
@@ -1020,7 +1131,7 @@ let menuSel = 0;
 
 // ===== Equipe: até 4 personagens, podendo repetir o mesmo personagem =====
 const TEAM_MAX = 4;
-let TEAM = [4, 0, 1, 2];      // índices de CHARS na ordem das vagas (Orc, Crimson, Lyra, Nova)
+let TEAM = [0, 1, 15, 3];      // índices de CHARS na ordem das vagas (Crimson, Lyra, Kaldr, Aurelia)
 let PLAYER_SLOT = 0;       // vaga controlada pelo jogador
 let teamSel = 0;           // personagem em foco na aba EQUIPE
 let teamSlotSel = 0;       // vaga em foco quando o modo é remover
@@ -1043,12 +1154,12 @@ window.addEventListener('keydown', (e) => {
   if (k === '0') MONSTERS = [];                                      // 0: remove todos
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
   if (k === '.' || k === '@') spawnBoss(1);                          // . ou Shift+2: invoca o BOSS II
-  if (k === "'" || k === '"') spawnBoss(2);                          // ': invoca o BOSS III (Caranguejo)
-  if (k === '/' || k === '?') spawnBoss(3);                          // /: invoca o BOSS IV (Serafim)
-  if (k === ';' || k === ':') spawnBoss(4);                          // ;: invoca o BOSS V (General)
-  if (k === '\\') spawnBoss(5);
-  if (k === '=') spawnBoss(6);                                      // =: invoca o BOSS VII (ogro de guerra)
-  if (k === '-') spawnBoss(7);                                      // -: invoca o BOSS VIII (samurai caído)                                      // \: invoca o BOSS VI (Bebê)
+  if (k === '/' || k === '?') spawnBoss(2);                          // /: invoca o BOSS IV (Serafim)
+  if (k === ';' || k === ':') spawnBoss(3);                          // ;: invoca o BOSS V (General)
+  if (k === '\\') spawnBoss(4);                                      // \: invoca o BOSS VI (Bebê)
+  if (k === '=') spawnBoss(5);                                      // =: invoca o BOSS VII (ogro de guerra)
+  if (k === '-') spawnBoss(6);                                      // -: invoca o BOSS VIII (samurai caído)
+  if (k === '`') spawnBoss(8);                                      // `: invoca a Sentinela de Obsidiana (teste)
   if (k === '[' || k === ']') {   // debug: alterna a família da onda
     const fams = Object.keys(MON_FAMILIES);
     const i = fams.indexOf(WAVE_THEME);
@@ -1072,7 +1183,7 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }
 
 function takeEdges() {
   const e = {
-    space: !!pressed[' '], z: !!pressed.z, c: !!pressed.c,
+    space: !!pressed[' '], z: !!pressed.z,
     a: !!pressed.a, s: !!pressed.s, d: !!pressed.d, f: !!pressed.f, g: !!pressed.g, h: !!pressed.h, j: !!pressed.j
   };
   for (const k in pressed) delete pressed[k];
@@ -1417,47 +1528,23 @@ function buildArtScene(baseSrc, overSrc, opts = {}) {
   const b = document.createElement('canvas');
   b.width = W * PX; b.height = (H + SKY_EXTRA) * PX;
   const g = b.getContext('2d');
-  const worldH = H * PX;
   const toCanvas = (wy) => (wy - SCENE_TOP) * PX;   // mundo -> canvas (SCENE_TOP = topo da cena)
   const ground = opts.ground === undefined ? 0.85 : opts.ground;
-  const imgTop = toCanvas(GROUND - ground * H);      // canvas y do topo da arte
-  const imgBottom = imgTop + worldH;
+  // Estica a arte até o topo da moldura, mantendo a linha do chão em GROUND.
+  // Isso elimina o céu espelhado/borrado atrás do botão de velocidade.
+  const artHeight = ((GROUND - SCENE_TOP) / Math.max(0.05, ground)) * PX;
   const base = new Image();
   const over = overSrc ? new Image() : null;
   let loaded = 0;
   const need = over ? 2 : 1;
   const paint = () => {
     if (++loaded < need) return;
-    // Compõe base + camada de sprites uma única vez, na resolução do canvas.
-    const world = document.createElement('canvas');
-    world.width = b.width; world.height = worldH;
-    const wg = world.getContext('2d');
-    wg.imageSmoothingEnabled = opts.smooth !== false;
-    wg.imageSmoothingQuality = 'high';
-    wg.drawImage(base, 0, 0, world.width, world.height);
-    if (over) wg.drawImage(over, 0, 0, world.width, world.height);
-
     g.clearRect(0, 0, b.width, b.height);
     g.imageSmoothingEnabled = opts.smooth !== false;
     g.imageSmoothingQuality = 'high';
-    g.drawImage(world, 0, imgTop, b.width, worldH);
+    g.drawImage(base, 0, 0, b.width, artHeight);
+    if (over) g.drawImage(over, 0, 0, b.width, artHeight);
 
-    // Céu: espelha o topo da arte para preencher a moldura acima.
-    if (imgTop > 0) {
-      const srcH = Math.max(4, Math.round(world.height * 0.22));
-      g.save();
-      g.translate(0, imgTop);
-      g.scale(1, -1);
-      g.filter = 'blur(14px)';   // desmancha formas reconhecíveis (cabeça invertida etc.)
-      g.drawImage(world, 0, 0, world.width, srcH, 0, 0, b.width, imgTop);
-      g.restore();
-      const grd = g.createLinearGradient(0, 0, 0, imgTop);
-      grd.addColorStop(0, 'rgba(3,2,8,0.95)');
-      grd.addColorStop(0.55, 'rgba(3,2,8,0.55)');
-      grd.addColorStop(1, 'rgba(3,2,8,0)');
-      g.fillStyle = grd;
-      g.fillRect(0, 0, b.width, imgTop);
-    }
     // Piso da faixa dos pés: cobre o que a arte tiver abaixo dela e dá chão a todos.
     // Sobe 4 unidades acima da linha dos pés para a beirada aparecer atrás do personagem.
     const floorTop = toCanvas(GROUND) - 8;
@@ -1477,42 +1564,70 @@ const SCENE_CACHE = {};
 const SCENE_CACHE_MAX = 2;
 // decor: desenha casas/cabra/Serafim · torches: tochas do castelo
 const SCENES = {
-  castle: { label: 'Castelo Sombrio', bgCanvas: BG_CANVAS, decor: true, torches: true },
   eyes: {
     label: 'Olhos na Névoa',
-    // As 4 fotos enviadas: três iguais (olhos abertos) e uma sem os olhos.
-    // O cenário cruza as duas imagens num piscar curto a cada ~4,6 s.
-    blink: { open: 'scenes/eyes_open.png', closed: 'scenes/eyes_closed.png', period: 4600, duration: 240 },
-    ground: 0.86, floor: 'stone', thumb: 'scenes/eyes_open.png'
+    // Sequência widescreen dos olhos na tempestade: nuvem, veios vermelhos,
+    // relâmpagos em lados alternados e a grande descarga central.
+    anim: {
+      fade: 480, loopFade: 1100,
+      frames: [
+        { src: 'scenes/eyes_storm_0.jpg', ms: 2200 },
+        { src: 'scenes/eyes_storm_1.jpg', ms: 1000 },
+        { src: 'scenes/eyes_storm_2.jpg', ms: 1300 },
+        { src: 'scenes/eyes_storm_3.jpg', ms: 900 },
+        { src: 'scenes/eyes_storm_4.jpg', ms: 1200 },
+        { src: 'scenes/eyes_storm_5.jpg', ms: 800 },
+        { src: 'scenes/eyes_storm_6.jpg', ms: 1500 },
+        { src: 'scenes/eyes_storm_7.jpg', ms: 900 },
+        { src: 'scenes/eyes_storm_8.jpg', ms: 1200 },
+        { src: 'scenes/eyes_storm_9.jpg', ms: 2500 }
+      ]
+    },
+    ground: 0.86, floor: 'stone', thumb: 'scenes/eyes_storm_0.jpg'
   },
   ghost: {
     label: 'Pântano dos Espíritos',
-    // Só os três primeiros quadros, em ping-pong (0→1→2→1→0): fantasmas à deriva,
-    // sem o vórtice e a explosão, que puxavam demais a atenção.
+    // Nova sequência da floresta dos espíritos: o vórtice cresce, gira,
+    // explode em partículas e recua até o quadro inicial.
     anim: {
-      fade: 480, loopFade: 700,
+      fade: 620, loopFade: 1000,
       frames: [
-        { src: 'scenes/ghost_0.jpg', ms: 3000 },
-        { src: 'scenes/ghost_1.jpg', ms: 1600 },
-        { src: 'scenes/ghost_2.jpg', ms: 1600 },
-        { src: 'scenes/ghost_1.jpg', ms: 1600 }
+        { src: 'scenes/ghost_forest_0.jpg', ms: 2000 },
+        { src: 'scenes/ghost_forest_1.jpg', ms: 1000 },
+        { src: 'scenes/ghost_forest_2.jpg', ms: 1100 },
+        { src: 'scenes/ghost_forest_3.jpg', ms: 1100 },
+        { src: 'scenes/ghost_forest_4.jpg', ms: 1200 },
+        { src: 'scenes/ghost_forest_5.jpg', ms: 1200 },
+        { src: 'scenes/ghost_forest_6.jpg', ms: 1100 },
+        { src: 'scenes/ghost_forest_7.jpg', ms: 1200 },
+        { src: 'scenes/ghost_forest_8.jpg', ms: 800 },
+        { src: 'scenes/ghost_forest_9.jpg', ms: 2200 }
       ]
     },
-    ground: 0.88, floor: 'moss', thumb: 'scenes/ghost_0.jpg'
+    ground: 0.88, floor: 'moss', thumb: 'scenes/ghost_forest_0.jpg'
   },
   village: {
     label: 'Vila do Corvo',
-    // O espectro sobre a taverna: calmo, ruge, abre a boca e encara com olhos vermelhos.
+    // Sequência nova do espectro: base calma, névoa, olhos vermelhos, morcegos,
+    // luzes intensas, piscadas e o sorriso/luzes finais. O quadro 08 original
+    // ficou de fora por desalinhar a composição da vila.
     anim: {
-      fade: 520, loopFade: 900,
+      fade: 620, loopFade: 1200,
       frames: [
-        { src: 'scenes/village_0.jpg', ms: 2600 },
-        { src: 'scenes/village_1.jpg', ms: 650 },
-        { src: 'scenes/village_2.jpg', ms: 650 },
-        { src: 'scenes/village_3.jpg', ms: 2200 }
+        { src: 'scenes/village_ghost_0.jpg', ms: 2600 },
+        { src: 'scenes/village_ghost_1.jpg', ms: 1400 },
+        { src: 'scenes/village_ghost_2.jpg', ms: 1600 },
+        { src: 'scenes/village_ghost_3.jpg', ms: 1400 },
+        { src: 'scenes/village_ghost_4.jpg', ms: 1400 },
+        { src: 'scenes/village_ghost_5.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_6.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_7.jpg', ms: 2200 },
+        { src: 'scenes/village_ghost_8.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_9.jpg', ms: 700 },
+        { src: 'scenes/village_ghost_10.jpg', ms: 2400 }
       ]
     },
-    ground: 0.92, floor: 'stone', thumb: 'scenes/village_0.jpg'
+    ground: 0.92, floor: 'stone', thumb: 'scenes/village_ghost_0.jpg'
   }
 };
 function artScene(id) {
@@ -1547,7 +1662,7 @@ function blendCanvas(a, b, alpha) {
   g.globalAlpha = 1;
   return BLEND_CV;
 }
-let SCENE = 'castle';
+let SCENE = 'eyes';
 function sceneBg() {
   const s = SCENES[SCENE];
   if (!s) return BG_CANVAS;
@@ -1673,8 +1788,8 @@ function hitObelisk(m) {
 // Duas poses da arte (mão aberta / mão esticada). Entra pela borda, fica um tempo
 // trocando de quadro e recolhe. É puramente decorativa.
 const SKULL_FRAMES = [new Image(), new Image()];
-SKULL_FRAMES[0].src = 'skull/peek_a.png'; noteAsset('skull/peek_a.png');
-SKULL_FRAMES[1].src = 'skull/peek_b.png'; noteAsset('skull/peek_b.png');
+SKULL_FRAMES[0].src = 'skull/peek_a.png?v=3.26'; noteAsset('skull/peek_a.png');
+SKULL_FRAMES[1].src = 'skull/peek_b.png?v=3.26'; noteAsset('skull/peek_b.png');
 const PEEK = { phase: 'wait', timer: 420, side: 1, t: 0, emerged: 0, frame: 0 };
 function updatePeekSkull() {
   const p = PEEK;
@@ -1896,14 +2011,14 @@ const NPC_FALAS = [
   'Lutem. Eu observo.',
   'Esse cheiro de sangue me é familiar.',
   'Não confiem no silêncio.',
-  'A próxima onda vem faminta.',
+  'O próximo estágio vem faminto.',
   'As asas me trouxeram até aqui.',
   'Vocês estão indo bem… por enquanto.',
   'Que a noite os proteja.',
   'Algo se move nas sombras.'
 ];
 function npcSay(txt) {
-  NPC.fala = txt;
+  NPC.fala = typeof window.tr === 'function' ? window.tr(txt) : txt;
   NPC.falaT = 240;                      // 4 s no ar
   NPC.espera = Math.max(NPC.espera, 240);
 }
@@ -2046,11 +2161,32 @@ function initPool() {
   TEAM_HP = TEAM_HP_MAX;
   TEAM_ESS_MAX = 100 * allFighters().length;
   TEAM_ESS = TEAM_ESS_MAX;
+  clearCombatFx();
+  syncPool();
+}
+function clearCombatFx() {
   clearVoidSummons();
   clearSamuraiFx();
   clearHazards();
+  clearSpikes();
+  ACID = [];
+  FLAMES = [];
+  BOLTS = [];
+  MPROJ = [];
+  RAIN_DROPS = [];
+  BLOOD_DROPS = [];
+  BLOOD_ARCS = [];
+  BLOOD_WAVES = [];
+  SHOCKS = [];
+  BOSS_AOE_FX = [];
+  if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
+  DMG_POPS = [];
+  THUNDER = 0;
+  SHAKE = 0;
+  TEST_ARENA = false;
   resetDragonEvent();
-  syncPool();
+  resetStomp();
+  resetCombatEvents();
 }
 function damagePool(amount) {
   if (!(amount > 0) || TEAM_HP <= 0) return 0;
@@ -2137,23 +2273,23 @@ const ABIL = {
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
     { key: 'a', tag: 'inq_judge', nome: 'Julgamento de Ferro', sub: 'julgamento', info: '2d8 · atordoa 0,7s', dur: 48, cd: 130, cost: 24, box: [-12, -48, 74, -4], from: 0.35, to: 0.78, dice: [2, 8], stun: 42, icon: 'icons/abilities/cleric_8.png', eff: { who: 'self', def: 0.8, ticks: 300, label: 'DEFESA +20%' } },
-    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano', dur: 58, cd: 220, cost: 30, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 's', tag: 'inq_sanct', nome: 'Santuário de Ferro', sub: 'santuário', info: 'equipe -45% dano · AGRO 5s', dur: 58, cd: 900, cost: 30, taunt: 300, box: [-18, -52, 54, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, ticks: 480, label: 'AGRO · DEFESA +45%' } },
     { key: 'd', tag: 'inq_zeal', nome: 'Bênção do Zelote', sub: 'bênção', info: 'equipe +25% dano · +20 essência', dur: 60, cd: 250, cost: 36, box: [-14, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_4.png', eff: { who: 'team', dmg: 1.25, ticks: 420, essence: 20, label: 'EQUIPE DANO +25%' } },
     { key: 'f', tag: 'inq_smite', nome: 'Martelo da Fé', sub: 'martelo', info: '3d6 · atordoa 1s', dur: 42, cd: 160, cost: 42, box: [0, -46, 40, -6], from: 0.2, to: 0.8, dice: [3, 6], melee: true, stun: 60, icon: 'icons/abilities/cleric_1.png', eff: { who: 'self', dmg: 1.35, ticks: 300, label: 'DANO +35%' } }
   ],
   // Magister: dano elétrico, atordoamento e suporte de recarga para o grupo.
   magister: [
-    { key: 'a', tag: 'mag_discharge', nome: 'Descarga do Bastão', sub: 'descarga', info: '2d8 · atordoa 0,4s', dur: 50, cd: 110, cost: 20, box: [-8, -48, 82, -4], from: 0.35, to: 0.8, dice: [2, 8], stun: 26, icon: 'icons/abilities/mage_2.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 'a', tag: 'mag_discharge', nome: 'Descarga do Bastão', sub: 'descarga', info: '3d8 em área · atordoa 0,4s', dur: 50, cd: 110, cost: 20, box: [-12, -50, 88, -4], from: 0.35, to: 0.8, dice: [3, 8], stun: 26, icon: 'icons/abilities/mage_2.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
     { key: 's', tag: 'mag_relay', nome: 'Relé Temporal', sub: 'relé', info: 'equipe -2s recarga · +20 essência', dur: 50, cd: 170, cost: 28, box: [-6, -46, 64, -4], from: 0.35, to: 0.75, dice: [2, 6], icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', cdCut: 120, essence: 20, label: 'EQUIPE RECARGA -2s' } },
     { key: 'd', tag: 'mag_storm', nome: 'Manto de Tempestade', sub: 'manto', info: 'equipe -30% dano · +25% agi', dur: 52, cd: 200, cost: 32, box: [-12, -50, 52, -2], from: 0.35, to: 0.78, dice: [1, 6], icon: 'icons/abilities/mage_3.png', eff: { who: 'team', def: 0.7, agi: 1.25, ticks: 420, label: 'EQUIPE DEFESA +30%' } },
-    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '3d10 · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-30, -56, 96, -2], from: 0.4, to: 0.86, dice: [3, 10], stun: 60, icon: 'icons/abilities2/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
+    { key: 'f', tag: 'mag_theorem', nome: 'Teorema da Ressonância', sub: 'teorema', info: '4d10 em área · atordoa 1s · equipe +25% dano', dur: 72, cd: 300, cost: 52, box: [-36, -58, 104, -2], from: 0.4, to: 0.86, dice: [4, 10], stun: 60, icon: 'icons/abilities2/mage_7.png', eff: { who: 'team', dmg: 1.25, ticks: 480, label: 'EQUIPE DANO +25%' } }
   ],
   // Hierofante: dreno, controle e essência para a equipe.
   hierofante: [
     { key: 'a', tag: 'hie_bolt', nome: 'Dardo Abissal', sub: 'dardo', info: '2d6 · +15 essência', dur: 48, cd: 105, cost: 18, box: [0, -44, 78, -6], from: 0.3, to: 0.8, dice: [2, 6], icon: 'icons/abilities/necromancer_1.png', eff: { who: 'self', dmg: 1.15, ticks: 300, essence: 15, label: 'DANO +15%' } },
-    { key: 's', tag: 'hie_triad', nome: 'Tríade Umbral', sub: 'tríade', info: '3d6 · atordoa 0,5s', dur: 52, cd: 145, cost: 26, box: [-14, -48, 66, -2], from: 0.3, to: 0.8, dice: [3, 6], stun: 30, icon: 'icons/abilities/necromancer_3.png', eff: { who: 'self', dmg: 1.1, ticks: 240, label: 'DANO +10%' } },
+    { key: 's', tag: 'hie_triad', nome: 'Tríade Umbral', sub: 'tríade', info: '3d8 em área · atordoa 0,5s', dur: 52, cd: 145, cost: 26, box: [-26, -54, 88, -2], from: 0.3, to: 0.8, dice: [3, 8], stun: 30, icon: 'icons/abilities/necromancer_3.png', eff: { who: 'self', dmg: 1.1, ticks: 240, label: 'DANO +10%' } },
     { key: 'd', tag: 'hie_gate', nome: 'Portal do Vazio', sub: 'portal', info: 'equipe +35 essência · +30% agi', dur: 52, cd: 210, cost: 30, box: [-22, -50, 58, -2], from: 0.35, to: 0.75, dice: [1, 8], icon: 'icons/abilities/necromancer_7.png', eff: { who: 'team', agi: 1.3, ticks: 360, essence: 35, label: 'EQUIPE ESSÊNCIA +35' } },
-    { key: 'f', tag: 'hie_rev', nome: 'Revelação Proibida', sub: 'revelação', info: '4d8 · atordoa 1,2s · equipe +30% dano', dur: 78, cd: 320, cost: 55, box: [-40, -58, 104, -2], from: 0.4, to: 0.86, dice: [4, 8], stun: 72, icon: 'icons/abilities/necromancer_2.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
+    { key: 'f', tag: 'hie_rev', nome: 'Revelação Proibida', sub: 'revelação', info: '4d10 em área · atordoa 1,2s · equipe +30% dano', dur: 78, cd: 320, cost: 55, box: [-46, -60, 112, -2], from: 0.4, to: 0.86, dice: [4, 10], stun: 72, icon: 'icons/abilities/necromancer_2.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
   ],
   // Guardião: cura, barreira e bênção. O suporte mais direto do elenco.
   guardiao: [
@@ -2198,7 +2334,7 @@ const ABIL = {
     { key: 'a', tag: 'slam', nome: 'Pisão Hidráulico', sub: 'pisão', info: '2d8 · atordoa 0,6s', dur: 48, cd: 90, box: [4, -40, 52, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 36, icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', def: 0.85, ticks: 300, label: 'DEFESA +15%' } },
     { key: 's', tag: 'reactor', nome: 'Sobrecarga do Reator', sub: 'reator', info: '1d10 · equipe +20% dano', dur: 50, cd: 160, box: [-12, -50, 50, -2], from: 0.3, to: 0.8, dice: [1, 10], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.2, ticks: 420, label: 'EQUIPE DANO +20%' } },
     { key: 'd', tag: 'quake', nome: 'Impacto Sísmico', sub: 'sísmico', info: '3d8 · atordoa 0,9s', dur: 54, cd: 150, box: [-8, -46, 64, -2], from: 0.3, to: 0.82, dice: [3, 8], stun: 54, icon: 'icons/abilities/warrior_5.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 300, label: 'DANO +30%' } },
-    { key: 'f', tag: 'armor', nome: 'Blindagem Reativa', sub: 'blindagem', info: '1d6 · equipe -20% dano', dur: 58, cd: 210, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'EQUIPE DEFESA +20%' } }
+    { key: 'f', tag: 'armor', nome: 'Blindagem Reativa', sub: 'blindagem', info: 'equipe -20% dano · AGRO 5s', dur: 58, cd: 900, taunt: 300, box: [-20, -52, 54, -2], from: 0.3, to: 0.8, dice: [1, 6], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.8, ticks: 480, label: 'AGRO · DEFESA +20%' } }
   ],
   // Recon Drone: pulso óptico, sensores, rajada ancorada e domínio de vigilância.
   drone: [
@@ -2223,7 +2359,7 @@ const ABIL = {
     { key: 'a', tag: 'sf_icespear', nome: 'Lança de Gelo', sub: 'lança', info: '2d8 · estocada perfurante', dur: 56, cd: 90, cost: 20, box: [8, -50, 82, -6], from: 0.25, to: 0.8, dice: [2, 8], fx: 'sf_icespear', icon: 'icons/abilities2/warrior_3.png', eff: { who: 'self', agi: 1.2, ticks: 300, label: 'AGI +20%' } },
     { key: 's', tag: 'sf_blizzard', nome: 'Comando da Nevasca', sub: 'nevasca', info: '2d6 · nevasca em área · equipe +25% agi', dur: 64, cd: 150, cost: 28, box: [-44, -64, 94, -2], from: 0.3, to: 0.82, dice: [2, 6], fx: 'sf_blizzard', icon: 'icons/abilities2/mage_4.png', eff: { who: 'team', agi: 1.25, ticks: 360, label: 'EQUIPE AGI +25%' } },
     { key: 'd', tag: 'sf_froststorm', nome: 'Liberação da Tempestade', sub: 'tempestade', info: '3d8 · explosão de gelo em área', dur: 76, cd: 190, cost: 34, box: [-72, -72, 114, -2], from: 0.3, to: 0.84, dice: [3, 8], stun: 24, fx: 'sf_froststorm', icon: 'icons/abilities3/warrior_7.png', eff: { who: 'self', dmg: 1.25, ticks: 300, label: 'DANO +25%' } },
-    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: '1d6 · equipe -45% dano · regen 1%/s', dur: 60, cd: 240, cost: 40, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
+    { key: 'f', tag: 'sf_citadel', nome: 'Cidadela de Gelo', sub: 'cidadela', info: 'equipe -45% dano · regen 1%/s · AGRO 5s', dur: 60, cd: 900, cost: 40, taunt: 300, box: [-20, -56, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], fx: 'sf_citadel', icon: 'icons/abilities3/cleric_9.png', eff: { who: 'team', def: 0.55, regen: 0.01, ticks: 480, label: 'AGRO · DEFESA +45%' } },
     { key: 'g', tag: 'sf_aegis', nome: 'Égide Cristalina', sub: 'égide', info: '1d4 · cura 25% · equipe -30% dano', dur: 56, cd: 280, cost: 50, box: [-18, -56, 50, -2], from: 0.25, to: 0.75, dice: [1, 4], fx: 'sf_aegis', icon: 'icons/abilities3/cleric_0.png', eff: { who: 'team', heal: 0.25, def: 0.7, ticks: 360, label: 'ÉGIDE CRISTALINA' } }
   ],
   // Skarde, Chefe de Guerra Boreal: o kit mais completo do elenco, com seis habilidades
@@ -2318,6 +2454,8 @@ function fxMul(f, kind) {
     else if (kind === 'def') m *= Math.max(0.25, 1 - (t.def || 0) / 100);
     else if (kind === 'agi') m *= 1 + (t.agi || 0) / 100;
   }
+  m *= cardMul(kind);   // efeitos temporários das cartas de onda (cards.js)
+  if (f && typeof negMul === 'function') m *= negMul(f, kind);   // status negativos dos chefes (skills.js)
   return m;
 }
 function giveFx(f, kind, val, ticks) {
@@ -2338,72 +2476,144 @@ function tickFx(f) {
 }
 function updateFx() { for (const f of allFighters()) tickFx(f); }
 
-/* ---------- pé gigante: pisa o cenário a cada 30 s ----------
-   O temporizador só para na tela de nova onda (waveEnding) e continua quando a onda começa.
-   Cada pisada mostra uma sombra de aviso, o pé levanta, encosta no chão (impacto) e causa
-   dano alto em todos os personagens sob ele, com tremor da cena. */
+/* ---------- pé gigante: pisa o cenário três vezes ----------
+   O evento é agendado junto ao dragão e nunca acontece ao mesmo tempo.
+   Cada uma das três pisadas mostra a sombra de aviso, o pé levanta, encosta no
+   chão e causa dano em quem estiver na área, com impacto crescente. */
 const STOMP_IMG = new Image();
 STOMP_IMG.__asset = 'pe_gigante.png';
+const FIST_IMG = new Image();
+FIST_IMG.__asset = 'punhos_gigantes.webp';
+const SPIKE_IMG = new Image();
+SPIKE_IMG.__asset = 'espinhos_abissais.webp';
+const SWORD_IMG = new Image();
+SWORD_IMG.__asset = 'lamina_sombria.webp';
+const LIGHTNING_IMG = new Image();
+LIGHTNING_IMG.__asset = 'raio_carmesim.webp';
+const EYE_IMG = new Image();
+EYE_IMG.__asset = 'olho_arcano.webp';
 const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
-const STOMP_EVERY = 10;        // segundos de jogo entre uma pisada e a próxima
-const STOMP_FRAME_T = 19;      // ticks de update por quadro da animação (0,3 s, animação lenta)
+const STOMP_COUNT = 3;         // três pisadas por evento
+const STOMP_FRAME_T = 14;      // ticks por quadro; três ciclos cabem na janela do evento
 const STOMP_IMPACT = 2;        // quadro em que a sola encosta no chão
 const STOMP_RADIUS = 115;      // metade da largura do pisão, em unidades da arena
-const STOMP_SCALE = 0.85;      // escala do quadro na arena
+const STOMP_SCALE = 0.85;      // escala base do quadro na arena
 const STOMP_CONTACT = { x: 168, y: 348 };   // ponto de contato da sola dentro do quadro
-function newStomp() { return { timer: 0, active: false, f: 0, t: 0, x: W / 2, hit: false }; }
+const STOMP_POWER = [0, 0.7, 0.9, 1.15];    // dano de cada pisada: 70%, 90% e 115% da base
+// Dois golpes de cenário com a mesma rotina de dano, tremor e área: pé (padrão) e punhos.
+// Punhos: 20 quadros, impacto no quadro 7, sprite com contato em (154, 355); tamanho próximo ao do pé.
+const STOMP_KINDS = {
+  foot: { img: STOMP_IMG, cell: STOMP_CELL, frameT: STOMP_FRAME_T, impact: STOMP_IMPACT, radius: STOMP_RADIUS, scale: STOMP_SCALE, contact: STOMP_CONTACT, label: 'PISADA', alert: 'PÉ GIGANTE', title: 'Pé gigante', warn: 'O pé gigante vai pisar três vezes. Saia da área!', npc: 'O pé gigante está vindo. Três pisadas. Saiam da área!', hits: 'PISADAS', final: 'Terceira pisada: impacto devastador!' },
+  fist: { img: FIST_IMG, cell: { w: 321, h: 436, cols: 5, frames: 20 }, frameT: 7, impact: 6, radius: 125, scale: 1.05, contact: { x: 154, y: 355 }, label: 'GOLPE', alert: 'PUNHOS GIGANTES', title: 'Punhos gigantes', warn: 'Os punhos vão esmagar o chão três vezes. Saia da área!', npc: 'Os punhos gigantes estão descendo. Três golpes. Saiam da área!', hits: 'GOLPES', final: 'Terceiro golpe: impacto devastador!' },
+  spike: { img: SPIKE_IMG, cell: { w: 300, h: 308, cols: 5, frames: 20 }, frameT: 7, impact: 6, radius: 110, scale: 1, contact: { x: 147, y: 292 }, label: 'ESPINHO', alert: 'ESPINHOS ABISSAIS', title: 'Espinhos abissais', warn: 'Espinhos vão brotar do chão três vezes. Saia da área!', npc: 'Espinhos abissais estão surgindo. Três golpes. Saiam da área!', hits: 'GOLPES', final: 'Terceiro golpe: os espinhos devastam o chão!' },
+  sword: { img: SWORD_IMG, cell: { w: 300, h: 281, cols: 5, frames: 20 }, frameT: 7, impact: 4, radius: 100, scale: 1, contact: { x: 142, y: 263 }, label: 'LÂMINA', alert: 'LÂMINA SOMBRIA', title: 'Lâmina sombria', warn: 'A lâmina sombria vai cravar o chão três vezes. Saia da área!', npc: 'A lâmina sombria está caindo. Três golpes. Saiam da área!', hits: 'GOLPES', final: 'Terceiro golpe: a lâmina racha o chão!' },
+  lightning: { img: LIGHTNING_IMG, cell: { w: 300, h: 301, cols: 5, frames: 20 }, frameT: 7, impact: 5, radius: 105, scale: 1, contact: { x: 152, y: 285 }, label: 'RAIO', alert: 'RAIO CARMESIM', title: 'Raio carmesim', warn: 'Um raio carmesim vai cair três vezes. Saia da área!', npc: 'O raio carmesim está caindo. Três golpes. Saiam da área!', hits: 'GOLPES', final: 'Terceiro golpe: o raio racha o chão!' },
+  eye: { img: EYE_IMG, cell: { w: 300, h: 292, cols: 5, frames: 20 }, frameT: 7, impact: 7, radius: 125, scale: 1, contact: { x: 148, y: 288 }, label: 'OLHO', alert: 'OLHO ARCANO', title: 'Olho arcano', warn: 'O olho arcano vai disparar três feixes no chão. Saia da área!', npc: 'O olho arcano está abrindo. Três feixes. Saiam da área!', hits: 'FEIXES', final: 'Terceiro feixe: o olho racha o chão!' },
+};
+function newStomp() {
+  return { active: false, f: 0, t: 0, x: W / 2, stomps: 0, hit: false, flash: 0, kind: 'foot' };
+}
 let STOMP = newStomp();
+const stompCfg = () => STOMP_KINDS[STOMP.kind] || STOMP_KINDS.foot;
 function resetStomp() { STOMP = newStomp(); }
-function pisadaGigante() {
+function pisadaGigante(step = 1) {
+  const n = clamp(step, 1, STOMP_COUNT);
+  const mult = STOMP_POWER[n] || 1;
+  const cfg = stompCfg();
+  const radius = cfg.radius * (1 + (n / STOMP_COUNT) * 0.12);
+  const base = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
+  const dmg = Math.round(base * mult * eventDamageScale());
   for (const f of allFighters()) {
-    if (!f || Math.abs(f.x - STOMP.x) > STOMP_RADIUS) continue;
-    serafDamage(f, rollDice(3, 10) + WAVE, '3d10', STOMP.x);
+    if (!f || f.dead || Math.abs(f.x - STOMP.x) > radius) continue;
+    serafDamage(f, dmg, cfg.label + ' ' + n, STOMP.x);
+    if (typeof applyFieldSkill === 'function') applyFieldSkill(f, STOMP.kind);
   }
-  SHAKE = Math.max(SHAKE, 26);
+  STOMP.flash = 1;
+  SHAKE = Math.max(SHAKE, 26 + n * 7);
+  SHOCKS.push({ x: STOMP.x, t: 0, color: n === STOMP_COUNT ? '#ffd08a' : '#ff6a3c' });
+  if (n === STOMP_COUNT && typeof showToast === 'function') {
+    const fc = stompCfg();
+    showToast(fc.title, fc.final, 'skull');
+  }
 }
 function updateStomp() {
-  if (waveEnding) return;      // tela de nova onda: a contagem para
-  STOMP.timer++;
-  if (!STOMP.active) {
-    if (STOMP.timer < STOMP_EVERY * 60 * SPEED) return;
-    STOMP.timer = 0;
-    STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false; ensureStompAsset();
-    STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
-    return;
-  }
+  if (!STOMP.active) return;
+  if (TEAM_DOWN) { STOMP.active = false; return; }
+  if (STOMP.flash > 0) STOMP.flash = Math.max(0, STOMP.flash - 0.08);
   STOMP.t++;
-  if (STOMP.t >= STOMP_FRAME_T) { STOMP.t = 0; STOMP.f++; }
-  if (STOMP.f >= STOMP_IMPACT && !STOMP.hit) { STOMP.hit = true; pisadaGigante(); }
-  if (STOMP.f >= STOMP_CELL.frames) STOMP.active = false;
+  if (STOMP.t < stompCfg().frameT) return;
+  STOMP.t = 0;
+  STOMP.f++;
+  if (STOMP.f >= stompCfg().impact && !STOMP.hit) {
+    STOMP.hit = true;
+    STOMP.stomps++;
+    pisadaGigante(STOMP.stomps);
+  }
+  if (STOMP.f >= stompCfg().cell.frames) {
+    if (STOMP.stomps < STOMP_COUNT) {
+      STOMP.f = 0;
+      STOMP.hit = false;
+    } else {
+      STOMP.active = false;
+    }
+  }
 }
 function drawStomp() {
   if (!STOMP.active) return;
-  const { w, h, cols } = STOMP_CELL;
-  // Área de dano marcada no chão durante toda a pisada: escurece até o impacto e some devagar depois.
-  const k = Math.min(1, (STOMP.f * STOMP_FRAME_T + STOMP.t) / (STOMP_IMPACT * STOMP_FRAME_T));
-  const fade = STOMP.f >= STOMP_IMPACT ? Math.max(0, 1 - (STOMP.f - STOMP_IMPACT) / 3) : 1;
+  const cfg = stompCfg();
+  const { w, h, cols } = cfg.cell;
+  const power = Math.min(1, (STOMP.stomps + 1) / STOMP_COUNT);
+  const radius = cfg.radius * (1 + power * 0.12);
+  // A área de dano fica marcada durante as três pisadas; só desaparece no fim da última.
+  const k = Math.min(1, (STOMP.f * cfg.frameT + STOMP.t) / (cfg.impact * cfg.frameT));
+  const fade = (STOMP.stomps >= STOMP_COUNT && STOMP.f >= cfg.impact)
+    ? Math.max(0, 1 - (STOMP.f - cfg.impact) / 4)
+    : 1;
   ctx.save();
-  ctx.globalAlpha = (0.3 + 0.4 * k) * fade;
+  if (STOMP.flash > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = STOMP.flash * 0.34;
+    ctx.fillStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff7a2a';
+    ctx.beginPath();
+    ctx.ellipse(STOMP.x, GROUND + 1, radius * 1.3, 20 + 12 * STOMP.flash, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = (0.28 + 0.18 * power + 0.3 * k) * fade;
   ctx.fillStyle = '#000';
   ctx.beginPath();
-  ctx.ellipse(STOMP.x, GROUND + 2, STOMP_RADIUS, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(STOMP.x, GROUND + 2, radius, 8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = (0.6 + 0.4 * k) * fade;
-  ctx.strokeStyle = '#ff5a3c';
-  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = (0.6 + 0.25 * power + 0.15 * k) * fade;
+  ctx.strokeStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff5a3c';
+  ctx.lineWidth = 1.5 + power * 0.7;
   ctx.setLineDash([5, 4]);
   ctx.stroke();
   ctx.restore();
-  if (!STOMP_IMG.complete || !STOMP_IMG.naturalWidth) return;
-  const f = Math.min(STOMP.f, STOMP_CELL.frames - 1);
+  const img = cfg.img;
+  if (img && !img.complete) ensureLoaded(img);
+  if (!img.complete || !img.naturalWidth) return;
+  const f = Math.min(STOMP.f, cfg.cell.frames - 1);
   const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
-  const rect = frameRect(STOMP_IMG, f);
+  const rect = frameRect(img, f);
   if (rect && rect.empty) return;
   const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : w, rh = rect ? rect.h : h;
-  ctx.drawImage(STOMP_IMG, sx + rx, sy + ry, rw, rh,
-    Math.round(STOMP.x - STOMP_CONTACT.x * STOMP_SCALE) + rx * STOMP_SCALE,
-    Math.round(GROUND - STOMP_CONTACT.y * STOMP_SCALE) + ry * STOMP_SCALE,
-    rw * STOMP_SCALE, rh * STOMP_SCALE);
+  const scale = cfg.scale * (1 + power * 0.16);
+  ctx.drawImage(img, sx + rx, sy + ry, rw, rh,
+    Math.round(STOMP.x - cfg.contact.x * scale + rx * scale), Math.round(GROUND - cfg.contact.y * scale + ry * scale),
+    rw * scale, rh * scale);
+  // Punhos: o contorno da área de dano é redesenhado por cima, senão fica escondido atrás dos punhos
+  if (cfg !== STOMP_KINDS.foot) {
+    ctx.save();
+    ctx.globalAlpha = (0.6 + 0.25 * power + 0.15 * k) * fade;
+    ctx.strokeStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff5a3c';
+    ctx.lineWidth = 1.5 + power * 0.7;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(STOMP.x, GROUND + 1, radius, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 function healFighter(f, amount) {
   if (!(amount > 0)) return;
@@ -2422,6 +2632,7 @@ function teamEssenceFrac() {
 }
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
+  if (ab.taunt) setTaunt(f, ab.taunt);
   // Invocações e efeitos de cenário do Necromante saem mesmo quando a
   // habilidade não tem buff (por exemplo, o portal e o eclipse).
   if (ab.summon) summonVoidMinions(f, ab.summon);
@@ -2447,23 +2658,57 @@ function applyAbilityEffect(ab, f) {
   }
   if (ef.label) pushDmgPop({ x: f.x, t: 0, text: ef.label, dice: '', col: '#8fd9ff' });
 }
-// Escolhe a habilidade que faz mais sentido agora: cura se a equipe está ferida, depois reforços, depois dano
-function pickAbility(list, cool, hurt, dist) {
-  const pronto = (ab) => !(cool[ab.tag] > 0);
+// Poder médio dos dados de uma habilidade, usado para escolher o melhor golpe.
+function abilityPower(ab) {
+  return ab && ab.dice ? ab.dice[0] * (ab.dice[1] + 1) * 0.5 : 0;
+}
+// A IA segue a classe de quem conjura:
+// tanque abre com AGRO; curandeiro prioriza cura; dano e mago priorizam golpes
+// (o mago prefere área quando há vários monstros); guerreiro equilibra reforço e ataque.
+function pickAbility(list, cool, hurt, dist, caster) {
+  const cls = caster && caster.ci !== undefined && CHARS[caster.ci] ? CHARS[caster.ci].classKey : null;
+  const pronto = (ab) => !(cool[ab.tag] > 0) && TEAM_ESS >= abilityCost(ab);
   const perto = (ab) => dist <= (ab.melee ? 40 : 96);
-  const cura = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.heal || ab.eff.regen) && hurt < 0.75);
+  const golpes = list.filter((ab) => pronto(ab) && ab.dice && ab.dice[0] > 0 && perto(ab));
+  const melhorGolpe = (arr) => arr.slice().sort((a, b) => abilityPower(b) - abilityPower(a))[0] || null;
+  // Tanques abrem com AGRO quando a provocação está livre.
+  if (cls === 'tanque' && TAUNT.ticks <= 0) {
+    const taunt = list.find((ab) => pronto(ab) && ab.taunt);
+    if (taunt) return taunt;
+  }
+  const cura = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.heal || ab.eff.regen) && hurt < (cls === 'curandeiro' ? 0.9 : 0.75));
   if (cura) return cura;
+  // Magos procuram a maior área quando a onda traz vários alvos.
+  if (cls === 'mago') {
+    const vivos = MONSTERS.reduce((n, m) => n + (m.dead ? 0 : 1), 0);
+    if (vivos >= 2) {
+      const area = golpes.filter((ab) => (ab.box[2] - ab.box[0]) >= 90);
+      const alvoArea = melhorGolpe(area);
+      if (alvoArea) return alvoArea;
+    }
+  }
+  // Dano e magia gastam a recarga em golpes antes de reforços.
+  if (cls === 'dano' || cls === 'mago') {
+    const golpe = melhorGolpe(golpes);
+    if (golpe) return golpe;
+  }
   const apoio = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.essence || ab.eff.cdCut) && (teamEssenceFrac() < 0.65 || hurt < 0.85));
   if (apoio) return apoio;
   const buff = list.find((ab) => pronto(ab) && ab.eff && (ab.eff.dmg || ab.eff.agi || ab.eff.def) && perto(ab));
   if (buff) return buff;
-  return list.find((ab) => pronto(ab) && perto(ab)) || null;
+  return list.find((ab) => pronto(ab) && perto(ab)) || melhorGolpe(golpes);
 }
 
 const HIT_DUR = 40;
-// Recarga das habilidades, em ticks (60 = 1 s): evita repetir o mesmo golpe sem parar
+// Recarga das habilidades, em ticks (60 = 1 s): evita repetir o mesmo golpe sem parar.
+// O básico usa COOLDOWN; as habilidades usam a recarga do próprio personagem, porque
+// tags de animação (sk_dash, sk_rain, melee1...) se repetem entre heróis.
 const COOLDOWN = { combo: 50, up: 45, air: 45 };
-for (const lista of Object.values(ABIL)) for (const ab of lista) COOLDOWN[ab.tag] = ab.cd;
+const ABILITY_CD = {};
+for (const [id, lista] of Object.entries(ABIL)) {
+  ABILITY_CD[id] = {};
+  for (const ab of lista) ABILITY_CD[id][ab.tag] = ab.cd;
+}
 
 function startAttack(type, combo) {
   const A = P.atk, d = ATK[type][combo];
@@ -2664,22 +2909,80 @@ defMon('fungal_horror', {
   sheet: forestSheet('fungal-tree-horror', 135, 66.18, 108.11, FOREST_TREE_ANIMS, FOREST_TREE_FILES)
 });
 
+// ===== Monstros da Cripta e Caverna (Free Crypt & Cavern Monster Pack, elie automata) =====
+// Tiras da direção leste, uma linha por animação; o jogo espelha para oeste.
+function cryptSheet(folder, cell, footX, footY, anims, files) {
+  const imgs = {};
+  for (const [img, file] of Object.entries(files)) {
+    const im = new Image();
+    im.src = 'monsters/crypt/' + folder + '/' + file + '.png';
+    imgs[img] = im;
+  }
+  return { imgs, cw: cell, ch: cell, footX, footY, ss: 1, anims };
+}
+const CRYPT_FILES = { idle: 'idle', walk: 'walk', sprint: 'sprint', attack: 'attack', hit: 'hit', death: 'death' };
+const CRYPT_FILES_NO_SPRINT = { idle: 'idle', walk: 'walk', attack: 'attack', hit: 'hit', death: 'death' };
+const cryptAnims = (idle, walk, sprint, attack, hit, death) => ({
+  idle: { img: 'idle', n: idle }, walk: { img: 'walk', n: walk }, special: { img: 'sprint', n: sprint },
+  attack: { img: 'attack', n: attack }, hurt: { img: 'hit', n: hit }, death: { img: 'death', n: death }
+});
+const cryptAnimsNoSprint = (idle, walk, attack, hit, death) => ({
+  idle: { img: 'idle', n: idle }, walk: { img: 'walk', n: walk },
+  attack: { img: 'attack', n: attack }, hurt: { img: 'hit', n: hit }, death: { img: 'death', n: death }
+});
+defMon('crypt_guard', {
+  name: 'Crypt Skeleton Guard', hp: 20, family: 'crypt', tier: 2, armor: 3,
+  speed: 0.29, dmg: [1, 6], attackCd: 70, hitAt: 18, attackDur: 42, halfWidth: 10,
+  sheet: cryptSheet('skeleton-guard', 146, 73, 108.36, cryptAnims(16, 11, 8, 16, 17, 17), CRYPT_FILES)
+});
+defMon('crypt_sentinel', {
+  name: 'Crypt Skeleton Sentinel', hp: 30, family: 'crypt', tier: 3, armor: 5,
+  speed: 0.26, dmg: [1, 7], attackCd: 78, hitAt: 20, attackDur: 46, halfWidth: 11,
+  sheet: cryptSheet('skeleton-sentinel', 146, 73, 108.36, cryptAnims(16, 12, 9, 16, 17, 17), CRYPT_FILES)
+});
+defMon('wandering_zombie', {
+  name: 'Wandering Zombie', hp: 26, family: 'crypt', tier: 2, armor: 2,
+  speed: 0.19, dmg: [1, 7], attackCd: 80, hitAt: 22, attackDur: 48, halfWidth: 10,
+  sheet: cryptSheet('wandering-zombie', 146, 73, 107.79, cryptAnims(16, 13, 8, 16, 17, 17), CRYPT_FILES)
+});
+defMon('corpse_walker', {
+  name: 'Corpse Walker', hp: 18, family: 'crypt', tier: 2, armor: 1,
+  speed: 0.25, dmg: [1, 6], attackCd: 66, hitAt: 17, attackDur: 40, halfWidth: 9,
+  sheet: cryptSheet('corpse-walker', 146, 73, 107.79, cryptAnims(16, 10, 9, 16, 17, 17), CRYPT_FILES)
+});
+defMon('goblin_scout', {
+  name: 'Goblin Scout', hp: 12, family: 'cavern', tier: 2, armor: 0,
+  speed: 0.46, dmg: [1, 4], attackCd: 54, hitAt: 14, attackDur: 34, halfWidth: 8, charge: true,
+  sheet: cryptSheet('goblin-scout', 160, 80, 103.75, cryptAnims(16, 9, 8, 16, 17, 17), CRYPT_FILES)
+});
+defMon('cavern_spider', {
+  name: 'Cavern Spider', hp: 11, family: 'cavern', tier: 2, armor: 0,
+  speed: 0.5, dmg: [1, 5], attackCd: 50, hitAt: 14, attackDur: 32, halfWidth: 8,
+  sheet: cryptSheet('cavern-spider', 160, 80, 102.5, cryptAnimsNoSprint(15, 10, 16, 17, 17), CRYPT_FILES_NO_SPRINT)
+});
+defMon('stonehide_ogre', {
+  name: 'Stonehide Ogre', hp: 60, family: 'cavern', tier: 4, armor: 6,
+  speed: 0.14, dmg: [2, 9], attackCd: 96, hitAt: 24, attackDur: 52, halfWidth: 18, sizeMul: 1.08,
+  sheet: cryptSheet('stonehide-ogre', 146, 73, 119.77, cryptAnims(15, 11, 10, 16, 17, 17), CRYPT_FILES)
+});
+
 // ===== Famílias e rotação por onda =====
 const MON_FAMILIES = {
   fungal: { label: 'O enxame fungal avança', unlock: 1, weight: 4, keys: ['fungal_0', 'fungal_1', 'fungal_2', 'fungal_3', 'fungal_4', 'fungal_5', 'fungal_6', 'fungal_7', 'fungal_8'] },
   bones: { label: 'Os ossos despertam', unlock: 3, weight: 3, keys: ['skeleton_white', 'skeleton_yellow'] },
   demon: { label: 'As asas do vazio se abrem', unlock: 4, weight: 2, keys: ['demon'] },
   forest_sacred: { label: 'A floresta sagrada se ergue', unlock: 2, weight: 3, keys: ['sacred_boar', 'sacred_bear', 'sacred_treant'] },
-  forest_corrupted: { label: 'A floresta corrompida avança', unlock: 3, weight: 3, keys: ['corrupted_boar', 'corrupted_wolf', 'corrupted_bear', 'fungal_horror'] }
+  forest_corrupted: { label: 'A floresta corrompida avança', unlock: 3, weight: 3, keys: ['corrupted_boar', 'corrupted_wolf', 'corrupted_bear', 'fungal_horror'] },
+  crypt: { label: 'Os mortos da cripta despertam', unlock: 2, weight: 3, keys: ['crypt_guard', 'crypt_sentinel', 'wandering_zombie', 'corpse_walker'] },
+  cavern: { label: 'Ecos nas cavernas', unlock: 3, weight: 2, keys: ['goblin_scout', 'cavern_spider', 'stonehide_ogre'] }
 };
 // Cada cenário tem sua fauna preferida; se nenhuma família preferida estiver liberada, cai no pool geral.
 const SCENE_FAMILIES = {
-  castle: ['fungal', 'bones', 'demon'],
-  eyes: ['forest_sacred', 'forest_corrupted', 'fungal'],
-  ghost: ['forest_corrupted', 'bones', 'fungal'],
-  village: ['forest_corrupted', 'demon', 'bones'],
-  lava: ['demon', 'fungal', 'bones'],
-  unknown: ['fungal', 'bones', 'demon']
+  eyes: ['forest_sacred', 'forest_corrupted', 'crypt', 'fungal'],
+  ghost: ['forest_corrupted', 'crypt', 'bones', 'fungal'],
+  village: ['forest_corrupted', 'crypt', 'demon', 'bones'],
+  lava: ['demon', 'fungal', 'cavern', 'bones'],
+  unknown: ['fungal', 'bones', 'crypt', 'cavern', 'demon']
 };
 let WAVE_THEME = 'fungal', WAVE_MIX = null;
 function pickWaveTheme(wave) {
@@ -2747,11 +3050,6 @@ function spawnMonster(keyOrIndex, xAt) {
   });
 }
 
-// Golpes extras que causam dano: caixa de acerto (local, olhando para +x), janela ativa e dados
-const ACT_HIT = {};
-for (const lista of Object.values(ABIL)) {
-  for (const ab of lista) ACT_HIT[ab.tag] = { box: ab.box, from: ab.from, to: ab.to, dice: ab.dice, melee: ab.melee, stun: ab.stun || 0 };
-}
 let HIT_SEQ = 0;   // identifica cada golpe, para o mesmo monstro não ser atingido duas vezes
 
 function worldBox(lb) {
@@ -2765,12 +3063,14 @@ function worldBox(lb) {
 
 // Golpe ativo neste quadro (adaga ou ação extra), com caixa, identificador e dados
 function currentHit() {
-  if (P.act.t > 0 && ACT_HIT[P.act.name]) {
-    const h = ACT_HIT[P.act.name], k = P.act.t / P.act.dur;
-    if (k < h.from || k > h.to) return null;
+  if (P.act.t > 0) {
+    const ab = P.act.ab;
+    if (!ab) return null;
+    const k = P.act.t / P.act.dur;
+    if (k < ab.from || k > ab.to) return null;
     // Golpe Sombrio e corte ascendente são corpo a corpo: alcance limitado ao que aparece
-    const lb = h.melee ? [h.box[0], h.box[1], meleeReach(h.box[2], currentFrame()), h.box[3]] : h.box;
-    return { box: worldBox(lb), serial: P.act.serial, dice: h.dice, stun: h.stun || 0 };
+    const lb = ab.melee ? [ab.box[0], ab.box[1], meleeReach(ab.box[2], currentFrame()), ab.box[3]] : ab.box;
+    return { box: worldBox(lb), serial: P.act.serial, dice: ab.dice, stun: ab.stun || 0 };
   }
   const box = attackBox(P);
   if (!box) return null;
@@ -2802,7 +3102,8 @@ function spawnRandom() {
   spawnMonster(keys[Math.floor(Math.random() * keys.length)], lado < 0 ? 30 : W - 30);
   const m = MONSTERS[MONSTERS.length - 1];
   if (!m) return;
-  m.hp = m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)));   // mais forte a cada onda
+  m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)) * cardMul('monHp'));   // mais forte a cada onda; cartas podem aumentar a vida
+  m.hp = Math.round(m.maxHp * cardMul('monStart'));   // cartas podem fazer o monstro começar a onda com parte da vida
   m.fromWave = true;   // conta para a quota da onda
   m.spawnFxT = 0;
   m.spawnFxX = lado < 0 ? 34 : W - 34;
@@ -2816,8 +3117,8 @@ function spawnRandom() {
 const DRAGON_ART = { img: new Image(), fw: 504, fh: 284, cols: 4, frames: 16 };
 DRAGON_ART.img.__asset = 'dragon_portal.png';
 const DRAGON = {
-  active: false, side: 1, t: 0, frame: 0, dmgT: 0,
-  next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 18
+  active: false, side: 1, t: 0, frame: 0, dmgT: 0, fireStarted: false,
+  next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 12
 };
 let PORTAL_GLOW = null;
 function getPortalGlow() {
@@ -2834,6 +3135,7 @@ function resetDragonEvent() {
   DRAGON.t = 0;
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
+  DRAGON.fireStarted = false;
   DRAGON.next = 25 * 60;
 }
 function startDragonEvent() {
@@ -2844,6 +3146,7 @@ function startDragonEvent() {
   DRAGON.t = 0;
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
+  DRAGON.fireStarted = false;
   // Fecha os rifts de surgimento que ainda estavam abertos para não haver dois portais do mesmo lado.
   for (const m of MONSTERS) if (m.spawnFxT !== undefined) m.spawnFxT = SPAWN_FX_TICKS;
   npcSay(DRAGON.side > 0 ? 'Um portal flamejante se abriu à direita. O dragão despertou!' : 'Um portal flamejante se abriu à esquerda. O dragão despertou!');
@@ -2855,35 +3158,40 @@ function endDragonEvent() {
   DRAGON.t = 0;
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
+  DRAGON.fireStarted = false;
   DRAGON.next = 30 * 60 + randomInt(0, 20 * 60);   // 30 a 50 segundos
 }
 function dragonFireDamage() {
   if (TEAM_DOWN) return;
-  const base = Math.max(6, Math.round(TEAM_HP_MAX * 0.012) + Math.floor(WAVE * 0.4));
+  const base = Math.max(15, Math.round(TEAM_HP_MAX * 0.03) + WAVE * 2);
+  const dmg = Math.max(1, Math.round(base * eventDamageScale()));
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
-    serafDamage(f, base, 'dragão', DRAGON.side * W);
+    serafDamage(f, dmg, 'SOPRO DO DRAGÃO', DRAGON.side * W);
+    if (typeof applyFieldSkill === 'function') applyFieldSkill(f, 'dragon');
   }
   OBELISK.flash = Math.max(OBELISK.flash, 6);
   SHAKE = Math.max(SHAKE, 9);
 }
 function updateDragonEvent() {
   if (TEAM_DOWN) { if (DRAGON.active) endDragonEvent(); return; }
-  if (!DRAGON.active) {
-    if (waveEnding || !RUN_ACTIVE) return;
-    if (MONSTERS.some((m) => m.boss && !m.dead)) return;
-    DRAGON.next--;
-    if (DRAGON.next <= 0) startDragonEvent();
-    return;
-  }
+  if (!DRAGON.active) return;
   DRAGON.t++;
   DRAGON.frame = Math.min(DRAGON_ART.frames - 1, Math.floor(DRAGON.t / DRAGON.frameTicks));
   if (DRAGON.frame >= DRAGON.fireFrom) {
-    DRAGON.dmgT++;
-    if (DRAGON.dmgT >= DRAGON.fireEvery) {
+    if (!DRAGON.fireStarted) {
+      DRAGON.fireStarted = true;
       DRAGON.dmgT = 0;
       dragonFireDamage();
+      if (typeof showToast === 'function') showToast('Sopro do dragão', 'O chão inteiro está em chamas! Dano elevado.', 'skull');
+      npcSay('O chão inteiro arde sob o sopro do dragão!');
+    } else {
+      DRAGON.dmgT++;
+      if (DRAGON.dmgT >= DRAGON.fireEvery) {
+        DRAGON.dmgT = 0;
+        dragonFireDamage();
+      }
     }
   }
   if (DRAGON.t >= DRAGON_ART.frames * DRAGON.frameTicks) endDragonEvent();
@@ -2924,12 +3232,20 @@ function drawDragonOverlay() {
   if (!DRAGON.active) return;
   const heat = DRAGON.frame >= DRAGON.fireFrom ? 1 : 0.35;
   ctx.save();
+  // O sopro cobre o chão inteiro, não só o lado do portal.
+  if (heat > 0.5) {
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#ff4a12';
+    ctx.fillRect(0, GROUND - 18, W, 26);
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = '#ffcf6a';
+    ctx.fillRect(0, GROUND - 8, W, 10);
+  }
   ctx.globalCompositeOperation = 'lighter';
-  const fireX = DRAGON.side > 0 ? W * 0.45 : W * 0.55;
   ctx.globalAlpha = 0.75 * heat;
-  for (let i = 0; i < 18; i++) {
-    const x = fireX + Math.sin(i * 2.1 + monTick * 0.03) * (30 + i * 2) + (i % 2 ? 1 : -1) * ((monTick + i * 17) % 40);
-    const y = GROUND - ((monTick * 1.6 + i * 23) % 140);
+  for (let i = 0; i < 26; i++) {
+    const x = 10 + i * ((W - 20) / 25) + Math.sin(i * 1.7 + monTick * 0.04) * 3;
+    const y = GROUND - 4 - ((monTick * 1.6 + i * 23) % 92);
     const size = 1 + (i % 3);
     ctx.fillStyle = i % 3 ? 'rgba(255,122,31,0.8)' : 'rgba(255,224,120,0.9)';
     ctx.fillRect(Math.round(x), Math.round(y), size, size);
@@ -2937,74 +3253,202 @@ function drawDragonOverlay() {
   ctx.restore();
 }
 
+// ===== Agenda dos eventos de cenário: pé gigante e dragão =====
+const EVENT_MIN_WAVE = 1;       // eventos de cenário desde o primeiro estágio
+const EVENT_INTERVAL_MS = 30000;   // um golpe de cenário a cada 30 s
+const EVENT_WARNING_MS = 5000;
+// Ordem dos golpes de cenário: da onda 1 à 4 só punhos; da onda 5 em diante, alterna pé, punhos e dragão
+const EVENT_CYCLE = ['foot', 'fist', 'spike', 'dragon', 'sword', 'lightning', 'eye'];
+const EVENT_KEYS = ['foot', 'fist', 'spike', 'sword', 'lightning', 'eye', 'dragon'];
+// Teste de eventos (menu TESTAR EVENTOS): ativa/desativa cada tipo e permite forçar um só.
+let EVENT_TEST = (() => {
+  const base = { enabled: {}, only: null };
+  EVENT_KEYS.forEach((k) => { base.enabled[k] = true; });
+  try {
+    const saved = JSON.parse(localStorage.getItem('dellity_event_test') || 'null');
+    if (saved && saved.enabled) {
+      EVENT_KEYS.forEach((k) => { if (typeof saved.enabled[k] === 'boolean') base.enabled[k] = saved.enabled[k]; });
+      if (EVENT_KEYS.includes(saved.only)) base.only = saved.only;
+    }
+  } catch (e) { /* sem armazenamento: usa o padrão */ }
+  return base;
+})();
+function saveEventTest() {
+  try { localStorage.setItem('dellity_event_test', JSON.stringify(EVENT_TEST)); } catch (e) { /* ignora */ }
+}
+function eventAllowed(k) { return EVENT_TEST.enabled[k] !== false; }
+const EVENT_CYCLE_WAVE = 5;
+// Dano moderado até o estágio 10; a partir do 11 cresce a cada estágio.
+function eventDamageScale() {
+  const wave = Math.max(1, Math.floor(WAVE || 1));
+  if (wave <= 10) return 0.45 + 0.03 * (wave - 1);
+  return 0.95 + 0.08 * (wave - 10);
+}
+const EVENT = { nextAt: 0, kind: 'stomp', stomp: 'foot', seq: 0, warned: false, lastSec: -1, lastKind: '', lastWarn: null };
+// Escolhe o próximo golpe de cenário a partir da onda atual
+function applyNextEvent() {
+  let pick = null;
+  if (EVENT_TEST.only) pick = EVENT_TEST.only;
+  else if (WAVE < EVENT_CYCLE_WAVE) pick = eventAllowed('fist') ? 'fist' : null;
+  else {
+    for (let i = 0; i < EVENT_CYCLE.length && !pick; i++) {
+      const k = EVENT_CYCLE[(EVENT.seq + i) % EVENT_CYCLE.length];
+      if (eventAllowed(k)) { pick = k; EVENT.seq += i; }
+    }
+    EVENT.seq++;
+  }
+  if (!pick) { EVENT.kind = 'none'; EVENT.stomp = 'foot'; return; }
+  EVENT.kind = pick === 'dragon' ? 'dragon' : 'stomp';
+  EVENT.stomp = pick === 'dragon' ? 'foot' : pick;
+}
+const EVENT_ALERT = {
+  root: document.getElementById('event-alert'),
+  name: document.getElementById('event-alert-name'),
+  time: document.getElementById('event-alert-time'),
+  sub: document.getElementById('event-alert-sub')
+};
+function updateEventAlert(now) {
+  const a = EVENT_ALERT;
+  if (!a.root) return;
+  const visible = typeof RUN_ACTIVE !== 'undefined' && RUN_ACTIVE
+    && typeof mode !== 'undefined' && mode === 'game'
+    && typeof TEAM_DOWN !== 'undefined' && !TEAM_DOWN
+    && WAVE >= EVENT_MIN_WAVE && EVENT.kind !== 'none';
+  a.root.classList.toggle('hidden', !visible);
+  if (!visible) return;
+  const remain = Math.max(0, EVENT.nextAt - now);
+  const sec = Math.ceil(remain / 1000);
+  const kind = EVENT.kind;
+  const warning = remain <= EVENT_WARNING_MS;
+  if (EVENT.lastSec === sec && EVENT.lastKind === kind && EVENT.lastWarn === warning) return;
+  EVENT.lastSec = sec; EVENT.lastKind = kind; EVENT.lastWarn = warning;
+  const isDragon = kind === 'dragon';
+  const lowWave = WAVE <= 10;
+  const sc = STOMP_KINDS[EVENT.stomp] || STOMP_KINDS.foot;
+  a.name.textContent = isDragon ? 'DRAGÃO' : sc.alert;
+  a.time.textContent = sec + 's';
+  a.sub.textContent = warning
+    ? (isDragon ? (lowWave ? 'PREPARE-SE · DANO MODERADO' : 'PREPARE-SE · DANO MUITO ELEVADO') : ('PREPARE-SE · 3 ' + sc.hits))
+    : (isDragon
+      ? (lowWave ? 'DANO MODERADO · CHÃO INTEIRO' : 'DANO MUITO ELEVADO · CHÃO INTEIRO')
+      : ((lowWave ? 'DANO MODERADO · 3 ' : 'DANO ELEVADO · 3 ') + sc.hits));
+  a.root.classList.toggle('warning', warning);
+  a.root.classList.toggle('dragon', isDragon);
+}
+function resetCombatEvents() {
+  EVENT.nextAt = performance.now() + EVENT_INTERVAL_MS;
+  EVENT.seq = 0;
+  applyNextEvent();
+  EVENT.warned = false;
+  EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
+  if (EVENT_ALERT.root) EVENT_ALERT.root.classList.add('hidden');
+}
+function startStompEvent(kind = 'foot') {
+  if (STOMP.active) return;
+  STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false; STOMP.stomps = 0; STOMP.flash = 0; STOMP.kind = kind;
+  STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
+  SHAKE = Math.max(SHAKE, 8);
+}
+function updateCombatEvents() {
+  if (typeof TEST_ARENA !== 'undefined' && TEST_ARENA) return;
+  if (typeof RUN_ACTIVE === 'undefined' || !RUN_ACTIVE) return;
+  const now = performance.now();
+  // Ondas 1–4 são livres: nenhum pé gigante nem dragão, e o aviso fica oculto.
+  if (WAVE < EVENT_MIN_WAVE) {
+    EVENT.nextAt = now + EVENT_INTERVAL_MS;
+    EVENT.kind = 'stomp'; EVENT.stomp = 'fist';
+    EVENT.warned = false;
+    EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
+    updateEventAlert(now);
+    return;
+  }
+  if (typeof TEAM_DOWN !== 'undefined' && TEAM_DOWN) {
+    EVENT.nextAt = now + EVENT_INTERVAL_MS;
+    EVENT.warned = false;
+    updateEventAlert(now);
+    return;
+  }
+  const remain = EVENT.nextAt - now;
+  if (EVENT.kind !== 'none' && remain <= EVENT_WARNING_MS && !EVENT.warned) {
+    EVENT.warned = true;
+    const isDragon = EVENT.kind === 'dragon';
+    if (typeof showToast === 'function') {
+      showToast(isDragon ? 'Dragão do portal' : STOMP_KINDS[EVENT.stomp].title,
+        isDragon
+          ? (WAVE <= 10 ? 'O chão inteiro vai queimar. Dano moderado!' : 'O chão inteiro vai queimar. Dano muito elevado!')
+          : STOMP_KINDS[EVENT.stomp].warn,
+        'skull');
+    }
+    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!'
+      : STOMP_KINDS[EVENT.stomp].npc);
+  }
+  if (remain <= 0) {
+    if (EVENT.kind === 'dragon' && !startDragonEvent()) {
+      // Portal ainda ocupado ou sem partida ativa: tenta de novo em breve, sem trocar o evento.
+      EVENT.nextAt = now + 1000;
+      updateEventAlert(now);
+      return;
+    }
+    if (EVENT.kind === 'stomp') startStompEvent(EVENT.stomp);
+    applyNextEvent();
+    EVENT.nextAt = now + EVENT_INTERVAL_MS;
+    EVENT.warned = false;
+    EVENT.lastSec = -1;
+  }
+  updateEventAlert(now);
+}
+
 // ===== Chefes: gigantes, muita vida, golpe rápido e doloroso =====
-// Planilhas dos chefes: as duas primeiras usam 16 colunas; o caranguejo e o General usam atlas próprios.
+// Planilhas dos chefes: as duas primeiras usam 16 colunas; o General e os demais usam atlas próprios.
 // A arte original só tem a direção leste; a oeste é espelhada na hora de desenhar.
 const BOSS_SHEETS = [
   {
-    src: 'boss_jelly.png', cols: 16, cw: 126, ch: 97, footX: 35, footY: 90, bwL: 28, bwR: 31,
+    src: 'boss_jelly.png', legHalf: 22, cols: 16, cw: 126, ch: 97, footX: 35, footY: 90, bwL: 28, bwR: 31,
     tags: { idle: [0, 15], move: [16, 31], attack: [32, 47], death: [48, 72] }
   },
   {
-    src: 'boss_eldritch.png', cols: 16, cw: 177, ch: 173, footX: 84, footY: 123, bwL: 53, bwR: 43,
+    src: 'boss_eldritch.png', legHalf: 31, cols: 16, cw: 177, ch: 173, footX: 84, footY: 123, bwL: 53, bwR: 43,
     tags: { idle: [0, 18], move: [19, 33], attack: [34, 49], death: [50, 73] }
-  },
-  {
-    // Obsidian Crab Pixel Art v1.0 All Colors: Idle, Walk, Death, Attack e Stand
-    // em 8 direções. O rodízio usa a cor roxa; as outras cores ficam no teste de chefes.
-    src: 'caranguejo.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
   },
   {
     // Serafim Sangrento: duas tiras de 9 quadros (voo e golpe), arte fornecida pelo usuário via PixelLab.
     // O personagem encara a câmera, então nunca é espelhado; a tira de golpe é usada nos ataques.
-    still: true, src: 'boss_demon_flap.png', srcAtk: 'boss_demon_attack.png',
+    // legHalf: meia largura das pernas em px do quadro. Heróis se posicionam e acertam só nelas, não nas asas.
+    still: true, src: 'boss_demon_flap.png', srcAtk: 'boss_demon_attack.png', legHalf: 26,
     cols: 9, cw: 176, ch: 176, footX: 88, footY: 168, bwL: 70, bwR: 70,
     tags: { idle: [0, 8], move: [0, 8], attack: [0, 8], death: [0, 8] }
   },
   {
     // General Sangrento: atlas 9x6 (andar, ataque, pisão, cura, corte, ajoelhar), 256 px por quadro.
     // Olha para a direita; a oeste é espelhado. O pixel art fica nítido, sem suavização.
-    general: true, src: 'general_sheet.png', cols: 9, cw: 256, ch: 256, footX: 140, footY: 221, bwL: 90, bwR: 90,
+    general: true, src: 'general_sheet.png', legHalf: 55, cols: 9, cw: 256, ch: 256, footX: 140, footY: 221, bwL: 90, bwR: 90,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [45, 53] }
   },
   {
     // Bebê monstruoso: atlas 9x4 (engatinhar, ataque com a garra, vômito de ácido, explosão), 192 px por quadro.
-    baby: true, src: 'bebe_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 80, bwR: 80,
+    baby: true, src: 'bebe_sheet.png', legHalf: 79, cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 80, bwR: 80,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [27, 35] }
   },
   {
     // Ogro de guerra: atlas 9x8 de 192 px (andar, pisão com espinhos, chute, soco, porrada, pisão com chamas, grito com trovão, queda)
-    ogre: true, src: 'ogre_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 84, bwR: 84,
+    ogre: true, src: 'ogre_sheet.png', legHalf: 63, cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 84, bwR: 84,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [36, 44], shout: [45, 53], smash: [54, 62], stomp: [63, 71] }
   },
   {
     // Samurai caído: atlas 9x8 de 192 px (idle, andar, ataque, asas, mergulho, esquiva, grito, morte)
-    samurai: true, src: 'samurai_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
+    samurai: true, src: 'samurai_sheet.png', legHalf: 30, cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
     tags: { idle: [0, 7], move: [9, 16], attack: [18, 26], wings: [27, 35], dive: [36, 44], dodge: [45, 53], shout: [54, 62], death: [63, 70] }
   },
   {
     // Coração Glacial (Frozen Dominion Pack): 5 ações em 8 direções, mas o chefe
     // usa a vista sul (encara a câmera), como o Serafim. Linhas de 16 quadros.
-    glacial: true, still: true, src: 'glacial_heart.png', cols: 16, cw: 256, ch: 256, footX: 128, footY: 190, bwL: 70, bwR: 70,
+    glacial: true, still: true, src: 'glacial_heart.png', legHalf: 46, cols: 16, cw: 256, ch: 256, footX: 128, footY: 190, bwL: 70, bwR: 70,
     tags: { idle: [0, 11], bolt: [16, 31], barrier: [32, 47], zero: [48, 63], death: [64, 79] }
   },
   {
-    // Obsidian Crab · variantes de cor do pacote All Colors (teste de chefes).
-    src: 'caranguejo_red.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
-  },
-  {
-    src: 'caranguejo_blue.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
-  },
-  {
-    src: 'caranguejo_green.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
-  },
-  {
-    src: 'caranguejo_gold.png?v=2.97', cols: 9, cw: 96, ch: 96, footX: 48, footY: 78, bwL: 30, bwR: 30, smooth: false,
-    tags: { idle: [0, 7], move: [9, 17], attack: [27, 35], death: [18, 26] }
+    // Sentinela de Obsidiana (PixelLab): 7 linhas de 9 quadros, vista lateral virada para a direita.
+    sentinel: true, src: 'sentinela_obsidiana.webp?v=2', legHalf: 20, cols: 9, cw: 153, ch: 165, footX: 62, footY: 159, bwL: 34, bwR: 34,
+    tags: { idle: [0, 3], move: [9, 17], attack: [18, 26], atk2: [27, 35], atk3: [36, 44], atk4: [45, 53], death: [54, 62] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -3014,23 +3458,18 @@ for (const b of BOSS_SHEETS) {
 const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
   { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 20000, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
-  { sheet: 2, name: 'BOSS III · CARANGUEJO OBSIDIANO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,138,74)' },
-  { sheet: 3, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
-  { sheet: 4, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
-  { sheet: 5, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
-  { sheet: 6, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
-  { sheet: 7, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 8, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
-  // Variantes de cor do Obsidian Crab: disponíveis no teste de chefes,
-  // fora do rodízio normal das ondas para não alterar a progressão.
-  { sheet: 9, name: 'CARANGUEJO OBSIDIANO · RUBRO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,90,80)' },
-  { sheet: 10, name: 'CARANGUEJO OBSIDIANO · CELESTE', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(90,170,255)' },
-  { sheet: 11, name: 'CARANGUEJO OBSIDIANO · ESMERALDA', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(120,220,120)' },
-  { sheet: 12, name: 'CARANGUEJO OBSIDIANO · DOURADO', hp: 20000, scale: 3.4, hover: 0, color: 'rgb(255,210,90)' }
+  { sheet: 2, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
+  { sheet: 3, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
+  { sheet: 4, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
+  { sheet: 5, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
+  { sheet: 6, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
+  { sheet: 7, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
+  // Sentinela de Obsidiana: só no Teste de Chefes (tecla `), fora do rodízio das ondas.
+  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 24000, scale: 1.5, hover: 0, color: 'rgb(90,220,255)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
-const WAVE_BOSS_COUNT = 9;   // só os nove chefes do rodízio; variantes de cor ficam no teste
+const WAVE_BOSS_COUNT = 8;   // só os oito chefes do rodízio; a Sentinela fica no teste de chefes
 function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % WAVE_BOSS_COUNT + WAVE_BOSS_COUNT) % WAVE_BOSS_COUNT;
@@ -3055,7 +3494,7 @@ function spawnBoss(i) {
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
   });
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'As pinças de obsidiana se erguem!', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'Uma carapaça rubra emerge da obsidiana!', 'Uma carapaça celeste emerge da obsidiana!', 'Uma carapaça esmeralda emerge da obsidiana!', 'Uma carapaça dourada emerge da obsidiana!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'A Sentinela de Obsidiana ergue os punhos de cristal!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -3851,9 +4290,96 @@ function updateSamurai(m, alvo) {
   }
 }
 
+// ===== Chefe X · Sentinela de Obsidiana (teste de chefes): punho sísmico, varredura, erupção de cristal e grito sombrio =====
+// Folha: 0-3 idle, 9-17 andar, 18-26 punho, 27-35 varredura, 36-44 erupção, 45-53 grito, 54-62 morte.
+const SENT_ACT_T = 54, SENT_RECOVER_T = 24;
+// Grito sombrio: onda de choque ao redor do chefe que fere quem estiver perto (raio de 96 unidades).
+function sentinelRoar(m) {
+  addShock(m.x, m.color);
+  SHAKE = Math.max(SHAKE, 12);
+  for (const f of allFighters()) {
+    if (f === P && (P.dead || P.immuneT > 0)) continue;
+    if (Math.abs(f.x - m.x) > 96) continue;
+    const guard = f === P ? guardMul(m.x) : 1;
+    const dmg = Math.max(2, Math.round((rollDice(2, 8) + WAVE) * fxMul(f, 'def') * guard));
+    damagePool(dmg);
+    gainEssence(4);
+    DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '2d8', col: '#8fe8ff' });
+    if (f === P) {
+      P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
+    } else {
+      f.flash = 10; f.ab = null; f.atk.t = 0;
+    }
+  }
+}
+function updateSentinel(m, alvo) {
+  const dist = alvo.x - m.x;
+  const dir = Math.sign(dist) || m.facing || 1;
+  // Sempre encara o alvo atual (inclusive quando o AGRO troca o foco no meio de um golpe)
+  if (Math.abs(dist) > 8) m.facing = dir;
+  const c = BOSS_SHEETS[m.sheet];
+  const mw = c.bwL * m.scale;
+  const lo = mw, hi = W - mw;
+  m.st++;
+  m.animT++;
+  m.moving = false;
+  if (m.state === 'idle') {
+    // Anda até ficar a uma distância de combate (60 unidades) e só então escolhe um golpe
+    if (Math.abs(dist) > 60) { m.facing = dir; m.x = clamp(m.x + dir * 0.9, lo, hi); m.moving = true; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      m.facing = dir;
+      // Soco é o golpe mais comum: metade da sequência
+      const SENT_SEQ = ['punch', 'sweep', 'punch', 'erupt', 'punch', 'roar'];
+      m.state = SENT_SEQ[m.cycle % SENT_SEQ.length];
+    }
+  } else if (m.state === 'punch') {
+    // Punho sísmico: ergue os dois punhos e bate no chão à frente
+    if (m.st === 40) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); SHAKE = 9; bossSmash(m); }
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'sweep') {
+    // Varredura de cristal: avança até o alcance do corte, sem passar do alvo nem sair do trilho
+    if (Math.abs(dist) > 40) m.x = clamp(m.x + m.facing * 1.8, lo, hi);
+    if (m.st === 28) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); SHAKE = 8; bossSmash(m); }
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'erupt') {
+    // Erupção de cristal: três estacas brotam ao redor do herói
+    if (m.st === 30) {
+      const cx = clamp(alvo.x, 12, W - 12);
+      [-30, 0, 30].forEach((dx, i) => SPIKES.push({ x: clamp(cx + dx, 10, W - 10), t: -i * 5 }));
+      addShock(m.x, m.color);
+      SHAKE = Math.max(SHAKE, 10);
+    }
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'roar') {
+    if (m.st === 32) sentinelRoar(m);
+    if (m.st >= SENT_ACT_T) { m.state = 'recover'; m.st = 0; }
+  } else if (m.state === 'recover' && m.st >= SENT_RECOVER_T) {
+    m.state = 'idle'; m.st = 0;
+  }
+}
+// Quadro do atlas da Sentinela, de acordo com o golpe em curso
+function bossSentinelFrame(m) {
+  const t = BOSS_SHEETS[m.sheet].tags;
+  if (m.dead) return t.death[0] + Math.min(t.death[1] - t.death[0], Math.floor(m.deadT / 3));
+  const step = (tag) => tag[0] + Math.min(tag[1] - tag[0], Math.floor(m.st / 6));
+  switch (m.state) {
+    case 'punch': return step(t.attack);
+    case 'sweep': return step(t.atk2);
+    case 'erupt': return step(t.atk3);
+    case 'roar': return step(t.atk4);
+    default: {
+      if (m.moving) return t.move[0] + Math.floor(m.animT / 5) % (t.move[1] - t.move[0] + 1);
+      return t.idle[0] + Math.floor(m.animT / 7) % (t.idle[1] - t.idle[0] + 1);
+    }
+  }
+}
+
 // ===== Chefe VI · Ogro de guerra: pisão com o tronco de espinhos, chute, soco e espinhos que brotam do chão =====
 const OGRE_ACT_T = 54, OGRE_RECOVER_T = 24, OGRE_THUNDER_AT = 30;
 let SPIKES = [];               // espinhos que brotam do chão { x, t } (t < 0 = ainda não saíram)
+function clearSpikes() { SPIKES = []; }
 // Quadro do atlas: linhas 0 andar, 1 pisão, 2 chute, 3 soco, 4 queda
 function bossOgreFrame(m) {
   if (m.dead) return 36 + Math.min(8, Math.floor(m.deadT / 3));
@@ -3875,7 +4401,8 @@ function spikeHit(x) {
     if (Math.abs(f.x - x) > 12) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     const dmg = Math.max(2, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * fxMul(f, 'def')));
-    f.hp = Math.max(1, f.hp - dmg);
+    damagePool(dmg);
+    syncPool();
     pushDmgPop({ x: f.x, t: 0, text: `-${dmg}`, dice: '1d8', col: '#d0d6e6' });
     if (f === P) {
       P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
@@ -3963,6 +4490,270 @@ function updateOgre(m, alvo) {
 }
 
 
+// ===== Golpes de área dos chefes clássicos =====
+// Medusa, Olho do Vazio e Caranguejo usavam apenas o impacto frontal. Agora cada
+// um tem um golpe de arena inteira, anunciado no céu e desenhado com o próprio tema.
+const BOSS_AOE_EVERY = 4;
+const BOSS_AOE_DEFS = {
+  medusa: {
+    label: 'MARÉ ABISSAL', title: 'Maré Abissal',
+    warnText: 'A Medusa ergue a maré negra. O chão inteiro vai ser engolido!',
+    warn: 52, act: 76, hitAt: 32, life: 92,
+    dice: [1, 10], waveDiv: 3, diceLabel: 'maré',
+    color: '#b06cff', warnColor: 'rgb(58,18,100)', shock: '#b06cff', shake: 15
+  },
+  eye: {
+    label: 'COLAPSO DO VAZIO', title: 'Colapso do Vazio',
+    warnText: 'O Olho do Vazio está dobrando a arena. Ninguém está fora do alcance!',
+    warn: 56, act: 80, hitAt: 34, life: 90,
+    dice: [2, 6], waveDiv: 3, diceLabel: 'vazio',
+    color: '#a99bff', warnColor: 'rgb(42,26,90)', shock: '#a99bff', shake: 18
+  }
+};
+let BOSS_AOE_FX = [];
+
+function bossAoeKind(m) {
+  if (!m || !m.boss) return null;
+  if (m.sheet === 0) return 'medusa';
+  if (m.sheet === 1) return 'eye';
+  return null;
+}
+function startBossAoe(m) {
+  const kind = bossAoeKind(m);
+  if (!kind) return false;
+  const d = BOSS_AOE_DEFS[kind];
+  m.state = 'aoeWarn'; m.st = 0; m.aoeKind = kind; m.aoeHit = false;
+  if (typeof showToast === 'function') showToast(d.title, d.warnText, 'skull');
+  return true;
+}
+function bossAoeHit(m, kind) {
+  const d = BOSS_AOE_DEFS[kind];
+  if (!d || m.aoeHit) return;
+  m.aoeHit = true;
+  const base = rollDice(d.dice[0], d.dice[1]) + Math.floor(WAVE / d.waveDiv);
+  for (const f of allFighters()) {
+    if (!f || f.dead) continue;
+    serafDamage(f, base, d.diceLabel, m.x);
+  }
+  OBELISK.flash = Math.max(OBELISK.flash, 14);
+  SHAKE = Math.max(SHAKE, d.shake);
+  addShock(W / 2, d.shock);
+  BOSS_AOE_FX.push({ kind, t: 0, x: m.x, color: m.color || d.color, seed: Math.random() * 100 });
+}
+function updateBossAoeFx() {
+  for (const fx of BOSS_AOE_FX) fx.t++;
+  compactArray(BOSS_AOE_FX, (fx) => {
+    const d = BOSS_AOE_DEFS[fx.kind];
+    return fx.t < (d ? d.life : 80);
+  });
+}
+
+// Aviso de área inteira: uma tinta no cenário, o chão rachando/brilhando e o
+// nome do golpe no céu. O impacto visual continua depois que o dano já saiu.
+function drawBossAoeWarnings() {
+  for (const m of MONSTERS) {
+    if (!m.boss || m.dead) continue;
+    if (m.state !== 'aoeWarn' && m.state !== 'aoe') continue;
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (!d) continue;
+    const k = m.state === 'aoeWarn' ? Math.min(1, m.st / d.warn) : Math.min(1, m.st / d.act);
+    ctx.save();
+    ctx.globalAlpha = 0.05 + 0.11 * k;
+    ctx.fillStyle = d.warnColor;
+    ctx.fillRect(0, -100, W, 280);
+    ctx.globalAlpha = 1;
+
+    if (m.aoeKind === 'medusa') {
+      const g = ctx.createLinearGradient(0, GROUND - 46, 0, GROUND + 30);
+      g.addColorStop(0, 'rgba(140,90,255,0)');
+      g.addColorStop(1, `rgba(140,90,255,${0.18 + 0.24 * k})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, GROUND - 46, W, 76);
+      for (let i = 0; i < 4; i++) {
+        drawHazardArt(HAZARD_ART.aoeCircle, Math.min(1200, m.st * 20), 42 + i * 79, 0.22 + 0.35 * k, 1.02);
+      }
+    } else if (m.aoeKind === 'eye') {
+      const cx = W / 2, cy = GROUND - 108;
+      const rr = 24 + 20 * k;
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, rr * 1.6);
+      g.addColorStop(0, `rgba(220,205,255,${0.25 + 0.35 * k})`);
+      g.addColorStop(0.55, `rgba(120,80,220,${0.15 + 0.25 * k})`);
+      g.addColorStop(1, 'rgba(40,15,80,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, -100, W, 280);
+      ctx.strokeStyle = `rgba(190,170,255,${0.35 + 0.3 * k})`;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rr * 1.35 + i * 13, rr + i * 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 3; i++) {
+        drawHazardArt(HAZARD_ART.aoeCircle, Math.min(1200, m.st * 20), 80 + i * 80, 0.2 + 0.32 * k, 1.1);
+      }
+    }
+
+    // A linha no chão e a borda pulsante deixam claro que o golpe é de arena inteira.
+    ctx.globalAlpha = 0.18 + 0.30 * k;
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND - 2);
+    ctx.lineTo(W, GROUND - 2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.10 + 0.18 * k;
+    ctx.strokeRect(1, -99, W - 2, 278);
+    ctx.restore();
+  }
+}
+
+function drawBossAoeLabels() {
+  for (const m of MONSTERS) {
+    if (!m.boss || m.dead) continue;
+    if (m.state !== 'aoeWarn' && m.state !== 'aoe') continue;
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (!d) continue;
+    const k = m.state === 'aoeWarn' ? Math.min(1, m.st / d.warn) : Math.min(1, m.st / d.act);
+    const label = typeof window.tr === 'function' ? window.tr(d.label) : d.label;
+    ctx.save();
+    ctx.font = '700 8px Cinzel, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width;
+    ctx.globalAlpha = 0.55 + 0.45 * k;
+    ctx.fillStyle = 'rgba(5,3,8,0.78)';
+    ctx.fillRect(W / 2 - tw / 2 - 4, -58, tw + 8, 13);
+    ctx.fillStyle = d.color;
+    ctx.fillText(label, W / 2, -51.5);
+    ctx.restore();
+  }
+}
+
+function drawMedusaTide(fx, k) {
+  const rise = Math.min(1, k * 3.2);
+  const recede = k > 0.58 ? Math.max(0, 1 - (k - 0.58) / 0.42) : 1;
+  const h = 108 * rise * recede;
+  if (h < 1) return;
+  const base = GROUND + 16;
+  ctx.save();
+  ctx.globalAlpha = recede;
+  const grad = ctx.createLinearGradient(0, base - h, 0, base + 16);
+  grad.addColorStop(0, 'rgba(190,125,255,0.75)');
+  grad.addColorStop(0.38, 'rgba(85,28,150,0.86)');
+  grad.addColorStop(1, 'rgba(8,3,20,0.94)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, base + 20);
+  for (let x = 0; x <= W; x += 8) {
+    const y = base - h * (0.72 + 0.16 * Math.sin(x * 0.08 + fx.seed)) + Math.sin(x * 0.17 + fx.t * 0.12) * 3;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, base + 20);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 8) {
+    const y = base - h * (0.72 + 0.16 * Math.sin(x * 0.08 + fx.seed)) + Math.sin(x * 0.17 + fx.t * 0.12) * 3;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(100,245,225,0.75)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(180,110,255,0.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const x = 24 + i * 68 + Math.sin(fx.seed + i) * 8;
+    const hh = h * (0.45 + 0.35 * Math.sin(i * 1.3 + fx.t * 0.1));
+    ctx.beginPath();
+    ctx.moveTo(x, base - 2);
+    ctx.quadraticCurveTo(x + 16 * Math.sin(fx.t * 0.09 + i), base - hh * 0.55, x + 7 * Math.sin(i + fx.t * 0.07), base - hh);
+    ctx.stroke();
+  }
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(120,250,235,0.55)';
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 53 + fx.seed * 7 + fx.t * 0.4) % W;
+    const y = base - ((fx.t * 0.8 + i * 23) % Math.max(1, h));
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.restore();
+}
+
+function drawVoidCollapse(fx, k) {
+  const fade = Math.max(0, 1 - k);
+  ctx.save();
+  ctx.globalAlpha = 0.24 * Math.max(0, 1 - k * 2.5);
+  ctx.fillStyle = '#8f6bff';
+  ctx.fillRect(0, -100, W, 280);
+  ctx.globalAlpha = 1;
+
+  const frame = Math.min(29, Math.floor(k * 30));
+  const im = SPAWN_FX_IMGS[frame];
+  if (im && im.complete && im.naturalWidth) {
+    const s = 1.55;
+    const sz = SPAWN_FX_SIZE * s;
+    ctx.globalAlpha = fade * 0.9;
+    ctx.drawImage(im, W / 2 - sz / 2, GROUND - SPAWN_FX_ANCHOR_Y * s, sz, sz);
+    ctx.globalAlpha = 1;
+  }
+
+  const open = Math.min(1, k * 4) * Math.max(0, 1 - Math.max(0, (k - 0.55) / 0.45));
+  if (open > 0.01) {
+    const cx = W / 2, cy = GROUND - 108;
+    ctx.globalCompositeOperation = 'lighter';
+    const beam = ctx.createLinearGradient(cx, cy, cx, GROUND);
+    beam.addColorStop(0, 'rgba(210,190,255,0.8)');
+    beam.addColorStop(0.5, 'rgba(140,90,255,0.38)');
+    beam.addColorStop(1, 'rgba(90,40,190,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(cx - 15 * open, cy);
+    ctx.lineTo(cx + 15 * open, cy);
+    ctx.lineTo(cx + 72 * open, GROUND);
+    ctx.lineTo(cx - 72 * open, GROUND);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = open;
+    const iris = ctx.createRadialGradient(cx, cy, 2, cx, cy, 38 * open);
+    iris.addColorStop(0, '#ffffff');
+    iris.addColorStop(0.3, '#d8caff');
+    iris.addColorStop(0.7, '#7b4dff');
+    iris.addColorStop(1, 'rgba(35,8,75,0)');
+    ctx.fillStyle = iris;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 42 * open, 23 * open, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#09030f';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 6 * open, 21 * open, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(185,160,255,${0.65 * open})`;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx, GROUND - 40, 30 + i * 38 + fx.t * 0.8, 10 + i * 8 + fx.t * 0.25, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+
+function drawBossAoeFx() {
+  for (const fx of BOSS_AOE_FX) {
+    const d = BOSS_AOE_DEFS[fx.kind];
+    if (!d) continue;
+    const k = fx.t / d.life;
+    if (fx.kind === 'medusa') drawMedusaTide(fx, k);
+    else if (fx.kind === 'eye') drawVoidCollapse(fx, k);
+  }
+  drawBossAoeLabels();
+}
+
 function updateBoss(m, alvo) {
   const sheet = BOSS_SHEETS[m.sheet];
   if (sheet.glacial) { updateGlacialBoss(m, alvo || P); return; }
@@ -3971,6 +4762,7 @@ function updateBoss(m, alvo) {
   if (sheet.baby) { updateBaby(m, alvo); return; }
   if (sheet.ogre) { updateOgre(m, alvo); return; }
   if (sheet.samurai) { updateSamurai(m, alvo); return; }
+  if (sheet.sentinel) { updateSentinel(m, alvo); return; }
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
   const c = BOSS_SHEETS[m.sheet];
@@ -3983,7 +4775,21 @@ function updateBoss(m, alvo) {
   if (m.state === 'idle') {
     // para de andar quando o corpo grande já está quase encostado no alvo
     if (Math.abs(dist) > c.bwL * m.scale * 0.5 + 8) { m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
-    else if (m.st > BOSS_IDLE) { m.state = 'wind'; m.st = 0; }
+    else if (m.st > BOSS_IDLE) {
+      m.st = 0;
+      m.cycle = (m.cycle || 0) + 1;
+      if (bossAoeKind(m) && m.cycle % BOSS_AOE_EVERY === 0) startBossAoe(m);
+      else m.state = 'wind';
+    }
+  } else if (m.state === 'aoeWarn') {
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (d && m.st >= d.warn) { m.state = 'aoe'; m.st = 0; }
+  } else if (m.state === 'aoe') {
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    if (d) {
+      if (!m.aoeHit && m.st >= d.hitAt) bossAoeHit(m, m.aoeKind);
+      if (m.st >= d.act) { m.state = 'recover'; m.st = 0; }
+    } else { m.state = 'recover'; m.st = 0; }
   } else if (m.state === 'wind') {
     if (m.st >= BOSS_WIND) { m.state = 'lunge'; m.st = 0; }
   } else if (m.state === 'lunge') {
@@ -4004,6 +4810,14 @@ function bossFrame(m, c) {
     const [a, b] = t.death, n = b - a + 1;
     return a + Math.min(n - 1, Math.floor(m.deadT / 2.2));
   }
+  if (m.state === 'aoeWarn' || m.state === 'aoe') {
+    const d = BOSS_AOE_DEFS[m.aoeKind];
+    const [a, b] = t.attack, n = b - a + 1;
+    const p = m.state === 'aoeWarn'
+      ? 0.45 * Math.min(1, m.st / d.warn)
+      : 0.45 + 0.55 * Math.min(1, m.st / d.act);
+    return a + Math.min(n - 1, Math.floor(p * n));
+  }
   if (m.state === 'wind' || m.state === 'lunge' || m.state === 'recover') {
     const [a, b] = t.attack, n = b - a + 1;
     const p = m.state === 'wind' ? 0.5 * Math.min(1, m.st / BOSS_WIND)
@@ -4013,9 +4827,21 @@ function bossFrame(m, c) {
   const tag = m.moving ? t.move : t.idle, n = tag[1] - tag[0] + 1;
   return tag[0] + Math.floor(m.animT / (m.moving ? 5 : 7)) % n;
 }
-// ===== Ondas: quota de monstros derrotados, XP e níveis =====
-const WAVE_XP = 50;                       // XP que cada personagem ganha ao terminar uma onda
-const waveQuota = (w) => 50 + 10 * (w - 1);   // monstros a derrotar na onda (50, 60, 70...)
+// ===== Estágios: tempo, meta de abates, XP e níveis =====
+const WAVE_XP = 50;                       // XP que cada personagem ganha ao concluir um estágio
+const WAVE_TIME_MIN = 60;                 // segundos do primeiro estágio
+const WAVE_TIME_MAX = 90;                 // teto dos estágios normais
+const WAVE_BOSS_TIME = 15;                // segundos extras nos estágios com chefe
+const WAVE_TARGET_MIN = 40;               // abates exigidos no primeiro estágio
+const WAVE_TARGET_MAX = 200;              // teto para não exigir mais do que o spawn comporta
+const waveQuota = (w) => Math.min(WAVE_TARGET_MAX, WAVE_TARGET_MIN + 10 * Math.max(0, w - 1));
+const waveTimeLimit = (w) => Math.min(WAVE_TIME_MAX, WAVE_TIME_MIN + 2 * Math.max(0, w - 1)) + (w % 5 === 0 ? WAVE_BOSS_TIME : 0);
+const waveTimeTicks = (w) => waveTimeLimit(w) * 60;
+function formatStageTime(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
+const stageClock = (ticks) => formatStageTime(Math.ceil(Math.max(0, ticks) / 60));
 const xpNeed = (lvl) => 100 + 50 * lvl;   // XP para subir do nível lvl para lvl + 1
 const KILL_XP = 10;                       // XP para o personagem que derrota um monstro
 
@@ -4033,7 +4859,10 @@ function addXP(ci, amt) {
     if (f) pushDmgPop({ x: f.x, t: 0, text: 'NV UP', dice: '' });
   }
 }
-let WAVE = 1, waveSpawned = 0, waveKilled = 0, waveWait = 0, waveEnding = false;
+let WAVE = 1, WAVE_MAX = 1;
+let waveSpawned = 0, waveKilled = 0, waveWait = 0, waveEnding = false, waveFailed = false;
+let waveTimeLeft = waveTimeTicks(1);
+let TEST_ARENA = false;   // arena de teste de chefe: não conta abates nem fecha estágio
 let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, zerado em cada partida
 
 // ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
@@ -4069,9 +4898,45 @@ const mhpOf = (ci) => 80 + 5 * attrOf(ci, 'vit') + 10 * LEVELS[ci].lvl
 const agiMul = (ci) => 1 + 0.03 * attrOf(ci, 'agi');                  // velocidade de caminhada
 
 function resetMatch() {
-  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  WAVE = 1; WAVE_MAX = 1;
+  waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
+  waveTimeLeft = waveTimeTicks(1);
+  resetCardRun();
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   resetHazards();
+}
+
+// Prepara um estágio do zero: limpa o campo, arma o relógio e chama o chefe quando for a vez.
+// ageCards=false é usado no início da jornada, quando o baralho e os efeitos já foram zerados.
+function startStage(wave, opts = {}) {
+  const n = Math.max(1, Math.round(Number(wave) || 1));
+  WAVE = n;
+  if (typeof resetSkills === 'function') resetSkills();
+  if (WAVE_MAX < n) WAVE_MAX = n;
+  waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
+  waveTimeLeft = waveTimeTicks(n);
+  spawnT = 0;
+  TEST_ARENA = false;
+  MONSTERS = [];
+  clearCombatFx();
+  clearFoodFx();
+  if (typeof resetDragonEvent === 'function') resetDragonEvent();
+  if (typeof resetStomp === 'function') resetStomp();
+  if (typeof P !== 'undefined' && P) {
+    P.heldTarget = null; P.atk.t = 0; P.act.t = 0; P.roll.t = 0; P.hitT = 0;
+  }
+  if (typeof TEAM_AI !== 'undefined') for (const f of TEAM_AI) {
+    f.heldTarget = null; f.atk.t = 0; f.ab = null; f.walking = false; f.hitT = 0;
+  }
+  if (typeof TARGETS !== 'undefined' && TARGETS && TARGETS.clear) TARGETS.clear();
+  if (opts.ageCards !== false && typeof onCardWaveStart === 'function') onCardWaveStart();
+  beginWave(n);
+  const bossIdx = bossForWave(n);
+  if (bossIdx >= 0) spawnBoss(bossIdx);
+  if (opts.heal) healTeam(opts.heal);
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  if (typeof markSave === 'function') markSave();
+  return n;
 }
 
 // ===== Perigos de cenário (PVFX Foundry, CC0) =====
@@ -4124,7 +4989,6 @@ const HAZARD_DEFS = {
   }
 };
 const HAZARD_POOLS = {
-  castle: ['meteor', 'rune', 'fire'],
   eyes: ['earth', 'meteor'],
   ghost: ['earth', 'lightning', 'rune'],
   village: ['lightning', 'rune'],
@@ -4220,6 +5084,7 @@ function updateHazards() {
     }
     return h.t < d.maxLife;
   });
+  if (TEAM_DOWN) { clearHazards(); return; }
   if (waveEnding || WAVE < 2) return;
   if (hazardGrace > 0) { hazardGrace--; return; }
   if (HAZARDS.length >= 2) return;
@@ -4230,7 +5095,7 @@ function updateHazards() {
     spawnHazard();
   }
 }
-function drawHazardArt(a, elapsed, x, alpha) {
+function drawHazardArt(a, elapsed, x, alpha, scale) {
   if (a && !a.img.complete) ensureLoaded(a.img);
   if (!a || !a.img.complete || !a.img.naturalWidth) return;
   const total = a.frames * a.frameMs;
@@ -4243,7 +5108,7 @@ function drawHazardArt(a, elapsed, x, alpha) {
   const rect = frameRect(a.img, frame);
   if (rect && rect.empty) return;
   const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : a.w, rh = rect ? rect.h : a.h;
-  const sc = a.scale || 1;
+  const sc = scale === undefined ? (a.scale || 1) : scale;
   ctx.save();
   ctx.globalAlpha = alpha === undefined ? 1 : alpha;
   ctx.imageSmoothingEnabled = false;
@@ -4278,6 +5143,17 @@ function drawHazardsFront() {
     if (e >= 0) drawHazardArt(d.strike.art, e, h.x, 1);
   }
 }
+function drawSpikes() {
+  const art = HAZARD_ART.earthSpike;
+  const total = art.frames * art.frameMs;
+  for (const s of SPIKES) {
+    if (s.t < 0) continue;
+    const fade = Math.min(1, s.t / 6) * Math.min(1, (150 - s.t) / 20);
+    if (fade <= 0) continue;
+    const elapsed = Math.min(total - 1, s.t * (total / 150));
+    drawHazardArt(art, elapsed, s.x, fade, 0.55);
+  }
+}
 
 // Aplica o novo máximo de vida e cura um pouco ao subir de nível
 function applyMaxHp(ci, heal) {
@@ -4300,7 +5176,9 @@ function healTeam(frac) {
 }
 
 function updateFight() {
+  if (TEST_ARENA) return;
   updateDragonEvent();
+  updateCombatEvents();
   if (TEAM_DOWN) return;
   // Conta os monstros da onda derrotados (qualquer golpe, do personagem ou da equipe)
   for (const m of MONSTERS) {
@@ -4311,33 +5189,38 @@ function updateFight() {
     }
   }
   if (waveEnding) {
+    // Falha por tempo: a janela fica aberta até o jogador escolher tentar
+    // novamente do zero ou selecionar outro estágio.
+    if (waveFailed) return;
     waveWait++;
-    if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas, depois a próxima começa sozinha
-      WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
-      beginWave(WAVE);             // sorteia o elenco da nova onda e anuncia
-      clearFoodFx();               // buffs de comida duram somente a onda em que foram usados
-      // Monstros que sobraram da onda anterior não contam na quota da nova onda.
-      for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
-      healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
-      // A cada cinco ondas um chefe surge, alternando entre os cinco.
-      const bossIdx = bossForWave(WAVE);
-      if (bossIdx >= 0 && !MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead)) spawnBoss(bossIdx);
+    if (waveWait >= breakLen()) {   // 5 s de tela entre os estágios
+      const next = WAVE + 1;
+      WAVE_MAX = Math.max(WAVE_MAX, next);
+      startStage(next, { ageCards: true, heal: WAVE_HEAL });
+      if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
     }
     return;
   }
   spawnT++;
   const quota = waveQuota(WAVE);
   const alive = MONSTERS.filter((m) => !m.dead).length;
-  // O chefe sorteado para a onda precisa cair antes de ela terminar.
+  // O chefe sorteado para o estágio precisa cair antes de ele terminar.
   const bossIdx = bossForWave(WAVE);
   const waveBossAlive = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
-  if (!waveBossAlive && (waveKilled >= quota || (waveSpawned >= quota && alive === 0))) {
-    waveEnding = true; waveWait = 0;
+  if (!waveBossAlive && waveKilled >= quota) {
+    waveEnding = true; waveFailed = false; waveWait = 0;
     grantWaveXP();
-    npcSay('Onda ' + WAVE + ' vencida. Não baixem a guarda.');
+    npcSay('Estágio ' + WAVE + ' concluído. Não baixem a guarda.');
     return;
   }
-  if (waveSpawned < quota && spawnT >= waveSpawnInterval(WAVE) && alive < waveMaxAlive(WAVE)) {
+  if (waveTimeLeft <= 0) {
+    waveEnding = true; waveFailed = true; waveWait = 0;
+    npcSay('O tempo acabou. Voltem um estágio e fiquem mais fortes.');
+    return;
+  }
+  waveTimeLeft--;
+  // Spawn contínuo: o estágio acaba pela meta de abates ou pelo relógio, não por um lote fixo.
+  if (spawnT >= waveSpawnInterval(WAVE) && alive < waveMaxAlive(WAVE)) {
     spawnT = 0; spawnRandom(); waveSpawned++;
   }
 }
@@ -4392,9 +5275,11 @@ function autoPilot(e) {
   // Habilidades sozinhas: cura/apoio quando vale a pena, dano quando o alvo está no alcance
   const lista = abilityList();
   if (lista.length && P.act.t <= 0 && P.atk.t <= 0 && P.roll.t <= 0) {
-    const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist));
+    const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist), P);
     if (ab && CUR.tags[ab.tag] && TEAM_ESS >= abilityCost(ab)) e[ab.key] = true;
   }
+  // Durante um golpe ou habilidade, a direção acompanha o alvo: se o chefe passar para o outro lado, o corte vai para ele
+  if (P.atk.t > 0 || P.act.t > 0) P.facing = Math.sign(dist) || P.facing;
   if (Math.abs(dist) > 26) {
     keys[lado] = true;                  // anda até o alvo e para antes de encostar
   } else {
@@ -4451,8 +5336,49 @@ function makeFighter(ci, x, slot) {
 // Animação que não existe usa o Idle (ex.: o Fogo só tem Idle)
 function animTag(c, name) { return c.tags[name] || c.tags.idle; }
 
+// AGRO: o tanque puxa monstros e chefes para si por alguns segundos, tirando o
+// foco do obelisco. Só uma provocação fica ativa por vez.
+const TAUNT = { f: null, ticks: 0 };
+function tauntTarget() {
+  return TAUNT.f && !TAUNT.f.dead && TAUNT.ticks > 0 && allFighters().includes(TAUNT.f) ? TAUNT.f : null;
+}
+function setTaunt(f, ticks) {
+  if (!f || f.dead || !(ticks > 0)) return;
+  TAUNT.f = f;
+  TAUNT.ticks = ticks;
+  DMG_POPS.push({ x: f.x, t: 0, text: 'AGRO', dice: '5s', col: '#ffd75e' });
+}
+function updateTaunt() {
+  if (TAUNT.ticks <= 0) { TAUNT.f = null; TAUNT.ticks = 0; return; }
+  TAUNT.ticks--;
+  if (!TAUNT.f || TAUNT.f.dead || !allFighters().includes(TAUNT.f)) { TAUNT.f = null; TAUNT.ticks = 0; }
+}
+// Foco da Sentinela: o obelisco, a menos que um tanque esteja com AGRO ativo
+function bossFocus() {
+  return tauntTarget() || OB_TARGET;
+}
+function drawTauntRing(x) {
+  if (!TAUNT.f || TAUNT.ticks <= 0) return;
+  const pulse = 0.5 + 0.5 * Math.sin(monTick * 0.16);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(255,205,90,${0.45 + 0.35 * pulse})`;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND + 1, 25 + 4 * pulse, 8 + 2 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,238,180,0.45)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND + 1, 18 + 3 * pulse, 5 + 1.5 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // Monstro escolhe o personagem da equipe mais perto (inclui o controlado)
 function nearestFighter(m) {
+  const tank = tauntTarget();
+  if (tank) return tank;
   let best = P, bd = Math.abs(m.x - P.x);
   for (const f of TEAM_AI) {
     const d = Math.abs(m.x - f.x);
@@ -4523,6 +5449,7 @@ function bodyHalfWidth(m) {
     return Math.round((def.halfWidth || 10) * normalMonsterScale(m));
   }
   const c = BOSS_SHEETS[m.sheet];
+  if (c.legHalf) return c.legHalf * m.scale;   // chefe com asas enormes: corpo a corpo só alcança as pernas
   return (c.bwL + c.bwR) * m.scale * 0.42;
 }
 
@@ -4559,17 +5486,23 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
   }
 }
 
+// Aliado em golpe ou habilidade continua virado para o alvo atual (o chefe pode passar para o outro lado)
+function faceTeamTarget(A) {
+  const tg = TARGETS.get(A.slot);
+  if (tg && !tg.dead) A.facing = Math.sign(tg.x - A.x) || A.facing;
+}
 function updateFighter(A) {
   // Habilidade em conjuração: o dano sai no meio da animação
   if (A.ab) {
-    A.ab.t++;
+    faceTeamTarget(A);
+    A.ab.t += atkSpeedMul();
     const ab = A.ab.ab;
     // Corte Relâmpago do samurai: o aliado também avança e corta quem encontra.
     if (ab.dash && A.ab.t > A.ab.dur * 0.15 && A.ab.t < A.ab.dur * 0.62) {
       A.x = clamp(A.x + A.facing * ab.dash, 14, W - 14);
       allyHit(A, A.ab.serial, ab.box[0], ab.box[2], ab.dice, ab.melee, ab.stun || 0);
     }
-    if (A.ab.t === Math.round(A.ab.dur * 0.5)) {
+    if (!A.ab.hit && A.ab.t >= A.ab.dur * 0.5) { A.ab.hit = true;
       allyHit(A, A.ab.serial, ab.box[0], ab.box[2], ab.dice, ab.melee, ab.stun || 0);
     }
     if (A.ab.t >= A.ab.dur) {
@@ -4580,13 +5513,15 @@ function updateFighter(A) {
   }
   if (A.sheatheT > 0) { A.sheatheT--; return; }
   if (A.atk.t > 0) {
-    A.atk.t++;
-    if (A.atk.t === ALLY_HIT_AT) allyHit(A, A.atk.serial, -4, 30, [1, 6]);
+    faceTeamTarget(A);
+    A.atk.t += atkSpeedMul();
+    if (!A.atk.hit && A.atk.t >= ALLY_HIT_AT) { A.atk.hit = true; allyHit(A, A.atk.serial, -4, 30, [1, 6]); }
     if (A.atk.t > ALLY_DUR) A.atk.t = 0;
     return;
   }
-  if (A.cd > 0) A.cd--;
-  for (const tag in A.cool) if (A.cool[tag] > 0) A.cool[tag]--;
+  const spd = atkSpeedMul();
+  if (A.cd > 0) A.cd = Math.max(0, A.cd - spd);
+  for (const tag in A.cool) if (A.cool[tag] > 0) A.cool[tag] = Math.max(0, A.cool[tag] - spd);
   const escolhido = TARGETS.get(A.slot);
   const alvo = escolhido && !escolhido.dead ? escolhido : MONSTERS.find((m) => !m.dead);
   if (!alvo) return;
@@ -4612,17 +5547,17 @@ function updateFighter(A) {
   // Habilidade pronta: usa antes do golpe comum (cura → apoio/debuff → dano)
   const lista = abilityList(CHARS[A.ci]);
   if (!A.walking && lista.length) {
-    const ab = pickAbility(lista, A.cool, teamHpFrac(), Math.abs(alvo.x - A.x));
+    const ab = pickAbility(lista, A.cool, teamHpFrac(), Math.abs(alvo.x - A.x), A);
     if (ab && TEAM_ESS >= abilityCost(ab)) {
       spendEssence(abilityCost(ab));
-      A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL };
+      A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL, hit: false };
       A.cool[ab.tag] = cooldownOf(A.ci, ab.tag);
       applyAbilityEffect(ab, A);   // cura e reforços saem no começo da conjuração
       return;
     }
   }
   if (!A.walking && A.cd === 0) {
-    A.atk.t = 1; A.atk.serial = ++ALLY_SERIAL; A.cd = ALLY_COOLDOWN;
+    A.atk.t = 1; A.atk.serial = ++ALLY_SERIAL; A.atk.hit = false; A.cd = ALLY_COOLDOWN;
   }
 }
 
@@ -4676,6 +5611,7 @@ function drawFighter(A) {
   }
   const cache = getHeroFrame(c, fr);
   if (!cache) return;
+  if (TAUNT.f === A) drawTauntRing(Math.round(A.x));
   const ss = c.ss || 1;
   const hs = c._heroScale || heroScaleOf(c);
   ctx.save();
@@ -4764,8 +5700,11 @@ function updateMonster(m) {
     return;
   }
   // Todos os monstros convergem para o obelisco: o pilar é a vida da equipe.
-  const alvoM = OB_TARGET;
-  const dist = OBELISK.x - m.x;
+  // Com AGRO ativo, os monstros perseguem o tanque; sem ele, convergem para o obelisco.
+  const taunted = tauntTarget();
+  const alvoM = taunted || OB_TARGET;
+  const alvoX = taunted ? taunted.x : OBELISK.x;
+  const dist = alvoX - m.x;
   m.facing = dist >= 0 ? 1 : -1;
   const abs = Math.abs(dist);
   // Voadores mantêm distância e atiram: aproximam se longe, recuam se o alvo colar neles.
@@ -5881,6 +6820,9 @@ function drawSamuraiFx() {
 
 function updateMonsters() {
   monTick++;
+  updateTaunt();
+  updateFx();   // efeitos temporários (buffs, debuffs e status) passam a expirar
+  if (typeof updateSkillSystem === 'function') updateSkillSystem();
   for (const p of DMG_POPS) p.t++;
   compactPooled(DMG_POPS, (p) => p.t < 45, POP_POOL);
   const hit = currentHit();   // só existe nos quadros em que o golpe causa dano
@@ -5897,7 +6839,7 @@ function updateMonsters() {
       m.st = 0;
     } else if (m.boss) {
       // General e Bebê caçam o lutador mais próximo; os demais chefes atacam o pilar.
-      updateBoss(m, nearestFighter(m));   // todo chefe anda até o personagem mais próximo e ataca ele
+      updateBoss(m, bossFocus());   // todo chefe foca o obelisco, ou o tanque enquanto o AGRO estiver ativo
     } else {
       updateMonster(m);
     }
@@ -5929,6 +6871,7 @@ function updateMonsters() {
   updateFrostFx();
   updateElfFx();
   updateGlacialFx();
+  updateSpikes();
   // o chefe fica mais tempo no cenário; monstros com morte longa também.
   compactArray(MONSTERS, (m) => {
     if (!m.dead) return true;
@@ -5940,6 +6883,7 @@ function updateMonsters() {
   for (const s of SHOCKS) s.t++;
   compactArray(SHOCKS, (s) => s.t < 26);
   updateBloodFx();
+  updateBossAoeFx();
   if (SHAKE > 0) SHAKE--;
 }
 
@@ -5962,6 +6906,8 @@ function drawPops() {
 function monsterFrame(m) {
   const sh = m.def.sheet;
   const anims = sh.anims;
+  const canWalk = !m.def || m.def.walk !== 0;
+  const canAttack = !m.def || m.def.attack !== 0;
   if (m.dead) {
     const a = anims.death || anims.idle;
     return { anim: 'death', frame: Math.min(a.n - 1, Math.floor(m.deadT / 4)) };
@@ -5970,7 +6916,7 @@ function monsterFrame(m) {
     const a = anims.hurt;
     return { anim: 'hurt', frame: Math.min(a.n - 1, Math.floor((10 - Math.min(10, m.hurtT)) / 10 * a.n)) };
   }
-  if (m.state === 'attack' && anims.attack) {
+  if (m.state === 'attack' && anims.attack && canAttack) {
     const a = anims.attack;
     return { anim: 'attack', frame: Math.min(a.n - 1, Math.floor(m.st / (m.def.attackDur || 27) * a.n)) };
   }
@@ -5978,7 +6924,7 @@ function monsterFrame(m) {
     const a = anims.special;
     return { anim: 'special', frame: Math.min(a.n - 1, Math.floor(m.st / 2.5)) };
   }
-  if (m.state === 'walk' && anims.walk) {
+  if (m.state === 'walk' && anims.walk && canWalk) {
     const a = anims.walk;
     return { anim: 'walk', frame: Math.floor(m.animT / 5) % a.n };
   }
@@ -6117,7 +7063,7 @@ function drawBoss(m) {
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
   const sf = c.glacial ? null : c.still ? bossStillFrame(m) : null;
   const img = c.glacial ? c.img : (c.still && sf.atk && c.imgAtk && c.imgAtk.complete && c.imgAtk.naturalWidth ? c.imgAtk : c.img);
-  const fr = c.glacial ? bossGlacialFrame(m) : c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : bossFrame(m, c);
+  const fr = c.glacial ? bossGlacialFrame(m) : c.still ? sf.fr : c.baby ? bossBabyFrame(m) : c.general ? bossGeneralFrame(m) : c.ogre ? bossOgreFrame(m) : c.samurai ? bossSamuraiFrame(m) : c.sentinel ? bossSentinelFrame(m) : bossFrame(m, c);
   const sx = (fr % c.cols) * c.cw, sy = Math.floor(fr / c.cols) * c.ch;
   const k = m.scale;
   const sk = k / 1.4;                                                       // aura e sombra crescem junto com o corpo
@@ -6241,7 +7187,7 @@ function update(e) {
   if (stunned) P.hitT--;
   if (P.act.t > 0) {
     const actAb = P.act.ab;
-    P.act.t++;
+    P.act.t += atkSpeedMul();
     // Corte Relâmpago: avança em dash enquanto a lâmina está ativa.
     if (actAb && actAb.dash && P.act.t > P.act.dur * 0.15 && P.act.t < P.act.dur * 0.62) {
       P.x = clamp(P.x + P.facing * actAb.dash, 12, W - 12);
@@ -6265,11 +7211,11 @@ function update(e) {
   P.idleT++;
   gainEssence(0.035);   // regeneração lenta de Essência
   if (P.roll.cd > 0) P.roll.cd--;
-  for (const key in P.cool) if (P.cool[key] > 0) P.cool[key]--;
+  for (const key in P.cool) if (P.cool[key] > 0) P.cool[key] = Math.max(0, P.cool[key] - atkSpeedMul());
   if (P.roll.t > 0) P.roll.t--;
   if (A.window > 0) A.window--;
   if (A.t > 0) {
-    A.t++;
+    A.t += atkSpeedMul();
     if (A.t > A.dur) {
       const finishedCombo = A.type === 'stand' && A.combo === 2;
       A.t = 0;
@@ -6286,11 +7232,6 @@ function update(e) {
 
   P.blocking = holdBlock && P.onGround && !attacking && !rolling;
   P.crouch = false;   // agachar removido: a pose achatava o sprite
-
-  // Dash
-  if (e.c && P.onGround && !rolling && !attacking && !P.blocking && P.roll.cd === 0) {
-    P.roll.t = DASH_T; P.roll.cd = 40; rolling = true;
-  }
 
   // Ataque
   if (e.z && !rolling && !P.blocking && !busy) {
@@ -6416,6 +7357,7 @@ function drawPlayer() {
   const fr = currentFrame();
   const cache = getHeroFrame(CUR, fr);
   if (!cache) return;
+  if (TAUNT.f === P) drawTauntRing(Math.round(P.x));
   ctx.save();
   ctx.translate(Math.round(P.x), Math.round(P.y));
   ctx.scale(P.facing, 1);
@@ -6553,6 +7495,7 @@ function render(t) {
   setSceneTransform();
   ctx.drawImage(sceneBg(), 0, SCENE_TOP, W, H + SKY_EXTRA);
   drawDecor();
+  drawBossAoeWarnings();   // aviso de área no chão/ceu, atrás dos corpos
   drawObelisk();
   drawObeliskBar();
 
@@ -6606,6 +7549,7 @@ function render(t) {
     drawStomp();       // pé gigante pisando o cenário
     drawSamuraiFx();   // dash, chuva, selo e execução de sangue
     drawHazardsFront(); // meteoros, raios, espinhos e pilares
+    drawSpikes();       // espinhos do Ogro
     if (typeof drawLoot === 'function') drawLoot();
     for (const p of MPROJ) drawProjectile(p);
     drawShocks();
@@ -6615,6 +7559,8 @@ function render(t) {
   ctx.restore();
 
   if (mode === 'game') drawBloodFx();
+  if (mode === 'game') drawBossAoeFx();
+  if (mode === 'game' && typeof drawSkillFx === 'function') drawSkillFx();
 
   // Falas do Serafim removidas: o balão cobria a cena durante a batalha.
   // drawNpcBubble();
@@ -6683,9 +7629,39 @@ function warmGameImages() {
   setTimeout(warmNpcFrames, 500);
 }
 
-
 </script>
-<script src="items.js?v=3.00"></script>
-<script src="ui.js?v=3.00"></script>
+
+<div id="account-sheet" class="account-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="account-sheet-title">
+    <div class="account-panel">
+      <button class="account-close" id="account-close" type="button" aria-label="Fechar conta" title="Fechar">×</button>
+      <div class="account-kicker">CONTA</div>
+      <h2 class="account-title" id="account-sheet-title">Sua jornada</h2>
+      <div class="account-profile">
+        <span class="account-profile-avatar" id="account-profile-avatar" aria-hidden="true"></span>
+        <div class="account-profile-id">
+          <div class="account-profile-name" id="account-profile-name">Convidado</div>
+          <div class="account-profile-mail" id="account-profile-mail">Sem conta conectada</div>
+        </div>
+      </div>
+      <p class="account-desc" id="account-desc">Entre com Google para salvar a jornada na nuvem e continuar em outro aparelho.</p>
+      <div class="account-sync" id="account-sync" aria-live="polite">Progresso salvo apenas neste dispositivo.</div>
+      <button class="btn primary account-google" id="account-login" type="button"><span class="google-g" aria-hidden="true">G</span> ENTRAR COM GOOGLE</button>
+      <button class="btn ghost account-logout hidden" id="account-logout" type="button">SAIR DA CONTA</button>
+      <div class="account-backup">
+        <button class="btn small ghost" id="account-export" type="button">EXPORTAR SAVE</button>
+        <button class="btn small ghost" id="account-import-btn" type="button">IMPORTAR SAVE</button>
+        <input id="account-import" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="account-foot" id="account-foot">O login é opcional. Jogar como convidado mantém o progresso neste dispositivo.</p>
+    </div>
+  </div>
+
+<script src="items.js?v=3.31"></script>
+<script src="cards.js?v=15"></script>
+<script src="skills.js?v=1"></script>
+<script src="i18n.js?v=19"></script>
+<script src="ui.js?v=3.36"></script>
+<script src="firebase-config.js?v=1"></script>
+<script src="auth.js?v=4"></script>
 </body>
 </html>

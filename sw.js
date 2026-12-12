@@ -1,0 +1,94 @@
+/* Service worker do Castelo Sombrio.
+   Só é registrado em HTTPS fora de localhost, para não atrapalhar o desenvolvimento.
+   Ao mudar versões de CSS/JS no index.html, atualize CACHE e CORE. */
+const CACHE = 'dellity-shell-v3.57';
+const CORE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './ui.css?v=3.28',
+  './cards.css?v=3',
+  './account.css?v=2',
+  './items.js?v=3.30',
+  './cards.js?v=15',
+  './skills.js?v=1',
+  './i18n.js?v=19',
+  './ui.js?v=3.35',
+  './auth.js?v=4',
+  './firebase-config.js?v=1',
+  './ui-logo.png',
+  './favicon.png',
+  './apple-touch-icon.png',
+  './pwa-192.png',
+  './pwa-512.png',
+  './pwa-maskable-512.png',
+  './scenes/orc_alchemist_idle.png',
+  './scenes/orc_alchemist_portrait.png',
+  './scenes/bloodstone_trader_idle.png',
+  './scenes/bloodstone_trader_portrait.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Um asset ausente não pode impedir o restante do shell de ficar offline.
+    await Promise.allSettled(CORE.map(async (url) => {
+      try { await cache.add(url); }
+      catch (err) { console.warn('Falha ao cachear', url, err); }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // A configuração do Firebase não pode ficar presa em cache depois de preenchida.
+  if (url.pathname.endsWith('/firebase-config.js')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((hit) => {
+      const network = fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(req, copy));
+        return res;
+      }).catch(() => hit);
+      return hit || network;
+    })
+  );
+});

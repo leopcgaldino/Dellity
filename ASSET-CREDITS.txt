@@ -129,25 +129,33 @@ Obelisco
 
 Olhos na Névoa
 --------------
-Quatro imagens fornecidas pelo usuário (2814x1536). Três são idênticas (olhos abertos) e
-uma é a versão sem os olhos; o cenário alterna entre elas para criar o piscar.
+Dez imagens widescreen fornecidas pelo usuário (1348x736), recortadas em 16:9.
+A sequência alterna a nuvem de olhos, veios vermelhos e relâmpagos em lados
+diferentes, terminando na grande descarga central. As versões quadradas 1:1
+do mesmo pacote não foram usadas para evitar distorção na moldura do jogo.
 
 Pântano dos Espíritos
 ---------------------
-Sete imagens fornecidas pelo usuário (2000x1091), em sequência: fantasmas dispersos,
-aglomeração, vórtice e explosão de partículas. O oitavo arquivo enviado era duplicado.
+Dez imagens fornecidas pelo usuário (1024x1024), em sequência: a floresta dos
+espíritos, o vórtice crescendo, a explosão de partículas e o recuo até o quadro
+inicial. As imagens quadradas são esticadas para preencher a moldura 16:9 do jogo.
 
 Vila do Corvo
 -------------
-Quatro imagens fornecidas pelo usuário (2000x1091): o espectro sobre a taverna
-"The Skull & Raven Inn" — calmo, rugindo, com a boca aberta e com olhos vermelhos.
+Doze imagens fornecidas pelo usuário (1024x1024) com o novo espectro sobre a vila.
+Onze formam a sequência animada: base calma, névoa, olhos vermelhos, morcegos,
+luzes intensas, piscadas e o sorriso final com as luzes apagando e reacendendo.
+O quadro "08_luzes_piscando_03" foi descartado por desalinhar a composição e
+quebrar a continuidade da cena.
 
 Mercado Noturno
 ---------------
-Cinco imagens fornecidas pelo usuário (2000x1500), usadas em crossfade no hub de
-comerciantes. Os três NPCs do mercado são animações de idle voltadas para o sul:
-Serafim (Demonic Gothic Seraph, 16 quadros de 256x256), Bode Viajante
-(Northern Pack Goat, 20 quadros de 168x168) e Mestre da Caravana.
+Quatorze imagens fornecidas pelo usuário (1024x1024), usadas em crossfade no hub
+de comerciantes da rua do castelo. As imagens quadradas são esticadas para o
+canvas 4:3 do mercado. Os NPCs interativos continuam sendo animações de idle
+voltadas para o sul: Serafim (Demonic Gothic Seraph, 16 quadros de 256x256),
+Bode Viajante (Northern Pack Goat, 20 quadros de 168x168), Mestre da Caravana,
+Ugor e Vaskra.
 
 Serafim e Bode Viajante
 -----------------------
@@ -162,7 +170,6 @@ Caravana do Deserto
 Camel Caravan Master FREE (Caravan Idle 01, 24 quadros, direção sul) — elie automata.
 Licença: uso comercial e não comercial e modificações permitidos; crédito a elie automata;
 proibido revender ou redistribuir os assets originais.
-A construção da guild (Building.zip) foi fornecida pelo usuário.
 
 Efeito de surgimento
 --------------------
