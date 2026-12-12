@@ -416,7 +416,6 @@ function openSelect() {
 /* ---------- mercado noturno (hub sem combate) ---------- */
 const MARKET_BG = [];
 const CARAVAN_SHEET = new Image();
-const CARAVAN_GUILD = new Image();
 const SERAPH_SHEET = new Image();
 const GOAT_SHEET = new Image();
 const ORC_ALCHEMIST_SHEET = new Image();
@@ -424,13 +423,12 @@ const BLOODSTONE_TRADER_SHEET = new Image();
 const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET, orc_alchemist: ORC_ALCHEMIST_SHEET, bloodstone_trader: BLOODSTONE_TRADER_SHEET };
 function loadMarketBg() {
   if (MARKET_BG.length) return;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     const im = new Image();
-    im.src = 'scenes/market_' + i + '.jpg';
+    im.src = 'scenes/market_castle_' + i + '.jpg';
     MARKET_BG.push(im);
   }
   CARAVAN_SHEET.src = 'scenes/caravan_idle.png';
-  CARAVAN_GUILD.src = 'scenes/caravan_guild.png';
   SERAPH_SHEET.src = 'scenes/seraph_idle.png';
   GOAT_SHEET.src = 'scenes/goat_idle.png';
   ORC_ALCHEMIST_SHEET.src = 'scenes/orc_alchemist_idle.png';
@@ -814,7 +812,7 @@ function drawMarket(now) {
   g.clearRect(0, 0, W, H);
   g.imageSmoothingEnabled = true;
   const t = now - MARKET.startedAt;
-  const period = 4000, fade = 450;
+  const period = 2600, fade = 600;
   const idx = Math.floor(t / period) % MARKET_BG.length;
   const next = (idx + 1) % MARKET_BG.length;
   const phase = t % period;
@@ -828,11 +826,6 @@ function drawMarket(now) {
   const grd = g.createLinearGradient(0, H * 0.78, 0, H);
   grd.addColorStop(0, 'rgba(4,3,8,0)'); grd.addColorStop(1, 'rgba(4,3,8,.62)');
   g.fillStyle = grd; g.fillRect(0, H * 0.78, W, H * 0.22);
-
-  // guild da caravana no fim da praça
-  if (CARAVAN_GUILD.complete && CARAVAN_GUILD.naturalWidth) {
-    g.drawImage(CARAVAN_GUILD, 960, 512, 300, 300);
-  }
 
   g.imageSmoothingEnabled = false;
   for (const npc of MARKET.npcs) {
