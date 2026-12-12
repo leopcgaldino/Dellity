@@ -53,6 +53,8 @@ Princípios:
 - A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
 - Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
 - O botão **AUTO-EQUIPAR TODOS** distribui os melhores itens da bolsa apenas entre os personagens da equipe ativa. Heróis fora da equipe mantêm o equipamento atual e não são alterados.
+- Na primeira chegada ao **primeiro chefe** (estágio 5) de cada jornada, o jogador recebe uma **arma lendária** para um dos personagens de ataque da equipe. A recompensa é única e fica gravada em `milestones.firstBossWeapon` no save local e na nuvem.
+- Em saves antigos que já passaram do estágio 5 sem a flag, a recompensa é entregue no próximo estágio jogado a partir do 5.
 
 ### Classes de RPG
 O elenco é dividido em cinco classes clássicas:
@@ -168,6 +170,7 @@ ui-logo.png            emblema do canto superior esquerdo (recorte do ícone)
   "selected": 0,
   "selectedId": "crimson",
   "ownedChars": ["crimson", "huntress", "glacierbreaker", "santuario"],
+  "milestones": { "firstBossWeapon": false },
   "options": { "language": "pt" }
 }
 ```

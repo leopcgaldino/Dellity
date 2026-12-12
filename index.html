@@ -177,7 +177,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.49 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.50 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -4793,6 +4793,7 @@ function startStage(wave, opts = {}) {
   beginWave(n);
   const bossIdx = bossForWave(n);
   if (bossIdx >= 0) spawnBoss(bossIdx);
+  if (n >= 5 && typeof maybeGrantFirstBossWeapon === 'function') maybeGrantFirstBossWeapon(n);
   if (opts.heal) healTeam(opts.heal);
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   if (typeof markSave === 'function') markSave();
@@ -7436,10 +7437,10 @@ function warmGameImages() {
     </div>
   </div>
 
-<script src="items.js?v=3.31"></script>
+<script src="items.js?v=3.32"></script>
 <script src="cards.js?v=15"></script>
 <script src="skills.js?v=1"></script>
-<script src="i18n.js?v=20"></script>
+<script src="i18n.js?v=21"></script>
 <script src="ui.js?v=3.35"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
