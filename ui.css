@@ -437,14 +437,45 @@ body.mode-menu .event-alert, body.panel-open .event-alert { display: none !impor
 @keyframes notice-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 
 /* ---------- registro de drops ---------- */
+.status-chat {
+  position: relative;
+  z-index: 9;
+  flex: none;
+  width: 100%;
+  max-width: 980px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(27, 19, 23, .95), rgba(10, 7, 10, .97));
+  border: 1px solid #4a352a;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, .38), 0 6px 16px rgba(0, 0, 0, .3);
+}
+.status-chat-head { flex: none; min-height: 18px; display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-bottom: 1px solid rgba(214, 173, 102, .15); background: rgba(0, 0, 0, .18); }
+.status-chat-title { font: 700 8px/1 var(--font-title); letter-spacing: .12em; color: var(--gold-2); text-shadow: 0 1px 1px #000; }
+.status-chat-count { margin-left: auto; font: 700 8px/1 var(--font-title); color: var(--bone-dim); }
+.status-chat-list { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; padding: 4px 6px; max-height: 58px; overflow-y: auto; overscroll-behavior: contain; }
+.status-chat-empty { font: 9px/1.2 var(--font-title); color: var(--bone-dim); padding: 2px 4px; }
+.status-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 150px; padding: 2px 6px 2px 2px; background: rgba(255, 255, 255, .02); border: 1px solid #3a2a22; box-shadow: inset 2px 0 0 rgba(255, 255, 255, .08); max-width: 100%; }
+.status-chip.pos { box-shadow: inset 2px 0 0 rgba(255, 215, 94, .6); }
+.status-chip.neg { box-shadow: inset 2px 0 0 rgba(255, 90, 106, .7); }
+.status-chip-icon { width: 22px; height: 22px; flex: none; }
+.status-chip-icon img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.status-chip-main { display: flex; flex-direction: column; min-width: 0; }
+.status-chip-name { font: 700 8px/1.1 var(--font-title); color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-chip-sub { font: 8px/1.1 var(--font-body, sans-serif); color: var(--bone-dim); white-space: nowrap; }
+body.mode-menu .side-log, body.panel-open .side-log { display: none !important; }
+.side-log { display: flex; flex-direction: column; gap: 4px; flex: none; width: 100%; max-width: 980px; margin-top: auto; }
+body.mode-menu .status-chat, body.panel-open .status-chat { display: none !important; }
+
+/* registro de drops: metade da altura anterior */
 .loot-chat {
   position: relative;
   z-index: 9;
   flex: none;
   width: 100%;
   max-width: 980px;
-  height: 82px;
-  margin-top: auto;
+  height: 48px;
+  margin-top: 0;
   display: flex;
   flex-direction: column;
   background: linear-gradient(180deg, rgba(27, 19, 23, .95), rgba(10, 7, 10, .97));
@@ -1123,7 +1154,10 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .action-hints { display: none; }
   .xp-line { height: 9px; }
   .touch-controls { display: flex; position: fixed; z-index: 45; left: 0; right: 0; bottom: 92px; padding: 0 12px; }
-  .loot-chat { position: fixed; z-index: 35; left: 8px; right: 8px; bottom: 176px; width: auto; max-width: none; height: clamp(64px, calc(15dvh - 44px), 96px); }
+  .side-log { position: fixed; z-index: 35; left: 8px; right: 8px; bottom: 176px; width: auto; max-width: none; margin: 0; }
+  .status-chat, .loot-chat { position: relative; z-index: auto; }
+  .loot-chat { height: clamp(34px, calc(7.5dvh - 22px), 48px); }
+  .status-chat-list { max-height: 40px; }
   .loot-chat-head { min-height: 20px; padding: 3px 8px; }
   .loot-chat-title, .loot-chat-count { font-size: 8px; }
   .loot-chat-row { min-height: 23px; }
@@ -1334,7 +1368,10 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .stage-frame { height: calc(100dvh - 96px); width: auto; max-width: 100vw; max-height: none; margin: 0 auto; }
   .hud-bar { min-height: 96px; height: 96px; }
   .touch-controls { display: flex; position: fixed; z-index: 46; top: 50%; bottom: auto; left: 0; right: 0; transform: translateY(-50%); padding: 0 10px; }
-  .loot-chat { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(230px, 30vw); height: clamp(84px, 22dvh, 100px); }
+  .side-log { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(230px, 30vw); max-width: none; margin: 0; }
+  .status-chat, .loot-chat { position: relative; z-index: auto; width: 100%; max-width: none; }
+  .loot-chat { height: clamp(40px, 9dvh, 50px); }
+  .status-chat-list { max-height: 84px; }
   .toasts { top: 54px; bottom: auto; left: auto; right: 10px; margin: 0; width: min(280px, 42vw); }
   .select-screen { padding: 8px; }
   .select-header { margin-bottom: 4px; }
@@ -1405,11 +1442,11 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 }
 @media (orientation: portrait) and (max-width: 760px) {
   /* O registro de drops preenche exatamente o vão entre o palco e os controles. */
-  .loot-chat {
+  .side-log {
     top: calc(52px + env(safe-area-inset-top) + 87.5vw + 8px);
     bottom: calc(176px + env(safe-area-inset-bottom));
     height: auto;
-    min-height: 56px;
+    min-height: 30px;
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -1430,7 +1467,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
     padding-left: calc(10px + env(safe-area-inset-left));
     padding-right: calc(10px + env(safe-area-inset-right));
   }
-  .loot-chat {
+  .side-log {
     top: calc(52px + env(safe-area-inset-top));
     left: calc(10px + env(safe-area-inset-left));
   }

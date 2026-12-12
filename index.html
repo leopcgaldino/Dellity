@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.27">
+<link rel="stylesheet" href="ui.css?v=3.28">
 <link rel="stylesheet" href="cards.css?v=3">
 <link rel="stylesheet" href="account.css?v=2">
 <title>Castelo Sombrio — ARPG Gótico</title>
@@ -84,6 +84,15 @@
         <div class="stage-notice" id="stage-notice"></div>
       </div>
 
+      <div class="side-log">
+      <section id="status-chat" class="status-chat" aria-label="Status">
+        <div class="status-chat-head">
+          <span class="status-chat-title">STATUS</span>
+          <span id="status-chat-count" class="status-chat-count">0</span>
+        </div>
+        <div id="status-chat-list" class="status-chat-list"></div>
+      </section>
+
       <section id="loot-chat" class="loot-chat" aria-label="Registro de drops">
         <div class="loot-chat-head">
           <span class="loot-chat-title">REGISTRO DE DROPS</span>
@@ -94,6 +103,7 @@
           <div id="loot-chat-detail" class="loot-chat-detail hidden"></div>
         </div>
       </section>
+      </div>
 
       <div class="hud-bar">
         <div class="globe-wrap life">
@@ -2315,6 +2325,7 @@ function fxMul(f, kind) {
     else if (kind === 'agi') m *= 1 + (t.agi || 0) / 100;
   }
   m *= cardMul(kind);   // efeitos temporários das cartas de onda (cards.js)
+  if (f && typeof negMul === 'function') m *= negMul(f, kind);   // status negativos dos chefes (skills.js)
   return m;
 }
 function giveFx(f, kind, val, ticks) {
@@ -2385,6 +2396,7 @@ function pisadaGigante(step = 1) {
   for (const f of allFighters()) {
     if (!f || f.dead || Math.abs(f.x - STOMP.x) > radius) continue;
     serafDamage(f, dmg, cfg.label + ' ' + n, STOMP.x);
+    if (typeof applyFieldSkill === 'function') applyFieldSkill(f, STOMP.kind);
   }
   STOMP.flash = 1;
   SHAKE = Math.max(SHAKE, 26 + n * 7);
@@ -2956,7 +2968,8 @@ function spawnRandom() {
   spawnMonster(keys[Math.floor(Math.random() * keys.length)], lado < 0 ? 30 : W - 30);
   const m = MONSTERS[MONSTERS.length - 1];
   if (!m) return;
-  m.hp = m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)));   // mais forte a cada onda
+  m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)) * cardMul('monHp'));   // mais forte a cada onda; cartas podem aumentar a vida
+  m.hp = Math.round(m.maxHp * cardMul('monStart'));   // cartas podem fazer o monstro começar a onda com parte da vida
   m.fromWave = true;   // conta para a quota da onda
   m.spawnFxT = 0;
   m.spawnFxX = lado < 0 ? 34 : W - 34;
@@ -3021,6 +3034,7 @@ function dragonFireDamage() {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     serafDamage(f, dmg, 'SOPRO DO DRAGÃO', DRAGON.side * W);
+    if (typeof applyFieldSkill === 'function') applyFieldSkill(f, 'dragon');
   }
   OBELISK.flash = Math.max(OBELISK.flash, 6);
   SHAKE = Math.max(SHAKE, 9);
@@ -4756,6 +4770,7 @@ function resetMatch() {
 function startStage(wave, opts = {}) {
   const n = Math.max(1, Math.round(Number(wave) || 1));
   WAVE = n;
+  if (typeof resetSkills === 'function') resetSkills();
   if (WAVE_MAX < n) WAVE_MAX = n;
   waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
   waveTimeLeft = waveTimeTicks(n);
@@ -5335,14 +5350,14 @@ function updateFighter(A) {
   // Habilidade em conjuração: o dano sai no meio da animação
   if (A.ab) {
     faceTeamTarget(A);
-    A.ab.t++;
+    A.ab.t += atkSpeedMul();
     const ab = A.ab.ab;
     // Corte Relâmpago do samurai: o aliado também avança e corta quem encontra.
     if (ab.dash && A.ab.t > A.ab.dur * 0.15 && A.ab.t < A.ab.dur * 0.62) {
       A.x = clamp(A.x + A.facing * ab.dash, 14, W - 14);
       allyHit(A, A.ab.serial, ab.box[0], ab.box[2], ab.dice, ab.melee, ab.stun || 0);
     }
-    if (A.ab.t === Math.round(A.ab.dur * 0.5)) {
+    if (!A.ab.hit && A.ab.t >= A.ab.dur * 0.5) { A.ab.hit = true;
       allyHit(A, A.ab.serial, ab.box[0], ab.box[2], ab.dice, ab.melee, ab.stun || 0);
     }
     if (A.ab.t >= A.ab.dur) {
@@ -5354,13 +5369,14 @@ function updateFighter(A) {
   if (A.sheatheT > 0) { A.sheatheT--; return; }
   if (A.atk.t > 0) {
     faceTeamTarget(A);
-    A.atk.t++;
-    if (A.atk.t === ALLY_HIT_AT) allyHit(A, A.atk.serial, -4, 30, [1, 6]);
+    A.atk.t += atkSpeedMul();
+    if (!A.atk.hit && A.atk.t >= ALLY_HIT_AT) { A.atk.hit = true; allyHit(A, A.atk.serial, -4, 30, [1, 6]); }
     if (A.atk.t > ALLY_DUR) A.atk.t = 0;
     return;
   }
-  if (A.cd > 0) A.cd--;
-  for (const tag in A.cool) if (A.cool[tag] > 0) A.cool[tag]--;
+  const spd = atkSpeedMul();
+  if (A.cd > 0) A.cd = Math.max(0, A.cd - spd);
+  for (const tag in A.cool) if (A.cool[tag] > 0) A.cool[tag] = Math.max(0, A.cool[tag] - spd);
   const escolhido = TARGETS.get(A.slot);
   const alvo = escolhido && !escolhido.dead ? escolhido : MONSTERS.find((m) => !m.dead);
   if (!alvo) return;
@@ -5389,14 +5405,14 @@ function updateFighter(A) {
     const ab = pickAbility(lista, A.cool, teamHpFrac(), Math.abs(alvo.x - A.x), A);
     if (ab && TEAM_ESS >= abilityCost(ab)) {
       spendEssence(abilityCost(ab));
-      A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL };
+      A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL, hit: false };
       A.cool[ab.tag] = cooldownOf(A.ci, ab.tag);
       applyAbilityEffect(ab, A);   // cura e reforços saem no começo da conjuração
       return;
     }
   }
   if (!A.walking && A.cd === 0) {
-    A.atk.t = 1; A.atk.serial = ++ALLY_SERIAL; A.cd = ALLY_COOLDOWN;
+    A.atk.t = 1; A.atk.serial = ++ALLY_SERIAL; A.atk.hit = false; A.cd = ALLY_COOLDOWN;
   }
 }
 
@@ -6645,6 +6661,8 @@ function drawSamuraiFx() {
 function updateMonsters() {
   monTick++;
   updateTaunt();
+  updateFx();   // efeitos temporários (buffs, debuffs e status) passam a expirar
+  if (typeof updateSkillSystem === 'function') updateSkillSystem();
   for (const p of DMG_POPS) p.t++;
   compactArray(DMG_POPS, (p) => p.t < 45);
   const hit = currentHit();   // só existe nos quadros em que o golpe causa dano
@@ -6991,7 +7009,7 @@ function update(e) {
   if (stunned) P.hitT--;
   if (P.act.t > 0) {
     const actAb = P.act.ab;
-    P.act.t++;
+    P.act.t += atkSpeedMul();
     // Corte Relâmpago: avança em dash enquanto a lâmina está ativa.
     if (actAb && actAb.dash && P.act.t > P.act.dur * 0.15 && P.act.t < P.act.dur * 0.62) {
       P.x = clamp(P.x + P.facing * actAb.dash, 12, W - 12);
@@ -7015,11 +7033,11 @@ function update(e) {
   P.idleT++;
   gainEssence(0.035);   // regeneração lenta de Essência
   if (P.roll.cd > 0) P.roll.cd--;
-  for (const key in P.cool) if (P.cool[key] > 0) P.cool[key]--;
+  for (const key in P.cool) if (P.cool[key] > 0) P.cool[key] = Math.max(0, P.cool[key] - atkSpeedMul());
   if (P.roll.t > 0) P.roll.t--;
   if (A.window > 0) A.window--;
   if (A.t > 0) {
-    A.t++;
+    A.t += atkSpeedMul();
     if (A.t > A.dur) {
       const finishedCombo = A.type === 'stand' && A.combo === 2;
       A.t = 0;
@@ -7316,6 +7334,7 @@ function render(t) {
 
   if (mode === 'game') drawBloodFx();
   if (mode === 'game') drawBossAoeFx();
+  if (mode === 'game' && typeof drawSkillFx === 'function') drawSkillFx();
 
   // Falas do Serafim removidas: o balão cobria a cena durante a batalha.
   // drawNpcBubble();
@@ -7413,7 +7432,8 @@ function warmGameImages() {
 
 <script src="items.js?v=3.30"></script>
 <script src="cards.js?v=15"></script>
-<script src="i18n.js?v=18"></script>
+<script src="skills.js?v=1"></script>
+<script src="i18n.js?v=19"></script>
 <script src="ui.js?v=3.35"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>

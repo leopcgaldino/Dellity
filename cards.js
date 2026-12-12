@@ -42,12 +42,21 @@ const CARD_DEFS = [
   { id: 'fogueira',   cat: 'med', img: 'cards/med_05_fogueira.png',   name: 'Fogueira',     desc: 'Regenera 10% por estágio', fx: { type: 'regen', frac: 0.10, waves: 2 } },
   { id: 'moinho',     cat: 'med', img: 'cards/med_09_moinho.png',     name: 'Moinho',       desc: 'Regenera 12% de essência por estágio', fx: { type: 'essenceRegen', frac: 0.12, waves: 2 } },
 
+  // ----- velocidade, dano e onda (cartas de uma única onda) -----
+  { id: 'ritmo_veloz',    cat: 'pos', img: 'cards/pos_07_cornucopia.png',       name: 'Ritmo Veloz',       desc: 'Velocidade de ataque da equipe x2',       fx: { type: 'mul', kind: 'atkSpd', mul: 2, waves: 2 } },
+  { id: 'relampago',      cat: 'pos', img: 'cards/pos_09_estrela_cadente.png',  name: 'Relâmpago Eterno',  desc: 'Velocidade de ataque da equipe x5',       fx: { type: 'mul', kind: 'atkSpd', mul: 5, waves: 1 }, weight: 0.4 },
+  { id: 'fraqueza_viral', cat: 'pos', img: 'cards/pos_10_flor_dourada.png',     name: 'Fraqueza Viral',    desc: 'Monstros começam a onda com 50% de vida', fx: { type: 'mul', kind: 'monStart', mul: 0.5, waves: 1 } },
+  { id: 'ira_dourada',    cat: 'pos', img: 'cards/med_03_bussola.png',          name: 'Ira Dourada',       desc: 'Dano da equipe +50%',                     fx: { type: 'mul', kind: 'dmg', mul: 1.50, waves: 1 } },
+  { id: 'juizo_final',    cat: 'pos', img: 'cards/med_04_rota_antiga.png',      name: 'Juízo Final',       desc: 'Dano da equipe +100%',                    fx: { type: 'mul', kind: 'dmg', mul: 2.00, waves: 1 }, weight: 0.5 },
+
   // ----- negativas (5) -----
   { id: 'ceifador', cat: 'neg', img: 'cards/neg_01_ceifador.png',         name: 'Ceifador',          desc: 'Dano da equipe -20%',      fx: { type: 'mul', kind: 'dmg', mul: 0.80, waves: 2 } },
   { id: 'caveira',  cat: 'neg', img: 'cards/neg_02_caveira_espinhos.png', name: 'Caveira Espinhosa', desc: 'Sofre 25% mais dano',      fx: { type: 'mul', kind: 'def', mul: 1.25, waves: 2 } },
   { id: 'fenda',    cat: 'neg', img: 'cards/neg_03_fenda_sombria.png',    name: 'Fenda Sombria',     desc: 'Agilidade da equipe -25%', fx: { type: 'mul', kind: 'agi', mul: 0.75, waves: 2 } },
   { id: 'altar',    cat: 'neg', img: 'cards/neg_04_altar_sangrento.png',  name: 'Altar Sangrento',   desc: 'Perde 25% da vida',        fx: { type: 'hurt', frac: 0.25 } },
-  { id: 'olho',     cat: 'neg', img: 'cards/neg_09_olho_devorador.png',   name: 'Olho Devorador',    desc: 'Perde 40% da essência',    fx: { type: 'essence', frac: -0.40 } }
+  { id: 'olho',     cat: 'neg', img: 'cards/neg_09_olho_devorador.png',   name: 'Olho Devorador',    desc: 'Perde 40% da essência',    fx: { type: 'essence', frac: -0.40 } },
+  { id: 'carne_reforcada',  cat: 'neg', img: 'cards/neg_05_medico_peste.png',  name: 'Carne Reforçada',   desc: 'Monstros começam a onda com +20% de vida', fx: { type: 'mul', kind: 'monHp', mul: 1.20, waves: 1 } },
+  { id: 'carapaca_infernal', cat: 'neg', img: 'cards/neg_07_portao_ferro.png', name: 'Carapaça Infernal', desc: 'Monstros começam a onda com +50% de vida', fx: { type: 'mul', kind: 'monHp', mul: 1.50, waves: 1 } }
 ];
 
 // Estado da escolha aberta e dos efeitos temporários ativos
@@ -84,6 +93,10 @@ function cardMul(kind) {
   let m = 1;
   for (const e of CARD_FX) if (e.kind === kind) m *= e.mul;
   return m;
+}
+// Velocidade de ataque da equipe: as cartas somam em multiplicação, com teto de 5x
+function atkSpeedMul() {
+  return Math.min(5, cardMul('atkSpd'));
 }
 
 const cardAbilityKey = (def) => def.fx.type + ':' + (def.fx.kind || '');
