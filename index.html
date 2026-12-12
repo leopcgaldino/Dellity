@@ -3249,50 +3249,51 @@ function updateCombatEvents() {
 // A arte original só tem a direção leste; a oeste é espelhada na hora de desenhar.
 const BOSS_SHEETS = [
   {
-    src: 'boss_jelly.png', cols: 16, cw: 126, ch: 97, footX: 35, footY: 90, bwL: 28, bwR: 31,
+    src: 'boss_jelly.png', legHalf: 22, cols: 16, cw: 126, ch: 97, footX: 35, footY: 90, bwL: 28, bwR: 31,
     tags: { idle: [0, 15], move: [16, 31], attack: [32, 47], death: [48, 72] }
   },
   {
-    src: 'boss_eldritch.png', cols: 16, cw: 177, ch: 173, footX: 84, footY: 123, bwL: 53, bwR: 43,
+    src: 'boss_eldritch.png', legHalf: 31, cols: 16, cw: 177, ch: 173, footX: 84, footY: 123, bwL: 53, bwR: 43,
     tags: { idle: [0, 18], move: [19, 33], attack: [34, 49], death: [50, 73] }
   },
   {
     // Serafim Sangrento: duas tiras de 9 quadros (voo e golpe), arte fornecida pelo usuário via PixelLab.
     // O personagem encara a câmera, então nunca é espelhado; a tira de golpe é usada nos ataques.
-    still: true, src: 'boss_demon_flap.png', srcAtk: 'boss_demon_attack.png',
+    // legHalf: meia largura das pernas em px do quadro. Heróis se posicionam e acertam só nelas, não nas asas.
+    still: true, src: 'boss_demon_flap.png', srcAtk: 'boss_demon_attack.png', legHalf: 26,
     cols: 9, cw: 176, ch: 176, footX: 88, footY: 168, bwL: 70, bwR: 70,
     tags: { idle: [0, 8], move: [0, 8], attack: [0, 8], death: [0, 8] }
   },
   {
     // General Sangrento: atlas 9x6 (andar, ataque, pisão, cura, corte, ajoelhar), 256 px por quadro.
     // Olha para a direita; a oeste é espelhado. O pixel art fica nítido, sem suavização.
-    general: true, src: 'general_sheet.png', cols: 9, cw: 256, ch: 256, footX: 140, footY: 221, bwL: 90, bwR: 90,
+    general: true, src: 'general_sheet.png', legHalf: 55, cols: 9, cw: 256, ch: 256, footX: 140, footY: 221, bwL: 90, bwR: 90,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [45, 53] }
   },
   {
     // Bebê monstruoso: atlas 9x4 (engatinhar, ataque com a garra, vômito de ácido, explosão), 192 px por quadro.
-    baby: true, src: 'bebe_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 80, bwR: 80,
+    baby: true, src: 'bebe_sheet.png', legHalf: 79, cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 80, bwR: 80,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [27, 35] }
   },
   {
     // Ogro de guerra: atlas 9x8 de 192 px (andar, pisão com espinhos, chute, soco, porrada, pisão com chamas, grito com trovão, queda)
-    ogre: true, src: 'ogre_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 84, bwR: 84,
+    ogre: true, src: 'ogre_sheet.png', legHalf: 63, cols: 9, cw: 192, ch: 192, footX: 96, footY: 178, bwL: 84, bwR: 84,
     tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [36, 44], shout: [45, 53], smash: [54, 62], stomp: [63, 71] }
   },
   {
     // Samurai caído: atlas 9x8 de 192 px (idle, andar, ataque, asas, mergulho, esquiva, grito, morte)
-    samurai: true, src: 'samurai_sheet.png', cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
+    samurai: true, src: 'samurai_sheet.png', legHalf: 30, cols: 9, cw: 192, ch: 192, footX: 96, footY: 152, bwL: 46, bwR: 46,
     tags: { idle: [0, 7], move: [9, 16], attack: [18, 26], wings: [27, 35], dive: [36, 44], dodge: [45, 53], shout: [54, 62], death: [63, 70] }
   },
   {
     // Coração Glacial (Frozen Dominion Pack): 5 ações em 8 direções, mas o chefe
     // usa a vista sul (encara a câmera), como o Serafim. Linhas de 16 quadros.
-    glacial: true, still: true, src: 'glacial_heart.png', cols: 16, cw: 256, ch: 256, footX: 128, footY: 190, bwL: 70, bwR: 70,
+    glacial: true, still: true, src: 'glacial_heart.png', legHalf: 46, cols: 16, cw: 256, ch: 256, footX: 128, footY: 190, bwL: 70, bwR: 70,
     tags: { idle: [0, 11], bolt: [16, 31], barrier: [32, 47], zero: [48, 63], death: [64, 79] }
   },
   {
     // Sentinela de Obsidiana (PixelLab): 7 linhas de 9 quadros, vista lateral virada para a direita.
-    sentinel: true, src: 'sentinela_obsidiana.webp?v=2', cols: 9, cw: 153, ch: 165, footX: 62, footY: 159, bwL: 34, bwR: 34,
+    sentinel: true, src: 'sentinela_obsidiana.webp?v=2', legHalf: 20, cols: 9, cw: 153, ch: 165, footX: 62, footY: 159, bwL: 34, bwR: 34,
     tags: { idle: [0, 3], move: [9, 17], attack: [18, 26], atk2: [27, 35], atk3: [36, 44], atk4: [45, 53], death: [54, 62] }
   }
 ];
@@ -5286,6 +5287,7 @@ function bodyHalfWidth(m) {
     return Math.round((def.halfWidth || 10) * normalMonsterScale(m));
   }
   const c = BOSS_SHEETS[m.sheet];
+  if (c.legHalf) return c.legHalf * m.scale;   // chefe com asas enormes: corpo a corpo só alcança as pernas
   return (c.bwL + c.bwR) * m.scale * 0.42;
 }
 
