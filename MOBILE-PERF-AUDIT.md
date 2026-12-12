@@ -388,7 +388,7 @@ Branch `leopcgaldino/perf-mobile` (sem PR aberto):
   - `ed18bda` — integra `1fcc763` (65 commits) preservando gameplay e otimizações.
   - `4f8882f` — integra `327c184` (drops/arma lendária).
   - `a003a22` — integra `d38b8ea` (remoção dos limites de tempo dos estágios).
-- **Main final:** fast-forward de `d38b8ea` para **`a003a22`** quando a worktree da main ficou limpa. A main agora aponta para o mesmo topo da `perf-mobile`; `git status` limpo nas duas worktrees.
+- **Main final:** fast-forward de `d38b8ea` para **`a003a22`** (merge de código) quando a worktree da main ficou limpa; em seguida o commit de documentação desta seção foi fast-forwardado, deixando `main` e `perf-mobile` no mesmo topo. `git status` limpo nas duas worktrees.
 - **Conflitos resolvidos:**
   - `index.html`: mantidos os metas/PWA/manifest/scripts/account da main, mas **sem** os metas `no-store`; lazy `CHARS` + classes `CLASS_DEFS`/`CHAR_CLASS_BY_ID`; caveira com versão da main + `noteAsset`; `drawNpcSerafim(cg)` com o balão morto removido; imagens de evento (`punhos/espinhos/lâmina/raio/olho`) em lazy `__asset`; `updateStomp` com a lógica de 3 golpes da main; `drawStomp` com trim + `cfg`; `spikeHit` com `damagePool/syncPool` + `pushDmgPop`; `drawHazardArt` com `scale` + recorte; `drawBossBars` morto removido; `render` com aviso AOE + barra do obelisco; versões de script atualizadas (`items 3.33`, `i18n 22`, `ui 3.37`).
   - `ui.css`: alertas de evento/`side-log`/`status-chat` da main combinados com o layout compacto de 320/paisagem, safe-area e alvos de toque da perf; em paisagem, palco com HUD de 88 px fora da topbar.
