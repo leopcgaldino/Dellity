@@ -4166,7 +4166,8 @@ function updateSentinel(m, alvo) {
   m.animT++;
   m.moving = false;
   if (m.state === 'idle') {
-    if (Math.abs(dist) > 110) { m.facing = dir; m.x = clamp(m.x + dir * 0.6, lo, hi); m.moving = true; }
+    // Anda até ficar a uma distância de combate (60 unidades) e só então escolhe um golpe
+    if (Math.abs(dist) > 60) { m.facing = dir; m.x = clamp(m.x + dir * 0.9, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
