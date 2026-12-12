@@ -256,6 +256,16 @@ function portraitSrc(c) {
   return (c.sulImg && c.sulImg.src) ? c.sulImg.src : c.sul;
 }
 function charIndexById(id) { return CHARS.findIndex((c) => c.id === id); }
+// Nas fichas de equipamento e habilidades, a equipe ativa aparece primeiro.
+function characterPriorityOrder() {
+  const order = [];
+  const add = (ci) => {
+    if (Number.isInteger(ci) && ci >= 0 && ci < CHARS.length && !order.includes(ci)) order.push(ci);
+  };
+  if (typeof TEAM !== 'undefined') TEAM.forEach(add);
+  CHARS.forEach((_, ci) => add(ci));
+  return order;
+}
 function currentCi() { return Math.max(0, CHARS.indexOf(CUR)); }
 function slotLabel(slot) {
   const map = window.GAME_LANG === 'en'
@@ -1084,7 +1094,8 @@ function renderSelect() {
 
 /* ---------- ficha ---------- */
 function renderCharRoster() {
-  els.charRoster.innerHTML = CHARS.map((c, i) => {
+  els.charRoster.innerHTML = characterPriorityOrder().map((i) => {
+    const c = CHARS[i];
     const owned = charOwned(c.id);
     const inTeam = TEAM.includes(i);
     return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-char-roster="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(c.name) : 'Herói bloqueado — recrute na Vaskra'}">
@@ -1435,7 +1446,8 @@ const SKILL_MAX_RANK = 10;
 // Custo do próximo rank: 1, 2, 4, 8... 512.
 function skillUpgradeCost(rank) { return Math.pow(2, Math.max(0, rank)); }
 function renderSkillRoster() {
-  els.skillRoster.innerHTML = CHARS.map((c, i) => {
+  els.skillRoster.innerHTML = characterPriorityOrder().map((i) => {
+    const c = CHARS[i];
     const owned = charOwned(c.id);
     return `<button class="char-roster-card ${i === SELECTED ? 'active' : ''} ${owned ? '' : 'locked'}" data-skill-roster="${i}" ${owned ? '' : 'data-locked="1"'} title="${owned ? esc(c.name) : 'Herói bloqueado — recrute na Vaskra'}">
       <img src="${portraitSrc(c)}" alt="${esc(c.name)}">

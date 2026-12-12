@@ -36,6 +36,7 @@ Princípios:
    - O elenco inicial é Crimson, Lyra, Kaldr e Aurelia. Os demais heróis custam ouro e são permanentes.
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
+   - Nas abas de **Equipamento** e **Habilidades**, os quatro personagens da equipe ativa aparecem sempre no início da lista de retratos; os demais vêm depois.
 
 ## Idioma
 - O jogo abre em **português** por padrão.
