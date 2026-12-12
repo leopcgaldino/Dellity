@@ -77,7 +77,7 @@
           <div id="event-alert" class="event-alert hidden" aria-live="polite">
             <span class="event-alert-kicker">PRÓXIMO EVENTO</span>
             <span class="event-alert-main"><b id="event-alert-name">PÉ GIGANTE</b><span id="event-alert-time">20s</span></span>
-            <span class="event-alert-sub" id="event-alert-sub">Dano elevado</span>
+            <span class="event-alert-sub" id="event-alert-sub">Dano moderado</span>
           </div>
           <button class="stage-speed-btn" id="btn-speed" type="button" aria-label="Velocidade da batalha" title="Ativar velocidade 2x">2x</button>
         </div>
@@ -165,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.46 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.47 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2349,7 +2349,7 @@ function pisadaGigante(step = 1) {
   const mult = STOMP_POWER[n] || 1;
   const radius = STOMP_RADIUS * (1 + (n / STOMP_COUNT) * 0.12);
   const base = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
-  const dmg = Math.round(base * mult);
+  const dmg = Math.round(base * mult * eventDamageScale());
   for (const f of allFighters()) {
     if (!f || f.dead || Math.abs(f.x - STOMP.x) > radius) continue;
     serafDamage(f, dmg, 'PISADA ' + n, STOMP.x);
@@ -2970,10 +2970,11 @@ function endDragonEvent() {
 function dragonFireDamage() {
   if (TEAM_DOWN) return;
   const base = Math.max(15, Math.round(TEAM_HP_MAX * 0.03) + WAVE * 2);
+  const dmg = Math.max(1, Math.round(base * eventDamageScale()));
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
-    serafDamage(f, base, 'SOPRO DO DRAGÃO', DRAGON.side * W);
+    serafDamage(f, dmg, 'SOPRO DO DRAGÃO', DRAGON.side * W);
   }
   OBELISK.flash = Math.max(OBELISK.flash, 6);
   SHAKE = Math.max(SHAKE, 9);
@@ -3053,9 +3054,15 @@ function drawDragonOverlay() {
 }
 
 // ===== Agenda dos eventos de cenário: pé gigante e dragão =====
-const EVENT_MIN_WAVE = 5;       // eventos de cenário só a partir da onda 5
+const EVENT_MIN_WAVE = 1;       // eventos de cenário desde o primeiro estágio
 const EVENT_INTERVAL_MS = 20000;
 const EVENT_WARNING_MS = 5000;
+// Dano moderado até o estágio 10; a partir do 11 cresce a cada estágio.
+function eventDamageScale() {
+  const wave = Math.max(1, Math.floor(WAVE || 1));
+  if (wave <= 10) return 0.45 + 0.03 * (wave - 1);
+  return 0.95 + 0.08 * (wave - 10);
+}
 const EVENT = { nextAt: 0, kind: 'stomp', warned: false, lastSec: -1, lastKind: '', lastWarn: null };
 const EVENT_ALERT = {
   root: document.getElementById('event-alert'),
@@ -3079,11 +3086,14 @@ function updateEventAlert(now) {
   if (EVENT.lastSec === sec && EVENT.lastKind === kind && EVENT.lastWarn === warning) return;
   EVENT.lastSec = sec; EVENT.lastKind = kind; EVENT.lastWarn = warning;
   const isDragon = kind === 'dragon';
+  const lowWave = WAVE <= 10;
   a.name.textContent = isDragon ? 'DRAGÃO' : 'PÉ GIGANTE';
   a.time.textContent = sec + 's';
   a.sub.textContent = warning
-    ? (isDragon ? 'DANO MUITO ELEVADO · CHÃO INTEIRO' : 'DANO ELEVADO · 3 PISADAS')
-    : (isDragon ? 'PREPARE-SE · DANO MUITO ELEVADO' : 'PREPARE-SE · 3 PISADAS');
+    ? (isDragon ? (lowWave ? 'PREPARE-SE · DANO MODERADO' : 'PREPARE-SE · DANO MUITO ELEVADO') : 'PREPARE-SE · 3 PISADAS')
+    : (isDragon
+      ? (lowWave ? 'DANO MODERADO · CHÃO INTEIRO' : 'DANO MUITO ELEVADO · CHÃO INTEIRO')
+      : (lowWave ? 'DANO MODERADO · 3 PISADAS' : 'DANO ELEVADO · 3 PISADAS'));
   a.root.classList.toggle('warning', warning);
   a.root.classList.toggle('dragon', isDragon);
 }
@@ -3125,7 +3135,9 @@ function updateCombatEvents() {
     const isDragon = EVENT.kind === 'dragon';
     if (typeof showToast === 'function') {
       showToast(isDragon ? 'Dragão do portal' : 'Pé gigante',
-        isDragon ? 'O chão inteiro vai queimar. Dano muito elevado!' : 'O pé gigante vai pisar três vezes. Saia da área!',
+        isDragon
+          ? (WAVE <= 10 ? 'O chão inteiro vai queimar. Dano moderado!' : 'O chão inteiro vai queimar. Dano muito elevado!')
+          : 'O pé gigante vai pisar três vezes. Saia da área!',
         'skull');
     }
     npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!' : 'O pé gigante está vindo. Três pisadas. Saiam da área!');
@@ -7301,7 +7313,7 @@ function warmGameImages() {
 
 <script src="items.js?v=3.29"></script>
 <script src="cards.js?v=15"></script>
-<script src="i18n.js?v=15"></script>
+<script src="i18n.js?v=16"></script>
 <script src="ui.js?v=3.32"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>

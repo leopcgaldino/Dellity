@@ -82,6 +82,7 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - O botão do estágio no topo (ou **ESCOLHER ESTÁGIO** no painel lateral) abre o seletor.
 - É possível voltar no máximo **3 estágios** em relação ao estágio mais alto já liberado. Estágios abaixo da fronteira são ciclos de farm e se repetem ao serem concluídos.
 - A fronteira e o estágio ativo ficam salvos no `localStorage` e na nuvem.
+- Os eventos de cenário **Pé Gigante** e **Dragão do Portal** começam já no estágio 1, com dano moderado até o estágio 10. Do estágio 11 em diante o dano aumenta a cada estágio.
 
 ## Cartas de estágio
 - São **18 cartas únicas**: sete positivas, seis medianas e cinco negativas.
