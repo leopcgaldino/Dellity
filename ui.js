@@ -44,7 +44,7 @@ const els = {
   partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
-  rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
+  rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), rightRemainingLabel: $('#right-remaining-label'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
   menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuEvents: $('#menu-events'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
@@ -1837,6 +1837,15 @@ function openPanel(name) {
   if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
   if (name === 'events') { els.modalEvents.classList.remove('hidden'); renderEventTest(); }
 }
+function stageGoalText(n) {
+  const en = window.GAME_LANG === 'en';
+  if (typeof isBossStage === 'function' && isBossStage(n)) {
+    return en ? 'Defeat the boss · no time limit' : 'Derrote o chefe · sem limite de tempo';
+  }
+  return en
+    ? `${waveQuota(n)} kills in ${formatStageTime(waveTimeLimit(n))}`
+    : `${waveQuota(n)} abates em ${formatStageTime(waveTimeLimit(n))}`;
+}
 function renderStages() {
   const max = Math.max(1, WAVE_MAX);
   const min = Math.max(1, max - 3);
@@ -1851,7 +1860,7 @@ function renderStages() {
     html += `<button class="stage-card ${ativo ? 'active' : ''} ${fronteira ? 'frontier' : ''}" data-stage="${n}">
       <span class="stage-card-top"><span class="stage-card-kicker">${fronteira ? 'FRONTEIRA' : ativo ? 'ATUAL' : 'ANTERIOR'}</span><span class="stage-card-number">${String(n).padStart(2, '0')}</span></span>
       <span class="stage-card-name">ESTÁGIO ${n}</span>
-      <span class="stage-card-goal"><b>${waveQuota(n)}</b> abates em <b>${formatStageTime(waveTimeLimit(n))}</b></span>
+      <span class="stage-card-goal">${esc(stageGoalText(n))}</span>
       <span class="stage-card-state">${ativo ? 'EM ANDAMENTO' : fronteira ? 'CONCLUA PARA AVANÇAR' : 'JOGAR ESTÁGIO'}</span>
     </button>`;
   }
@@ -1878,7 +1887,7 @@ function selectStage(n) {
   PAUSE_RETURN = 'game';
   setScreen('game');
   clearPressed();
-  showToast(`Estágio ${stage}`, `${waveQuota(stage)} abates em ${formatStageTime(waveTimeLimit(stage))}`, 'skull');
+  showToast(`Estágio ${stage}`, stageGoalText(stage), 'skull');
   markSave();
   updateHUD(performance.now(), true);
   if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
@@ -2269,21 +2278,31 @@ function updateHUD(now = performance.now(), force = false) {
   const remaining = Math.max(0, quota - waveKilled);
   const leftSec = Math.max(0, Math.ceil(waveTimeLeft / 60));
   const clock = stageClock(waveTimeLeft);
-  const urgente = leftSec <= 10 && !waveEnding;
+  const bossStage = typeof isBossStage === 'function' && isBossStage(WAVE);
+  const urgente = !bossStage && leftSec <= 10 && !waveEnding;
+  const en = window.GAME_LANG === 'en';
+  const boss = bossStage ? MONSTERS.find((m) => m.boss && !m.dead) : null;
   els.hudWave.textContent = WAVE;
-  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
+  if (bossStage) {
+    els.hudWaveSub.textContent = en ? 'BOSS · NO TIME LIMIT' : 'CHEFE · SEM TEMPO';
+    els.rightRemaining.textContent = '—';
+    if (els.rightRemainingLabel) els.rightRemainingLabel.textContent = en ? 'defeat the boss' : 'derrote o chefe';
+    els.rightTime.textContent = en ? 'NO LIMIT' : 'SEM LIMITE';
+    els.waveProgress.style.width = boss ? Math.max(0, Math.min(100, (1 - boss.hp / boss.maxHp) * 100)) + '%' : '100%';
+  } else {
+    els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
+    els.rightRemaining.textContent = remaining;
+    if (els.rightRemainingLabel) els.rightRemainingLabel.textContent = en ? 'kills remaining' : 'abates restantes';
+    els.rightTime.textContent = clock;
+    els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
+  }
   els.hudWaveSub.classList.toggle('danger', urgente);
   els.sideGold.textContent = GOLD;
   els.sideWave.textContent = WAVE;
   els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
   els.hudGold.textContent = GOLD;
   els.rightWave.textContent = WAVE;
-  els.rightRemaining.textContent = remaining;
-  if (els.rightTime) {
-    els.rightTime.textContent = clock;
-    els.rightTime.classList.toggle('danger', urgente);
-  }
-  els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
+  if (els.rightTime) els.rightTime.classList.toggle('danger', urgente);
   els.bagBadge.classList.toggle('hidden', !BAG_NEW);
   if (actionBarChar !== CUR.id) renderActionBar(); else updateActionBar();
   if (force || now - lastPartyAt > 260) { lastPartyAt = now; renderParty(); }
@@ -2315,7 +2334,7 @@ function updateHUD(now = performance.now(), force = false) {
         html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">O tempo acabou. Reinicie o estágio do zero ou escolha outro andar.</div><div class="notice-actions"><button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-stage-panel>ESCOLHER ESTÁGIO</button></div></div>`;
       } else {
         const next = WAVE + 1;
-        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${waveQuota(next)} abates em ${formatStageTime(waveTimeLimit(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
+        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${esc(stageGoalText(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
       }
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }

@@ -85,6 +85,7 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - É possível voltar no máximo **3 estágios** em relação ao estágio mais alto já liberado. Ao concluir um estágio anterior selecionado, a jornada avança normalmente para o próximo, sem repetir aquele andar em loop.
 - A fronteira e o estágio ativo ficam salvos no `localStorage` e na nuvem.
 - Os eventos de cenário **Pé Gigante** e **Dragão do Portal** começam já no estágio 1, com dano moderado até o estágio 10. Do estágio 11 em diante o dano aumenta a cada estágio.
+- Estágios de **chefe** não têm limite de tempo nem meta de abates: a fase só termina quando o chefe é derrotado.
 
 ## Cartas de estágio
 - São **18 cartas únicas**: sete positivas, seis medianas e cinco negativas.
