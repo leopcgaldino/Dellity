@@ -423,9 +423,9 @@ const BLOODSTONE_TRADER_SHEET = new Image();
 const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET, orc_alchemist: ORC_ALCHEMIST_SHEET, bloodstone_trader: BLOODSTONE_TRADER_SHEET };
 function loadMarketBg() {
   if (MARKET_BG.length) return;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 14; i++) {
     const im = new Image();
-    im.src = 'scenes/market_castle_' + i + '.jpg';
+    im.src = 'scenes/market_street_' + i + '.jpg';
     MARKET_BG.push(im);
   }
   CARAVAN_SHEET.src = 'scenes/caravan_idle.png';
@@ -812,7 +812,7 @@ function drawMarket(now) {
   g.clearRect(0, 0, W, H);
   g.imageSmoothingEnabled = true;
   const t = now - MARKET.startedAt;
-  const period = 2600, fade = 600;
+  const period = 2000, fade = 500;
   const idx = Math.floor(t / period) % MARKET_BG.length;
   const next = (idx + 1) % MARKET_BG.length;
   const phase = t % period;
