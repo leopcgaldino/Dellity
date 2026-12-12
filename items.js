@@ -12,26 +12,28 @@ const LEGACY_CHAR_IDS = ['cavaleiro', 'assassino', 'huntress', 'cyber', 'santuar
 const INITIAL_CHAR_IDS = ['crimson', 'huntress', 'glacierbreaker', 'santuario'];
 const DEFAULT_TEAM_IDS = INITIAL_CHAR_IDS.slice();
 // Preços altos: heróis são o investimento de longo prazo da jornada.
+// Todos os heróis recrutáveis custam o mesmo valor em moedas.
+const HERO_PRICE = 1000000;
 const CHAR_SHOP_PRICES = {
-  cyber: 6000,
-  orc: 8000,
-  guardiao: 9500,
-  inquisidor: 10000,
-  magister: 10500,
-  hierofante: 11000,
-  walker: 11000,
-  drone: 10000,
-  relampago: 12000,
-  sombrio: 12000,
-  samurai: 13000,
-  silverstorm: 13000,
-  chieftain: 14000,
-  necromante: 15000,
-  elvenbow: 15000
+  cyber: HERO_PRICE,
+  orc: HERO_PRICE,
+  guardiao: HERO_PRICE,
+  inquisidor: HERO_PRICE,
+  magister: HERO_PRICE,
+  hierofante: HERO_PRICE,
+  walker: HERO_PRICE,
+  drone: HERO_PRICE,
+  relampago: HERO_PRICE,
+  sombrio: HERO_PRICE,
+  samurai: HERO_PRICE,
+  silverstorm: HERO_PRICE,
+  chieftain: HERO_PRICE,
+  necromante: HERO_PRICE,
+  elvenbow: HERO_PRICE
 };
 let OWNED_CHARS = INITIAL_CHAR_IDS.slice();
 function charOwned(id) { return OWNED_CHARS.includes(id); }
-function charPrice(id) { return CHAR_SHOP_PRICES[id] || 10000; }
+function charPrice(id) { return CHAR_SHOP_PRICES[id] || HERO_PRICE; }
 const CHAR_SHOP_IDS = CHARS
   .filter((c) => !INITIAL_CHAR_IDS.includes(c.id))
   .sort((a, b) => charPrice(a.id) - charPrice(b.id))
@@ -183,33 +185,36 @@ const BASES = [
 // ===== Forja de relíquias =====
 // Cinco receitas, uma para cada matéria-prima do jogo. O nível da arma
 // acompanha a jornada, então uma nova forja sempre produz uma versão melhor.
+// Relíquias míticas são o objetivo de longo prazo: 200 materiais + 1.000.000 de ouro.
+const RELIC_MATERIAL_QTY = 200;
+const RELIC_GOLD = 1000000;
 const CRAFT_RECIPES = [
   {
-    key: 'forja_osso', material: 'bone', qty: 12, gold: 2800,
+    key: 'forja_osso', material: 'bone', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
     name: 'Cetro do Ossuário Eterno', icon: 'icons/weapon_staff_mythic.png?v=2.56',
     flavor: 'O osso do primeiro rei ainda lembra o peso da coroa.',
     stats: { atk: 22, dmg: 30, cdr: 18, crit: 8, hp: 40 }
   },
   {
-    key: 'forja_gema', material: 'gem', qty: 8, gold: 4500,
+    key: 'forja_gema', material: 'gem', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
     name: 'Lâmina do Eclipse Rubro', icon: 'icons/weapon_sword_mythic.png?v=2.56',
     flavor: 'A gema foi lapidada com o último suspiro de um eclipse.',
     stats: { atk: 34, dmg: 26, crit: 18, agi: 10, cdr: 8 }
   },
   {
-    key: 'forja_ferro', material: 'ore', qty: 15, gold: 3200,
+    key: 'forja_ferro', material: 'ore', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
     name: 'Carrasco da Forja Negra', icon: 'icons/weapon_axe_mythic.png?v=2.56',
     flavor: 'Ferro das cinco rotas, temperado no sangue da caravana.',
     stats: { atk: 38, dmg: 20, def: 14, hp: 90, crit: 8 }
   },
   {
-    key: 'forja_erva', material: 'herb', qty: 12, gold: 3000,
+    key: 'forja_erva', material: 'herb', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
     name: 'Presa da Última Primavera', icon: 'icons/weapon_dagger_mythic.png?v=2.56',
     flavor: 'A lâmina foi banhada em erva sombria até sonhar com a primavera.',
     stats: { atk: 26, dmg: 26, crit: 24, agi: 14, leech: 10 }
   },
   {
-    key: 'forja_essencia', material: 'essence', qty: 10, gold: 4200,
+    key: 'forja_essencia', material: 'essence', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
     name: 'Arco da Estrela Morta', icon: 'icons/weapon_bow_mythic.png?v=2.56',
     flavor: 'A corda é um fio de essência. A flecha, uma estrela que já morreu.',
     stats: { atk: 30, dmg: 28, crit: 16, cdr: 14, agi: 10 }

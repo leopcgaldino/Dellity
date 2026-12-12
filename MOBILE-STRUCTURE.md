@@ -48,7 +48,7 @@ Princípios:
 
 ## Heróis e recrutamento
 - Elenco inicial permanente: **Crimson, Lyra, Kaldr e Aurelia**.
-- Os outros 15 heróis são recrutados com **Vaskra**, no Mercado Noturno, por preços altos em ouro.
+- Os outros 15 heróis são recrutados com **Vaskra**, no Mercado Noturno, por **1.000.000 de ouro** cada.
 - A compra é permanente: o herói continua desbloqueado ao começar outra jornada.
 - A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
 - Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
@@ -72,7 +72,7 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - Cada relíquia é uma arma mítica com atributos próprios: **Cetro do Ossuário Eterno** (osso), **Lâmina do Eclipse Rubro** (gema), **Carrasco da Forja Negra** (ferro), **Presa da Última Primavera** (erva) e **Arco da Estrela Morta** (essência).
 - O nível da arma acompanha a onda atual: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
 - O **Mestre da Caravana** vende as cinco matérias-primas; **Ugor** continua com poções, elixires e erva sombria.
-- As receitas exigem material e ouro; a linha fica desabilitada até os dois requisitos serem atendidos.
+- Cada receita exige **200 unidades** da matéria-prima correspondente e **1.000.000 de ouro**. A linha fica desabilitada até os dois requisitos serem atendidos.
 
 ## Estágios e farm
 - Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.
