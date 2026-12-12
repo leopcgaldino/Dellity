@@ -1,8 +1,8 @@
 'use strict';
 
 /* =========================================================================
-   CARTAS DE ONDA
-   Ao vencer uma onda, três cartas aparecem viradas para baixo (verso único).
+   CARTAS DE ESTÁGIO
+   Ao concluir um estágio, três cartas aparecem viradas para baixo (verso único).
    O jogador escolhe uma: só ela é revelada, com a animação de virada do
    Card Maker (24 quadros, cards/flip/<carta>.webp). As outras duas nunca
    têm o sprite carregado, então a arte delas não aparece na rede nem na tela.
@@ -35,7 +35,7 @@ const CARD_DEFS = [
   { id: 'poco',       cat: 'med', img: 'cards/med_08_poco.png',       name: 'Poço',         desc: 'Restaura 60% da essência',      fx: { type: 'essence', frac: 0.60 } },
   { id: 'ampulheta',  cat: 'med', img: 'cards/med_02_ampulheta.png',  name: 'Ampulheta',    desc: 'Reduz recargas em 30%',         fx: { type: 'cooldown', frac: 0.30 } },
   { id: 'livro_pena', cat: 'med', img: 'cards/med_07_livro_pena.png', name: 'Livro e Pena', desc: 'Ganha 1 ponto de habilidade',   fx: { type: 'skill', points: 1 } },
-  { id: 'fogueira',   cat: 'med', img: 'cards/med_05_fogueira.png',   name: 'Fogueira',     desc: 'Regenera 10% por onda', fx: { type: 'regen', frac: 0.10, waves: 2 } },
+  { id: 'fogueira',   cat: 'med', img: 'cards/med_05_fogueira.png',   name: 'Fogueira',     desc: 'Regenera 10% por estágio', fx: { type: 'regen', frac: 0.10, waves: 2 } },
 
   // ----- negativas (5) -----
   { id: 'ceifador', cat: 'neg', img: 'cards/neg_01_ceifador.png',         name: 'Ceifador',          desc: 'Dano da equipe -20%',      fx: { type: 'mul', kind: 'dmg', mul: 0.80, waves: 2 } },
@@ -175,7 +175,7 @@ function openCardPick(wave) {
   // Nenhuma arte de frente é colocada no DOM aqui: só o verso de cada carta.
   el.innerHTML = `
     <div class="cp-panel" role="dialog" aria-modal="true" aria-label="Escolha uma carta">
-      <div class="cp-kicker">ONDA ${wave} VENCIDA</div>
+      <div class="cp-kicker">ESTÁGIO ${wave} CONCLUÍDO</div>
       <div class="cp-title">Escolha uma carta</div>
       <div class="cp-row">
         ${options.map((_, i) => `
@@ -250,11 +250,11 @@ function applyCardEffect(def, wave) {
   const fx = def.fx;
   if (fx.type === 'mul') {
     addCardFx(def);
-    return `${def.desc} por ${fx.waves} ${fx.waves > 1 ? 'ondas' : 'onda'}.`;
+    return `${def.desc} por ${fx.waves} ${fx.waves > 1 ? 'estágios' : 'estágio'}.`;
   }
   if (fx.type === 'regen') {
     addCardFx(def);
-    return `A equipe recupera ${Math.round(fx.frac * 100)}% no início das próximas ${fx.waves} ondas.`;
+    return `A equipe recupera ${Math.round(fx.frac * 100)}% no início dos próximos ${fx.waves} estágios.`;
   }
   if (fx.type === 'heal') {
     const antes = TEAM_HP;
@@ -396,7 +396,7 @@ function renderCardHud() {
     const chip = document.createElement('div');
     chip.className = `card-chip ${e.cat}`;
     chip.innerHTML = `<span class="card-chip-img" style="background-image:url('${e.img}');${cardFrameStyle(e.frame)}"></span>
-      <span class="card-chip-txt"><b>${e.name}</b><i>${e.desc} · ${e.waves} ${e.waves > 1 ? 'ondas' : 'onda'}</i></span>`;
+      <span class="card-chip-txt"><b>${e.name}</b><i>${e.desc} · ${e.waves} ${e.waves > 1 ? 'estágios' : 'estágio'}</i></span>`;
     hud.appendChild(chip);
   }
   for (const a of avisos) hud.appendChild(a);

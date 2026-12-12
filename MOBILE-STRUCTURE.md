@@ -64,10 +64,18 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - O **Mestre da Caravana** vende as cinco matérias-primas; **Ugor** continua com poções, elixires e erva sombria.
 - As receitas exigem material e ouro; a linha fica desabilitada até os dois requisitos serem atendidos.
 
-## Cartas de onda
+## Estágios e farm
+- Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.
+- Concluir a meta dentro do tempo avança para o próximo estágio. O tempo esgotado não concede recompensa e reinicia o mesmo estágio após 5 segundos.
+- Chefes contam como objetivo extra: o estágio com chefe só termina quando a meta é cumprida e o chefe cai.
+- O botão do estágio no topo (ou **ESCOLHER ESTÁGIO** no painel lateral) abre o seletor.
+- É possível voltar no máximo **3 estágios** em relação ao estágio mais alto já liberado. Estágios abaixo da fronteira são ciclos de farm e se repetem ao serem concluídos.
+- A fronteira e o estágio ativo ficam salvos no `localStorage` e na nuvem.
+
+## Cartas de estágio
 - São **15 cartas únicas**, cinco positivas, cinco medianas e cinco negativas.
 - Nenhuma carta repete a habilidade de outra: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração, perda de vida e perda de essência.
-- O baralho gira sem repetir a última escolha e cada onda oferece três cartas distintas.
+- O baralho gira sem repetir a última escolha e cada estágio oferece três cartas distintas.
 
 ## Conta e autenticação
 - Login **opcional** com Google.

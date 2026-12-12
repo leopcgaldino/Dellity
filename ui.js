@@ -40,6 +40,7 @@ const els = {
   topbar: $('#topbar'), gameLayout: $('#game-layout'), screenMenu: $('#screen-menu'), screenSelect: $('#screen-select'), screenMarket: $('#screen-market'),
   hudWave: $('#hud-wave'), hudWaveSub: $('#hud-wave-sub'), hudGold: $('#hud-gold'), bagBadge: $('#bag-badge'),
   btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnMarket: $('#btn-market'),
+  btnStages: $('#btn-stages'), btnStagesSide: $('#btn-stages-side'), rightTime: $('#right-time'),
   partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
@@ -55,7 +56,8 @@ const els = {
   selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
   selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
   selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
-  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'),
+  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'), panelStages: $('#panel-stages'),
+  stageList: $('#stage-list'), stageRecord: $('#stage-record'), stageNote: $('#stage-note'),
   modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
@@ -284,7 +286,7 @@ function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
 function hidePanels() {
-  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.modalOptions, els.modalCredits, els.modalBosses]) el.classList.add('hidden');
+  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.modalOptions, els.modalCredits, els.modalBosses]) el.classList.add('hidden');
   els.tooltip.classList.add('hidden');
 }
 function setScreen(name) {
@@ -870,12 +872,16 @@ function startRun() {
   });
   initPool();
   clearCombatFx();
-  resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetStomp();
+  WAVE_MAX = Math.max(1, Number(WAVE_MAX) || 1);
+  const minStage = Math.max(1, WAVE_MAX - 3);
+  WAVE = Math.max(minStage, Math.min(WAVE_MAX, Number(WAVE) || 1));
   resetCardRun();
   spawnT = 0; autoT = 0;
   WAVE_THEME = 'fungal'; WAVE_MIX = null;
-  beginWave(1);
-  MONSTERS = []; LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
+  MONSTERS = [];
+  startStage(WAVE, { ageCards: false });
+  LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
   OPTIONS.auto = true;
   applyOptions();
@@ -892,7 +898,7 @@ function startRun() {
   updateHUD(performance.now(), true);
   markSave();
   const teamLabel = TEAM.length > 1 ? 'campeões' : 'campeão';
-  showToast('A jornada começa', `Onda 1 · ${TEAM.length} ${teamLabel}`, 'skull');
+  showToast(WAVE > 1 ? 'A jornada continua' : 'A jornada começa', `Estágio ${WAVE} · ${TEAM.length} ${teamLabel}`, 'skull');
 }
 function continueGame() {
   if (RUN_ACTIVE) resumeGame();
@@ -924,7 +930,9 @@ function resetRuntime() {
   LOOT_CHAT_FRESH = 0;
   DMG_POPS = [];
   SHOCKS = []; SHAKE = 0;
-  resetStomp(); WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  resetStomp(); WAVE = 1; WAVE_MAX = 1;
+  waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
+  waveTimeLeft = 0;
   resetCardRun();
   spawnT = 0; autoT = 0;
   SELECT_TEAM_BACKUP = null;
@@ -1176,7 +1184,7 @@ function itemEffectText(item) {
     const u = item.use || {}, parts = [];
     if (u.heal) parts.push(`+${Math.round(u.heal * 100)}% de vida`);
     if (u.essence) parts.push(`+${u.essence} de essência`);
-    if (u.fx) parts.push(`${u.fx.label || 'reforço temporário'} · dura 1 onda`);
+    if (u.fx) parts.push(`${u.fx.label || 'reforço temporário'} · dura 1 estágio`);
     return parts.length ? parts.join(' · ') : 'Comida restauradora.';
   }
   return '';
@@ -1663,9 +1671,55 @@ function openPanel(name) {
     renderBag();
   }
   if (name === 'skills') { els.panelSkills.classList.remove('hidden'); renderSkills(); }
+  if (name === 'stages') { els.panelStages.classList.remove('hidden'); renderStages(); }
   if (name === 'options') { els.modalOptions.classList.remove('hidden'); renderOptions(); }
   if (name === 'credits') { els.modalCredits.classList.remove('hidden'); }
   if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
+}
+function renderStages() {
+  const max = Math.max(1, WAVE_MAX);
+  const min = Math.max(1, max - 3);
+  els.stageRecord.textContent = `ESTÁGIO ${max}`;
+  els.stageNote.textContent = max <= 1
+    ? `Conclua o estágio ${max} para liberar o próximo.`
+    : `Você pode voltar até o estágio ${min}. Conclua o estágio ${max} para liberar o próximo.`;
+  let html = '';
+  for (let n = max; n >= min; n--) {
+    const ativo = n === WAVE;
+    const fronteira = n === max;
+    html += `<button class="stage-card ${ativo ? 'active' : ''} ${fronteira ? 'frontier' : ''}" data-stage="${n}">
+      <span class="stage-card-top"><span class="stage-card-kicker">${fronteira ? 'FRONTEIRA' : ativo ? 'ATUAL' : 'FARM'}</span><span class="stage-card-number">${String(n).padStart(2, '0')}</span></span>
+      <span class="stage-card-name">ESTÁGIO ${n}</span>
+      <span class="stage-card-goal"><b>${waveQuota(n)}</b> abates em <b>${formatStageTime(waveTimeLimit(n))}</b></span>
+      <span class="stage-card-state">${ativo ? 'EM ANDAMENTO' : fronteira ? 'CONCLUA PARA AVANÇAR' : 'REPETIR FARM'}</span>
+    </button>`;
+  }
+  els.stageList.innerHTML = html;
+}
+function selectStage(n) {
+  const max = Math.max(1, WAVE_MAX);
+  const min = Math.max(1, max - 3);
+  const stage = Math.max(1, Math.round(Number(n) || 0));
+  if (stage < min || stage > max) {
+    showToast('Estágio bloqueado', `Você pode voltar no máximo 3 estágios (${min}–${max}).`, 'hourglass', 'rare');
+    return;
+  }
+  if (!RUN_ACTIVE) {
+    showToast('Sem jornada', 'Inicie uma jornada para escolher o estágio.', 'skull');
+    return;
+  }
+  if (typeof TEAM_DOWN !== 'undefined' && (TEAM_DOWN || P.dead)) revivePlayer();
+  startStage(stage, { ageCards: true, heal: WAVE_HEAL });
+  UI_PANEL = null;
+  document.body.classList.remove('panel-open');
+  hidePanels();
+  PAUSE_RETURN = 'game';
+  setScreen('game');
+  clearPressed();
+  showToast(`Estágio ${stage}`, `${waveQuota(stage)} abates em ${formatStageTime(waveTimeLimit(stage))}`, 'skull');
+  markSave();
+  updateHUD(performance.now(), true);
+  if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
 }
 function closePanel() {
   const ret = PAUSE_RETURN || 'menu';
@@ -1955,14 +2009,22 @@ function updateHUD(now = performance.now(), force = false) {
   els.xpText.textContent = `Nv ${L.lvl} · ${Math.floor(xp * 100)}%`;
   const quota = waveQuota(WAVE);
   const remaining = Math.max(0, quota - waveKilled);
+  const leftSec = Math.max(0, Math.ceil(waveTimeLeft / 60));
+  const clock = stageClock(waveTimeLeft);
+  const urgente = leftSec <= 10 && !waveEnding;
   els.hudWave.textContent = WAVE;
-  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · faltam ${remaining}`;
+  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
+  els.hudWaveSub.classList.toggle('danger', urgente);
   els.sideGold.textContent = GOLD;
   els.sideWave.textContent = WAVE;
   els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
   els.hudGold.textContent = GOLD;
   els.rightWave.textContent = WAVE;
   els.rightRemaining.textContent = remaining;
+  if (els.rightTime) {
+    els.rightTime.textContent = clock;
+    els.rightTime.classList.toggle('danger', urgente);
+  }
   els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
   els.bagBadge.classList.toggle('hidden', !BAG_NEW);
   if (actionBarChar !== CUR.id) renderActionBar(); else updateActionBar();
@@ -1984,7 +2046,16 @@ function updateHUD(now = performance.now(), force = false) {
       const total = breakLen();
       const left = Math.max(0, (total - waveWait) / (60 * SPEED));
       const pct = Math.max(0, Math.min(1, (total - waveWait) / total));
-      html = `<div class="notice-card"><div class="notice-kicker">ONDA ${WAVE} COMPLETA</div><div class="notice-title">ONDA ${WAVE + 1}</div><div class="notice-sub">${MON_FAMILIES[WAVE_THEME] ? MON_FAMILIES[WAVE_THEME].label : ''}</div><div class="notice-sub">${waveQuota(WAVE + 1)} monstros · +25% de vida</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Começa em ${Math.ceil(left)} s</div></div>`;
+      if (waveFailed) {
+        const bossIdx = bossForWave(WAVE);
+        const bossVivo = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
+        const motivo = bossVivo ? 'O chefe ainda estava vivo' : `${waveKilled} / ${waveQuota(WAVE)} abates`;
+        html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">Reiniciando em ${Math.ceil(left)} s · volte até 3 estágios</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><button class="btn small primary" data-stage-panel>ESCOLHER ESTÁGIO</button></div>`;
+      } else {
+        const fronteira = WAVE >= WAVE_MAX;
+        const next = fronteira ? WAVE + 1 : WAVE;
+        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">${fronteira ? `ESTÁGIO ${next}` : `FARMANDO ESTÁGIO ${WAVE}`}</div><div class="notice-sub">${waveQuota(next)} abates em ${formatStageTime(waveTimeLimit(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">${fronteira ? 'Próximo estágio' : 'Novo ciclo'} em ${Math.ceil(left)} s</div></div>`;
+      }
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
   }
@@ -2064,6 +2135,12 @@ function bindEvents() {
   els.menuOptions.addEventListener('click', () => openPanel('options'));
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
   els.btnMarket.addEventListener('click', openMarket);
+  els.btnStages.addEventListener('click', () => openPanel('stages'));
+  els.btnStagesSide.addEventListener('click', () => openPanel('stages'));
+  els.stageList.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-stage]');
+    if (card) selectStage(+card.dataset.stage);
+  });
   els.menuBosses.addEventListener('click', () => openPanel('bosses'));
   els.bossPicker.addEventListener('click', (e) => {
     const card = e.target.closest('[data-boss]');
@@ -2123,7 +2200,7 @@ function bindEvents() {
   els.selectBack.addEventListener('click', selectBack);
   els.selectStart.addEventListener('click', () => {
     if (!TEAM.length) return;
-    if (RUN_ACTIVE && !confirm('Iniciar uma nova jornada agora? A onda atual recomeça. Ouro, itens, níveis e personagens são mantidos.')) return;
+    if (RUN_ACTIVE && !confirm('Iniciar uma nova jornada agora? O estágio atual recomeça. Ouro, itens, níveis e personagens são mantidos.')) return;
     startRun();
   });
   els.selectAdd.addEventListener('click', () => {
@@ -2308,6 +2385,8 @@ function bindEvents() {
     if (c) closePanel();
     const rev = e.target.closest('[data-revive]');
     if (rev) revivePlayer();
+    const st = e.target.closest('[data-stage-panel]');
+    if (st) openPanel('stages');
   });
 
   els.actionBar.addEventListener('click', (e) => {

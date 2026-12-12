@@ -544,6 +544,10 @@ function loadSave() {
     OWNED_CHARS = Array.from(new Set(INITIAL_CHAR_IDS.concat(savedOwned)));
     // Saves antigos (sem a flag) contam como jornada iniciada para não perder o botão CONTINUAR.
     SAVE_STARTED = data.started !== false;
+    const savedMax = Number.isFinite(Number(data.waveMax)) ? Math.max(1, Math.floor(Number(data.waveMax))) : 1;
+    const savedWave = Number.isFinite(Number(data.wave)) ? Math.max(1, Math.floor(Number(data.wave))) : savedMax;
+    WAVE_MAX = Math.max(1, savedMax, savedWave);
+    WAVE = Math.max(1, Math.min(WAVE_MAX, savedWave));
     GOLD = Number(data.gold) || 0;
     BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
     compactBag();
@@ -632,6 +636,7 @@ function saveGame() {
       skillRanks: SKILL_RANKS,
       team: TEAM, teamIds: TEAM.map((i) => CHARS[i] && CHARS[i].id).filter(Boolean),
       selected: SELECTED, selectedId: CHARS[SELECTED] && CHARS[SELECTED].id,
+      wave: WAVE, waveMax: WAVE_MAX,
       ownedChars: OWNED_CHARS.slice(),
       options: OPTIONS
     };
@@ -662,6 +667,7 @@ function resetProgress() {
   LOOT = [];
   LOOT_LOG = [];
   LOOT_LOG_ID = 1;
+  WAVE = 1; WAVE_MAX = 1; waveTimeLeft = 0; waveFailed = false;
   GOLD = 75;
   BAG = defaultBag();
   EQUIP = defaultEquip();
@@ -682,6 +688,7 @@ function initItems() {
   SAVE_EXISTED = loaded && SAVE_STARTED;
   if (!loaded) {
     SAVE_STARTED = false;
+    WAVE = 1; WAVE_MAX = 1; waveTimeLeft = 0; waveFailed = false;
     GOLD = 75;
     BAG = defaultBag();
     EQUIP = defaultEquip();
@@ -1405,7 +1412,7 @@ function onWaveComplete(wave) {
   const reward = makePotion('health');
   const gotPotion = addToBag(reward, 1);
   addLootLog({ kind: 'item', item: reward, name: reward.name, icon: reward.icon, rarity: reward.rarity, qty: 1, status: gotPotion ? 'bag' : 'full' });
-  if (typeof showToast === 'function') showToast('Onda ' + wave + ' vencida', '+' + (25 + wave * 8) + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
+  if (typeof showToast === 'function') showToast('Estágio ' + wave + ' concluído', '+' + (25 + wave * 8) + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
   markSave();
   // A escolha abre somente quando o intervalo de 5 s entre ondas terminar.
   if (typeof queueCardPick === 'function') queueCardPick(wave);

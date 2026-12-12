@@ -249,10 +249,14 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .brand .brand-name { font-family: var(--font-title); font-size: 15px; letter-spacing: .22em; color: var(--bone); white-space: nowrap; }
 .brand .brand-sub { font: 10px/1.2 var(--font-title); letter-spacing: .18em; color: var(--bone-dim); text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
 .top-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.wave-chip { display: flex; align-items: baseline; gap: 9px; font-family: var(--font-title); }
+.wave-chip { display: flex; align-items: baseline; gap: 9px; padding: 2px 7px; border: 0; border-radius: 2px; background: transparent; color: inherit; font-family: var(--font-title); cursor: pointer; }
+.wave-chip:hover { background: rgba(255, 200, 110, .07); }
+.wave-chip:focus-visible { outline: 1px solid var(--gold-2); outline-offset: 2px; }
 .wave-chip .label { font-size: 10px; letter-spacing: .28em; color: var(--gold); }
 .wave-chip strong { font-size: 22px; line-height: 1; color: var(--bone); text-shadow: 0 0 14px rgba(255, 106, 42, .25); }
+.wave-chip .wave-caret { font-size: 8px; color: var(--gold-2); opacity: .75; transform: translateY(-1px); }
 .wave-sub { font: 10px/1 var(--font-title); letter-spacing: .1em; color: var(--bone-dim); text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.wave-sub.danger { color: #ff6a5a; text-shadow: 0 0 8px rgba(255, 60, 40, .35); }
 .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .gold-chip { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 11px; border: 1px solid #5a3e2e; background: rgba(14, 10, 12, .72); color: var(--gold-2); font: 700 13px/1 var(--font-title); letter-spacing: .06em; }
 .gold-chip .coin { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a6, #c9a35c 45%, #6d4b1e 75%); border: 1px solid #e7c47e; box-shadow: 0 0 6px rgba(255, 180, 80, .35); }
@@ -584,6 +588,10 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 /* ---------- side panel specifics ---------- */
 .wave-box { text-align: center; }
 .wave-box .big-count { font: 700 38px/1 var(--font-title); color: var(--bone); text-shadow: 0 0 18px rgba(255, 106, 42, .18); }
+.wave-time { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 7px; font: 9px/1 var(--font-title); letter-spacing: .12em; color: var(--bone-dim); }
+.wave-time b { font-size: 17px; letter-spacing: .04em; color: var(--gold-2); }
+.wave-time b.danger { color: #ff6a5a; text-shadow: 0 0 10px rgba(255, 60, 40, .4); }
+.wave-box > .btn { width: 100%; margin-top: 9px; }
 .wave-progress { height: 5px; margin-top: 8px; background: #180c0a; border: 1px solid #3a2018; }
 .wave-progress > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8b1c18, #ff7a3a); box-shadow: 0 0 8px rgba(255, 106, 42, .35); transition: width .2s ease; }
 .quick-bag { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
@@ -765,6 +773,26 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .panel-tab { min-height: 28px; padding: 4px 12px; border: 1px solid transparent; background: transparent; color: var(--bone-dim); font: 700 10px/1 var(--font-title); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; text-shadow: 0 1px 1px #000; }
 .panel-tab:hover { color: var(--gold-2); }
 .panel-tab.active { color: var(--gold-3); border-color: #6d4b33; background: rgba(65, 32, 24, .35); box-shadow: inset 0 0 12px rgba(255, 106, 42, .08); }
+.stages-bar { grid-template-columns: 1fr auto; }
+.stage-panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; overflow: auto; }
+.stage-panel-hero { padding: 16px 18px; border: 1px solid rgba(201, 163, 92, .22); background: linear-gradient(110deg, rgba(48, 28, 30, .55), rgba(12, 9, 12, .5)); }
+.stage-panel-kicker { font: 700 9px/1 var(--font-title); letter-spacing: .2em; color: var(--gold); }
+.stage-panel-record { margin-top: 5px; font: 700 30px/1 var(--font-title); letter-spacing: .08em; color: var(--bone); text-shadow: 0 0 18px rgba(255, 106, 42, .18); }
+.stage-panel-note { margin: 8px 0 0; max-width: 760px; font: 14px/1.45 var(--font-body); color: var(--bone-dim); }
+.stage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; align-content: start; }
+.stage-card { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 14px 15px; border: 1px solid #443027; background: linear-gradient(180deg, rgba(38, 25, 28, .74), rgba(9, 7, 10, .8)); color: var(--bone); text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .12s; }
+.stage-card:hover { border-color: #8b5a2b; background: linear-gradient(180deg, rgba(55, 32, 34, .88), rgba(13, 10, 12, .88)); transform: translateY(-1px); }
+.stage-card.active { border-color: #a34a2c; box-shadow: inset 0 0 18px rgba(255, 106, 42, .1); }
+.stage-card.frontier { border-color: rgba(201, 163, 92, .52); }
+.stage-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stage-card-kicker { font: 700 8px/1 var(--font-title); letter-spacing: .16em; color: var(--gold); }
+.stage-card-number { font: 700 26px/1 var(--font-title); color: rgba(255, 226, 176, .8); }
+.stage-card-name { font: 700 12px/1.1 var(--font-title); letter-spacing: .12em; color: var(--bone); text-transform: uppercase; }
+.stage-card-goal { font: 12px/1.4 var(--font-body); color: var(--bone-dim); }
+.stage-card-goal b { color: var(--gold-2); font-family: var(--font-title); font-size: 12px; }
+.stage-card-state { margin-top: 4px; padding-top: 7px; border-top: 1px solid rgba(201, 163, 92, .12); font: 700 8px/1.2 var(--font-title); letter-spacing: .14em; color: #9e8b74; text-transform: uppercase; }
+.stage-card.active .stage-card-state { color: var(--ember-2); }
+.stage-card.frontier .stage-card-state { color: var(--gold-2); }
 .close-btn {
   justify-self: end;
   position: relative;
@@ -1058,8 +1086,16 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .brand .brand-name { font-size: 11px; letter-spacing: .12em; }
   .brand .brand-sub { display: none; }
   .brand-emblem { width: 30px; height: 30px; }
+  .wave-chip { padding: 1px 4px; gap: 5px; }
   .wave-chip strong { font-size: 17px; }
-  .wave-sub { display: none; }
+  .wave-chip .label { font-size: 8px; letter-spacing: .14em; }
+  .wave-chip .wave-caret { font-size: 7px; }
+  .wave-sub { display: block; font-size: 8px; letter-spacing: .02em; line-height: 1.1; white-space: nowrap; }
+  .top-center { gap: 0; min-width: 0; }
+  @media (max-width: 380px) {
+    .wave-sub { font-size: 7px; letter-spacing: 0; }
+    .wave-chip .wave-caret { display: none; }
+  }
   .gold-chip { padding: 0 7px; font-size: 11px; }
   .icon-btn { width: 32px; height: 32px; }
   .icon-btn svg { width: 17px; height: 17px; }
@@ -1124,6 +1160,18 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .panel-screen { padding: 0; }
   .panel-window { width: 100vw; height: 100dvh; max-height: none; border-left: 0; border-right: 0; }
   .panel-bar { min-height: 50px; padding: 6px 40px 6px 48px; grid-template-columns: 1fr auto auto; }
+  .stages-bar { grid-template-columns: 1fr auto; }
+  .stage-panel-body { padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+  .stage-panel-hero { padding: 11px 12px; }
+  .stage-panel-record { font-size: 22px; }
+  .stage-panel-note { font-size: 12px; }
+  .stage-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stage-card { padding: 10px 11px; gap: 5px; }
+  .stage-card-number { font-size: 21px; }
+  .stage-card-name { font-size: 10px; }
+  .stage-card-goal { font-size: 11px; }
+  .stage-card-goal b { font-size: 11px; }
+  .stage-card-state { font-size: 7px; margin-top: 2px; padding-top: 5px; }
   .panel-window .corner { width: 30px; height: 30px; }
   .bag-footer { padding: 7px 40px 7px 48px; }
   .panel-title { font-size: 11px; letter-spacing: .12em; }

@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.23">
+<link rel="stylesheet" href="ui.css?v=3.24">
 <link rel="stylesheet" href="cards.css?v=3">
 <link rel="stylesheet" href="account.css?v=2">
 <title>Castelo Sombrio — ARPG Gótico</title>
@@ -43,8 +43,8 @@
       <div><div class="brand-name">CASTELO SOMBRIO</div><div class="brand-sub">A NOITE DEVORA OS FRACOS</div></div>
     </div>
     <div class="top-center">
-      <div class="wave-chip"><span class="label">ONDA</span><strong id="hud-wave">1</strong></div>
-      <div class="wave-sub" id="hud-wave-sub">0 / 50</div>
+      <button class="wave-chip" id="btn-stages" type="button" title="Escolher estágio" aria-label="Escolher estágio"><span class="label">ESTÁGIO</span><strong id="hud-wave">1</strong><span class="wave-caret">▾</span></button>
+      <div class="wave-sub" id="hud-wave-sub">0 / 40 · 1:00</div>
     </div>
     <div class="top-actions">
       <div class="gold-chip"><span class="coin"></span><span id="hud-gold">0</span></div>
@@ -61,9 +61,9 @@
       <div id="party-list" class="party-list"></div>
       <div class="side-box">
         <div class="box-title">Santuário</div>
-        <p class="lore">“O castelo nunca dorme. Cada onda traz algo faminto.”</p>
+        <p class="lore">“O castelo nunca dorme. Cada estágio traz algo faminto.”</p>
         <div class="mini-stat"><span>Ouro</span><b id="side-gold">0</b></div>
-        <div class="mini-stat"><span>Onda</span><b id="side-wave">1</b></div>
+        <div class="mini-stat"><span>Estágio</span><b id="side-wave">1</b></div>
         <div class="mini-stat"><span>Inimigos</span><b id="side-enemies">0</b></div>
       </div>
     </aside>
@@ -115,10 +115,12 @@
     <aside class="side-panel side-right">
       <div class="panel-heading">Crônica</div>
       <div class="side-box wave-box">
-        <div class="box-title">Onda <span id="right-wave">1</span></div>
-        <div class="big-count" id="right-remaining">50</div>
-        <div class="muted">inimigos restantes</div>
+        <div class="box-title">Estágio <span id="right-wave">1</span></div>
+        <div class="big-count" id="right-remaining">40</div>
+        <div class="muted">abates restantes</div>
         <div class="wave-progress"><i id="wave-progress-fill"></i></div>
+        <div class="wave-time"><span>TEMPO</span><b id="right-time">1:00</b></div>
+        <button class="btn small ghost" id="btn-stages-side">ESCOLHER ESTÁGIO</button>
       </div>
       <div class="side-box quick-bag-box">
         <div class="box-title">Bolsa Rápida</div>
@@ -163,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.29 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.30 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -337,6 +339,25 @@
         <aside class="skill-roster" id="skill-roster"></aside>
         <div class="skill-tree-wrap"><div class="skill-tree" id="skill-tree"></div></div>
         <aside class="skill-detail" id="skill-detail">Selecione um nó da árvore.</aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESTÁGIOS -->
+  <section id="panel-stages" class="panel-screen hidden">
+    <div class="panel-window stage-window">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="panel-bar stages-bar">
+        <div><div class="panel-title">Estágios</div><div class="panel-sub">Volte até 3 estágios para farmar</div></div>
+        <button class="close-btn" data-close="stages" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+      </div>
+      <div class="stage-panel-body">
+        <div class="stage-panel-hero">
+          <div class="stage-panel-kicker">SEU RECORDE</div>
+          <div class="stage-panel-record" id="stage-record">ESTÁGIO 1</div>
+          <p class="stage-panel-note" id="stage-note">Conclua o estágio mais alto para liberar o próximo.</p>
+        </div>
+        <div class="stage-list" id="stage-list"></div>
       </div>
     </div>
   </section>
@@ -1805,7 +1826,7 @@ const NPC_FALAS = [
   'Lutem. Eu observo.',
   'Esse cheiro de sangue me é familiar.',
   'Não confiem no silêncio.',
-  'A próxima onda vem faminta.',
+  'O próximo estágio vem faminto.',
   'As asas me trouxeram até aqui.',
   'Vocês estão indo bem… por enquanto.',
   'Que a noite os proteja.',
@@ -4543,9 +4564,21 @@ function bossFrame(m, c) {
   const tag = m.moving ? t.move : t.idle, n = tag[1] - tag[0] + 1;
   return tag[0] + Math.floor(m.animT / (m.moving ? 5 : 7)) % n;
 }
-// ===== Ondas: quota de monstros derrotados, XP e níveis =====
-const WAVE_XP = 50;                       // XP que cada personagem ganha ao terminar uma onda
-const waveQuota = (w) => 50 + 10 * (w - 1);   // monstros a derrotar na onda (50, 60, 70...)
+// ===== Estágios: tempo, meta de abates, XP e níveis =====
+const WAVE_XP = 50;                       // XP que cada personagem ganha ao concluir um estágio
+const WAVE_TIME_MIN = 60;                 // segundos do primeiro estágio
+const WAVE_TIME_MAX = 90;                 // teto dos estágios normais
+const WAVE_BOSS_TIME = 15;                // segundos extras nos estágios com chefe
+const WAVE_TARGET_MIN = 40;               // abates exigidos no primeiro estágio
+const WAVE_TARGET_MAX = 200;              // teto para não exigir mais do que o spawn comporta
+const waveQuota = (w) => Math.min(WAVE_TARGET_MAX, WAVE_TARGET_MIN + 10 * Math.max(0, w - 1));
+const waveTimeLimit = (w) => Math.min(WAVE_TIME_MAX, WAVE_TIME_MIN + 2 * Math.max(0, w - 1)) + (w % 5 === 0 ? WAVE_BOSS_TIME : 0);
+const waveTimeTicks = (w) => waveTimeLimit(w) * 60;
+function formatStageTime(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
+const stageClock = (ticks) => formatStageTime(Math.ceil(Math.max(0, ticks) / 60));
 const xpNeed = (lvl) => 100 + 50 * lvl;   // XP para subir do nível lvl para lvl + 1
 const KILL_XP = 10;                       // XP para o personagem que derrota um monstro
 
@@ -4563,8 +4596,10 @@ function addXP(ci, amt) {
     if (f) DMG_POPS.push({ x: f.x, t: 0, text: 'NV UP', dice: '' });
   }
 }
-let WAVE = 1, waveSpawned = 0, waveKilled = 0, waveWait = 0, waveEnding = false;
-let TEST_ARENA = false;   // arena de teste de chefe: não conta abates nem fecha onda
+let WAVE = 1, WAVE_MAX = 1;
+let waveSpawned = 0, waveKilled = 0, waveWait = 0, waveEnding = false, waveFailed = false;
+let waveTimeLeft = waveTimeTicks(1);
+let TEST_ARENA = false;   // arena de teste de chefe: não conta abates nem fecha estágio
 let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, zerado em cada partida
 
 // ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
@@ -4600,10 +4635,44 @@ const mhpOf = (ci) => 80 + 5 * attrOf(ci, 'vit') + 10 * LEVELS[ci].lvl
 const agiMul = (ci) => 1 + 0.03 * attrOf(ci, 'agi');                  // velocidade de caminhada
 
 function resetMatch() {
-  WAVE = 1; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false;
+  WAVE = 1; WAVE_MAX = 1;
+  waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
+  waveTimeLeft = waveTimeTicks(1);
   resetCardRun();
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   resetHazards();
+}
+
+// Prepara um estágio do zero: limpa o campo, arma o relógio e chama o chefe quando for a vez.
+// ageCards=false é usado no início da jornada, quando o baralho e os efeitos já foram zerados.
+function startStage(wave, opts = {}) {
+  const n = Math.max(1, Math.round(Number(wave) || 1));
+  WAVE = n;
+  if (WAVE_MAX < n) WAVE_MAX = n;
+  waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
+  waveTimeLeft = waveTimeTicks(n);
+  spawnT = 0;
+  TEST_ARENA = false;
+  MONSTERS = [];
+  clearCombatFx();
+  clearFoodFx();
+  if (typeof resetDragonEvent === 'function') resetDragonEvent();
+  if (typeof resetStomp === 'function') resetStomp();
+  if (typeof P !== 'undefined' && P) {
+    P.heldTarget = null; P.atk.t = 0; P.act.t = 0; P.roll.t = 0; P.hitT = 0;
+  }
+  if (typeof TEAM_AI !== 'undefined') for (const f of TEAM_AI) {
+    f.heldTarget = null; f.atk.t = 0; f.ab = null; f.walking = false; f.hitT = 0;
+  }
+  if (typeof TARGETS !== 'undefined' && TARGETS && TARGETS.clear) TARGETS.clear();
+  if (opts.ageCards !== false && typeof onCardWaveStart === 'function') onCardWaveStart();
+  beginWave(n);
+  const bossIdx = bossForWave(n);
+  if (bossIdx >= 0) spawnBoss(bossIdx);
+  if (opts.heal) healTeam(opts.heal);
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  if (typeof markSave === 'function') markSave();
+  return n;
 }
 
 // ===== Perigos de cenário (PVFX Foundry, CC0) =====
@@ -4854,35 +4923,40 @@ function updateFight() {
   }
   if (waveEnding) {
     waveWait++;
-    if (waveWait >= breakLen()) {   // 5 s de tela entre as ondas; a escolha de carta abre no fim
-      WAVE++; waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; spawnT = 0;
-      beginWave(WAVE);             // sorteia o elenco da nova onda e anuncia
-      clearFoodFx();               // buffs de comida duram somente a onda em que foram usados
-      onCardWaveStart();           // cartas de onda: encurta os efeitos e tira os que acabaram (cards.js)
-      // Monstros que sobraram da onda anterior não contam na quota da nova onda.
-      for (const m of MONSTERS) if (!m.dead) m.fromWave = false;
-      healTeam(WAVE_HEAL);          // equipe recupera 25% da vida máxima na virada da onda
-      // A cada cinco ondas um chefe surge, alternando entre os cinco.
-      const bossIdx = bossForWave(WAVE);
-      if (bossIdx >= 0 && !MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead)) spawnBoss(bossIdx);
-      // Só depois de descontar as cartas antigas a escolha da nova carta é aberta.
-      if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
+    if (waveWait >= breakLen()) {   // 5 s de tela entre os estágios
+      if (waveFailed) {
+        if (typeof showToast === 'function') showToast('Tempo esgotado', 'O estágio recomeça. Você pode voltar até 3 estágios.', 'hourglass', 'rare');
+        startStage(WAVE, { ageCards: true, heal: WAVE_HEAL });
+      } else {
+        const fronteira = WAVE >= WAVE_MAX;
+        const next = fronteira ? WAVE + 1 : WAVE;   // estágios baixos são ciclos de farm
+        if (fronteira) WAVE_MAX = next;
+        startStage(next, { ageCards: true, heal: WAVE_HEAL });
+        if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
+      }
     }
     return;
   }
   spawnT++;
   const quota = waveQuota(WAVE);
   const alive = MONSTERS.filter((m) => !m.dead).length;
-  // O chefe sorteado para a onda precisa cair antes de ela terminar.
+  // O chefe sorteado para o estágio precisa cair antes de ele terminar.
   const bossIdx = bossForWave(WAVE);
   const waveBossAlive = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
-  if (!waveBossAlive && (waveKilled >= quota || (waveSpawned >= quota && alive === 0))) {
-    waveEnding = true; waveWait = 0;
+  if (!waveBossAlive && waveKilled >= quota) {
+    waveEnding = true; waveFailed = false; waveWait = 0;
     grantWaveXP();
-    npcSay('Onda ' + WAVE + ' vencida. Não baixem a guarda.');
+    npcSay('Estágio ' + WAVE + ' concluído. Não baixem a guarda.');
     return;
   }
-  if (waveSpawned < quota && spawnT >= waveSpawnInterval(WAVE) && alive < waveMaxAlive(WAVE)) {
+  if (waveTimeLeft <= 0) {
+    waveEnding = true; waveFailed = true; waveWait = 0;
+    npcSay('O tempo acabou. Voltem um estágio e fiquem mais fortes.');
+    return;
+  }
+  waveTimeLeft--;
+  // Spawn contínuo: o estágio acaba pela meta de abates ou pelo relógio, não por um lote fixo.
+  if (spawnT >= waveSpawnInterval(WAVE) && alive < waveMaxAlive(WAVE)) {
     spawnT = 0; spawnRandom(); waveSpawned++;
   }
 }
@@ -7219,9 +7293,9 @@ function warmGameImages() {
     </div>
   </div>
 
-<script src="items.js?v=3.21"></script>
-<script src="cards.js?v=10"></script>
-<script src="ui.js?v=3.22"></script>
+<script src="items.js?v=3.22"></script>
+<script src="cards.js?v=11"></script>
+<script src="ui.js?v=3.23"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>
