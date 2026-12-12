@@ -51,6 +51,7 @@ Princípios:
 - A compra é permanente: o herói continua desbloqueado ao começar outra jornada.
 - A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
 - Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
+- O botão **AUTO-EQUIPAR TODOS** distribui os melhores itens da bolsa apenas entre os personagens da equipe ativa. Heróis fora da equipe mantêm o equipamento atual e não são alterados.
 
 ### Classes de RPG
 O elenco é dividido em cinco classes clássicas:

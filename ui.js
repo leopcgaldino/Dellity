@@ -1175,15 +1175,20 @@ function autoEquipCurrentUi() {
   }
 }
 function autoEquipAllUi() {
-  const result = autoEquipAllCharacters();
+  const result = autoEquipTeamCharacters();
   BAG_SELECTED = -1;
   renderCharacter();
   renderQuickBag();
   updateHUD(performance.now(), true);
   if (result.equipped) {
-    const itemLabel = result.equipped === 1 ? '1 item equipado' : result.equipped + ' itens equipados';
-    const charLabel = result.characters === 1 ? '1 personagem' : result.characters + ' personagens';
-    showToast('Auto-equipar', itemLabel + ' em ' + charLabel, 'star', 'rare');
+    const en = window.GAME_LANG === 'en';
+    const itemLabel = result.equipped === 1
+      ? (en ? '1 item equipped' : '1 item equipado')
+      : (en ? result.equipped + ' items equipped' : result.equipped + ' itens equipados');
+    const charLabel = result.characters === 1
+      ? (en ? '1 team member' : '1 personagem da equipe')
+      : (en ? result.characters + ' team members' : result.characters + ' personagens da equipe');
+    showToast('Auto-equipar', itemLabel + (en ? ' on ' : ' em ') + charLabel, 'star', 'rare');
   } else {
     showToast('Auto-equipar', 'Nenhum item melhor na bolsa', 'bag');
   }

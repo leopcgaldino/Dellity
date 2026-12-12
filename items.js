@@ -1035,12 +1035,16 @@ function autoEquipCharacter(ci) {
   if (equipped) { refreshStats(ci); markSave(); }
   return { equipped, ci, name: ch.name };
 }
-function autoEquipAllCharacters() {
+function autoEquipTeamCharacters() {
   const order = [];
   const add = (ci) => { if (Number.isInteger(ci) && ci >= 0 && ci < CHARS.length && !order.includes(ci)) order.push(ci); };
-  add(SELECTED);
-  if (typeof TEAM !== 'undefined') TEAM.forEach(add);
-  CHARS.forEach((_, ci) => add(ci));
+  // Só a equipe ativa recebe o auto-equipar em massa. Heróis fora da equipe
+  // mantêm o equipamento que já têm, mesmo que estejam selecionados na ficha.
+  if (typeof TEAM !== 'undefined') {
+    if (TEAM.includes(SELECTED)) add(SELECTED);
+    TEAM.forEach(add);
+  }
+  if (!order.length) add(SELECTED);
   let equipped = 0, characters = 0;
   for (const ci of order) {
     const result = autoEquipCharacter(ci);
@@ -1049,13 +1053,13 @@ function autoEquipAllCharacters() {
   }
   return { equipped, characters };
 }
-// Depois de um drop: equipa os melhores itens da bolsa em todos os heróis e
-// marca no Registro de Drops quais dos itens que caíram foram para o corpo.
+// Depois de um drop: equipa os melhores itens da bolsa apenas na equipe ativa
+// e marca no Registro de Drops quais dos itens que caíram foram para o corpo.
 function autoEquipPendingLoot() {
   if (!PENDING_AUTO_EQUIP.length) return;
   const dropped = PENDING_AUTO_EQUIP.slice();
   PENDING_AUTO_EQUIP.length = 0;
-  autoEquipAllCharacters();
+  autoEquipTeamCharacters();
   for (const item of dropped) {
     let equipped = false;
     for (const ch of CHARS) {
