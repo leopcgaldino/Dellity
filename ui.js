@@ -476,7 +476,7 @@ const MARKET_NPCS = [
   {
     name: 'Mestre da Caravana', short: 'Caravana', role: 'Materiais só caem em combate',
     x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
-    ax: 154.5, ay: 187, scale: 1.35, portrait: 'scenes/caravan_portrait.png',
+    ax: 154.5, ay: 187, scale: 1.6, portrait: 'scenes/caravan_portrait.png',
     lines: [
       'Osso, ferro, erva, gema e essência? Só caem dos monstros agora.',
       'A caravana não vende mais matérias-primas. A estrada as enterrou.',
