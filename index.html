@@ -5118,6 +5118,8 @@ function autoPilot(e) {
     const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist), P);
     if (ab && CUR.tags[ab.tag] && TEAM_ESS >= abilityCost(ab)) e[ab.key] = true;
   }
+  // Durante um golpe ou habilidade, a direção acompanha o alvo: se o chefe passar para o outro lado, o corte vai para ele
+  if (P.atk.t > 0 || P.act.t > 0) P.facing = Math.sign(dist) || P.facing;
   if (Math.abs(dist) > 26) {
     keys[lado] = true;                  // anda até o alvo e para antes de encostar
   } else {
@@ -5324,9 +5326,15 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
   }
 }
 
+// Aliado em golpe ou habilidade continua virado para o alvo atual (o chefe pode passar para o outro lado)
+function faceTeamTarget(A) {
+  const tg = TARGETS.get(A.slot);
+  if (tg && !tg.dead) A.facing = Math.sign(tg.x - A.x) || A.facing;
+}
 function updateFighter(A) {
   // Habilidade em conjuração: o dano sai no meio da animação
   if (A.ab) {
+    faceTeamTarget(A);
     A.ab.t++;
     const ab = A.ab.ab;
     // Corte Relâmpago do samurai: o aliado também avança e corta quem encontra.
@@ -5345,6 +5353,7 @@ function updateFighter(A) {
   }
   if (A.sheatheT > 0) { A.sheatheT--; return; }
   if (A.atk.t > 0) {
+    faceTeamTarget(A);
     A.atk.t++;
     if (A.atk.t === ALLY_HIT_AT) allyHit(A, A.atk.serial, -4, 30, [1, 6]);
     if (A.atk.t > ALLY_DUR) A.atk.t = 0;
