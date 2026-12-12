@@ -247,6 +247,7 @@ function playCardFlip(btn, def, onDone) {
 
 // Aplica o efeito da carta escolhida e devolve o texto de resultado
 function applyCardEffect(def, wave) {
+  if (window.GAME_LANG === 'en') return applyCardEffectEn(def, wave);
   const fx = def.fx;
   if (fx.type === 'mul') {
     addCardFx(def);
@@ -325,6 +326,83 @@ function applyCardEffect(def, wave) {
   return '';
 }
 
+function applyCardEffectEn(def, wave) {
+  const fx = def.fx;
+  const desc = typeof window.tr === 'function' ? window.tr(def.desc) : def.desc;
+  if (fx.type === 'mul') {
+    addCardFx(def);
+    return `${desc} for ${fx.waves} ${fx.waves > 1 ? 'stages' : 'stage'}.`;
+  }
+  if (fx.type === 'regen') {
+    addCardFx(def);
+    return `The team regenerates ${Math.round(fx.frac * 100)}% at the start of the next ${fx.waves} stages.`;
+  }
+  if (fx.type === 'heal') {
+    const antes = TEAM_HP;
+    healPool(Math.round(TEAM_HP_MAX * fx.frac));
+    return `The team recovered ${Math.round(TEAM_HP - antes)} health.`;
+  }
+  if (fx.type === 'hurt') {
+    const amount = Math.min(Math.max(0, TEAM_HP - 1), Math.round(TEAM_HP_MAX * fx.frac));
+    const dealt = damagePool(amount);
+    return `The team lost ${Math.round(dealt)} health.`;
+  }
+  if (fx.type === 'gold') {
+    const amount = Math.max(0, Math.round(fx.amount || 0));
+    logGold(amount);
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return `The team gained ${amount} gold.`;
+  }
+  if (fx.type === 'essence') {
+    const amount = Math.round(TEAM_ESS_MAX * Math.abs(fx.frac || 0));
+    const antes = TEAM_ESS;
+    if (fx.frac >= 0) gainEssence(amount);
+    else {
+      TEAM_ESS = Math.max(0, TEAM_ESS - amount);
+      syncPool();
+    }
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return fx.frac >= 0 ? `The team recovered ${Math.round(TEAM_ESS - antes)} essence.` : `The team lost ${Math.round(antes - TEAM_ESS)} essence.`;
+  }
+  if (fx.type === 'cooldown') {
+    const frac = Math.max(0, Math.min(1, fx.frac || 0));
+    let cortado = 0;
+    const cortar = (cool) => {
+      if (!cool) return;
+      for (const tag in cool) {
+        const antes = cool[tag];
+        if (antes > 0) {
+          cool[tag] = Math.max(0, Math.round(antes * (1 - frac)));
+          cortado += antes - cool[tag];
+        }
+      }
+    };
+    if (typeof P !== 'undefined' && P) cortar(P.cool);
+    if (typeof TEAM_AI !== 'undefined') TEAM_AI.forEach((f) => cortar(f.cool));
+    if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+    return cortado > 0 ? `Team cooldowns were reduced by ${Math.round(frac * 100)}%.` : 'No cooldowns were active.';
+  }
+  if (fx.type === 'skill') {
+    const ci = typeof P !== 'undefined' && P && Number.isInteger(P.ci) ? P.ci : (typeof TEAM !== 'undefined' && TEAM.length ? TEAM[0] : 0);
+    const pontos = Math.max(1, Math.round(fx.points || 1));
+    SKILL_POINTS[ci] = (SKILL_POINTS[ci] || 0) + pontos;
+    markSave();
+    if (typeof showToast === 'function') showToast('Skill point', `${CHARS[ci].name} gained +${pontos} skill point${pontos > 1 ? 's' : ''}.`, 'star');
+    return `${CHARS[ci].name} gained ${pontos} skill point${pontos > 1 ? 's' : ''}.`;
+  }
+  if (fx.type === 'item') {
+    const got = [];
+    for (let k = 0; k < fx.count; k++) {
+      const base = BASES[Math.floor(Math.random() * BASES.length)];
+      const item = makeItem(base, rollRarityFor(1, wave), wave);
+      if (addToBag(item)) got.push(item);
+    }
+    if (!got.length) return 'The bag is full: no item fit.';
+    return 'Received: ' + got.map((it) => `${typeof window.trItemName === 'function' ? window.trItemName(it.name) : (typeof window.tr === 'function' ? window.tr(it.name) : it.name)} (${RARITY_LABEL[it.rarity] || 'Common'})`).join(', ') + '.';
+  }
+  return '';
+}
+
 function addCardFx(def) {
   const fx = def.fx;
   const ativo = CARD_FX.find((e) => e.id === def.id);
@@ -395,8 +473,12 @@ function renderCardHud() {
   for (const e of CARD_FX) {
     const chip = document.createElement('div');
     chip.className = `card-chip ${e.cat}`;
+    const en = window.GAME_LANG === 'en';
+    const name = en && window.tr ? window.tr(e.name) : e.name;
+    const desc = en && window.tr ? window.tr(e.desc) : e.desc;
+    const unit = en ? (e.waves > 1 ? 'stages' : 'stage') : (e.waves > 1 ? 'estágios' : 'estágio');
     chip.innerHTML = `<span class="card-chip-img" style="background-image:url('${e.img}');${cardFrameStyle(e.frame)}"></span>
-      <span class="card-chip-txt"><b>${e.name}</b><i>${e.desc} · ${e.waves} ${e.waves > 1 ? 'estágios' : 'estágio'}</i></span>`;
+      <span class="card-chip-txt"><b>${name}</b><i>${desc} · ${e.waves} ${unit}</i></span>`;
     hud.appendChild(chip);
   }
   for (const a of avisos) hud.appendChild(a);
@@ -407,7 +489,9 @@ function cardLostNotice(nome) {
   hud.classList.remove('hidden');
   const el = document.createElement('div');
   el.className = 'card-lost';
-  el.textContent = `Efeito encerrado: ${nome}`;
+  el.textContent = window.GAME_LANG === 'en'
+    ? `Effect ended: ${typeof window.tr === 'function' ? window.tr(nome) : nome}`
+    : `Efeito encerrado: ${nome}`;
   // Vários efeitos podem acabar na mesma virada: empilha os avisos.
   const stack = hud.querySelectorAll('.card-lost:not(.out)').length;
   el.style.bottom = `calc(100% + ${4 + stack * 25}px)`;

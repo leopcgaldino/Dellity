@@ -165,7 +165,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.33 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.34 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1834,7 +1834,7 @@ const NPC_FALAS = [
   'Algo se move nas sombras.'
 ];
 function npcSay(txt) {
-  NPC.fala = txt;
+  NPC.fala = typeof window.tr === 'function' ? window.tr(txt) : txt;
   NPC.falaT = 240;                      // 4 s no ar
   NPC.espera = Math.max(NPC.espera, 240);
 }
@@ -1917,7 +1917,7 @@ function drawNpcBubble() {
       let i = Math.floor(Math.random() * NPC_FALAS.length);
       if (i === n.ultima) i = (i + 1) % NPC_FALAS.length;
       n.ultima = i;
-      n.fala = NPC_FALAS[i];
+      n.fala = typeof window.tr === 'function' ? window.tr(NPC_FALAS[i]) : NPC_FALAS[i];
       n.falaT = 240;
       n.espera = 360 + Math.floor(Math.random() * 300);   // 6 s a 11 s até a próxima
     }
@@ -4304,7 +4304,7 @@ function drawBossAoeLabels() {
     const d = BOSS_AOE_DEFS[m.aoeKind];
     if (!d) continue;
     const k = m.state === 'aoeWarn' ? Math.min(1, m.st / d.warn) : Math.min(1, m.st / d.act);
-    const label = d.label;
+    const label = typeof window.tr === 'function' ? window.tr(d.label) : d.label;
     ctx.save();
     ctx.font = '700 8px Cinzel, Georgia, serif';
     ctx.textAlign = 'center';
@@ -6840,9 +6840,9 @@ function drawBossBars() {
     ctx.textAlign = 'center';
     ctx.font = 'bold 6px monospace';
     ctx.fillStyle = 'rgba(0,0,0,0.8)';
-    ctx.fillText(m.name, W / 2 + 1, y - 1);
+    ctx.fillText(typeof window.tr === 'function' ? window.tr(m.name) : m.name, W / 2 + 1, y - 1);
     ctx.fillStyle = m.color;
-    ctx.fillText(m.name, W / 2, y - 2);
+    ctx.fillText(typeof window.tr === 'function' ? window.tr(m.name) : m.name, W / 2, y - 2);
     R(ctx, x - 1, y - 1, w + 2, h + 2, 'rgba(0,0,0,0.8)');
     R(ctx, x, y, w, h, '#2a0d0d');
     R(ctx, x, y, Math.max(1, Math.round(w * Math.max(0, m.hp) / m.maxHp)), h, m.color);
@@ -7294,9 +7294,10 @@ function warmGameImages() {
     </div>
   </div>
 
-<script src="items.js?v=3.24"></script>
-<script src="cards.js?v=11"></script>
-<script src="ui.js?v=3.24"></script>
+<script src="items.js?v=3.26"></script>
+<script src="cards.js?v=13"></script>
+<script src="i18n.js?v=2"></script>
+<script src="ui.js?v=3.26"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>

@@ -326,7 +326,7 @@ let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
-let OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5 };
+let OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
@@ -387,9 +387,20 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function uidItem(prefix) { return prefix + '_' + (ITEM_UID++); }
 function slotIsRing(slot) { return slot === 'ring' || slot === 'ring1' || slot === 'ring2'; }
 
+function itemName(item) {
+  if (!item) return '';
+  return (window.GAME_LANG === 'en' && typeof window.trItemName === 'function') ? window.trItemName(item.name) : item.name;
+}
+function itemFlavor(item) {
+  if (!item) return '';
+  const flavor = item.flavor || '';
+  return (window.GAME_LANG === 'en' && typeof window.tr === 'function') ? window.tr(flavor) : flavor;
+}
 function itemStatLabel(key, val) {
   const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'].includes(key);
-  const labels = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
+  const labels = window.GAME_LANG === 'en'
+    ? { atk: 'Attack', dmg: 'Damage', def: 'Defense', hp: 'Health', agi: 'Agility', crit: 'Critical', cdr: 'Cooldown', leech: 'Life Steal' }
+    : { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
   return `+${val}${pct ? '%' : ''} ${labels[key] || key}`;
 }
 function itemStatsHtml(item) {
@@ -701,7 +712,7 @@ function resetProgress() {
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5 };
+  OPTIONS = { auto: true, speed: 1, scene: 'castle', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
   applyEquipmentDefaults(true);
   saveGame();
 }
@@ -893,7 +904,7 @@ function equipFromBag(bagIdx, slotKey) {
   if (!equipBagItemFor(SELECTED, bagIdx, key)) return false;
   refreshStats(SELECTED);
   markSave();
-  if (typeof showToast === 'function') showToast(item.name, 'Equipado por ' + CHARS[SELECTED].name, item.icon, item.rarity);
+  if (typeof showToast === 'function') showToast(itemName(item), 'Equipado por ' + CHARS[SELECTED].name, item.icon, item.rarity);
   return true;
 }
 // Remove uma unidade da bolsa e devolve o item substituído, respeitando pilhas.
@@ -1135,7 +1146,7 @@ function useItemFromBag(idx) {
   if (!applyConsumable(item)) return false;
   if (item.type === 'potion') startPotionCooldown();
   removeFromBag(idx, 1);
-  if (typeof showToast === 'function') showToast(item.name, item.type === 'potion' ? 'Usado · recarga 5s' : 'Usado', item.icon, item.rarity || 'magic');
+  if (typeof showToast === 'function') showToast(itemName(item), item.type === 'potion' ? 'Usado · recarga 5s' : 'Usado', item.icon, item.rarity || 'magic');
   return true;
 }
 
@@ -1322,7 +1333,7 @@ function awardLootItem(item, kind, x, dx = 0) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - BAG_FULL_WARN_AT > 2500) {
       BAG_FULL_WARN_AT = now;
-      if (typeof showToast === 'function') showToast('Bolsa cheia', item.name + ' foi perdido. Libere um espaço.', 'bag');
+      if (typeof showToast === 'function') showToast('Bolsa cheia', itemName(item) + ' foi perdido. Libere um espaço.', 'bag');
     }
   }
   spawnGroundLoot(x, kind, { item }, dx, { ttl: 110, lost: !got, logId: entry.id });

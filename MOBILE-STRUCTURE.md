@@ -37,6 +37,14 @@ Princípios:
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
 
+## Idioma
+- O jogo abre em **português** por padrão.
+- A opção **Idioma** fica na tela **OPÇÕES**, abaixo de Música de combate, e alterna entre **PORTUGUÊS** e **ENGLISH**.
+- A escolha é gravada em `options.language` (`pt` ou `en`) no save local e na nuvem, então acompanha o jogador em outro aparelho.
+- Trocar o idioma salva e recarrega a página. Isso mantém menu, HUD, painéis, mercado, cartas, textos de canvas e avisos no idioma escolhido desde o primeiro quadro.
+- `i18n.js` concentra o dicionário inglês, os padrões com números/nomes interpolados e a tradução do DOM estático, das mutações dinâmicas e de atributos como `title` e `aria-label`.
+- Nomes internos de itens, personagens e inimigos continuam em português nos dados; a camada de idioma traduz apenas a exibição. Assim, saves antigos e a troca PT↔EN não corrompem a bolsa, o equipamento ou a assinatura dos itens.
+
 ## Heróis e recrutamento
 - Elenco inicial permanente: **Crimson, Lyra, Kaldr e Aurelia**.
 - Os outros 15 heróis são recrutados com **Vaskra**, no Mercado Noturno, por preços altos em ouro.
@@ -116,6 +124,7 @@ account.css            chip/painel de conta
 cards.css              cartas de onda
 items.js               save, bolsa, itens e gancho CASTELO_ON_SAVE
 cards.js               cartas, HUD e baralho rotativo
+i18n.js                dicionário inglês, padrões e tradução de DOM/canvas
 ui.js                  interface, mercado, loop e telas
 monsters/forest/       monstros da floresta (elie automata)
 monsters/crypt/        monstros da cripta e caverna (elie automata)
@@ -151,7 +160,7 @@ ui-logo.png            emblema do canto superior esquerdo (recorte do ícone)
   "selected": 0,
   "selectedId": "crimson",
   "ownedChars": ["crimson", "huntress", "glacierbreaker", "santuario"],
-  "options": {}
+  "options": { "language": "pt" }
 }
 ```
 O gancho `window.CASTELO_ON_SAVE(data)` é chamado depois de cada gravação local.

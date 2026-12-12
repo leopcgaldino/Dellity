@@ -214,6 +214,28 @@ const DESC = {
   chieftain: 'Chefe de guerra boreal. Machado de cristal, decreto do inverno, guarda de ferro, lobo de gelo e a coroa eterna.',
   elvenbow: 'Batedora élfica. Flecha perfurante, passo do vento, vórtice de folhas e visão aguçada.'
 };
+const DESC_EN = {
+  crimson: 'Hooded assassin. Quick cuts, a dance of blades and a mantle of blood.',
+  huntress: 'Cyborg duelist with a plasma blade. Fast energy slashes.',
+  cyber: 'Street assassin. Dagger combo and four techniques with their own VFX.',
+  santuario: 'Sanctuary angel. Staff, wing beat and halos of sacred light.',
+  orc: 'Orc commander. Axe strike, war cry and a second wind for the team.',
+  inquisidor: 'Heavily armored crusader. Judges an area, raises an iron sanctuary and blesses the team\'s zeal.',
+  magister: 'Mage of the Academy of Lightning. Electric discharges, stuns and a relay that speeds up everyone\'s cooldowns.',
+  hierofante: 'Void hierophant. Abyssal darts, umbral triads and portals that return essence to the team.',
+  guardiao: 'Crystal sentinel. Healing, hexagonal barriers and beams of light that hold the front line.',
+  necromante: 'Void necromancer archon. Piercing lance, umbral nova, a portal that summons demons and an eclipse that empowers the team.',
+  samurai: 'Fallen samurai angel. Katana dash cuts, blood rain, a vital seal and a scarlet execution.',
+  walker: 'Quadruped war machine. Hydraulic stomp, seismic impact and reactive armor.',
+  drone: 'Quadruped recon drone. Optical pulse, sensors and surveillance domain.',
+  glacierbreaker: 'Glacial knight. Blade cyclone, winter hammer, rime bastion and permafrost.',
+  silverstorm: 'Storm defender. Ice spear, blizzard, glacial storm, citadel and crystal aegis.',
+  chieftain: 'Boreal war chief. Crystal axe, winter decree, iron guard, ice wolf and the eternal crown.',
+  elvenbow: 'Elven ranger. Piercing arrow, wind step, leaf vortex and keen sight.'
+};
+function charDescription(c) {
+  return (window.GAME_LANG === 'en' ? DESC_EN[c.id] : DESC[c.id]) || c.papel;
+}
 
 /* ---------- inicialização visual ---------- */
 function buildEmbers() {
@@ -236,15 +258,30 @@ function portraitSrc(c) {
 function charIndexById(id) { return CHARS.findIndex((c) => c.id === id); }
 function currentCi() { return Math.max(0, CHARS.indexOf(CUR)); }
 function slotLabel(slot) {
-  const map = { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', potion: 'Consumível', food: 'Comida', material: 'Material' };
+  const map = window.GAME_LANG === 'en'
+    ? { weapon: 'Weapon', offhand: 'Offhand', helm: 'Helmet', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet', earring: 'Earring', bracelet: 'Bracelet', potion: 'Consumable', food: 'Food', material: 'Material' }
+    : { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', potion: 'Consumível', food: 'Comida', material: 'Material' };
   return map[slot] || slot;
 }
+function statName(key) {
+  const labels = window.GAME_LANG === 'en'
+    ? { atk: 'Attack', dmg: 'Damage', def: 'Defense', hp: 'Health', agi: 'Agility', crit: 'Critical', cdr: 'Cooldown', leech: 'Life Steal' }
+    : { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
+  return labels[key] || key;
+}
 function abilityIcon(ab) { return ab.icon || ({ a: 'sword', s: 'bolt', d: 'shield', f: 'star' }[ab.key] || 'rune'); }
-function abilitySeconds(ticks) { return String(Math.round((ticks || 0) / 6) / 10).replace('.', ','); }
-function abilityPercent(frac) { return String(Math.round((frac || 0) * 1000) / 10).replace('.', ','); }
+function abilitySeconds(ticks) {
+  const value = String(Math.round((ticks || 0) / 6) / 10);
+  return window.GAME_LANG === 'en' ? value : value.replace('.', ',');
+}
+function abilityPercent(frac) {
+  const value = String(Math.round((frac || 0) * 1000) / 10);
+  return window.GAME_LANG === 'en' ? value : value.replace('.', ',');
+}
 // Traduz os números da habilidade em uma frase simples para a ficha do personagem.
 function abilityDescription(ab) {
   if (!ab) return '';
+  if (window.GAME_LANG === 'en') return abilityDescriptionEn(ab);
   const eff = ab.eff || {};
   const team = eff.who === 'team';
   const parts = [];
@@ -280,6 +317,38 @@ function abilityDescription(ab) {
   if (!parts.length) return ab.info || '';
   let text = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
   for (let i = 1; i < parts.length; i++) text += (i === parts.length - 1 ? ' e ' : ', ') + parts[i];
+  return text + '.';
+}
+function abilityDescriptionEn(ab) {
+  const eff = ab.eff || {};
+  const team = eff.who === 'team';
+  const parts = [];
+  if (ab.dice) parts.push(`deals ${ab.dice[0]} to ${ab.dice[0] * ab.dice[1]} damage`);
+  if (ab.stun) parts.push(`stuns for ${abilitySeconds(ab.stun)}s`);
+  if (eff.heal) parts.push(team ? `heals the team for ${abilityPercent(eff.heal)}% health` : `heals you for ${abilityPercent(eff.heal)}% health`);
+  if (eff.regen) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team
+      ? `regenerates ${abilityPercent(eff.regen)}% team health per second${dur}`
+      : `regenerates ${abilityPercent(eff.regen)}% of your health per second${dur}`);
+  }
+  if (eff.dmg) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team ? `increases team damage by ${abilityPercent(eff.dmg - 1)}%${dur}` : `increases your damage by ${abilityPercent(eff.dmg - 1)}%${dur}`);
+  }
+  if (eff.def) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team ? `reduces team damage taken by ${abilityPercent(1 - eff.def)}%${dur}` : `reduces damage you take by ${abilityPercent(1 - eff.def)}%${dur}`);
+  }
+  if (eff.agi) {
+    const dur = eff.ticks ? ` for ${abilitySeconds(eff.ticks)}s` : '';
+    parts.push(team ? `increases team agility by ${abilityPercent(eff.agi - 1)}%${dur}` : `increases your agility by ${abilityPercent(eff.agi - 1)}%${dur}`);
+  }
+  if (eff.essence) parts.push(team ? `restores ${eff.essence} essence to the team` : `restores ${eff.essence} essence`);
+  if (eff.cdCut) parts.push(team ? `reduces team cooldowns by ${abilitySeconds(eff.cdCut)}s` : `reduces your cooldowns by ${abilitySeconds(eff.cdCut)}s`);
+  if (!parts.length) return ab.info || '';
+  let text = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+  for (let i = 1; i < parts.length; i++) text += (i === parts.length - 1 ? ' and ' : ', ') + parts[i];
   return text + '.';
 }
 function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
@@ -477,18 +546,20 @@ const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'm
 
 function marketPickLine(npc, key, fallback) {
   const arr = (npc && npc[key]) || [];
-  if (!arr.length) return fallback || '';
+  if (!arr.length) return typeof window.tr === 'function' ? window.tr(fallback || '') : (fallback || '');
   let i = Math.floor(Math.random() * arr.length);
   if (arr.length > 1 && i === npc[key + 'Last']) i = (i + 1) % arr.length;
   npc[key + 'Last'] = i;
-  return arr[i];
+  const line = arr[i];
+  return typeof window.tr === 'function' ? window.tr(line) : line;
 }
 function marketReaction(kind, item, vars) {
   const npc = MARKET.selected;
   const arr = (npc && npc.reacts && npc.reacts[kind]) || [];
   let line = arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
   if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : kind === 'missing' ? 'Faltam materiais para a forja.' : '{item} comprado.';
-  let out = line.replace('{item}', item || 'O item');
+  if (typeof window.tr === 'function') line = window.tr(line);
+  let out = line.replace('{item}', item || (typeof window.tr === 'function' ? window.tr('O item') : 'O item'));
   for (const [key, value] of Object.entries(vars || {})) out = out.split('{' + key + '}').join(String(value));
   return out;
 }
@@ -533,7 +604,7 @@ function hideMarketShop() {
   MARKET.selected = null;
   if (els.marketShop) els.marketShop.classList.add('hidden');
 }
-function marketSay(text) { if (els.marketShopLine) els.marketShopLine.textContent = text; }
+function marketSay(text) { if (els.marketShopLine) els.marketShopLine.textContent = typeof window.tr === 'function' ? window.tr(text) : text; }
 function marketActionItem(a) {
   if (!a) return null;
   if (a.act === 'potion') return makePotion(a.key);
@@ -548,12 +619,13 @@ function marketCharacterRow(a) {
   const c = CHARS.find((ch) => ch.id === a.key);
   if (!c) return '';
   const owned = charOwned(c.id);
+  const tr = window.tr || ((s) => s);
   return `<div class="shop-item shop-character ${owned ? 'owned' : ''}">
     <span class="shop-item-icon shop-char-icon"><img src="${c.sul}" alt="" draggable="false"></span>
     <div class="shop-item-info">
       <div class="shop-item-name">${esc(c.name)}</div>
-      <div class="shop-item-sub">${esc(c.classe)} · ${owned ? 'RECRUTADO' : 'BLOQUEADO'}</div>
-      <div class="shop-item-effect">${esc(c.papel)}</div>
+      <div class="shop-item-sub">${esc(tr(c.classe))} · ${owned ? tr('RECRUTADO') : tr('BLOQUEADO')}</div>
+      <div class="shop-item-effect">${esc(tr(c.papel || ''))}</div>
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
@@ -575,17 +647,18 @@ function marketCraftRow(a) {
     .filter(([, value]) => value)
     .map(([key, value]) => itemStatLabel(key, value))
     .join(' · ');
+  const tr = window.tr || ((s) => s);
   return `<div class="shop-item shop-craft ${ok ? 'ready' : ''}">
     <span class="shop-item-icon">${iconMarkup(r.icon)}</span>
     <div class="shop-item-info">
-      <div class="shop-item-name rarity-mythic">${esc(r.name)}</div>
-      <div class="shop-item-sub">Mítico · Arma forjada · Nível ${level}</div>
+      <div class="shop-item-name rarity-mythic">${esc(itemName(r))}</div>
+      <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}</div>
       <div class="shop-craft-stats">${statLine}</div>
       <div class="shop-craft-req">
-        <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(mat.name)} ${have}/${r.qty}</span>
-        <span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${r.gold} ouro</span>
+        <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(itemName(mat))} ${have}/${r.qty}</span>
+        <span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${r.gold} ${esc(tr('ouro'))}</span>
       </div>
-      <div class="shop-item-flavor">${esc(r.flavor)}</div>
+      <div class="shop-item-flavor">${esc(tr(r.flavor))}</div>
     </div>
     <div class="shop-item-buy">
       <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>FORJAR</button>
@@ -596,7 +669,7 @@ function marketShopRow(a) {
   if (a.act === 'character') return marketCharacterRow(a);
   if (a.act === 'craft') return marketCraftRow(a);
   const item = marketActionItem(a);
-  const name = item ? item.name : a.label;
+  const name = item ? itemName(item) : a.label;
   const effect = item ? itemEffectText(item) : '';
   const owned = item ? bagQtyOf(item.key) : 0;
   const sub = item ? `${RARITY_LABEL[item.rarity] || 'Comum'} · ${slotLabel(item.type)}` : '';
@@ -606,7 +679,7 @@ function marketShopRow(a) {
       <div class="shop-item-name rarity-${item ? (item.rarity || 'common') : 'common'}">${esc(name)}</div>
       <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">NA BOLSA: ${owned}</span>` : ''}</div>
       ${effect ? `<div class="shop-item-effect">${esc(effect)}</div>` : ''}
-      ${item && item.flavor ? `<div class="shop-item-flavor">${esc(item.flavor)}</div>` : ''}
+      ${item && item.flavor ? `<div class="shop-item-flavor">${esc(itemFlavor(item))}</div>` : ''}
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
@@ -624,8 +697,8 @@ function refreshMarketShop() {
 function openMarketShop(npc) {
   MARKET.selected = npc;
   if (els.marketShopIcon) els.marketShopIcon.innerHTML = `<img src="${npc.portrait}" alt="">`;
-  if (els.marketShopName) els.marketShopName.textContent = npc.name;
-  if (els.marketShopRole) els.marketShopRole.textContent = npc.role;
+  if (els.marketShopName) els.marketShopName.textContent = typeof window.tr === 'function' ? window.tr(npc.name) : npc.name;
+  if (els.marketShopRole) els.marketShopRole.textContent = typeof window.tr === 'function' ? window.tr(npc.role) : npc.role;
   marketSay(marketPickLine(npc, 'lines', npc.line));
   if (els.marketShopList) els.marketShopList.innerHTML = (npc.actions || []).map(marketShopRow).join('');
   updateMarketGold();
@@ -641,7 +714,7 @@ function marketBuyPotion(kind, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', potion.name));
+  marketSay(marketReaction('buy', itemName(potion)));
 }
 function marketBuyFood(key, cost) {
   const food = makeFood(key);
@@ -651,7 +724,7 @@ function marketBuyFood(key, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', food.name));
+  marketSay(marketReaction('buy', itemName(food)));
 }
 function marketBuyMaterial(key, cost) {
   const mat = makeMaterial(key);
@@ -662,7 +735,7 @@ function marketBuyMaterial(key, cost) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('buy', mat.name));
+  marketSay(marketReaction('buy', itemName(mat)));
 }
 function marketCraft(key) {
   const recipe = CRAFT_RECIPES.find((r) => r.key === key);
@@ -671,11 +744,11 @@ function marketCraft(key) {
   const have = bagQtyOf(mat.key);
   if (GOLD < recipe.gold) { marketSay(marketReaction('poor')); return; }
   if (have < recipe.qty) {
-    marketSay(marketReaction('missing', null, { n: recipe.qty - have, material: mat.name }));
+    marketSay(marketReaction('missing', null, { n: recipe.qty - have, material: itemName(mat) }));
     return;
   }
   if (!removeBagQty(mat.key, recipe.qty)) {
-    marketSay(marketReaction('missing', null, { n: recipe.qty, material: mat.name }));
+    marketSay(marketReaction('missing', null, { n: recipe.qty, material: itemName(mat) }));
     return;
   }
   const weapon = makeCraftedWeapon(recipe);
@@ -688,8 +761,8 @@ function marketCraft(key) {
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
-  marketSay(marketReaction('craft', weapon.name));
-  if (typeof showToast === 'function') showToast('Relíquia forjada', `${weapon.name} · Nível ${weapon.ilvl}`, weapon.icon, 'mythic');
+  marketSay(marketReaction('craft', itemName(weapon)));
+  if (typeof showToast === 'function') showToast('Relíquia forjada', `${itemName(weapon)} · ${typeof window.tr === 'function' ? window.tr('Nível') : 'Nível'} ${weapon.ilvl}`, weapon.icon, 'mythic');
 }
 function marketBuyCharacter(id, cost) {
   const c = CHARS.find((ch) => ch.id === id);
@@ -782,7 +855,8 @@ function drawMarket(now) {
     const fs = 13 * uiScale;
     const padX = 7 * uiScale;
     const plateH = 20 * uiScale;
-    const label = uiScale > 1.8 ? (npc.short || npc.name) : npc.name;
+    const labelSource = uiScale > 1.8 ? (npc.short || npc.name) : npc.name;
+    const label = typeof window.tr === 'function' ? window.tr(labelSource) : labelSource;
     g.font = `700 ${fs}px Cinzel, Georgia, serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(label).width;
@@ -1061,7 +1135,8 @@ function renderCharacter() {
     <div class="stat-row"><span class="stat-label">Roubo de vida</span><span class="stat-value">${t.leech}%</span></div>
     <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
   els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
-  els.charLore.innerHTML = `<b>${esc(c.classe)}</b> · ${esc(c.classRole || '')}<br>${esc(DESC[c.id] || c.papel)}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
+  const role = window.GAME_LANG === 'en' && window.tr ? window.tr(c.classRole || '') : (c.classRole || '');
+  els.charLore.innerHTML = `<b>${esc(c.classe)}</b> · ${esc(role)}<br>${esc(charDescription(c))}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
   const slot = selectedTeamSlot();
   if (!RUN_ACTIVE) {
     els.charControl.textContent = 'FORA DE JOGO';
@@ -1081,7 +1156,9 @@ function renderCharacter() {
   }
   els.charBagGrid.innerHTML = bagGridHtml(16, true);
   els.charAutoEquip.textContent = 'AUTO-EQUIPAR ' + (c.short || c.name).toUpperCase();
-  els.charAutoEquip.title = 'Equipa automaticamente os melhores itens da bolsa em ' + c.name;
+  els.charAutoEquip.title = window.GAME_LANG === 'en'
+    ? `Auto-equips the best items in the bag on ${c.name}`
+    : 'Equipa automaticamente os melhores itens da bolsa em ' + c.name;
   drawCharPreview(els.charPreview, SELECTED, performance.now());
 }
 function autoEquipCurrentUi() {
@@ -1165,10 +1242,11 @@ function statDiffHtml(item) {
     const d = b - a;
     if (!d) continue;
     const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'].includes(k);
-    const label = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' }[k] || k;
-    html += `<div class="item-stat-line"><span>vs. equipado (${label})</span><b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}${pct ? '%' : ''}</b></div>`;
+    const label = statName(k);
+    const vs = window.GAME_LANG === 'en' ? 'vs. equipped' : 'vs. equipado';
+    html += `<div class="item-stat-line"><span>${vs} (${label})</span><b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}${pct ? '%' : ''}</b></div>`;
   }
-  return html || '<div class="item-stat-line"><span>vs. equipado</span><b>—</b></div>';
+  return html || `<div class="item-stat-line"><span>${window.GAME_LANG === 'en' ? 'vs. equipped' : 'vs. equipado'}</span><b>—</b></div>`;
 }
 function equippedFor(item) {
   const eq = EQUIP[CHARS[SELECTED].id];
@@ -1178,33 +1256,37 @@ function equippedFor(item) {
 }
 function itemStatsRows(item) {
   const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'];
-  const labels = { atk: 'Ataque', dmg: 'Dano', def: 'Defesa', hp: 'Vida', agi: 'Agilidade', crit: 'Crítico', cdr: 'Recarga', leech: 'Roubo de Vida' };
-  return Object.entries(item.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="item-stat-line"><span>${labels[k] || k}</span><b>+${v}${pct.includes(k) ? '%' : ''}</b></div>`).join('');
+  return Object.entries(item.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="item-stat-line"><span>${statName(k)}</span><b>+${v}${pct.includes(k) ? '%' : ''}</b></div>`).join('');
 }
 function itemEffectText(item) {
+  const tr = window.tr || ((s) => s);
+  const en = window.GAME_LANG === 'en';
   if (item.type === 'potion') {
-    if (item.potion === 'revive') return 'Revive a equipe com 30% da vida máxima. Use quando a equipe cair.';
-    if (item.potion === 'health') return 'Recupera 35% da vida máxima.';
-    if (item.potion === 'essence') return 'Recupera 55 de essência.';
-    return 'Recupera 50% da vida, 60 de essência e concede +20% de dano por 15s.';
+    if (item.potion === 'revive') return en ? 'Revives the team with 30% of max health. Use when the team falls.' : 'Revive a equipe com 30% da vida máxima. Use quando a equipe cair.';
+    if (item.potion === 'health') return en ? 'Restores 35% of max health.' : 'Recupera 35% da vida máxima.';
+    if (item.potion === 'essence') return en ? 'Restores 55 essence.' : 'Recupera 55 de essência.';
+    return en ? 'Restores 50% health, 60 essence and grants +20% damage for 15s.' : 'Recupera 50% da vida, 60 de essência e concede +20% de dano por 15s.';
   }
   if (item.type === 'food') {
     const u = item.use || {};
     const def = typeof FOOD_DEFS !== 'undefined' ? FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) : null;
     const fx = def ? def.fx : u.fx;
-    return fx ? `${fx.label || 'reforço temporário'} · dura 1 estágio` : 'Comida de buff.';
+    if (!fx) return en ? 'Buff food.' : 'Comida de buff.';
+    const label = tr(fx.label || 'reforço temporário');
+    return en ? `${label} · lasts 1 stage` : `${label} · dura 1 estágio`;
   }
   return '';
 }
 function itemTooltipHtml(item) {
-  return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
-    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+  const level = window.tr ? window.tr('Nível') : 'Nível';
+  return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
+    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${level} ${item.ilvl || 1}</div>
     <div class="tt-rule"></div>
     <div class="tt-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="tt-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="tt-compare">${statDiffHtml(item)}</div>
-    <div class="tt-flavor">${esc(item.flavor || '')}</div>
-    <div class="tt-value">VALOR: ${item.value} OURO</div>`;
+    <div class="tt-flavor">${esc(itemFlavor(item))}</div>
+    <div class="tt-value">VALOR: ${item.value} ${window.tr ? window.tr('OURO') : 'OURO'}</div>`;
 }
 function showItemTooltip(item, target) {
   if (!item || !target) return;
@@ -1243,17 +1325,17 @@ function renderBagDetail() {
   els.bagDetail.innerHTML = `<div class="detail-head">
       <div class="detail-icon">${iconMarkup(item.icon)}</div>
       <div class="detail-head-text">
-        <div class="detail-title rarity-${item.rarity || 'common'}">${esc(item.name)}</div>
-        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</div>
+        <div class="detail-title rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
+        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</div>
       </div>
     </div>
     <div class="detail-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
-    <div class="detail-stats">${canEquip ? statDiffHtml(item) : '<div class="item-stat-line"><span>Consumível</span><b>—</b></div>'}</div>
-    <div class="detail-flavor">${esc(item.flavor || '')}</div>
+    <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${window.tr ? window.tr('Consumível') : 'Consumível'}</span><b>—</b></div>`}</div>
+    <div class="detail-flavor">${esc(itemFlavor(item))}</div>
     <div class="bag-actions">
-      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">EQUIPAR EM ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
+      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
       ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
       <button class="btn small ghost" data-bag-action="destroy">DESCARTAR</button>
     </div>`;
@@ -1564,6 +1646,7 @@ function renderOptions() {
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
     row('Música de combate', combatMusicLabel(), 'combatMusic', OPTIONS.combatMusic !== 'auto') +
+    row('Idioma', OPTIONS.language === 'en' ? 'ENGLISH' : 'PORTUGUÊS', 'language', OPTIONS.language === 'en') +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
       ← → andar · ↑ golpe para cima · Espaço pular · Z atacar · X bloquear · C essência<br>
@@ -1572,6 +1655,13 @@ function renderOptions() {
     </div>`;
 }
 function toggleOption(key) {
+  if (key === 'language') {
+    OPTIONS.language = OPTIONS.language === 'en' ? 'pt' : 'en';
+    markSave();
+    if (typeof saveGame === 'function') saveGame();
+    location.reload();
+    return;
+  }
   if (key === 'music') OPTIONS.music = OPTIONS.music === false;
   else if (key === 'combatMusic') {
     const i = Math.max(0, COMBAT_MUSIC_ORDER.indexOf(OPTIONS.combatMusic));
@@ -1609,14 +1699,15 @@ function bossPreviewFrame(c) {
 function renderBossPicker() {
   if (!els.bossPicker) return;
   els.bossPicker.innerHTML = BOSS_DEFS.map((d, i) => {
-    const parts = d.name.split(' · ');
+    const localized = typeof window.tr === 'function' ? window.tr(d.name) : d.name;
+    const parts = localized.split(' · ');
     const kicker = parts[0] || 'BOSS';
-    const name = parts.slice(1).join(' · ') || d.name;
+    const name = parts.slice(1).join(' · ') || localized;
     return `<button class="boss-card" data-boss="${i}" style="--boss-color:${d.color}">
       <canvas width="72" height="72" data-boss-preview="${i}"></canvas>
       <span class="boss-card-kicker">${esc(kicker)}</span>
       <span class="boss-card-name">${esc(name)}</span>
-      <span class="boss-card-hp">${d.hp} PV</span>
+      <span class="boss-card-hp">${d.hp} ${window.GAME_LANG === 'en' ? 'HP' : 'PV'}</span>
     </button>`;
   }).join('');
   els.bossPicker.querySelectorAll('canvas[data-boss-preview]').forEach((cv) => {
@@ -1747,7 +1838,7 @@ function renderActionBar() {
   const abilities = abilityList();
   let html = '';
   if (abilities.length) {
-    html = abilities.map((ab) => `<button class="action-slot" data-kind="ability" data-key="${esc(ab.key)}" data-tag="${esc(ab.tag)}" title="${esc(ab.nome)} · ${abilityCost(ab)} essência">
+    html = abilities.map((ab) => `<button class="action-slot" data-kind="ability" data-key="${esc(ab.key)}" data-tag="${esc(ab.tag)}" title="${window.tr ? window.tr(ab.nome) : esc(ab.nome)} · ${abilityCost(ab)} ${window.tr ? window.tr('essência') : 'essência'}">
       <span class="action-key">${esc(ab.key.toUpperCase())}</span>
       <span class="action-icon">${iconMarkup(abilityIcon(ab))}</span>
       <span class="action-cost">${abilityCost(ab)}</span>
@@ -1761,16 +1852,16 @@ function renderActionBar() {
       { key: ' ', label: 'SPC', name: 'Pular', icon: 'wing', kind: 'base' },
       { key: 'p', label: 'P', name: 'Ficha', icon: 'user', kind: 'sheet' }
     ];
-    html = base.map((b) => `<button class="action-slot" data-kind="${b.kind}" data-key="${esc(b.key)}" title="${b.name}">
+    html = base.map((b) => `<button class="action-slot" data-kind="${b.kind}" data-key="${esc(b.key)}" title="${window.tr ? window.tr(b.name) : b.name}">
       <span class="action-key">${b.label}</span><span class="action-icon">${iconSvg(b.icon)}</span>
     </button>`).join('');
   }
   const potions = countPotion('health');
-  html += `<button class="action-slot" data-kind="potion" title="Poção de vida (Q)">
+  html += `<button class="action-slot" data-kind="potion" title="${window.tr ? window.tr('Poção de vida (Q)') : 'Poção de vida (Q)'}">
     <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png?v=2.55')}</span>
     <span class="action-cost" data-potion-count>${potions}</span><span class="action-cd hidden"></span>
   </button>`;
-  html += `<button class="action-slot" data-kind="essence" title="Elixir de Essência (C)">
+  html += `<button class="action-slot" data-kind="essence" title="${window.tr ? window.tr('Elixir de Essência (C)') : 'Elixir de Essência (C)'}">
     <span class="action-key">C</span><span class="action-icon">${iconMarkup('icons/potion_essence.png?v=2.55')}</span>
     <span class="action-cost" data-essence-count>${countPotion('essence')}</span><span class="action-cd hidden"></span>
   </button>`;
@@ -1833,7 +1924,7 @@ function renderParty() {
       <div class="party-portrait"><img src="${portraitSrc(c)}" alt="${esc(c.name)}"></div>
       <div class="party-info">
         <div class="party-name">${esc(c.short || c.name)}</div>
-        <div class="party-lv">Nv <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ess.</span></div>
+        <div class="party-lv">${window.tr ? window.tr('Nv') : 'Nv'} <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ${window.tr ? window.tr('ess.') : 'ess.'}</span></div>
         <div class="party-bars"><div class="bar"><i style="width:${hpP}%"></i></div><div class="bar ess"><i style="width:${esP}%"></i></div></div>
       </div>
     </div>`;
@@ -1842,16 +1933,17 @@ function renderParty() {
 function renderQuickBag() {
   els.quickBag.innerHTML = BAG.slice(0, 8).map((slot) => {
     if (!slot) return `<div class="quick-slot"></div>`;
-    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(slot.item.name)}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}x</span>` : ''}</div>`;
+    return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(itemName(slot.item))}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}x</span>` : ''}</div>`;
   }).join('');
 }
 function lootChatSub(entry) {
-  if (!entry || entry.kind === 'gold') return 'Ouro recolhido';
-  if (entry.status === 'full') return 'Bolsa cheia · item perdido';
-  const rarity = RARITY_LABEL[entry.rarity] || 'Comum';
-  if (entry.status === 'equipped') return `${rarity} · equipado automaticamente`;
+  const en = window.GAME_LANG === 'en';
+  if (!entry || entry.kind === 'gold') return en ? 'Gold collected' : 'Ouro recolhido';
+  if (entry.status === 'full') return en ? 'Bag full · item lost' : 'Bolsa cheia · item perdido';
+  const rarity = RARITY_LABEL[entry.rarity] || (en ? 'Common' : 'Comum');
+  if (entry.status === 'equipped') return en ? `${rarity} · auto-equipped` : `${rarity} · equipado automaticamente`;
   const isEquip = entry.item && entry.item.type === 'equipment';
-  return `${rarity} · ${isEquip ? 'equipamento' : 'adicionado à bolsa'}`;
+  return en ? `${rarity} · ${isEquip ? 'equipment' : 'added to bag'}` : `${rarity} · ${isEquip ? 'equipamento' : 'adicionado à bolsa'}`;
 }
 function lootChatRowHtml(entry) {
   const rarity = entry.rarity || 'common';
@@ -1861,7 +1953,7 @@ function lootChatRowHtml(entry) {
   return `<button type="button" class="loot-chat-row rarity-${rarity}${fresh}" data-loot-id="${entry.id}">
     <span class="loot-chat-icon">${iconMarkup(icon)}</span>
     <span class="loot-chat-main">
-      <span class="loot-chat-name rarity-${rarity}">${esc(entry.name)}</span>
+      <span class="loot-chat-name rarity-${rarity}">${esc(entry.item ? itemName(entry.item) : (window.tr ? window.tr(entry.name) : entry.name))}</span>
       <span class="loot-chat-sub">${esc(lootChatSub(entry))}</span>
     </span>
     ${qty ? `<span class="loot-chat-qty">${qty}</span>` : ''}
@@ -1872,30 +1964,31 @@ function lootChatDetailHtml(entry) {
   if (entry.kind === 'gold') {
     return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup('coin')}</span>
-      <span><span class="loot-chat-detail-name">Ouro</span><span class="loot-chat-detail-sub">Butim recolhido</span></span>
-      <button type="button" class="loot-chat-back" data-loot-back aria-label="Voltar">←</button>
+      <span><span class="loot-chat-detail-name">${window.tr ? window.tr('Ouro') : 'Ouro'}</span><span class="loot-chat-detail-sub">${window.GAME_LANG === 'en' ? 'Loot collected' : 'Butim recolhido'}</span></span>
+      <button type="button" class="loot-chat-back" data-loot-back aria-label="${window.GAME_LANG === 'en' ? 'Back' : 'Voltar'}">←</button>
     </div>
-    <div class="loot-chat-detail-amount">+${entry.gold} ouro</div>
-    <div class="loot-chat-detail-flavor">Somado direto à bolsa. Nada aqui fica para trás.</div>`;
+    <div class="loot-chat-detail-amount">+${entry.gold} ${window.tr ? window.tr('ouro') : 'ouro'}</div>
+    <div class="loot-chat-detail-flavor">${window.GAME_LANG === 'en' ? 'Added straight to the bag. Nothing here is left behind.' : 'Somado direto à bolsa. Nada aqui fica para trás.'}</div>`;
   }
   const item = entry.item;
   if (!item) return '';
   const rarity = item.rarity || 'common';
+  const en = window.GAME_LANG === 'en';
   const status = entry.status === 'full'
-    ? '<div class="loot-chat-detail-status full">Bolsa cheia — o item foi perdido</div>'
+    ? `<div class="loot-chat-detail-status full">${en ? 'Bag full — the item was lost' : 'Bolsa cheia — o item foi perdido'}</div>`
     : entry.status === 'equipped'
-      ? '<div class="loot-chat-detail-status">Equipado automaticamente</div>'
-      : '<div class="loot-chat-detail-status">Adicionado à bolsa</div>';
+      ? `<div class="loot-chat-detail-status">${en ? 'Auto-equipped' : 'Equipado automaticamente'}</div>`
+      : `<div class="loot-chat-detail-status">${en ? 'Added to bag' : 'Adicionado à bolsa'}</div>`;
   return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup(item.icon)}</span>
-      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(item.name)}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · Nível ${item.ilvl || 1}</span></span>
-      <button type="button" class="loot-chat-back" data-loot-back aria-label="Voltar">←</button>
+      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(itemName(item))}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</span></span>
+      <button type="button" class="loot-chat-back" data-loot-back aria-label="${en ? 'Back' : 'Voltar'}">←</button>
     </div>
     <div class="loot-chat-detail-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="loot-chat-detail-effect">${esc(itemEffectText(item))}</div>` : ''}
-    ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(item.flavor)}</div>` : ''}
+    ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(itemFlavor(item))}</div>` : ''}
     ${status}
-    <div class="loot-chat-detail-value">VALOR: ${item.value || 0} OURO</div>`;
+    <div class="loot-chat-detail-value">VALOR: ${item.value || 0} ${window.tr ? window.tr('OURO') : 'OURO'}</div>`;
 }
 function renderLootChat() {
   if (!els.lootChatList) return;
