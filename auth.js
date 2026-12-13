@@ -30,11 +30,13 @@
     fbInitPromise: null,
     loginBusy: false,
     syncTimer: 0,
+    syncAttempts: 0,
     pendingSave: null,
     reconciling: null,
     reloading: false,
     statusText: 'Progresso salvo apenas neste dispositivo.',
-    statusTone: ''
+    statusTone: '',
+    focusBefore: null
   };
 
   const els = {
@@ -142,6 +144,7 @@
     }
   }
   function openSheet() {
+    state.focusBefore = document.activeElement;
     els.sheet.classList.remove('hidden');
     document.body.classList.add('account-open');
     refreshUI();
@@ -149,10 +152,15 @@
       els.login.disabled = false;
       els.login.innerHTML = '<span class="google-g" aria-hidden="true">G</span> ENTRAR COM GOOGLE';
     }
+    if (els.close) els.close.focus();
   }
   function closeSheet() {
     els.sheet.classList.add('hidden');
     document.body.classList.remove('account-open');
+    // Devolve o foco ao chip que abriu o diálogo.
+    const volta = state.focusBefore || els.chip;
+    state.focusBefore = null;
+    if (volta && volta.focus) volta.focus();
   }
   function readLocal() {
     try {
@@ -200,10 +208,20 @@
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
+      let settled = false;
+      const finish = (fn, arg) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(arg);
+      };
+      const timer = setTimeout(() => {
+        finish(reject, new Error('Tempo esgotado ao carregar ' + src));
+      }, 15000);
       s.src = src;
       s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error('Falha ao carregar ' + src));
+      s.onload = () => finish(resolve);
+      s.onerror = () => finish(reject, new Error('Falha ao carregar ' + src));
       document.head.appendChild(s);
     });
   }
@@ -263,7 +281,8 @@
     let lastUid = null;
     try { lastUid = localStorage.getItem(LAST_UID_KEY); } catch (e) { /* sem localStorage */ }
     const switched = !!(lastUid && lastUid !== user.uid);
-    try { localStorage.setItem(LAST_UID_KEY, user.uid); } catch (e) { /* ignore */ }
+    // O UID só é gravado depois que o save da conta nova for lido com sucesso
+    // (ver reconcileCloud). Se a leitura falhar, a conta antiga continua intacta.
     if (!state.fbDb) return;
     setStatus('Verificando save na nuvem...', 'syncing');
     if (state.reconciling === user.uid) return;
@@ -285,11 +304,13 @@
       try { return localStorage.getItem(IMPORT_KEY) === '1'; } catch (e) { return false; }
     })();
     // O save local pertence à última conta usada: ao trocar de conta, ele não
-    // pode ser enviado para a conta nova. Só uma importação explícita migra.
-    if (switched && !imported) {
-      try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
-      local = null;
-    }
+    // pode ser enviado para a conta nova. Guarda uma cópia para restaurar caso o
+    // carregamento da conta nova falhe, e só marca o UID no fim.
+    let backup = null;
+    if (switched && !imported) { backup = local; local = null; }
+    const rememberUid = () => {
+      try { localStorage.setItem(LAST_UID_KEY, user.uid); } catch (e) { /* ignore */ }
+    };
 
     // Um save importado pelo jogador tem prioridade sobre o que está na nuvem.
     if (imported) {
@@ -297,6 +318,7 @@
         const ok = await pushCloud(local, { force: true, silent: true });
         if (ok) {
           try { localStorage.removeItem(IMPORT_KEY); } catch (e) { /* ignore */ }
+          rememberUid();
         }
         setStatus(ok ? 'Save importado enviado para a nuvem.' : 'Save importado. A nuvem será atualizada em breve.', ok ? 'online' : 'error');
         if (switched) hardReload();
@@ -305,17 +327,29 @@
       try { localStorage.removeItem(IMPORT_KEY); } catch (e) { /* ignore */ }
     }
 
-    // Se a conta já tem save na nuvem, ele é a fonte da verdade.
+    // Se a conta já tem save na nuvem, ele é a fonte da verdade — exceto quando
+    // o save local é claramente mais novo (jogou offline ou o envio atrasou).
     if (hasCloud) {
+      const localAt = savedAtOf(local);
+      const cloudAt = savedAtOf(cloud);
+      if (local && localAt > cloudAt + 3000) {
+        const ok = await pushCloud(local, { force: true, silent: true });
+        if (ok) rememberUid();
+        setStatus(ok ? 'Progresso mais recente deste dispositivo enviado para a nuvem.' : 'Há progresso local mais novo; a nuvem será atualizada em breve.', ok ? 'online' : 'error');
+        return;
+      }
       if (!local || JSON.stringify(local) !== JSON.stringify(cloud)) {
         if (!writeLocal(cloud)) {
+          if (backup) writeLocal(backup);
           setStatus('Não foi possível carregar o save da nuvem neste dispositivo.', 'error');
           return;
         }
+        rememberUid();
         setStatus('Save da nuvem carregado. Recarregando...', 'syncing');
         hardReload();
         return;
       }
+      rememberUid();
       setStatus('Sincronizado com a nuvem.', 'online');
       await ref.set({ profile: profileOf(user), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       return;
@@ -325,10 +359,12 @@
     if (local) {
       if (!savedAtOf(local)) { local.savedAt = Date.now(); writeLocal(local); }
       const ok = await pushCloud(local, { force: true, silent: true });
+      if (ok) rememberUid();
       setStatus(ok ? 'Save local enviado para a nuvem.' : 'Save local pronto. A nuvem será atualizada em breve.', ok ? 'online' : 'error');
       if (switched) { state.reloading = true; location.reload(); }
     } else {
       await ref.set({ profile: profileOf(user), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      rememberUid();
       if (switched) {
         setStatus('Conta conectada. Recarregando...', 'syncing');
         hardReload();
@@ -362,6 +398,7 @@
         schema: 1,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
+      state.syncAttempts = 0;
       if (!opts.silent) {
         const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         setStatus('Salvo na nuvem · ' + time, 'online');
@@ -369,14 +406,20 @@
       return true;
     } catch (err) {
       setStatus(friendlyError(err), 'error');
-      if (state.pendingSave === null) {
-        state.pendingSave = normalized;
+      // Erros permanentes (permissão/argumento) não melhoram repetindo; os
+      // transitórios usam espera crescente e param depois de algumas tentativas.
+      const code = (err && err.code) || '';
+      const permanent = /permission-denied|invalid-argument|failed-precondition/.test(code);
+      state.syncAttempts = permanent ? 99 : (state.syncAttempts || 0) + 1;
+      if (state.pendingSave === null) state.pendingSave = normalized;
+      if (!permanent && state.syncAttempts <= 6) {
+        const delay = Math.min(120000, 12000 * Math.pow(2, state.syncAttempts - 1));
         clearTimeout(state.syncTimer);
         state.syncTimer = setTimeout(() => {
           const pending = state.pendingSave;
           state.pendingSave = null;
           if (pending) pushCloud(pending, { silent: false });
-        }, 12000);
+        }, delay);
       }
       return false;
     }
@@ -440,6 +483,17 @@
     if (!state.user) return;
     const ok = confirm('Sair da conta?\n\nO progresso fica salvo na nuvem. O save local será limpo para não misturar contas.');
     if (!ok) return;
+    // Garante que o progresso mais recente chegou à nuvem antes de apagar o
+    // save local. Se o envio falhar, o logout é cancelado e nada é perdido.
+    const progress = state.pendingSave || readLocal();
+    if (progress) {
+      setStatus('Enviando progresso para a nuvem...', 'syncing');
+      const sent = await pushCloud(progress, { force: true, silent: true });
+      if (!sent) {
+        setStatus('Não foi possível salvar na nuvem. Você continua conectado; tente novamente.', 'error');
+        return;
+      }
+    }
     try { if (state.fbAuth) await state.fbAuth.signOut(); } catch (e) { /* ignore */ }
     try {
       localStorage.removeItem(SAVE_KEY);
@@ -489,6 +543,13 @@
     els.chip.addEventListener('click', openSheet);
     if (els.close) els.close.addEventListener('click', closeSheet);
     els.sheet.addEventListener('click', (e) => { if (e.target === els.sheet) closeSheet(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !els.sheet.classList.contains('hidden')) {
+        e.preventDefault();
+        e.stopPropagation();   // não deixa o atalho do jogo abrir o menu atrás
+        closeSheet();
+      }
+    });
     if (els.login) els.login.addEventListener('click', login);
     if (els.logout) els.logout.addEventListener('click', logout);
     if (els.exportBtn) els.exportBtn.addEventListener('click', exportSave);
