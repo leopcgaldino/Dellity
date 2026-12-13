@@ -1,23 +1,25 @@
 /* Service worker do Castelo Sombrio.
    Só é registrado em HTTPS fora de localhost, para não atrapalhar o desenvolvimento.
    Ao mudar versões de CSS/JS no index.html, atualize CACHE e CORE. */
-const CACHE = 'dellity-shell-v3.71';
+const CACHE = 'dellity-shell-v3.72';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './ui.css?v=3.34',
+  './sprite-bounds.js?v=3.01',
+  './ui-skull.svg',
+  './ui.css?v=3.35',
   './cards.css?v=3',
-  './account.css?v=2',
+  './account.css?v=3',
   './legendary-weapons.js?v=1',
   './accessory-pack.js?v=1',
   './relic-pack.js?v=1',
-  './items.js?v=3.41',
-  './cards.js?v=15',
-  './skills.js?v=2',
-  './i18n.js?v=33',
-  './ui.js?v=3.46',
-  './auth.js?v=4',
+  './items.js?v=3.42',
+  './cards.js?v=16',
+  './skills.js?v=3',
+  './i18n.js?v=34',
+  './ui.js?v=3.47',
+  './auth.js?v=5',
   './firebase-config.js?v=1',
   './ui-logo.png',
   './icons/potions/ruby_red_healing_potion.png',
@@ -55,18 +57,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Só guarda respostas boas: um 404/500/206 nunca pode virar JS ou CSS em cache.
+function cacheIfOk(req, res) {
+  if (!res || !res.ok || res.status === 206) return;
+  const copy = res.clone();
+  caches.open(CACHE)
+    .then((cache) => cache.put(req, copy))
+    .catch(() => { /* quota cheia: segue sem cache */ });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
+  // Áudio e requisições parciais (Range) não entram no cache: são pesados e
+  // o cache-first quebraria o seek do <audio>.
+  if (req.headers.get('range') || req.destination === 'audio' || url.pathname.includes('/audio/')) {
+    event.respondWith(fetch(req).catch(() => caches.match(req).then((hit) => hit || Response.error())));
+    return;
+  }
+
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          cacheIfOk(req, res);
           return res;
         })
         .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
@@ -79,8 +96,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          cacheIfOk(req, res);
           return res;
         })
         .catch(() => caches.match(req))
@@ -91,8 +107,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req).then((hit) => {
       const network = fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(req, copy));
+        cacheIfOk(req, res);
         return res;
       }).catch(() => hit);
       return hit || network;
