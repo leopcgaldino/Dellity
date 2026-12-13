@@ -2052,7 +2052,7 @@ function renderBossPicker() {
       <canvas width="72" height="72" data-boss-preview="${i}"></canvas>
       <span class="boss-card-kicker">${esc(kicker)}</span>
       <span class="boss-card-name">${esc(name)}</span>
-      <span class="boss-card-hp">${d.hp} ${window.GAME_LANG === 'en' ? 'HP' : 'PV'}</span>
+      <span class="boss-card-hp">${d.hp} ${window.GAME_LANG === 'en' ? 'HP/bar' : 'PV/barra'}</span>
     </button>`;
   }).join('');
   els.bossPicker.querySelectorAll('canvas[data-boss-preview]').forEach((cv) => {
@@ -2799,6 +2799,20 @@ function setHeight(el, pct) {
   const v = pct + '%';
   if (el.style.height !== v) el.style.height = v;
 }
+function bossBarsHtml(m) {
+  const bars = Math.max(1, m.bars || 1);
+  const idx = Math.max(0, Math.min(bars - 1, m.barIndex || 0));
+  const pct = m.maxHp > 0 ? Math.max(0, Math.min(1, m.hp / m.maxHp)) * 100 : 0;
+  // A barra atual fica grande no topo; as barras reservas aparecem finas abaixo.
+  let tracks = `<div class="boss-track current"><i style="width:${pct}%"></i></div>`;
+  for (let i = idx + 1; i < bars; i++) {
+    tracks += `<div class="boss-track reserve"><i style="width:100%"></i></div>`;
+  }
+  const barLabel = bars > 1
+    ? ` · ${window.GAME_LANG === 'en' ? 'BAR' : 'BARRA'} ${idx + 1}/${bars}`
+    : '';
+  return `<div class="boss-bar"><div class="boss-name">${esc(m.name)}</div>${tracks}<div class="boss-hp">${Math.ceil(m.hp)} / ${m.maxHp}${barLabel}</div></div>`;
+}
 function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
   if (!force && now - lastHudAt < 90) return;
@@ -2850,7 +2864,7 @@ function updateHUD(now = performance.now(), force = false) {
   if (force || now - lastBossAt > 180) {
     lastBossAt = now;
     const bosses = MONSTERS.filter((m) => m.boss && !m.dead);
-    const html = bosses.map((m) => `<div class="boss-bar"><div class="boss-name">${esc(m.name)}</div><div class="boss-track"><i style="width:${Math.max(0, m.hp / m.maxHp * 100)}%"></i></div><div class="boss-hp">${Math.ceil(m.hp)} / ${m.maxHp}</div></div>`).join('');
+    const html = bosses.map(bossBarsHtml).join('');
     if (html !== lastBossHtml) { lastBossHtml = html; els.bossBars.innerHTML = html; }
     if (!bosses.length && lastBossHtml) { lastBossHtml = ''; els.bossBars.innerHTML = ''; }
   }

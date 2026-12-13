@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.42">
+<link rel="stylesheet" href="ui.css?v=3.43">
 <link rel="stylesheet" href="cards.css?v=6">
 <link rel="stylesheet" href="account.css?v=3">
 <link rel="preload" as="image" href="cards/flip/verso.webp">
@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.79 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.80 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -3727,8 +3727,24 @@ const BOSS_HP_MULT = 3;
 const BOSS_DMG_MULT = 2;
 const BOSS_TUTORIAL_WAVE = 5;
 const BOSS_TUTORIAL_INDEX = 0;
+const BOSS_MAX_BARS = 6;
 function bossIsTutorial(wave = WAVE, index = -1) {
   return wave === BOSS_TUTORIAL_WAVE && index === BOSS_TUTORIAL_INDEX;
+}
+// Cada chefe novo (a cada 5 estágios) ganha mais uma barra de vida. O primeiro
+// encontro fica com uma barra só; o teto evita barras demais no endless.
+function bossBarsForWave(wave = WAVE) {
+  if (wave <= BOSS_TUTORIAL_WAVE) return 1;
+  return Math.min(BOSS_MAX_BARS, 1 + Math.floor((wave - BOSS_TUTORIAL_WAVE) / 5));
+}
+// Fração de vida considerando todas as barras restantes. Serve para limiares
+// de fúria/ataques especiais não reiniciarem a cada barra.
+function bossHpFrac(m) {
+  if (!m) return 0;
+  const bars = Math.max(1, m.bars || 1);
+  const idx = Math.max(0, Math.min(bars - 1, m.barIndex || 0));
+  const current = m.maxHp > 0 ? Math.max(0, Math.min(m.maxHp, m.hp)) / m.maxHp : 0;
+  return (bars - idx - 1 + current) / bars;
 }
 const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 60000, baseHp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
@@ -3762,13 +3778,15 @@ function spawnBoss(i) {
   const tutorial = bossIsTutorial(WAVE, i);
   const hp = tutorial ? (d.baseHp || d.hp) : d.hp;
   const dmgMul = tutorial ? 1 : BOSS_DMG_MULT;
+  const bars = tutorial ? 1 : bossBarsForWave(WAVE);
   const mw = Math.max(c.bwL, c.bwR) * d.scale;              // margem simétrica: vale para qualquer lado
   const lo = mw, hi = W - mw;                               // mantém o corpo inteiro dentro da moldura
   MONSTERS = MONSTERS.filter((m) => m.boss !== i + 1);   // um de cada tipo por vez
   MONSTERS.push({
     sheet: d.sheet, boss: i + 1, name: d.name,
     x: clamp(P.x + 96 * (P.facing || 1), lo, hi),
-    hp, maxHp: hp, dmgMul, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
+    hp, maxHp: hp, bars, barIndex: 0, totalMaxHp: hp * bars, dmgMul,
+    flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0, turnT: 0
   });
@@ -3913,7 +3931,7 @@ function updateGlacialBoss(m, alvo) {
     m.st++;
     if (!m.hitDone && m.st >= GLACIAL_BOLT_AT) {
       m.hitDone = true;
-      const n = m.hp < m.maxHp * 0.5 ? 3 : 2;
+      const n = bossHpFrac(m) < 0.5 ? 3 : 2;
       for (let i = 0; i < n; i++) {
         const vivo = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
         const alvoB = vivo.length ? vivo[Math.floor(Math.random() * vivo.length)] : target;
@@ -4578,7 +4596,7 @@ function updateSamurai(m, alvo) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
       m.facing = dir;
-      const raivoso = m.hp < m.maxHp * 0.5;          // abaixo de metade da vida, o grito com trovão aparece mais cedo
+      const raivoso = bossHpFrac(m) < 0.5;          // abaixo de metade da vida total, o grito com trovão aparece mais cedo
       const k = m.cycle % 5;
       if (k === 4 || (raivoso && k === 1)) {
         m.state = 'shout'; m.rage = raivoso;
@@ -4780,7 +4798,7 @@ function updateOgre(m, alvo) {
       m.cycle = (m.cycle || 0) + 1;
       m.facing = dir;
       const k = m.cycle % 6;
-      const raivoso = m.hp < m.maxHp * 0.5;          // abaixo de metade da vida, o trovão vem mais cedo e mais forte
+      const raivoso = bossHpFrac(m) < 0.5;          // abaixo de metade da vida total, o trovão vem mais cedo e mais forte
       if (k === 5 || (raivoso && k === 1)) {
         m.state = 'thunder'; m.rage = raivoso;
         if (typeof SFX !== 'undefined') SFX.play('castLightning', { x: m.x, volume: 0.35, throttle: 120 });
@@ -5856,6 +5874,19 @@ function hurtMonster(m, raw) {
   if (m.guardT > 0) raw *= 0.55;   // Frost Barrier do Coração Glacial: -45% de dano
   const dmg = Math.max(1, Math.round(raw - armor));
   m.hp = Math.max(0, m.hp - dmg);
+  // Chefe com várias barras: ao esvaziar uma, a próxima começa cheia. O dano
+  // excedente não passa para a barra seguinte, para uma explosão não pular
+  // várias fases de uma vez. Na última barra, hp fica em 0 e o chamador mata.
+  if (m.boss && !m.dead && m.bars > 1 && m.hp <= 0 && (m.barIndex || 0) < m.bars - 1) {
+    m.barIndex = (m.barIndex || 0) + 1;
+    m.hp = m.maxHp;
+    m.barBreakT = 30;
+    m.flash = Math.max(m.flash || 0, 12);
+    if (typeof SHAKE !== 'undefined') SHAKE = Math.max(SHAKE, 12);
+    if (typeof pushDmgPop === 'function') {
+      pushDmgPop({ x: m.x, t: 0, text: `BARRA ${m.barIndex + 1}/${m.bars}`, dice: '', col: '#ffd75e' });
+    }
+  }
   return dmg;
 }
 // Centraliza a morte: conta a kill da onda imediatamente e garante que o loot
@@ -7258,6 +7289,7 @@ function updateMonsters() {
   for (const m of MONSTERS) {
     if (m.dead) { m.deadT++; continue; }
     if (m.flash > 0) m.flash--;
+    if (m.barBreakT > 0) m.barBreakT--;
     if (m.hurtT > 0) m.hurtT--;
     if (m.spawnFxT !== undefined && m.spawnFxT < SPAWN_FX_TICKS) m.spawnFxT++;
     if (m.boss) m.kx = 0;                                    // chefe não é empurrado: o dano só tira vida
@@ -7514,7 +7546,7 @@ function drawBoss(m) {
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 56) / 22) : 1;
   ctx.save();
   // aura colorida pulsando
-  const pulse = 0.5 + 0.5 * Math.sin(monTick * 0.06);
+  const pulse = 0.5 + 0.5 * Math.sin(monTick * 0.06) + (m.barBreakT > 0 ? 0.45 : 0);
   ctx.globalAlpha = fade * (0.30 + 0.26 * pulse);
   ctx.fillStyle = m.color;
   ctx.beginPath();
@@ -8109,7 +8141,7 @@ function warmGameImages() {
 <script src="skills.js?v=7"></script>
 <script src="sfx.js?v=4"></script>
 <script src="i18n.js?v=48"></script>
-<script src="ui.js?v=3.58"></script>
+<script src="ui.js?v=3.59"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>
