@@ -15,6 +15,10 @@
 
 // Verso único (frame 0 do sprite, sem arte de frente). Gerado pelo Card Maker.
 const CARD_VERSO_IMG = 'cards/flip/verso.webp';
+// Baixa o verso junto com o jogo: sem isso o primeiro painel abre vazio até a
+// imagem chegar, e o jogo fica pausado esperando um clique numa carta invisível.
+const CARD_VERSO_PRELOAD = new Image();
+CARD_VERSO_PRELOAD.src = CARD_VERSO_IMG;
 // Sprite da virada: 24 quadros em grade de 8 colunas × 3 linhas, 1,1 s (FLIP_SECONDS do Card Maker)
 const CARD_FLIP_FRAMES = 24, CARD_FLIP_COLS = 8, CARD_FLIP_ROWS = 3, CARD_FLIP_MS = 1100;
 
@@ -251,11 +255,16 @@ function openCardPick(wave) {
   CARD_PICK = { wave, options, chosen: -1, el, busy: false };
   el.querySelectorAll('.cp-card').forEach((btn) => btn.addEventListener('click', () => chooseCard(+btn.dataset.idx)));
   el.querySelector('.cp-continue').addEventListener('click', closeCardPick);
+  // Foco inicial: Enter/Espaço já escolhem a primeira carta e o painel deixa
+  // claro que o jogo está pausado esperando esta decisão.
+  const first = el.querySelector('.cp-card');
+  if (first) first.focus({ preventScroll: true });
 }
 
 // Só a carta escolhida é virada. As outras duas continuam com o verso e sem sprite carregado.
 function chooseCard(i) {
   if (!CARD_PICK || CARD_PICK.chosen >= 0) return;
+  const pick = CARD_PICK;
   const def = CARD_PICK.options[i];
   CARD_PICK.chosen = i;
   const cards = CARD_PICK.el.querySelectorAll('.cp-card');
@@ -273,10 +282,15 @@ function chooseCard(i) {
   btn.setAttribute('aria-label', `${def.name}: ${def.desc}`);
   CARD_PICK.el.querySelector('.cp-result').textContent = 'Virando...';
   playCardFlip(btn, def, () => {
+    // O timeout do flip pode disparar depois de outra escolha/estágio: só
+    // atualiza se esta ainda for a escolha aberta.
+    if (CARD_PICK !== pick) return;
     btn.querySelector('.cp-label').innerHTML = cardLabelHtml(def);
     btn.classList.add('is-revealed');
     CARD_PICK.el.querySelector('.cp-result').textContent = applyCardEffect(def, CARD_PICK.wave);
-    CARD_PICK.el.querySelector('.cp-continue').disabled = false;
+    const cont = CARD_PICK.el.querySelector('.cp-continue');
+    cont.disabled = false;
+    cont.focus({ preventScroll: true });
   });
 }
 
@@ -286,21 +300,31 @@ function playCardFlip(btn, def, onDone) {
   const flip = btn.querySelector('.cp-flip');
   const src = cardFlipSrc(def);
   const im = new Image();
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    onDone();
+  };
   const begin = () => {
+    if (finished) return;
     flip.style.backgroundImage = `url('${src}')`;
     flip.classList.add('is-sprite');
     const t0 = performance.now();
     const step = (now) => {
+      if (finished) return;
       const f = Math.min(CARD_FLIP_FRAMES - 1, Math.floor((now - t0) / (CARD_FLIP_MS / CARD_FLIP_FRAMES)));
       flip.style.backgroundPosition = `${((f % CARD_FLIP_COLS) / (CARD_FLIP_COLS - 1)) * 100}% ${(Math.floor(f / CARD_FLIP_COLS) / (CARD_FLIP_ROWS - 1)) * 100}%`;
       if (f < CARD_FLIP_FRAMES - 1) requestAnimationFrame(step);
-      else onDone();
+      else finish();
     };
     requestAnimationFrame(step);
   };
   im.onload = begin;
-  im.onerror = () => { onDone(); };   // sem sprite: revela direto, sem travar a escolha
+  im.onerror = finish;   // sem sprite: revela direto, sem travar a escolha
   im.src = src;
+  // Sprite grande/offline não pode deixar o botão CONTINUAR desabilitado para sempre.
+  setTimeout(finish, 1600);
 }
 
 // Aplica o efeito da carta escolhida e devolve o texto de resultado

@@ -37,6 +37,15 @@
   aspect-ratio: 238 / 331;
   container-type: inline-size;
   cursor: pointer;
+  /* Fundo de emergência: a carta continua visível e clicável mesmo antes do
+     verso.webp carregar (ou se ele falhar, como no modo offline). */
+  background:
+    radial-gradient(circle at 50% 40%, rgba(217, 178, 95, .30), rgba(24, 15, 17, .25) 44%, transparent 64%),
+    linear-gradient(165deg, #2b1c17, #120d10 72%);
+  border: 1px solid #6d4b33;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #0d0907, inset 0 0 24px rgba(0, 0, 0, .75), 0 6px 16px rgba(0, 0, 0, .5);
+  overflow: hidden;
 }
 .cp-card:disabled { cursor: default; }
 .cp-card:focus-visible { outline: 2px solid #ffd75e; outline-offset: 3px; }
@@ -55,6 +64,7 @@
 /* Arte de frente: só é preenchida e revelada na carta escolhida. */
 .cp-front {
   position: absolute; inset: 0; z-index: 1;
+  background-color: #171113;
   background-repeat: no-repeat;
   background-size: 100% 100%;
   background-position: center;

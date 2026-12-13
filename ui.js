@@ -209,6 +209,11 @@ const Music = {
     } else {
       const p = this.players[this.active];
       if (p) p.volume += (target - p.volume) * 0.2;
+      // Deixa a outra faixa de combate pronta durante a onda. Sem isso, a troca
+      // de música no fim do estágio baixava 3–4 MB e podia engasgar o jogo.
+      if (this.currentKey === 'combat' || this.currentKey === 'forest') {
+        this.preload(this.currentKey === 'combat' ? 'forest' : 'combat');
+      }
     }
   }
 };
@@ -3019,6 +3024,8 @@ function bindEvents() {
     const alvo = e.target;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
+    // A escolha de carta é modal: atalhos não podem abrir painéis por baixo dela.
+    if (typeof CARD_PICK !== 'undefined' && CARD_PICK) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (e.repeat) return;
     if (k === 'Escape') {

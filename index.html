@@ -16,8 +16,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="stylesheet" href="ui.css?v=3.35">
-<link rel="stylesheet" href="cards.css?v=3">
+<link rel="stylesheet" href="cards.css?v=4">
 <link rel="stylesheet" href="account.css?v=3">
+<link rel="preload" as="image" href="cards/flip/verso.webp">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -179,7 +180,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.63 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.64 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1163,7 +1164,12 @@ function norm(e) { return e.key.length === 1 ? e.key.toLowerCase() : e.key; }
 
 window.addEventListener('keydown', (e) => {
   const k = norm(e);
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(k)) e.preventDefault();
+  // Com uma escolha de carta ou painel aberto, Enter/Espaço precisam ativar o
+  // botão focado. Antes o preventDefault global deixava a escolha de carta
+  // travada para quem joga pelo teclado.
+  const modalOpen = (typeof CARD_PICK !== 'undefined' && !!CARD_PICK)
+    || document.body.classList.contains('panel-open');
+  if (!modalOpen && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(k)) e.preventDefault();
   if (e.repeat) return;
   if (!keys[k]) pressed[k] = true;
   keys[k] = true;
@@ -3135,7 +3141,7 @@ function currentHit() {
 let ANTI_LOCK = true; // anti-travamento: 3 s presos -> 2 s de imunidade
 let FIGHT = true;     // luta ligada: monstros aparecem, andam, atacam e o personagem luta sozinho
 let SPEED = 1;        // 1 = normal, 2 = dobro
-const BREAK_TICKS = 300;   // 5 s de intervalo entre ondas (em passos de 60 Hz)
+const BREAK_TICKS = 120;   // 2 s de intervalo entre ondas (o aviso de conclusão ainda aparece)
 const breakLen = () => BREAK_TICKS * SPEED;
 let spawnT = 0;
 const FIGHT_MAX = 8;  // base de monstros vivos ao mesmo tempo
@@ -5252,7 +5258,7 @@ function updateFight() {
     // novamente do zero ou selecionar outro estágio.
     if (waveFailed) return;
     waveWait++;
-    if (waveWait >= breakLen()) {   // 5 s de tela entre os estágios
+    if (waveWait >= breakLen()) {   // 2 s de tela entre os estágios
       const next = WAVE + 1;
       WAVE_MAX = Math.max(WAVE_MAX, next);
       startStage(next, { ageCards: true, heal: WAVE_HEAL });
@@ -7739,10 +7745,10 @@ function warmGameImages() {
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
 <script src="items.js?v=3.42"></script>
-<script src="cards.js?v=16"></script>
+<script src="cards.js?v=17"></script>
 <script src="skills.js?v=3"></script>
-<script src="i18n.js?v=34"></script>
-<script src="ui.js?v=3.47"></script>
+<script src="i18n.js?v=35"></script>
+<script src="ui.js?v=3.48"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>
