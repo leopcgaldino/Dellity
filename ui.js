@@ -355,10 +355,10 @@ function abilityPercent(frac) {
   return window.GAME_LANG === 'en' ? value : value.replace('.', ',');
 }
 // Traduz os números da habilidade em uma frase simples para a ficha do personagem.
-function abilityDescription(ab) {
+function abilityDescription(ab, ci = currentCi()) {
   if (!ab) return '';
-  if (window.GAME_LANG === 'en') return abilityDescriptionEn(ab);
-  const eff = ab.eff || {};
+  if (window.GAME_LANG === 'en') return abilityDescriptionEn(ab, ci);
+  const eff = (typeof scaledAbilityEffect === 'function' ? scaledAbilityEffect(ab, ci) : ab.eff) || {};
   const team = eff.who === 'team';
   const parts = [];
   if (ab.dice) parts.push(`causa de ${ab.dice[0]} a ${ab.dice[0] * ab.dice[1]} de dano`);
@@ -395,8 +395,8 @@ function abilityDescription(ab) {
   for (let i = 1; i < parts.length; i++) text += (i === parts.length - 1 ? ' e ' : ', ') + parts[i];
   return text + '.';
 }
-function abilityDescriptionEn(ab) {
-  const eff = ab.eff || {};
+function abilityDescriptionEn(ab, ci = currentCi()) {
+  const eff = (typeof scaledAbilityEffect === 'function' ? scaledAbilityEffect(ab, ci) : ab.eff) || {};
   const team = eff.who === 'team';
   const parts = [];
   if (ab.dice) parts.push(`deals ${ab.dice[0]} to ${ab.dice[0] * ab.dice[1]} damage`);
@@ -428,6 +428,29 @@ function abilityDescriptionEn(ab) {
   return text + '.';
 }
 function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
+// Resumo curto de como os atributos alimentam as habilidades do personagem.
+function attrScaleNote(ci) {
+  const dmg = Math.round(((typeof abilityDamageMul === 'function' ? abilityDamageMul(ci) : 1) - 1) * 100);
+  const heal = Math.round(((typeof abilityHealMul === 'function' ? abilityHealMul(ci) : 1) - 1) * 100);
+  const cd = Math.round((typeof agilityCdr === 'function' ? agilityCdr(ci) : Math.min(25, 1.5 * Math.max(0, attrOf(ci, 'agi') - 2))));
+  const en = window.GAME_LANG === 'en';
+  const parts = [];
+  if (dmg > 0) parts.push(en ? `FOR +${dmg}% ability damage` : `FOR +${dmg}% dano de habilidade`);
+  if (heal > 0) {
+    const list = (typeof ABIL !== 'undefined' && CHARS[ci] && ABIL[CHARS[ci].id]) || [];
+    const usesVit = list.some((ab) => {
+      const ef = ab && ab.eff;
+      return !!(ef && (ef.heal || ef.regen || ef.def));
+    });
+    parts.push(usesVit
+      ? (en ? `VIT +${heal}% healing/defense` : `VIT +${heal}% cura/defesa`)
+      : (en ? 'VIT increases max health' : 'VIT aumenta a vida máxima'));
+  } else {
+    parts.push(en ? 'VIT increases max health' : 'VIT aumenta a vida máxima');
+  }
+  if (cd > 0) parts.push(en ? `AGI -${cd}% cooldowns` : `AGI -${cd}% recarga`);
+  return parts.join(' · ');
+}
 
 /* ---------- telas ---------- */
 function hidePanels() {
@@ -1323,6 +1346,8 @@ function renderSelect() {
       <div class="stat-row"><span class="stat-label">Dano</span><span class="stat-value">+${forBonus(SELECTED) + t.atk} <small>${t.dmg ? '+' + t.dmg + '%' : ''}</small></span></div>
       <div class="stat-row"><span class="stat-label">Defesa</span><span class="stat-value">${t.def}%</span></div>
       <div class="stat-row"><span class="stat-label">Crítico</span><span class="stat-value">${t.crit}%</span></div>
+      <div class="stat-row stat-wide"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')} · AGI ${attrOf(SELECTED, 'agi')}</span></div>
+      <div class="stat-note stat-wide">${esc(attrScaleNote(SELECTED))}</div>
     </div>
     <div class="char-abilities">${abilities}</div>`;
   els.selectRoster.innerHTML = CHARS.map((ch, i) => {
@@ -1406,10 +1431,11 @@ function renderCharacter() {
     <div class="stat-row"><span class="stat-label">Defesa</span><span class="stat-value">${t.def}%</span></div>
     <div class="stat-row"><span class="stat-label">Agilidade</span><span class="stat-value">${attrOf(SELECTED, 'agi')} <small>${t.agi ? '+' + t.agi + '%' : ''}</small></span></div>
     <div class="stat-row"><span class="stat-label">Crítico</span><span class="stat-value">${t.crit}%</span></div>
-    <div class="stat-row"><span class="stat-label">Recarga</span><span class="stat-value">-${t.cdr}%</span></div>
+    <div class="stat-row"><span class="stat-label">Recarga</span><span class="stat-value">-${Math.round(totalCdrOf(SELECTED))}%</span></div>
     <div class="stat-row"><span class="stat-label">Roubo de vida</span><span class="stat-value">${t.leech}%</span></div>
-    <div class="stat-row"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')}</span></div>`;
-  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
+    <div class="stat-row stat-wide"><span class="stat-label">Atributos</span><span class="stat-value">FOR ${attrOf(SELECTED, 'for')} · VIT ${attrOf(SELECTED, 'vit')} · AGI ${attrOf(SELECTED, 'agi')}</span></div>
+    <div class="stat-note stat-wide">${esc(attrScaleNote(SELECTED))}</div>`;
+  els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab, SELECTED))}</span></span></div>`).join('');
   const role = window.GAME_LANG === 'en' && window.tr ? window.tr(c.classRole || '') : (c.classRole || '');
   els.charLore.innerHTML = `<b>${esc(c.classe)}</b> · ${esc(role)}<br>${esc(charDescription(c))}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
   els.charBagGrid.innerHTML = bagGridHtml(16, true);
@@ -1790,7 +1816,7 @@ function renderSkillDetail() {
     const ab = abilityList(c).find((a) => a.tag === key);
     if (!ab) { els.skillDetail.innerHTML = 'Habilidade não encontrada.'; return; }
     els.skillDetail.innerHTML = `<div class="sd-title">${esc(ab.nome)}</div><div class="sd-sub">habilidade ativa · tecla ${esc(ab.key.toUpperCase())}</div>
-      <div class="sd-desc">${esc(abilityDescription(ab))}</div>
+      <div class="sd-desc">${esc(abilityDescription(ab, SELECTED))}</div>
       <div class="sd-effect">Custo: <b>${abilityCost(ab)} essência</b><br>Recarga: <b>${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</b></div>
       <div class="skill-points">HABILIDADE DESBLOQUEADA</div>`;
     return;

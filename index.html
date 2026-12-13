@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.41">
+<link rel="stylesheet" href="ui.css?v=3.42">
 <link rel="stylesheet" href="cards.css?v=6">
 <link rel="stylesheet" href="account.css?v=3">
 <link rel="preload" as="image" href="cards/flip/verso.webp">
@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.77 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.78 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2816,6 +2816,44 @@ function teamHpFrac() {
 function teamEssenceFrac() {
   return TEAM_ESS_MAX > 0 ? TEAM_ESS / TEAM_ESS_MAX : 1;
 }
+// ===== Escalonamento das habilidades pelos atributos =====
+// FOR potencializa o dano, VIT a cura/regeneração/defesa e AGI a recarga e os
+// reforços de agilidade. Os bônus têm teto para não estourar no late game.
+const ATTR_SCALE_CAPS = { dmg: 0.6, heal: 0.5, def: 0.3, agi: 0.5, cd: 0.5 };
+function attrPoints(ci, key) {
+  return Number.isInteger(ci) ? Math.max(0, attrOf(ci, key) - 2) : 0;
+}
+function abilityDamageMul(ci) {
+  return 1 + Math.min(ATTR_SCALE_CAPS.dmg, 0.04 * attrPoints(ci, 'for'));
+}
+function abilityHealMul(ci) {
+  return 1 + Math.min(ATTR_SCALE_CAPS.heal, 0.04 * attrPoints(ci, 'vit'));
+}
+function abilityDefenseMul(ci) {
+  return 1 + Math.min(ATTR_SCALE_CAPS.def, 0.03 * attrPoints(ci, 'vit'));
+}
+function abilityAgiBuffMul(ci) {
+  return 1 + Math.min(ATTR_SCALE_CAPS.agi, 0.04 * attrPoints(ci, 'agi'));
+}
+function abilityCdCutMul(ci) {
+  return 1 + Math.min(ATTR_SCALE_CAPS.cd, 0.03 * attrPoints(ci, 'agi'));
+}
+// Devolve uma cópia do efeito com os valores já ajustados pelo conjurador.
+// A ficha do personagem usa a mesma função, então os números exibidos batem
+// com o que a habilidade realmente faz em combate.
+function scaledAbilityEffect(ab, ci) {
+  const ef = ab && ab.eff;
+  if (!ef) return ef;
+  const out = Object.assign({}, ef);
+  const healMul = abilityHealMul(ci);
+  if (out.heal) out.heal = Math.min(0.6, out.heal * healMul);
+  if (out.regen) out.regen = Math.min(0.06, out.regen * healMul);
+  if (out.def) out.def = Math.max(0.4, 1 - (1 - out.def) * abilityDefenseMul(ci));
+  if (out.dmg) out.dmg = Math.min(1.9, 1 + (out.dmg - 1) * abilityDamageMul(ci));
+  if (out.agi) out.agi = Math.min(1.9, 1 + (out.agi - 1) * abilityAgiBuffMul(ci));
+  if (out.cdCut) out.cdCut = Math.round(out.cdCut * abilityCdCutMul(ci));
+  return out;
+}
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
   if (ab.taunt) setTaunt(f, ab.taunt, { name: ab.nome, icon: ab.icon });
@@ -2829,7 +2867,7 @@ function applyAbilityEffect(ab, f) {
   }
   if (ab.bloodFx) spawnSamuraiFx(ab.bloodFx, f, ab);
   if (ab.bloodZone) spawnBloodZone(f.x, f.facing || 1, ab.bloodZone, f.ci);
-  const ef = ab.eff;
+  const ef = scaledAbilityEffect(ab, f.ci);
   if (!ef) return;
   const alvos = ef.who === 'team' ? allFighters() : [f];
   // Cura e essência agem no pool: aplicadas uma vez, não por alvo.
@@ -5155,16 +5193,16 @@ let LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));   // nível por personagem, z
 
 // ===== Atributos: valor base do personagem + 1 em cada atributo a cada nível =====
 const ATTR_BASE = {
-  crimson: { for: 3, vit: 2, agi: 5 },
+  crimson: { for: 3, vit: 3, agi: 5 },
   huntress: { for: 4, vit: 3, agi: 4 },
   cyber: { for: 4, vit: 2, agi: 5 },
   santuario: { for: 3, vit: 4, agi: 4 },
   orc: { for: 5, vit: 4, agi: 2 },
   inquisidor: { for: 4, vit: 5, agi: 2 },
-  magister: { for: 3, vit: 2, agi: 4 },
-  hierofante: { for: 3, vit: 3, agi: 3 },
-  guardiao: { for: 3, vit: 5, agi: 2 },
-  necromante: { for: 4, vit: 2, agi: 3 },
+  magister: { for: 4, vit: 2, agi: 5 },
+  hierofante: { for: 4, vit: 3, agi: 4 },
+  guardiao: { for: 4, vit: 5, agi: 2 },
+  necromante: { for: 5, vit: 2, agi: 4 },
   samurai: { for: 5, vit: 3, agi: 3 },
   relampago: { for: 4, vit: 3, agi: 4 },
   sombrio: { for: 4, vit: 3, agi: 4 },
@@ -5835,7 +5873,7 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
       m.allySerial = serial;
       if (!landed) { landed = true; hitX = m.x; }
       const [n, sides] = dice;
-      const hit = rollHit(A, n, sides);
+      const hit = rollHit(A, n, sides, { ability: !!A.ab });
       const roll = hurtMonster(m, hit.roll);
       m.flash = 8;
       if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
@@ -6228,7 +6266,7 @@ function updateVoidSummons() {
         if (!s.hitDone && s.t >= 5) {
           s.hitDone = true;
           if (!alvo.dead && Math.abs(alvo.x - s.x) < 56) {
-            const bruto = 3 + Math.floor(Math.random() * 4) + Math.floor(WAVE / 3);
+            const bruto = (3 + Math.floor(Math.random() * 4) + Math.floor(WAVE / 3)) * abilityDamageMul(s.ci);
             const dmg = hurtMonster(alvo, bruto);
             if (typeof SFX !== 'undefined') SFX.play('hitArcane', { x: alvo.x, volume: 0.2, throttle: 90, priority: 2 });
             alvo.flash = 8;
@@ -6425,7 +6463,7 @@ function updateFrostFx() {
         w.state = 'idle';
         if (w.atkCd <= 0) {
           w.atkCd = 42;
-          const bruto = 4 + Math.floor(WAVE / 2) + randomInt(0, 2);
+          const bruto = (4 + Math.floor(WAVE / 2) + randomInt(0, 2)) * abilityDamageMul(w.ci);
           const dmg = hurtMonster(alvo, bruto);
           if (typeof SFX !== 'undefined') SFX.play('hitIce', { x: alvo.x, volume: 0.2, throttle: 90, priority: 2 });
           alvo.flash = 8;
@@ -7033,7 +7071,7 @@ function updateSamuraiFx() {
       if (typeof SFX !== 'undefined') SFX.play('hitBlood', { x: z.x, volume: 0.18, throttle: 140, priority: 1 });
       for (const m of MONSTERS) {
         if (m.dead || Math.abs(m.x - z.x) > z.radius) continue;
-        const dmg = hurtMonster(m, rollDice(z.dice[0], z.dice[1]));
+        const dmg = hurtMonster(m, Math.round(rollDice(z.dice[0], z.dice[1]) * abilityDamageMul(z.ci)));
         m.flash = 8;
         if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
         pushDmgPop({ x: m.x, t: 0, text: `-${dmg}`, dice: 'sangue', col: '#ff6b7a' });
@@ -7234,7 +7272,7 @@ function updateMonsters() {
           });
         }
         const [n, sides] = hit.dice;
-        const strike = rollHit(P, n, sides);
+        const strike = rollHit(P, n, sides, { ability: P.act.t > 0 && !!P.act.ab });
         const roll = hurtMonster(m, strike.roll);
         m.flash = 8;
         if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
@@ -8050,12 +8088,12 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.46"></script>
+<script src="items.js?v=3.47"></script>
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=6"></script>
 <script src="sfx.js?v=4"></script>
 <script src="i18n.js?v=48"></script>
-<script src="ui.js?v=3.57"></script>
+<script src="ui.js?v=3.58"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>

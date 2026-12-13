@@ -48,8 +48,15 @@ function defaultSelected() {
 const RARITY_ORDER = { common: 0, magic: 1, rare: 2, legendary: 3, mythic: 4 };
 const RARITY_LABEL = { common: 'Comum', magic: 'Mágico', rare: 'Raro', legendary: 'Lendário', mythic: 'Mítico' };
 const RARITY_COLOR = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
-const RARITY_MULT = { common: 1, magic: 1.12, rare: 1.28, legendary: 1.5, mythic: 1.85 };
-const RARITY_AFFIXES = { common: 0, magic: [1, 2], rare: [2, 3], legendary: [3, 4], mythic: [4, 5] };
+const RARITY_MULT = { common: 1, magic: 1.12, rare: 1.3, legendary: 1.55, mythic: 1.9 };
+// Contagem fixa por raridade: itens superiores sempre recebem mais afixos.
+const RARITY_AFFIXES = { common: 0, magic: 1, rare: 2, legendary: 3, mythic: 4 };
+const RARITY_AFFIX_MULT = { common: 1, magic: 1.1, rare: 1.25, legendary: 1.45, mythic: 1.7 };
+const RARITY_BASE_BONUS = { common: 0, magic: 0.35, rare: 0.9, legendary: 1.5, mythic: 2.2 };
+// Piso de ataque das armas principais por raridade. Cada degrau fica acima do
+// teto da raridade anterior para que uma adaga mágica nunca perca para um
+// machado comum, por exemplo.
+const WEAPON_MIN_ATK = { common: 0, magic: 6, rare: 7, legendary: 9, mythic: 11 };
 // Teto de nível por raridade. Armas comuns param no 5; só uma relíquia mítica
 // chega ao 50. O mesmo teto vale para armaduras e acessórios.
 const GEAR_LEVEL_CAP = { common: 5, magic: 10, rare: 20, legendary: 35, mythic: 50 };
@@ -191,8 +198,8 @@ const PACK_FAMILY_DEFS = {
   bow:    { slot: 'weapon', commonName: 'Arco Antigo', stats: { atk: 3, crit: 2 }, flavor: 'A corda sussurra a distância entre a vida e o alvo.', flavorEn: 'The string whispers the distance between life and the target.' },
   axe:    { slot: 'weapon', commonName: 'Machado Antigo', stats: { atk: 4 }, flavor: 'Cada golpe abre uma nova boca na noite.', flavorEn: 'Each blow opens a new mouth in the night.' },
   mace:   { slot: 'weapon', commonName: 'Maça Antiga', stats: { atk: 4, def: 1 }, flavor: 'O peso é medido em reinos caídos.', flavorEn: 'Its weight is measured in fallen kingdoms.' },
-  staff:  { slot: 'weapon', commonName: 'Cajado Antigo', stats: { atk: 2, cdr: 3 }, flavor: 'O cristal no topo sonha com mundos que nunca existiram.', flavorEn: 'The crystal at its tip dreams of worlds that never existed.' },
-  dagger: { slot: 'weapon', commonName: 'Adaga Antiga', stats: { atk: 2, crit: 2 }, flavor: 'A lâmina encontra o espaço entre as costelas.', flavorEn: 'The blade finds the space between the ribs.' },
+  staff:  { slot: 'weapon', commonName: 'Cajado Antigo', stats: { atk: 3, cdr: 3 }, flavor: 'O cristal no topo sonha com mundos que nunca existiram.', flavorEn: 'The crystal at its tip dreams of worlds that never existed.' },
+  dagger: { slot: 'weapon', commonName: 'Adaga Antiga', stats: { atk: 3, crit: 2 }, flavor: 'A lâmina encontra o espaço entre as costelas.', flavorEn: 'The blade finds the space between the ribs.' },
   shield: { slot: 'offhand', commonName: 'Escudo Antigo', stats: { def: 3, hp: 6 }, flavor: 'Nenhum grito atravessa o ferro amaldiçoado.', flavorEn: 'No scream crosses the cursed iron.' },
   quiver: { slot: 'offhand', commonName: 'Aljava Antiga', stats: { crit: 2, agi: 3 }, flavor: 'Cada flecha carrega uma pequena maldição.', flavorEn: 'Each arrow carries a small curse.' },
   relic:  { slot: 'offhand', commonName: 'Talismã Antigo', stats: { dmg: 3, cdr: 3 }, flavor: 'O objeto pulsa com uma memória que não é sua.', flavorEn: 'The object pulses with a memory that is not its own.' }
@@ -364,6 +371,37 @@ function weaponFamilyOf(item) {
     if (recipe && recipe.family) return recipe.family;
   }
   return LEGACY_WEAPON_FAMILIES[item.baseKey || item.key] || null;
+}
+// Localiza a definição original de uma base, inclusive as do pacote de armas.
+function baseByKey(key) {
+  return BASES.find((b) => b && b.key === key)
+    || PACK_BASES.find((b) => b && b.key === key)
+    || null;
+}
+// Ataque determinístico de uma arma: base × raridade × nível, com o piso da
+// raridade. Refazer essa conta no reforço evita que o piso seja multiplicado
+// duas vezes e crie armas de nível baixo mais fortes que as de nível alto.
+function weaponAtkFor(base, rarity, ilvl) {
+  if (!base || base.slot !== 'weapon') return 0;
+  const level = Math.max(1, Math.floor(Number(ilvl) || 1));
+  const mult = (RARITY_MULT[rarity] || 1) * (1 + (level - 1) * 0.12);
+  const bonus = (RARITY_BASE_BONUS[rarity] || 0) * (1 + (level - 1) * 0.08);
+  const raw = Math.round((((base.stats || {}).atk) || 0) * mult + bonus);
+  return Math.max(raw, WEAPON_MIN_ATK[rarity] || 0);
+}
+// Atributos-base de um item antes dos afixos. Guardar esse retrato no item
+// permite recalcular o crescimento no reforço sem amplificar o bônus fixo de
+// raridade a cada nível.
+function baseStatsFor(base, rarity, ilvl) {
+  const level = Math.max(1, Math.floor(Number(ilvl) || 1));
+  const mult = (RARITY_MULT[rarity] || 1) * (1 + (level - 1) * 0.12);
+  const bonus = (RARITY_BASE_BONUS[rarity] || 0) * (1 + (level - 1) * 0.08);
+  const stats = {};
+  for (const [k, v] of Object.entries((base && base.stats) || {})) {
+    stats[k] = Math.max(1, Math.round(v * mult + bonus));
+  }
+  if (base && base.slot === 'weapon') stats.atk = weaponAtkFor(base, rarity, level);
+  return stats;
 }
 function classCanUseFamily(classe, family) {
   const key = typeof classe === 'string' ? (CLASS_KEY_BY_LABEL[classe] || classe) : classKeyOf(classe);
@@ -961,17 +999,19 @@ function makeItem(base, rarity, level = 1, opts = {}) {
     flavorEn: base.flavorEn || '',
     value: 8 + ilvl * 3 + RARITY_ORDER[rarity] * 25
   };
-  const mult = (RARITY_MULT[rarity] || 1) * (1 + (ilvl - 1) * 0.12);
-  for (const [k, v] of Object.entries(base.stats || {})) item.stats[k] = Math.max(1, Math.round(v * mult));
-  const affixRange = RARITY_AFFIXES[rarity] || [0, 0];
-  const affixCount = Array.isArray(affixRange) ? randomInt(affixRange[0], affixRange[1]) : 0;
+  const baseStats = baseStatsFor(base, rarity, ilvl);
+  item.stats = Object.assign({}, baseStats);
+  item.baseStats = Object.assign({}, baseStats);
+  const affixRange = RARITY_AFFIXES[rarity] || 0;
+  const affixCount = Array.isArray(affixRange) ? randomInt(affixRange[0], affixRange[1]) : affixRange;
+  const affixMult = RARITY_AFFIX_MULT[rarity] || 1;
   const used = new Set(Object.keys(item.stats));
   for (let i = 0; i < affixCount; i++) {
     const pool = AFFIXES.filter((a) => !used.has(a.key));
     if (!pool.length) break;
     const a = pick(pool);
     used.add(a.key);
-    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (ilvl - 1) * 0.1)));
+    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (ilvl - 1) * 0.1) * affixMult));
   }
   const baseLabel = base.commonName || base.name;
   if (rarity === 'common') item.name = baseLabel;
@@ -996,24 +1036,55 @@ function itemSignature(item) {
 function bagStackKey(item) {
   if (!item) return '';
   if (item.type !== 'equipment') return 'item:' + item.key;
-  // Relíquias forjadas em níveis diferentes não podem virar a mesma pilha:
-  // a versão mais forte seria perdida ao equipar. O mesmo vale para itens
-  // reforçados: nível e XP fazem parte da identidade da pilha.
+  // Só empilha o que é realmente equivalente. Nível e atributos fazem parte da
+  // identidade: uma arma de nível 5 não pode ser absorvida por uma pilha de
+  // nível 1 e depois ser equipada com os atributos errados.
+  const stats = item.stats || {};
+  const statSig = Object.keys(stats).sort()
+    .map((k) => k + ':' + (Number(stats[k]) || 0)).join(',');
   const forja = item.crafted ? ':forja:' + (item.ilvl || 1) : '';
   const pack = item.packKey ? ':pack:' + item.packKey : '';
   const up = item.upgraded ? ':up:' + (item.ilvl || 1) + ':' + (item.xp || 0) : '';
-  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '') + forja + pack + up;
+  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '')
+    + ':lvl' + (item.ilvl || 1) + ':st:' + statSig + forja + pack + up;
 }
 function cloneGearItem(item) {
-  return Object.assign({}, item, { uid: uidItem('item'), stats: Object.assign({}, item.stats || {}) });
+  const out = Object.assign({}, item, {
+    uid: uidItem('item'),
+    stats: Object.assign({}, item.stats || {})
+  });
+  if (item.baseStats) out.baseStats = Object.assign({}, item.baseStats);
+  return out;
 }
-// Recalcula os atributos para o novo nível. Itens normais crescem pela mesma
-// curva usada na criação (12% por nível); relíquias forjadas usam a receita.
+// Recalcula os atributos para o novo nível. Itens novos guardam o retrato dos
+// atributos-base: o crescimento recalcula essa parte e escala só os afixos.
+// Relíquias forjadas usam a receita. Saves antigos caem na curva multiplicativa.
 function scaleGearStats(item, fromLevel, toLevel) {
   if (!item || !item.stats) return;
   if (item.crafted) {
     const recipe = CRAFT_RECIPES.find((r) => r.key === item.recipeKey);
     if (recipe) { item.stats = craftWeaponStats(recipe, toLevel); return; }
+  }
+  const base = baseByKey(item.baseKey || item.key);
+  if (base && item.baseStats) {
+    const oldBase = item.baseStats;
+    const newBase = baseStatsFor(base, item.rarity, toLevel);
+    const oldF = 1 + Math.max(0, fromLevel - 1) * 0.1;
+    const newF = 1 + Math.max(0, toLevel - 1) * 0.1;
+    const mult = newF / oldF;
+    const stats = {};
+    const keys = new Set([...Object.keys(oldBase), ...Object.keys(item.stats), ...Object.keys(newBase)]);
+    for (const key of keys) {
+      const oldBaseVal = Number(oldBase[key]) || 0;
+      const current = Number(item.stats[key]) || 0;
+      const affix = Math.max(0, current - oldBaseVal);
+      const scaledAffix = affix > 0 ? Math.max(1, Math.round(affix * mult)) : 0;
+      const value = (Number(newBase[key]) || 0) + scaledAffix;
+      if (value > 0) stats[key] = Math.max(1, Math.round(value));
+    }
+    item.stats = stats;
+    item.baseStats = newBase;
+    return;
   }
   const fromF = 1 + Math.max(0, fromLevel - 1) * 0.12;
   const toF = 1 + Math.max(0, toLevel - 1) * 0.12;
@@ -1600,12 +1671,14 @@ function totalMaxHp(ci) {
 // Ajuste global do dano dos heróis (jogador + aliados). Reduzido para o jogo
 // não virar uma varredura quando o time está bem equipado.
 const HERO_DMG_MULT = 0.8;
-function rollHit(f, n, sides) {
+function rollHit(f, n, sides, opts = {}) {
   const ci = f.ci !== undefined ? f.ci : CHARS.indexOf(CUR);
   const t = statTotals(ci);
   let roll = rollDice(n, sides) + forBonus(ci) + (t.atk || 0);
   roll *= fxMul(f, 'dmg');
   roll *= HERO_DMG_MULT;
+  // Habilidades também crescem com FOR, além do bônus plano de dano.
+  if (opts.ability && typeof abilityDamageMul === 'function') roll *= abilityDamageMul(ci);
   const crit = Math.random() * 100 < (t.crit || 0);
   if (crit) roll *= 1.75;
   return { roll: Math.max(1, Math.round(roll)), crit };
@@ -1614,11 +1687,18 @@ function abilityCost(ab) {
   const base = { a: 18, s: 22, d: 30, f: 40 }[ab.key] || 20;
   return ab.cost || base;
 }
+function agilityCdr(ci) {
+  // AGI encurta recargas: 1,5% por ponto acima de 2, com teto de 25%.
+  return typeof attrOf === 'function' ? Math.min(25, 1.5 * Math.max(0, attrOf(ci, 'agi') - 2)) : 0;
+}
+function totalCdrOf(ci) {
+  return Math.min(60, (statTotals(ci).cdr || 0) + agilityCdr(ci));
+}
 function cooldownOf(ci, tag) {
   const c = CHARS[ci];
   const lista = c ? ABILITY_CD[c.id] : null;
   const base = (lista && lista[tag]) || COOLDOWN[tag] || 90;
-  const cdr = Math.min(60, statTotals(ci).cdr || 0);
+  const cdr = totalCdrOf(ci);
   return Math.max(20, Math.round(base * (1 - cdr / 100)));
 }
 function refreshStats(ci) {
