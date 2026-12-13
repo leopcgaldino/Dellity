@@ -174,7 +174,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.51 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.52 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2233,7 +2233,7 @@ function teamDown() {
 // eff.who = 'self' (só em quem conjurou) ou 'team' (equipe inteira);
 // eff.dmg/agi = multiplicador de dano/velocidade; eff.def = multiplicador do dano recebido (<1 = apanha menos);
 // eff.heal = fração da vida máxima curada na hora; eff.regen = fração da vida máxima por segundo;
-// eff.ticks = duração do efeito em passos de 60 Hz; eff.label = texto que flutua ao conjurar.
+// eff.ticks = duração do efeito em passos de 60 Hz; eff.label = efeito listado no painel STATUS.
 const ABIL = {
   // Crimson: cortes rápidos, dança de lâminas e manto defensivo
   crimson: [
@@ -2458,12 +2458,23 @@ function fxMul(f, kind) {
   if (f && typeof negMul === 'function') m *= negMul(f, kind);   // status negativos dos chefes (skills.js)
   return m;
 }
-function giveFx(f, kind, val, ticks) {
+function giveFx(f, kind, val, ticks, meta = {}) {
   const e = f.fx[kind];
-  if (kind === 'regen') e.per = e.t > 0 ? Math.max(e.per, val) : val;
-  else if (e.t > 0) e.mul = kind === 'def' ? Math.min(e.mul, val) : Math.max(e.mul, val);
-  else e.mul = val;
+  const ativo = e.t > 0;
+  let manda = false;   // este lançamento define o valor exibido no painel STATUS
+  if (kind === 'regen') {
+    if (!ativo || val >= e.per) { e.per = val; manda = true; }
+  } else if (!ativo) {
+    e.mul = val; manda = true;
+  } else if (kind === 'def' ? val <= e.mul : val >= e.mul) {
+    e.mul = val; manda = true;
+  }
   e.t = Math.max(e.t, ticks);
+  if (manda) {
+    if (meta.name) e.name = meta.name;
+    if (meta.icon) e.icon = meta.icon;
+    if (meta.label) e.label = meta.label;
+  }
 }
 function tickFx(f) {
   for (const kind in f.fx) {
@@ -2632,7 +2643,7 @@ function teamEssenceFrac() {
 }
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
-  if (ab.taunt) setTaunt(f, ab.taunt);
+  if (ab.taunt) setTaunt(f, ab.taunt, { name: ab.nome, icon: ab.icon });
   // Invocações e efeitos de cenário do Necromante saem mesmo quando a
   // habilidade não tem buff (por exemplo, o portal e o eclipse).
   if (ab.summon) summonVoidMinions(f, ab.summon);
@@ -2650,13 +2661,24 @@ function applyAbilityEffect(ab, f) {
   if (ef.heal) healFighter(f, Math.round(TEAM_HP_MAX * ef.heal));
   if (ef.essence) gainEssence(ef.essence);
   if (ef.cdCut) for (const t of alvos) if (t.cool) for (const tag in t.cool) if (t.cool[tag] > 0) t.cool[tag] = Math.max(0, t.cool[tag] - ef.cdCut);
+  const meta = { name: ab.nome, icon: ab.icon, label: ef.label };
   for (const t of alvos) {
-    if (ef.regen) giveFx(t, 'regen', Math.round(t.maxHp * ef.regen), ef.ticks || 300);
-    if (ef.dmg) giveFx(t, 'dmg', ef.dmg, ef.ticks || 300);
-    if (ef.agi) giveFx(t, 'agi', ef.agi, ef.ticks || 300);
-    if (ef.def) giveFx(t, 'def', ef.def, ef.ticks || 300);
+    if (ef.regen) giveFx(t, 'regen', Math.round(t.maxHp * ef.regen), ef.ticks || 300, meta);
+    if (ef.dmg) giveFx(t, 'dmg', ef.dmg, ef.ticks || 300, meta);
+    if (ef.agi) giveFx(t, 'agi', ef.agi, ef.ticks || 300, meta);
+    if (ef.def) giveFx(t, 'def', ef.def, ef.ticks || 300, meta);
   }
-  if (ef.label) pushDmgPop({ x: f.x, t: 0, text: ef.label, dice: '', col: '#8fd9ff' });
+  // Efeitos instantâneos (cura, essência, recarga e invocação) entram como
+  // aviso temporário no painel STATUS, mesmo quando a habilidade também deixa
+  // um buff persistente. O AGRO tem chip próprio, controlado por TAUNT.
+  if (typeof noteStatusAbility === 'function') {
+    const instant = [];
+    if (ef.heal) instant.push((window.GAME_LANG === 'en' ? 'heal ' : 'cura ') + Math.round(ef.heal * 100) + '%');
+    if (ef.essence) instant.push('+' + ef.essence + (window.GAME_LANG === 'en' ? ' essence' : ' essência'));
+    if (ef.cdCut) instant.push('-' + Math.round(ef.cdCut / 60) + 's ' + (window.GAME_LANG === 'en' ? 'cooldown' : 'recarga'));
+    if (ab.summon) instant.push((window.GAME_LANG === 'en' ? 'summon ' : 'invoca ') + ab.summon);
+    if (instant.length) noteStatusAbility(ab.nome, instant.join(' · '), ab.icon, 'pos', 180);
+  }
 }
 // Poder médio dos dados de uma habilidade, usado para escolher o melhor golpe.
 function abilityPower(ab) {
@@ -5345,15 +5367,16 @@ function animTag(c, name) { return c.tags[name] || c.tags.idle; }
 
 // AGRO: o tanque puxa monstros e chefes para si por alguns segundos, tirando o
 // foco do obelisco. Só uma provocação fica ativa por vez.
-const TAUNT = { f: null, ticks: 0 };
+const TAUNT = { f: null, ticks: 0, name: '', icon: '' };
 function tauntTarget() {
   return TAUNT.f && !TAUNT.f.dead && TAUNT.ticks > 0 && allFighters().includes(TAUNT.f) ? TAUNT.f : null;
 }
-function setTaunt(f, ticks) {
+function setTaunt(f, ticks, meta = {}) {
   if (!f || f.dead || !(ticks > 0)) return;
   TAUNT.f = f;
   TAUNT.ticks = ticks;
-  DMG_POPS.push({ x: f.x, t: 0, text: 'AGRO', dice: '5s', col: '#ffd75e' });
+  TAUNT.name = meta.name || '';
+  TAUNT.icon = meta.icon || '';
 }
 function updateTaunt() {
   if (TAUNT.ticks <= 0) { TAUNT.f = null; TAUNT.ticks = 0; return; }
@@ -7670,8 +7693,8 @@ function warmGameImages() {
 
 <script src="items.js?v=3.33"></script>
 <script src="cards.js?v=15"></script>
-<script src="skills.js?v=1"></script>
-<script src="i18n.js?v=22"></script>
+<script src="skills.js?v=2"></script>
+<script src="i18n.js?v=23"></script>
 <script src="ui.js?v=3.37"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>

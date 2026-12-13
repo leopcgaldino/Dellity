@@ -66,6 +66,8 @@ O elenco é dividido em cinco classes clássicas:
 
 O AGRO é aplicado por uma habilidade de cada tanque: **Santuário de Ferro** (Malachar), **Blindagem Reativa** (Walker) e **Cidadela de Gelo** (Sigrun). A duração é de 300 ticks (5 segundos) e a recarga impede mantê-lo permanentemente.
 
+O painel **STATUS** registra tudo que altera a luta: cartas ativas, buffs de dano/agilidade/defesa/regeneração, cura, essência, recarga, invocações, AGRO e os efeitos negativos dos chefes. Os efeitos e avisos de status das habilidades não sobem mais como texto flutuante no palco de combate.
+
 A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros priorizam cura, guerreiros alternam reforço e ataque, personagens de dano gastam a recarga em golpes e magos preferem a maior habilidade de área quando há dois ou mais monstros. As magias de área dos magos usam caixas de acerto mais largas e dados maiores (até 4d10).
 
 ## Forja de relíquias
