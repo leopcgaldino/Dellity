@@ -564,7 +564,7 @@ function startCardPickTimer(pick) {
     if (pick.chosen < 0) {
       const s = Math.max(0, Math.ceil((pick.endsAt - Date.now()) / 1000));
       if (resultEl) resultEl.textContent = `Toque em uma carta. Escolha automática em ${s} s.`;
-      if (s <= 0) escolhaAutomaticaCarta(pick);
+      if (s <= 0 && !pick.auto) escolhaAutomaticaCarta(pick);
       return;
     }
     // Escolhida pelo tempo: fecha assim que a carta estiver revelada e o efeito aplicado.
@@ -574,13 +574,31 @@ function startCardPickTimer(pick) {
   tick();
 }
 function stopCardPickTimer(pick) {
-  if (pick && pick.tick) { clearInterval(pick.tick); pick.tick = null; }
+  if (!pick) return;
+  if (pick.tick) { clearInterval(pick.tick); pick.tick = null; }
+  if (pick.autoT) { clearTimeout(pick.autoT); pick.autoT = null; }
 }
+// Sem escolha no tempo, simula um toque do jogador: foco e pressão na carta sorteada,
+// uma pausa curta e só então a virada, igual a um clique real.
+const CARD_PICK_AUTO_PRESS_MS = 450;
 function escolhaAutomaticaCarta(pick) {
-  if (CARD_PICK !== pick || pick.chosen >= 0 || !pick.options.length) return;
+  if (CARD_PICK !== pick || pick.chosen >= 0 || pick.auto || !pick.options.length) return;
   pick.auto = true;
-  pick.closeAt = Date.now() + CARD_FLIP_MS + CARD_PICK_AUTO_CLOSE_MS;
-  chooseCard(Math.floor(Math.random() * pick.options.length));
+  const i = Math.floor(Math.random() * pick.options.length);
+  const btn = pick.el.querySelectorAll('.cp-card')[i];
+  const resultEl = pick.el.querySelector('.cp-result');
+  if (resultEl) resultEl.textContent = 'Tempo esgotado. Escolhendo uma carta...';
+  if (btn) {
+    try { btn.focus({ preventScroll: true }); } catch (err) { /* sem foco */ }
+    btn.classList.add('is-press');
+  }
+  pick.autoT = setTimeout(() => {
+    pick.autoT = null;
+    if (CARD_PICK !== pick || pick.chosen >= 0) return;
+    if (btn) btn.classList.remove('is-press');
+    pick.closeAt = Date.now() + CARD_FLIP_MS + CARD_PICK_AUTO_CLOSE_MS;
+    chooseCard(i);
+  }, CARD_PICK_AUTO_PRESS_MS);
 }
 
 // Chamado no início de cada onda: regenera, encurta os efeitos e tira os que acabaram

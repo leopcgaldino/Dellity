@@ -50,6 +50,8 @@
 .cp-card:disabled { cursor: default; }
 .cp-card:focus-visible { outline: 2px solid #ffd75e; outline-offset: 3px; }
 .cp-card.is-dim { opacity: .5; }
+.cp-card { transition: transform .12s ease; }
+.cp-card.is-press { transform: scale(.96); }
 
 /* Frame atual do sprite. Verso estático até a escolha; depois, quadros do Card Maker. */
 .cp-flip {
