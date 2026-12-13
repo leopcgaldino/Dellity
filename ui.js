@@ -2689,9 +2689,14 @@ function openLootLogEntry(id) {
 // Drops continua cuidando do loot; estes avisos dão retorno imediato às ações que
 // falham (essência, pontos, ouro, bolsa cheia) sem cobrir a cena como os antigos.
 const TOAST_LIMIT = 2, TOAST_LIFE = 2200;
+function toastLimit() {
+  // No celular só a notificação mais recente fica visível: a faixa livre entre
+  // o registro de drops e os controles comporta um aviso sem cobrir o chefe.
+  return (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches) ? 1 : TOAST_LIMIT;
+}
 function showToast(title, sub, icon, rarity) {
   if (!els.toasts || !title) return;
-  while (els.toasts.children.length >= TOAST_LIMIT) els.toasts.firstElementChild.remove();
+  while (els.toasts.children.length >= toastLimit()) els.toasts.firstElementChild.remove();
   const node = document.createElement('div');
   node.className = 'toast compact';
   if (rarity) node.classList.add('rarity-' + rarity);

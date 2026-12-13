@@ -112,7 +112,7 @@
     'v3.66 · arte original · inspire-se na escuridão': 'v3.66 · original art · embrace the darkness',
     'v3.67 · arte original · inspire-se na escuridão': 'v3.67 · original art · embrace the darkness',
     'v3.68 · arte original · inspire-se na escuridão': 'v3.68 · original art · embrace the darkness',
-    'v3.74 · arte original · inspire-se na escuridão': 'v3.74 · original art · embrace the darkness',
+    'v3.75 · arte original · inspire-se na escuridão': 'v3.75 · original art · embrace the darkness',
     'Sua jornada': 'Your journey',
     'Fechar conta': 'Close account',
     'O login é opcional. Jogar como convidado mantém o progresso neste dispositivo.': 'Login is optional. Playing as a guest keeps progress on this device.',
