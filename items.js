@@ -721,6 +721,9 @@ function hasSave() {
 function resetProgress() {
   // Heróis comprados são progressão permanente: não somem ao começar outra jornada.
   const keepOwned = OWNED_CHARS.slice();
+  // Preferências (cenário, velocidade, qualidade, música, consumo, idioma) não são
+  // progresso: um novo jogo mantém o que o jogador escolheu nas opções.
+  const keepOptions = Object.assign({}, OPTIONS);
   clearSave();
   SAVE_STARTED = false;
   LOOT = [];
@@ -736,7 +739,7 @@ function resetProgress() {
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
+  OPTIONS = keepOptions;
   applyEquipmentDefaults(true);
   saveGame();
 }
