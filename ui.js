@@ -39,7 +39,7 @@ function clearPressed() {
 const els = {
   topbar: $('#topbar'), gameLayout: $('#game-layout'), screenMenu: $('#screen-menu'), screenSelect: $('#screen-select'), screenMarket: $('#screen-market'),
   hudWave: $('#hud-wave'), hudWaveSub: $('#hud-wave-sub'), hudGold: $('#hud-gold'), bagBadge: $('#bag-badge'),
-  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnMarket: $('#btn-market'),
+  btnMenu: $('#btn-menu'), btnCharacter: $('#btn-character'), btnBag: $('#btn-bag'), btnMarket: $('#btn-market'), btnCatalog: $('#btn-catalog'),
   btnStages: $('#btn-stages'), btnStagesSide: $('#btn-stages-side'), rightTime: $('#right-time'),
   partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
@@ -47,7 +47,7 @@ const els = {
   rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), rightRemainingLabel: $('#right-remaining-label'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
-  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuEvents: $('#menu-events'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
+  menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuEvents: $('#menu-events'), menuCatalog: $('#menu-catalog'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
   marketCanvas: $('#market-canvas'), marketBack: $('#market-back'), marketGold: $('#market-gold'), marketShopGold: $('#market-shop-gold'),
   marketShop: $('#market-shop'), marketShopIcon: $('#market-shop-icon'),
   marketShopName: $('#market-shop-name'), marketShopRole: $('#market-shop-role'),
@@ -56,8 +56,11 @@ const els = {
   selectCanvas: $('#select-canvas'), selectName: $('#select-name'), selectClass: $('#select-class'), selectInfo: $('#select-info'),
   selectRoster: $('#select-roster'), teamCount: $('#team-count'), teamSlots: $('#team-slots'), selectAdd: $('#select-add'),
   selectStart: $('#select-start'), selectSheet: $('#select-sheet'), selectBack: $('#select-back'),
-  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'), panelStages: $('#panel-stages'),
+  panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'), panelStages: $('#panel-stages'), panelCatalog: $('#panel-catalog'),
   stageList: $('#stage-list'), stageRecord: $('#stage-record'), stageNote: $('#stage-note'),
+  catalogGrid: $('#catalog-grid'), catalogDetail: $('#catalog-detail'), catalogSearch: $('#catalog-search'), catalogFilters: $('#catalog-filters'),
+  catalogFoundOnly: $('#catalog-found-only'), catalogProgress: $('#catalog-progress'), catalogProgressPct: $('#catalog-progress-pct'),
+  catalogProgressFill: $('#catalog-progress-fill'), catalogEmpty: $('#catalog-empty'),
   modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'), modalEvents: $('#modal-events'), eventTestList: $('#event-test-list'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'), charAccessories: $('#char-accessories'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
@@ -74,13 +77,17 @@ const els = {
 
 /* ---------- estado da interface ---------- */
 let UI_SCREEN = 'menu';       // menu | select | market | game
-let UI_PANEL = null;          // character | bag | skills | options | credits
+let UI_PANEL = null;          // character | bag | skills | stages | catalog | options | credits
 let PAUSE_RETURN = 'menu';
 let SELECT_RETURN = 'menu';
 let SELECT_TEAM_BACKUP = null;   // equipe da jornada em andamento, para descartar edições feitas só na tela de seleção
 let RUN_ACTIVE = false;
 let BAG_FILTER = 'all';
 let BAG_SELECTED = -1;
+let CATALOG_FILTER = 'all';
+let CATALOG_FOUND_ONLY = false;
+let CATALOG_QUERY = '';
+let CATALOG_SELECTED = null;
 let CHAR_TAB = 'equipment';
 let SKILL_SELECTED = null;
 let SELECTED_SLOT = -1;   // vaga de equipe associada à ficha aberta (para heróis duplicados)
@@ -391,7 +398,7 @@ function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
 function hidePanels() {
-  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.modalOptions, els.modalCredits, els.modalBosses, els.modalEvents]) el.classList.add('hidden');
+  for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.panelCatalog, els.modalOptions, els.modalCredits, els.modalBosses, els.modalEvents]) el.classList.add('hidden');
   els.tooltip.classList.add('hidden');
 }
 function setScreen(name) {
@@ -990,6 +997,7 @@ function marketBuyCharacter(id, cost) {
   if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
   GOLD -= cost;
   OWNED_CHARS.push(id);
+  if (typeof backfillItemDex === 'function') backfillItemDex(true);
   markSave();
   if (typeof saveGame === 'function') saveGame();
   updateMarketGold();
@@ -1212,7 +1220,7 @@ function continueGame() {
 }
 function newGame() {
   const hasJourney = RUN_ACTIVE || SAVE_EXISTED;
-  if (hasJourney && !confirm('Começar um novo jogo apaga itens, ouro, níveis e habilidades. Os heróis recrutados são mantidos. Continuar?')) return;
+  if (hasJourney && !confirm('Começar um novo jogo apaga itens, ouro, níveis e habilidades. Heróis recrutados e a Enciclopédia são mantidos. Continuar?')) return;
   if (hasJourney) {
     resetProgress();
     SAVE_EXISTED = false;
@@ -2086,6 +2094,7 @@ function openPanel(name) {
   }
   if (name === 'skills') { els.panelSkills.classList.remove('hidden'); renderSkills(); }
   if (name === 'stages') { els.panelStages.classList.remove('hidden'); renderStages(); }
+  if (name === 'catalog') { els.panelCatalog.classList.remove('hidden'); renderCatalog(); }
   if (name === 'options') { els.modalOptions.classList.remove('hidden'); renderOptions(); }
   if (name === 'credits') { els.modalCredits.classList.remove('hidden'); }
   if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
@@ -2156,6 +2165,186 @@ function closePanel() {
   else { setScreen('menu'); }
   PAUSE_RETURN = 'menu';
 }
+
+/* ---------- enciclopédia ---------- */
+const CATALOG_CATEGORY_LABEL = {
+  all: 'TODOS', weapon: 'ARMAS', armor: 'ARMADURAS', offhand: 'MÃO SECUNDÁRIA',
+  accessory: 'ACESSÓRIOS', relic: 'RELÍQUIAS', consumable: 'CONSUMÍVEIS', material: 'MATERIAIS'
+};
+const CATALOG_SOURCE_LABEL = {
+  drops: 'Drops e baús', forge: 'Forja da Caravana', merchant: 'Mercado Noturno',
+  mixed: 'Drops, mercado e recompensas', material: 'Drops e Caravana'
+};
+function catTr(text) { return window.tr ? window.tr(text) : text; }
+function catalogSearchText(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function catalogCategoryLabel(category) { return catTr(CATALOG_CATEGORY_LABEL[category] || category); }
+function catalogEntryDisplayName(entry) {
+  if (!entry) return '';
+  if (window.GAME_LANG === 'en') {
+    if (entry.nameEn) return entry.nameEn;
+    return catalogTranslateItemName(entry.name || '');
+  }
+  return entry.name || '';
+}
+function catalogTranslateItemName(name) {
+  if (!name) return '';
+  return (window.GAME_LANG === 'en' && typeof window.trItemName === 'function') ? window.trItemName(name) : name;
+}
+function catalogEntryFlavor(entry) {
+  if (!entry) return '';
+  if (window.GAME_LANG === 'en' && entry.flavorEn) return entry.flavorEn;
+  return catTr(entry.flavor || '');
+}
+function catalogBestRarity(found) {
+  let best = null;
+  for (const rarity of found) {
+    if (!best || (RARITY_ORDER[rarity] || 0) > (RARITY_ORDER[best] || 0)) best = rarity;
+  }
+  return best;
+}
+function catalogStatRows(entry) {
+  if (entry.sample) {
+    const effect = itemEffectText(entry.sample);
+    if (effect) return `<div class="detail-effect">${esc(effect)}</div>`;
+    return '';
+  }
+  const pct = ['dmg', 'def', 'agi', 'crit', 'cdr', 'leech'];
+  const rows = Object.entries(entry.stats || {}).filter(([, v]) => v).map(([key, value]) =>
+    `<div class="item-stat-line"><span>${statName(key)}</span><b>+${value}${pct.includes(key) ? '%' : ''}</b></div>`);
+  return rows.length ? `<div class="detail-stats">${rows.join('')}</div>` : '';
+}
+function catalogFilteredEntries() {
+  const query = catalogSearchText(CATALOG_QUERY.trim());
+  return catalogEntries().filter((entry) => {
+    if (CATALOG_FILTER !== 'all' && entry.category !== CATALOG_FILTER) return false;
+    if (CATALOG_FOUND_ONLY && !catalogEntryFound(entry)) return false;
+    if (!query) return true;
+    const haystack = catalogSearchText([entry.name, catalogEntryDisplayName(entry), slotLabel(entry.slot), catalogCategoryLabel(entry.category)].join(' '));
+    return haystack.includes(query);
+  });
+}
+function catalogCardHtml(entry) {
+  const found = catalogEntryFound(entry);
+  const foundRarities = catalogEntryRarities(entry);
+  const best = catalogBestRarity(foundRarities);
+  const name = catalogEntryDisplayName(entry);
+  const pips = entry.possibleRarities.map((rarity) =>
+    `<i class="${foundRarities.has(rarity) ? 'on rarity-' + rarity : ''}"></i>`).join('');
+  return `<button type="button" class="catalog-card ${found ? 'found' : 'locked'} ${best ? 'rarity-' + best : ''} ${CATALOG_SELECTED === entry.dexKey ? 'selected' : ''}" data-catalog="${esc(entry.dexKey)}" title="${esc(name)}">
+    <span class="catalog-icon">${iconMarkup(entry.icon)}</span>
+    <span class="catalog-name">${esc(name)}</span>
+    <span class="catalog-meta">${esc(slotLabel(entry.slot))}</span>
+    <span class="catalog-pips">${pips}</span>
+  </button>`;
+}
+function catalogGroupsHtml(entries) {
+  const order = ['weapon', 'armor', 'offhand', 'accessory', 'relic', 'consumable', 'material'];
+  const groups = new Map();
+  for (const entry of entries) {
+    if (!groups.has(entry.category)) groups.set(entry.category, []);
+    groups.get(entry.category).push(entry);
+  }
+  return order.filter((category) => groups.has(category)).map((category) => {
+    const list = groups.get(category);
+    const found = list.filter(catalogEntryFound).length;
+    return `<section class="catalog-group">
+      <div class="catalog-group-head"><span>${esc(catalogCategoryLabel(category))}</span><b>${found} / ${list.length}</b></div>
+      <div class="catalog-group-grid">${list.map(catalogCardHtml).join('')}</div>
+    </section>`;
+  }).join('');
+}
+function renderCatalogDetail() {
+  if (!els.catalogDetail) return;
+  const entry = catalogEntries().find((e) => e.dexKey === CATALOG_SELECTED);
+  if (!entry) {
+    els.catalogDetail.className = 'bag-detail catalog-detail empty';
+    els.catalogDetail.textContent = catTr('Selecione um item para ver os detalhes.');
+    return;
+  }
+  const found = catalogEntryFound(entry);
+  const foundRarities = catalogEntryRarities(entry);
+  const best = catalogBestRarity(foundRarities);
+  const name = catalogEntryDisplayName(entry);
+  const icon = (best === 'mythic' && entry.mythicIcon) ? entry.mythicIcon : entry.icon;
+  const classUse = entry.classUse ? entry.classUse.split(' · ').map(catTr).join(' · ') : '';
+  const chips = entry.possibleRarities.map((rarity) =>
+    `<span class="catalog-rarity-chip ${foundRarities.has(rarity) ? 'on' : 'off'} rarity-${rarity}">${esc(RARITY_LABEL[rarity] || rarity)}</span>`).join('');
+  const variants = [];
+  if (entry.commonName && entry.commonName !== entry.name) {
+    variants.push(`<div><b class="rarity-common">${esc(RARITY_LABEL.common)}</b> ${esc(catalogTranslateItemName(entry.commonName))}</div>`);
+  }
+  if (entry.legendary && entry.legendary !== entry.name) {
+    variants.push(`<div><b class="rarity-legendary">${esc(RARITY_LABEL.legendary)}</b> ${esc(catalogTranslateItemName(entry.legendary))}</div>`);
+  }
+  if (entry.mythic && entry.mythic !== entry.name && entry.mythic !== entry.legendary) {
+    variants.push(`<div><b class="rarity-mythic">${esc(RARITY_LABEL.mythic)}</b> ${esc(catalogTranslateItemName(entry.mythic))}</div>`);
+  }
+  const flavor = catalogEntryFlavor(entry);
+  const value = Number(entry.value);
+  els.catalogDetail.className = `bag-detail catalog-detail ${found ? 'found' : 'locked'}`;
+  els.catalogDetail.innerHTML = `<button type="button" class="catalog-detail-back" data-catalog-back>← ${esc(catTr('VOLTAR AOS ITENS'))}</button>
+    <div class="detail-head">
+      <div class="detail-icon">${iconMarkup(icon)}</div>
+      <div class="detail-head-text">
+        <div class="detail-title ${best ? 'rarity-' + best : ''}">${esc(name)}</div>
+        <div class="detail-sub">${esc(catalogCategoryLabel(entry.category))} · ${esc(slotLabel(entry.slot))}</div>
+      </div>
+    </div>
+    <div class="catalog-status ${found ? 'found' : 'locked'}"><span class="catalog-status-dot"></span><span>${esc(catTr(found ? 'DESCOBERTO' : 'NÃO DESCOBERTO'))}</span><b>${foundRarities.size} / ${entry.possibleRarities.length}</b></div>
+    <div class="catalog-rarity-list">${chips}</div>
+    ${variants.length ? `<div class="catalog-variants">${variants.join('')}</div>` : ''}
+    ${entry.kind === 'equipment' || entry.kind === 'crafted' ? `<div class="detail-sub">${esc(catTr('ATRIBUTOS BASE · SOBEM COM RARIDADE E NÍVEL'))}</div>` : ''}
+    ${catalogStatRows(entry)}
+    ${classUse ? `<div class="detail-sub">${esc(catTr('USO'))}: ${esc(classUse)}</div>` : ''}
+    ${entry.kind === 'crafted' ? `<div class="detail-sub">${esc(catTr('FORJADA NA CARAVANA'))}</div>` : ''}
+    ${value > 0 ? `<div class="detail-sub">${esc(catTr('VALOR'))}: ${value} ${esc(catTr('OURO'))}</div>` : ''}
+    ${flavor ? `<div class="detail-flavor">${esc(flavor)}</div>` : ''}
+    <div class="detail-sub">${esc(catTr('ORIGEM'))}: ${esc(catTr(CATALOG_SOURCE_LABEL[entry.source] || entry.source))}</div>
+    ${found ? '' : `<div class="catalog-locked-note">${esc(catTr('Obtenha este item para registrar a entrada. Cada raridade encontrada conta separadamente.'))}</div>`}`;
+}
+function renderCatalog() {
+  if (!els.catalogGrid) return;
+  hideTooltip();
+  const all = catalogEntries();
+  const foundTotal = all.filter(catalogEntryFound).length;
+  const pct = all.length ? Math.round((foundTotal / all.length) * 100) : 0;
+  if (els.catalogProgress) els.catalogProgress.textContent = `${foundTotal} / ${all.length}`;
+  if (els.catalogProgressPct) els.catalogProgressPct.textContent = pct + '%';
+  if (els.catalogProgressFill) els.catalogProgressFill.style.width = pct + '%';
+  if (els.catalogFilters) $$('.filter-btn', els.catalogFilters).forEach((b) => b.classList.toggle('active', b.dataset.cat === CATALOG_FILTER));
+  if (els.catalogFoundOnly) els.catalogFoundOnly.classList.toggle('active', CATALOG_FOUND_ONLY);
+  const filtered = catalogFilteredEntries();
+  if (!filtered.some((e) => e.dexKey === CATALOG_SELECTED)) {
+    const previewOnDesktop = window.matchMedia('(min-width: 761px)').matches;
+    CATALOG_SELECTED = previewOnDesktop && filtered.length ? filtered[0].dexKey : null;
+  }
+  if (els.catalogEmpty) els.catalogEmpty.classList.toggle('hidden', filtered.length > 0);
+  els.catalogGrid.innerHTML = catalogGroupsHtml(filtered);
+  renderCatalogDetail();
+}
+function selectCatalogEntry(key) {
+  if (!key) return;
+  CATALOG_SELECTED = key;
+  if (els.catalogGrid) {
+    $$('.catalog-card', els.catalogGrid).forEach((card) => card.classList.toggle('selected', card.dataset.catalog === key));
+  }
+  renderCatalogDetail();
+  revealCatalogDetail();
+}
+function revealCatalogDetail() {
+  if (!els.panelCatalog || !els.catalogDetail) return;
+  if (!window.matchMedia('(max-width: 760px)').matches) return;
+  const body = els.panelCatalog.querySelector('.bag-body');
+  if (!body) return;
+  const bodyRect = body.getBoundingClientRect();
+  const detailRect = els.catalogDetail.getBoundingClientRect();
+  if (detailRect.top < bodyRect.top - 2 || detailRect.top > bodyRect.bottom - 40) {
+    body.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+function openCatalog() { openPanel('catalog'); }
 
 /* ---------- HUD ---------- */
 function renderActionBar() {
@@ -2697,6 +2886,8 @@ function bindEvents() {
   els.menuPlay.addEventListener('click', newGame);
   els.menuOptions.addEventListener('click', () => openPanel('options'));
   els.menuCredits.addEventListener('click', () => openPanel('credits'));
+  els.menuCatalog.addEventListener('click', openCatalog);
+  els.btnCatalog.addEventListener('click', openCatalog);
   els.btnMarket.addEventListener('click', openMarket);
   els.btnStages.addEventListener('click', () => openPanel('stages'));
   els.btnStagesSide.addEventListener('click', () => openPanel('stages'));
@@ -2883,6 +3074,31 @@ function bindEvents() {
     }
     renderBag();
     revealBagDetail();
+  });
+  let catalogSearchTimer = 0;
+  els.catalogSearch.addEventListener('input', () => {
+    CATALOG_QUERY = els.catalogSearch.value || '';
+    clearTimeout(catalogSearchTimer);
+    catalogSearchTimer = setTimeout(renderCatalog, 120);
+  });
+  els.catalogFilters.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cat]');
+    if (!b) return;
+    CATALOG_FILTER = b.dataset.cat;
+    renderCatalog();
+  });
+  els.catalogFoundOnly.addEventListener('click', () => {
+    CATALOG_FOUND_ONLY = !CATALOG_FOUND_ONLY;
+    renderCatalog();
+  });
+  els.catalogGrid.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-catalog]');
+    if (card) selectCatalogEntry(card.dataset.catalog);
+  });
+  els.catalogDetail.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-catalog-back]')) return;
+    CATALOG_SELECTED = null;
+    renderCatalog();
   });
   els.bagSort.addEventListener('click', sortBag);
   if (els.bagBody) els.bagBody.addEventListener('scroll', updateBagScrollHint, { passive: true });

@@ -128,7 +128,7 @@ function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
   if (isImageIcon(src)) {
     const smooth = /^icons\/(potions|accessories|relics)\//.test(src) ? ' icon-smooth' : '';
-    return `<img class="icon-img${smooth} ${cls}" src="${src}" alt="" draggable="false">`;
+    return `<img class="icon-img${smooth} ${cls}" src="${src}" alt="" draggable="false" loading="lazy" decoding="async">`;
   }
   return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
 }
@@ -583,6 +583,226 @@ const makeMaterial = (kind = 'bone') => {
   const d = MATERIAL_DEFS[kind] || MATERIAL_DEFS.bone;
   return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
 };
+
+/* =========================================================================
+   ENCICLOPÉDIA / COLEÇÃO
+   O catálogo é derivado das definições reais. O jogador descobre uma entrada
+   ao obter qualquer item daquela base; as raridades encontradas ficam salvas.
+   ========================================================================= */
+let ITEM_DEX = new Map();   // dexKey -> Set(raridades encontradas)
+
+function dexKeyForItem(item) {
+  if (!item) return null;
+  if (item.type === 'equipment') {
+    if (item.recipeKey) return 'craft:' + item.recipeKey;
+    const base = item.baseKey || item.key;
+    return base ? 'base:' + base : null;
+  }
+  if (item.type === 'potion' || item.type === 'food' || item.type === 'material') {
+    const key = item.key || (item.type === 'potion' ? 'potion_' + item.potion : null);
+    return key ? 'item:' + key : null;
+  }
+  return null;
+}
+
+function markItemDiscovered(item, silent = false) {
+  const key = dexKeyForItem(item);
+  if (!key) return false;
+  const rarity = RARITY_ORDER[item.rarity] !== undefined ? item.rarity : 'common';
+  let found = ITEM_DEX.get(key);
+  if (!found) { found = new Set(); ITEM_DEX.set(key, found); }
+  if (found.has(rarity)) return false;
+  found.add(rarity);
+  if (!silent) markSave();
+  return true;
+}
+
+function serializeItemDex() {
+  const out = {};
+  for (const [key, found] of ITEM_DEX) out[key] = Array.from(found);
+  return out;
+}
+
+function restoreItemDex(data) {
+  ITEM_DEX = new Map();
+  if (!data || typeof data !== 'object') return;
+  for (const [key, arr] of Object.entries(data)) {
+    if (!Array.isArray(arr)) continue;
+    const found = new Set(arr.filter((rarity) => RARITY_ORDER[rarity] !== undefined));
+    if (found.size) ITEM_DEX.set(key, found);
+  }
+}
+
+function backfillItemDex(silent = true) {
+  let changed = false;
+  const scan = (item) => { if (markItemDiscovered(item, true)) changed = true; };
+  for (const slot of BAG) if (slot && slot.item) scan(slot.item);
+  for (const id in EQUIP) {
+    if (!charOwned(id)) continue;
+    const eq = EQUIP[id];
+    if (!eq) continue;
+    for (const k of Object.keys(eq)) if (eq[k]) scan(eq[k]);
+  }
+  if (changed && !silent) markSave();
+  return changed;
+}
+
+function catalogCategoryOfSlot(slot) {
+  if (slot === 'weapon') return 'weapon';
+  if (slot === 'offhand') return 'offhand';
+  if (slot === 'relic') return 'relic';
+  if (['helm', 'chest', 'gloves', 'boots'].includes(slot)) return 'armor';
+  return 'accessory';
+}
+
+let CATALOG_CACHE = null;
+function catalogEntries() {
+  if (CATALOG_CACHE) return CATALOG_CACHE;
+  const entries = new Map();
+  const add = (entry) => {
+    if (!entry || !entry.dexKey || entries.has(entry.dexKey)) return;
+    entries.set(entry.dexKey, entry);
+  };
+
+  // Equipamentos normais, armas do pacote, acessórios e relíquias.
+  for (const base of BASES) {
+    if (!base || !base.key || !base.icon) continue;
+    const family = base.weaponFamily || LEGACY_WEAPON_FAMILIES[base.key] || null;
+    add({
+      dexKey: 'base:' + base.key,
+      kind: 'equipment',
+      category: catalogCategoryOfSlot(base.slot),
+      slot: base.slot,
+      name: base.name || base.commonName,
+      commonName: base.commonName || null,
+      nameEn: base.nameEn || null,
+      legendary: base.legendary || null,
+      mythic: base.mythic || null,
+      icon: base.icon,
+      mythicIcon: base.mythicIcon || null,
+      rarity: 'common',
+      // Qualquer base pode cair nas cinco raridades; o nome exibido muda.
+      possibleRarities: ['common', 'magic', 'rare', 'legendary', 'mythic'],
+      stats: Object.assign({}, base.stats || {}),
+      family,
+      classUse: family ? classesForWeaponFamily(family).join(' · ') : '',
+      flavor: base.flavor || '',
+      flavorEn: base.flavorEn || '',
+      source: 'drops'
+    });
+  }
+
+  // Relíquias forjadas na Caravana.
+  for (const recipe of CRAFT_RECIPES) {
+    add({
+      dexKey: 'craft:' + recipe.key,
+      kind: 'crafted',
+      category: 'weapon',
+      slot: 'weapon',
+      name: recipe.name,
+      nameEn: null,
+      legendary: null,
+      mythic: recipe.name,
+      icon: recipe.icon,
+      rarity: 'mythic',
+      possibleRarities: ['mythic'],
+      stats: Object.assign({}, recipe.stats || {}),
+      family: recipe.family,
+      classUse: classesForWeaponFamily(recipe.family).join(' · '),
+      flavor: recipe.flavor || '',
+      flavorEn: '',
+      source: 'forge'
+    });
+  }
+
+  // Poções.
+  for (const [kind, def] of Object.entries(POTION_DEFS)) {
+    const sample = makePotion(kind);
+    add({
+      dexKey: 'item:' + sample.key,
+      kind: 'consumable',
+      category: 'consumable',
+      slot: 'potion',
+      name: def.name,
+      nameEn: null,
+      icon: def.icon,
+      rarity: sample.rarity,
+      possibleRarities: [sample.rarity],
+      stats: {},
+      family: null,
+      classUse: '',
+      flavor: def.flavor || '',
+      flavorEn: '',
+      value: def.value,
+      sample,
+      source: 'mixed'
+    });
+  }
+
+  // Comidas.
+  for (const def of FOOD_DEFS) {
+    const sample = makeFood(def.key);
+    add({
+      dexKey: 'item:' + sample.key,
+      kind: 'consumable',
+      category: 'consumable',
+      slot: 'food',
+      name: def.name,
+      nameEn: null,
+      icon: def.icon,
+      rarity: def.rarity || 'common',
+      possibleRarities: [def.rarity || 'common'],
+      stats: {},
+      family: null,
+      classUse: '',
+      flavor: def.flavor || '',
+      flavorEn: '',
+      value: def.value,
+      sample,
+      source: 'mixed'
+    });
+  }
+
+  // Materiais de forja e reforço.
+  for (const [kind, def] of Object.entries(MATERIAL_DEFS)) {
+    const sample = makeMaterial(kind);
+    add({
+      dexKey: 'item:' + sample.key,
+      kind: 'material',
+      category: 'material',
+      slot: 'material',
+      name: def.name,
+      nameEn: null,
+      icon: def.icon,
+      rarity: def.rarity || 'common',
+      possibleRarities: [def.rarity || 'common'],
+      stats: {},
+      family: null,
+      classUse: '',
+      flavor: def.flavor || '',
+      flavorEn: '',
+      value: def.value,
+      sample,
+      source: 'material'
+    });
+  }
+
+  const categoryOrder = { weapon: 0, armor: 1, offhand: 2, accessory: 3, relic: 4, consumable: 5, material: 6 };
+  CATALOG_CACHE = Array.from(entries.values()).sort((a, b) => {
+    const ca = categoryOrder[a.category] ?? 9, cb = categoryOrder[b.category] ?? 9;
+    if (ca !== cb) return ca - cb;
+    return String(a.name).localeCompare(String(b.name), 'pt-BR');
+  });
+  return CATALOG_CACHE;
+}
+
+function catalogEntryFound(entry) {
+  return !!(entry && ITEM_DEX.has(entry.dexKey));
+}
+
+function catalogEntryRarities(entry) {
+  return (entry && ITEM_DEX.get(entry.dexKey)) || new Set();
+}
 function foodDefinition(item) {
   if (!item) return null;
   return FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) || null;
@@ -962,6 +1182,7 @@ function maybeGrantFirstBossWeapon(wave = WAVE) {
   MILESTONES.firstBossWeapon = true;
   const level = Math.min(5, Math.max(1, Math.floor(Number(wave) || 1)));
   const item = makeItem(base, 'legendary', level);
+  markItemDiscovered(item, true);
   if (!EQUIP[chosen.c.id]) EQUIP[chosen.c.id] = defaultEquip()[chosen.c.id];
   const target = EQUIP[chosen.c.id];
   let equipped = false;
@@ -1048,6 +1269,7 @@ function loadSave() {
     if (!raw) return false;
     const data = JSON.parse(raw);
     if (!data || data.version !== 3) return false;
+    restoreItemDex(data.itemDex);
     const validCharIds = new Set(CHARS.map((c) => c.id));
     const savedOwned = Array.isArray(data.ownedChars) ? data.ownedChars.filter((id) => validCharIds.has(id)) : [];
     OWNED_CHARS = Array.from(new Set(INITIAL_CHAR_IDS.concat(savedOwned)));
@@ -1136,6 +1358,7 @@ function loadSave() {
       if (!SKILL_RANKS[c.id]) SKILL_RANKS[c.id] = defaultSkills()[c.id];
     }
     normalizeEquipmentClasses();
+    if (backfillItemDex(true)) markSave();
     invalidateStatTotals();
     return true;
   } catch (e) {
@@ -1163,6 +1386,7 @@ function saveGame() {
       wave: WAVE, waveMax: WAVE_MAX,
       ownedChars: OWNED_CHARS.slice(),
       milestones: MILESTONES,
+      itemDex: serializeItemDex(),
       options: OPTIONS,
       itemUid: ITEM_UID
     };
@@ -1196,7 +1420,8 @@ function hasSave() {
 }
 
 function resetProgress() {
-  // Heróis comprados são progressão permanente: não somem ao começar outra jornada.
+  // Heróis comprados e a enciclopédia são progressão permanente:
+  // não somem ao começar outra jornada.
   const keepOwned = OWNED_CHARS.slice();
   const keepLang = (OPTIONS && OPTIONS.language) || 'pt';
   clearSave();
@@ -1217,6 +1442,7 @@ function resetProgress() {
   SELECTED = defaultSelected();
   OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
   applyEquipmentDefaults(true);
+  backfillItemDex(true);
   invalidateStatTotals();
   saveGame();
 }
@@ -1240,9 +1466,11 @@ function initItems() {
     TEAM = defaultTeam();
     SELECTED = defaultSelected();
     applyEquipmentDefaults(true);
+    backfillItemDex(true);
     saveGame();
   } else {
     applyEquipmentDefaults(false);
+    if (backfillItemDex(true)) markSave();
   }
 }
 
@@ -1254,6 +1482,7 @@ function bagItemCount() {
 function addToBag(item, qty = 1) {
   const amount = Math.max(0, Math.floor(Number(qty) || 0));
   if (!item || amount <= 0) return false;
+  markItemDiscovered(item, true);
   const key = bagStackKey(item);
   for (const slot of BAG) {
     if (!slot || !slot.item) continue;

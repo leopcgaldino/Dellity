@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.36">
+<link rel="stylesheet" href="ui.css?v=3.37">
 <link rel="stylesheet" href="cards.css?v=6">
 <link rel="stylesheet" href="account.css?v=3">
 <link rel="preload" as="image" href="cards/flip/verso.webp">
@@ -27,6 +27,7 @@
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 3.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm-7 17c.6-4 3.3-6.2 7-6.2s6.4 2.2 7 6.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l1.5 12h-15L6 8Zm3 0V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12h6" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-skills" viewBox="0 0 24 24"><path d="M12 2.5 14 8l6 .5-4.5 4 1.5 6-5-3-5 3 1.5-6L4 8.5 10 8l2-5.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.2c2.8-.9 5.5-.4 8 1.3 2.5-1.7 5.2-2.2 8-1.3v13c-2.8-.9-5.5-.4-8 1.3-2.5-1.7-5.2-2.2-8-1.3v-13Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6.5v13M7.3 8.5h2.4M7.3 11h2.4M14.3 8.5h2.4M14.3 11h2.4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
   <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 3.5 21 3l-.5 6.5L9 21l-3-3L17.5 6.5M6 18l-2 2M4 16l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 5v6c0 5-3.3 8.3-8 10.5C7.3 19.3 4 16 4 11V5l8-2.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6v8" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-potion" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-3.5 5.5A3 3 0 0 0 9 18h6a3 3 0 0 0 2.5-4.5L14 8V3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 13h7" stroke="currentColor" stroke-width="1.4"/></symbol>
@@ -52,6 +53,7 @@
     <div class="top-actions">
       <div class="gold-chip"><span class="coin"></span><span id="hud-gold">0</span></div>
       <button type="button" class="icon-btn" id="btn-market" title="Mercado" aria-label="Mercado"><svg><use href="#i-market"/></svg></button>
+      <button type="button" class="icon-btn catalog-top-btn" id="btn-catalog" title="Enciclopédia" aria-label="Enciclopédia"><svg><use href="#i-book"/></svg></button>
       <button type="button" class="icon-btn" id="btn-menu" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
       <button type="button" class="icon-btn" id="btn-character" title="Personagem (P)" aria-label="Personagem"><svg><use href="#i-user"/></svg></button>
       <button type="button" class="icon-btn" id="btn-bag" title="Bolsa (I)" aria-label="Bolsa"><svg><use href="#i-bag"/></svg><span class="badge hidden" id="bag-badge">!</span></button>
@@ -174,12 +176,13 @@
       <div class="menu-buttons">
         <button type="button" class="btn primary big" id="menu-continue">CONTINUAR</button>
         <button type="button" class="btn primary big" id="menu-play">NOVO JOGO</button>
+        <button type="button" class="btn big" id="menu-catalog">ENCICLOPÉDIA</button>
         <button type="button" class="btn big" id="menu-bosses">TESTAR BOSSES</button>
         <button type="button" class="btn big" id="menu-events">TESTAR EVENTOS</button>
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.69 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.70 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -374,6 +377,43 @@
           <p class="stage-panel-note" id="stage-note">Conclua o estágio mais alto para liberar o próximo.</p>
         </div>
         <div class="stage-list" id="stage-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENCICLOPÉDIA -->
+  <section id="panel-catalog" class="panel-screen hidden">
+    <div class="panel-window catalog-window">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="panel-bar catalog-bar">
+        <div><div class="panel-title">Enciclopédia</div><div class="panel-sub">A coleção da noite</div></div>
+        <div class="catalog-head-progress"><b id="catalog-progress">0 / 0</b><span id="catalog-progress-pct">0%</span></div>
+        <button type="button" class="close-btn" data-close="catalog" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+      </div>
+      <div class="catalog-toolbar">
+        <label class="catalog-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15.4 15.4 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="catalog-search" type="search" placeholder="Buscar item…" aria-label="Buscar item" autocomplete="off">
+        </label>
+        <div class="filter-group catalog-filters" id="catalog-filters">
+          <button type="button" class="filter-btn active" data-cat="all">TODOS</button>
+          <button type="button" class="filter-btn" data-cat="weapon">ARMAS</button>
+          <button type="button" class="filter-btn" data-cat="armor">ARMADURAS</button>
+          <button type="button" class="filter-btn" data-cat="offhand">MÃO SECUNDÁRIA</button>
+          <button type="button" class="filter-btn" data-cat="accessory">ACESSÓRIOS</button>
+          <button type="button" class="filter-btn" data-cat="relic">RELÍQUIAS</button>
+          <button type="button" class="filter-btn" data-cat="consumable">CONSUMÍVEIS</button>
+          <button type="button" class="filter-btn" data-cat="material">MATERIAIS</button>
+        </div>
+        <button type="button" class="filter-btn catalog-found-toggle" id="catalog-found-only">SÓ DESCOBERTOS</button>
+      </div>
+      <div class="bag-body catalog-body">
+        <div class="catalog-main">
+          <div class="catalog-progress-track"><i id="catalog-progress-fill"></i></div>
+          <div class="catalog-empty hidden" id="catalog-empty">Nenhum item encontrado com esses filtros.</div>
+          <div id="catalog-grid" class="catalog-groups"></div>
+        </div>
+        <aside class="bag-detail catalog-detail empty" id="catalog-detail">Selecione um item para ver os detalhes.</aside>
       </div>
     </div>
   </section>
@@ -7885,12 +7925,12 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.43"></script>
+<script src="items.js?v=3.44"></script>
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=5"></script>
 <script src="sfx.js?v=4"></script>
-<script src="i18n.js?v=40"></script>
-<script src="ui.js?v=3.51"></script>
+<script src="i18n.js?v=41"></script>
+<script src="ui.js?v=3.52"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>
