@@ -3227,6 +3227,9 @@ function loop(now) {
     updateHUD(now);
   } else {
     gameAcc = 0;
+    // Na pausa de falha por tempo o HUD não roda no bloco acima: sem isto a
+    // notificação "TEMPO ESGOTADO" e o botão "Tentar novamente" nunca aparecem.
+    if (stageFailurePause) updateHUD(now);
   }
   PERF.updateMs = performance.now() - u0;
   // Em telas de 90/120 Hz, nao redesena a mesma logica de 60 Hz em todo rAF.
