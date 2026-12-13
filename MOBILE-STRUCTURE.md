@@ -32,7 +32,8 @@ Princípios:
 4. **Pausa**
    - Mesmo menu principal, com a conta acessível.
 5. **Mercado**
-   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende apenas poções, elixires e o Âmbar. Nenhum NPC vende matérias-primas de forja.
+   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende apenas poções, elixires e o Âmbar. O Mestre da Caravana vende os materiais de reforço e opera o serviço de upgrade.
+   - Nenhum NPC vende matérias-primas de forja (osso, gema, ferro, erva e essência arcana).
    - O elenco inicial é Crimson, Lyra, Kaldr e Aurelia. Os demais heróis custam ouro e são permanentes.
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
@@ -74,10 +75,21 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - **Serafim, o Forjador** troca as poções pela forja das melhores armas do jogo.
 - São cinco receitas, uma para cada matéria-prima: **Osso Antigo**, **Gema Infernal**, **Minério de Ferro**, **Erva Sombria** e **Essência Arcana**.
 - Cada relíquia é uma arma mítica com atributos próprios: **Cetro do Ossuário Eterno** (osso), **Lâmina do Eclipse Rubro** (gema), **Carrasco da Forja Negra** (ferro), **Presa da Última Primavera** (erva) e **Arco da Estrela Morta** (essência).
-- O nível da arma acompanha a onda atual: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
-- As cinco matérias-primas **não são vendidas por NPCs**: só caem de monstros e do loot de combate. O **Mestre da Caravana** permanece na praça apenas como figura de lore e avisa que a estrada enterrou o comércio de materiais.
+- O nível da arma forjada acompanha a onda atual, até o teto mítico de 50: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
+- As cinco matérias-primas **não são vendidas por NPCs**: só caem de monstros e do loot de combate.
 - **Ugor** vende somente poções, elixires e o Âmbar da Segunda Chama.
 - Cada receita exige **200 unidades** da matéria-prima correspondente e **1.000.000 de ouro**. A linha fica desabilitada até os dois requisitos serem atendidos.
+- O **Mestre da Caravana** não vende matérias-primas; ele vende os itens especiais de reforço e opera a bancada de upgrade.
+
+## Reforço de equipamentos
+- **Núcleo de Forja** (900 ouro) sobe **+1 nível** de uma arma equipada ou da bolsa. O custo é `1 + floor((nível - 1) / 10)` núcleos e `100 + 40 × nível` de ouro.
+- **Estrela de Aprimoramento** (1.000 ouro) concede **25% do XP** necessário para o próximo nível de qualquer arma, armadura ou acessório. Ao completar o XP, o item sobe de nível automaticamente.
+- O reforço direto com núcleos é exclusivo para armas. A Estrela de Aprimoramento serve para todos os equipamentos.
+- Tetos por raridade: **Comum 5**, **Mágico 10**, **Raro 20**, **Lendário 35**, **Mítico 50**. Novos drops já nascem dentro desse teto. Um item no teto não consome mais materiais e o painel mostra o aviso de nível máximo.
+- O painel da Caravana lista equipamentos da **equipe ativa** e da **bolsa**. Armas e itens reforçados guardam nível e XP na pilha, sem se misturar com versões não reforçadas.
+- Os stats sobem junto com o nível. Relíquias forjadas usam a curva da própria receita e também param no nível 50.
+- Itens de saves antigos que já estavam acima do teto da raridade continuam válidos, aparecem como nível máximo e não sobem mais.
+- O **Âmbar da Segunda Chama** agora usa o ícone de chama, distinto das poções de vida e essência.
 
 ## Estágios e farm
 - Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.

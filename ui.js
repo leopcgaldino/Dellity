@@ -484,16 +484,30 @@ const MARKET_NPCS = [
     actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }]
   },
   {
-    name: 'Mestre da Caravana', short: 'Caravana', role: 'Materiais só caem em combate',
+    name: 'Mestre da Caravana', short: 'Caravana', role: 'Reforço de equipamentos',
     x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
     ax: 154.5, ay: 187, scale: 1.6, portrait: 'scenes/caravan_portrait.png',
     lines: [
       'Osso, ferro, erva, gema e essência? Só caem dos monstros agora.',
       'A caravana não vende mais matérias-primas. A estrada as enterrou.',
+      'Núcleo de Forja sobe armas. Estrela de Aprimoramento alimenta o que você já tem.',
       'Quer forjar? Faça os monstros cuspirem o que a bigorna precisa.',
       'Minério? Osso? Nada disso está à venda. Só o campo entrega.',
       'A forja do Serafim vive de drops, não de moedas.',
       'Traga o que a noite deixar cair.'
+    ],
+    reacts: {
+      upgrade: ['{item} subiu de nível. O aço reconhece o investimento.', 'Reforçado. Agora aguenta mais uma noite.', 'Pronto. O núcleo fez o trabalho.'],
+      upgradeXp: ['A estrela alimentou {item}. Ainda há chama ali.', 'XP entregue. O equipamento está mais perto do limite.', 'Cada estrela conta. {item} agradece.'],
+      cap: ['{item} já está no nível máximo da raridade. Traga algo melhor.', 'O limite é a raridade, não o núcleo. Este item não sobe mais.'],
+      missing: ['Falta material. A caravana não empresta núcleo nem estrela.', 'Traga mais {material}. O reforço não nasce do nada.'],
+      poor: ['Ouro insuficiente. Reforço também tem preço.', 'Volte quando a bolsa pesar mais.'],
+      full: ['Sua bolsa transborda. Nem um núcleo caberia aí.']
+    },
+    actions: [
+      { act: 'upgrade' },
+      { label: 'Núcleo de Forja · 900', act: 'material', key: 'forge_core', cost: 900 },
+      { label: 'Estrela de Aprimoramento · 1000', act: 'material', key: 'upgrade_star', cost: 1000 }
     ]
   },
   {
@@ -547,7 +561,7 @@ const MARKET_NPCS = [
     ]
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
-const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
+const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, upgradeSel: null, returnTo: 'menu', npcs: MARKET_NPCS };
 
 function marketPickLine(npc, key, fallback) {
   const arr = (npc && npc[key]) || [];
@@ -634,7 +648,7 @@ function marketCharacterRow(a) {
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
-      <button class="btn small primary" data-market-action="character" data-market-key="${esc(c.id)}" data-market-cost="${a.cost || 0}" ${owned ? 'disabled' : ''}>${owned ? 'RECRUTADO' : 'RECRUTAR'}</button>
+      <button class="btn small primary" data-market-action="character" data-market-key="${esc(c.id)}" data-market-cost="${a.cost || 0}" ${owned ? 'disabled' : ''}>${owned ? tr('RECRUTADO') : tr('RECRUTAR')}</button>
     </div>
   </div>`;
 }
@@ -657,7 +671,7 @@ function marketCraftRow(a) {
     <span class="shop-item-icon">${iconMarkup(r.icon)}</span>
     <div class="shop-item-info">
       <div class="shop-item-name rarity-mythic">${esc(itemName(r))}</div>
-      <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}</div>
+      <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}/${GEAR_LEVEL_CAP.mythic}</div>
       <div class="shop-craft-stats">${statLine}</div>
       <div class="shop-craft-req">
         <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(itemName(mat))} ${have}/${r.qty}</span>
@@ -666,13 +680,181 @@ function marketCraftRow(a) {
       <div class="shop-item-flavor">${esc(tr(r.flavor))}</div>
     </div>
     <div class="shop-item-buy">
-      <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>FORJAR</button>
+      <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>${tr('FORJAR')}</button>
     </div>
   </div>`;
+}
+function marketUpgradeTargets() {
+  const out = [];
+  const seen = new Set();
+  const add = (target, item, extra) => {
+    if (!item || item.type !== 'equipment' || seen.has(target)) return;
+    seen.add(target);
+    out.push(Object.assign({ target, item }, extra));
+  };
+  for (const ci of TEAM) {
+    const c = CHARS[ci];
+    if (!c || !charOwned(c.id)) continue;
+    const eq = EQUIP[c.id];
+    if (!eq) continue;
+    for (const slot of Object.keys(eq)) {
+      const item = eq[slot];
+      if (item && item.type === 'equipment') add('eq:' + c.id + ':' + slot, item, { equipped: true, ci, char: c, slot });
+    }
+  }
+  BAG.forEach((slot, idx) => {
+    if (slot && slot.item && slot.item.type === 'equipment') {
+      if (!slot.item.uid) slot.item.uid = uidItem('item');
+      add('bag:' + slot.item.uid, slot.item, { equipped: false, bagIdx: idx, qty: slot.qty });
+    }
+  });
+  return out;
+}
+function marketUpgradeRow() {
+  const tr = window.tr || ((s) => s);
+  const escTr = (s) => esc(tr(s));
+  const lvTag = window.GAME_LANG === 'en' ? 'Lv' : 'Nv';
+  const targets = marketUpgradeTargets();
+  if (!targets.length) {
+    return `<div class="shop-upgrade"><div class="shop-upgrade-title">${escTr('REFORÇO DE EQUIPAMENTO')}</div><div class="shop-upgrade-empty">${escTr('Coloque um equipamento na bolsa ou na equipe ativa para reforçar.')}</div></div>`;
+  }
+  let current = targets.find((t) => t.target === MARKET.upgradeSel);
+  if (!current) current = targets[0];
+  MARKET.upgradeSel = current.target;
+  const item = current.item;
+  const cap = gearLevelCap(item);
+  const level = Math.max(1, Math.floor(Number(item.ilvl) || 1));
+  const atCap = level >= cap;
+  const core = makeMaterial('forge_core');
+  const star = makeMaterial('upgrade_star');
+  const coreHave = bagQtyOf(core.key);
+  const starHave = bagQtyOf(star.key);
+  const coreCost = gearUpgradeCoreCost(item);
+  const goldCost = gearUpgradeGoldCost(item);
+  const isWeapon = item.slot === 'weapon';
+  const coreOk = coreHave >= coreCost;
+  const goldOk = GOLD >= goldCost;
+  const canLevel = isWeapon && !atCap && coreOk && goldOk;
+  const canXp = !atCap && starHave > 0;
+  const need = gearXpNeed(level);
+  const xp = Math.max(0, Math.min(need, Math.floor(Number(item.xp) || 0)));
+  const xpPct = atCap ? 100 : Math.max(0, Math.min(100, Math.round((xp / need) * 100)));
+  const stats = Object.entries(item.stats || {})
+    .filter(([, value]) => value)
+    .map(([key, value]) => `<span>${esc(itemStatLabel(key, value))}</span>`)
+    .join('');
+  const where = current.equipped
+    ? `${tr('EQUIPADO')} · ${current.char.name} · ${slotLabel(current.slot)}`
+    : `${tr('BOLSA')}${current.qty > 1 ? ' x' + current.qty : ''}`;
+  const optionFor = (t) => {
+    const owner = t.equipped ? `${t.char.name} · ${slotLabel(t.slot)}` : `${tr('BOLSA')}${t.qty > 1 ? ' x' + t.qty : ''}`;
+    const xpTag = (t.item.xp || 0) > 0 ? ` · XP ${t.item.xp}/${gearXpNeed(t.item.ilvl || 1)}` : '';
+    const text = `${owner} — ${itemName(t.item)} · ${lvTag} ${t.item.ilvl || 1}/${gearLevelCap(t.item)}${xpTag}`;
+    return `<option value="${esc(t.target)}"${t.target === current.target ? ' selected' : ''}>${esc(text)}</option>`;
+  };
+  const eqTargets = targets.filter((t) => t.equipped);
+  const bagTargets = targets.filter((t) => !t.equipped);
+  const options = [
+    eqTargets.length ? `<optgroup label="${escTr('EQUIPADOS')}">${eqTargets.map(optionFor).join('')}</optgroup>` : '',
+    bagTargets.length ? `<optgroup label="${escTr('BOLSA')}">${bagTargets.map(optionFor).join('')}</optgroup>` : ''
+  ].join('');
+  const coreReq = `<span class="mat ${coreOk ? 'ok' : 'lack'}">${iconMarkup(core.icon)} ${escTr('NÚCLEO')} ${coreHave}/${coreCost}</span>`;
+  const goldReq = `<span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${goldCost}</span>`;
+  const starReq = `<span class="mat ${starHave > 0 ? 'ok' : 'lack'}">${iconMarkup(star.icon)} ${starHave}</span>`;
+  const weaponBtn = isWeapon
+    ? `<button class="btn small primary" data-market-action="upgrade-level" data-market-target="${esc(current.target)}" ${canLevel ? '' : 'disabled'}>${escTr('REFORÇAR +1')}</button>`
+    : `<span class="shop-upgrade-note">${escTr('REFORÇO DIRETO APENAS PARA ARMAS')}</span>`;
+  const capMsg = atCap
+    ? `<div class="shop-upgrade-cap">${escTr('NÍVEL MÁXIMO PARA ESTA RARIDADE')}</div>`
+    : `<div class="shop-upgrade-req">${isWeapon ? coreReq + goldReq : ''}<span class="shop-upgrade-sep">${escTr('ESTRELA')}:</span>${starReq}</div>`;
+  return `<div class="shop-upgrade">
+    <div class="shop-upgrade-head">
+      <span class="shop-item-icon">${iconMarkup(item.icon)}</span>
+      <div class="shop-item-info">
+        <div class="shop-upgrade-title">${escTr('REFORÇO DE EQUIPAMENTO')}</div>
+        <div class="shop-upgrade-where">${esc(where)}</div>
+      </div>
+    </div>
+    <label class="shop-upgrade-label" for="market-upgrade-select">${escTr('ESCOLHER ITEM')}</label>
+    <select class="shop-upgrade-select" id="market-upgrade-select">${options}</select>
+    <div class="shop-upgrade-card">
+      <div class="shop-upgrade-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}<span>${lvTag} ${level}/${cap}</span></div>
+      <div class="shop-upgrade-stats">${stats}</div>
+      <div class="shop-upgrade-xp"><span style="width:${xpPct}%"></span></div>
+      <div class="shop-upgrade-xp-text">${atCap ? escTr('NÍVEL MÁXIMO') : `${escTr('XP')} ${xp} / ${need}`}</div>
+    </div>
+    ${capMsg}
+    <div class="shop-upgrade-actions">
+      ${weaponBtn}
+      <button class="btn small" data-market-action="upgrade-xp" data-market-target="${esc(current.target)}" ${canXp ? '' : 'disabled'}>${escTr('USAR ESTRELA')}${starHave ? ` (${starHave})` : ''}</button>
+    </div>
+    <div class="shop-upgrade-hint">${escTr('O reforço direto é só para armas. A Estrela de Aprimoramento concede XP a qualquer equipamento.')}</div>
+  </div>`;
+}
+function marketUpgradeLevel(target) {
+  const found = resolveGearTarget(target);
+  if (!found) { marketSay('Este item não está mais disponível.'); return; }
+  const item = found.item;
+  if (item.slot !== 'weapon') { marketSay('O reforço direto é só para armas.'); return; }
+  if ((item.ilvl || 1) >= gearLevelCap(item)) { marketSay(marketReaction('cap', itemName(item))); return; }
+  const core = makeMaterial('forge_core');
+  const coreCost = gearUpgradeCoreCost(item);
+  const goldCost = gearUpgradeGoldCost(item);
+  const have = bagQtyOf(core.key);
+  if (have < coreCost) {
+    marketSay(marketReaction('missing', null, { n: coreCost - have, material: itemName(core) }));
+    return;
+  }
+  if (GOLD < goldCost) { marketSay(marketReaction('poor')); return; }
+  removeBagQty(core.key, coreCost);
+  GOLD -= goldCost;
+  const taken = takeGearForUpgrade(resolveGearTarget(target));
+  if (!taken) { marketSay('Este item não está mais disponível.'); return; }
+  upgradeGearLevel(taken.item, 1);
+  MARKET.upgradeSel = returnGearAfterUpgrade(taken);
+  markSave();
+  updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('upgrade', itemName(taken.item)));
+  if (typeof showToast === 'function') {
+    showToast('Arma reforçada', `${itemName(taken.item)} · Nível ${taken.item.ilvl}/${gearLevelCap(taken.item)}`, taken.item.icon, taken.item.rarity);
+  }
+}
+function marketUpgradeXp(target) {
+  const found = resolveGearTarget(target);
+  if (!found) { marketSay('Este item não está mais disponível.'); return; }
+  const item = found.item;
+  if ((item.ilvl || 1) >= gearLevelCap(item)) { marketSay(marketReaction('cap', itemName(item))); return; }
+  const star = makeMaterial('upgrade_star');
+  if (bagQtyOf(star.key) < 1) {
+    marketSay(marketReaction('missing', null, { n: 1, material: itemName(star) }));
+    return;
+  }
+  const gained = gearXpForStar(item);
+  removeBagQty(star.key, 1);
+  const taken = takeGearForUpgrade(resolveGearTarget(target));
+  if (!taken) { marketSay('Este item não está mais disponível.'); return; }
+  addGearXp(taken.item, gained);
+  MARKET.upgradeSel = returnGearAfterUpgrade(taken);
+  markSave();
+  updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('upgradeXp', itemName(taken.item)));
+  if (typeof showToast === 'function') {
+    showToast('Equipamento aprimorado', `${itemName(taken.item)} · Nível ${taken.item.ilvl}/${gearLevelCap(taken.item)}`, star.icon, star.rarity);
+  }
 }
 function marketShopRow(a) {
   if (a.act === 'character') return marketCharacterRow(a);
   if (a.act === 'craft') return marketCraftRow(a);
+  if (a.act === 'upgrade') return marketUpgradeRow(a);
+  const tr = window.tr || ((s) => s);
   const item = marketActionItem(a);
   const name = item ? itemName(item) : a.label;
   const effect = item ? itemEffectText(item) : '';
@@ -682,13 +864,13 @@ function marketShopRow(a) {
     <span class="shop-item-icon">${item ? iconMarkup(item.icon) : ''}</span>
     <div class="shop-item-info">
       <div class="shop-item-name rarity-${item ? (item.rarity || 'common') : 'common'}">${esc(name)}</div>
-      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">NA BOLSA: ${owned}</span>` : ''}</div>
+      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">${esc(tr('NA BOLSA'))}: ${owned}</span>` : ''}</div>
       ${effect ? `<div class="shop-item-effect">${esc(effect)}</div>` : ''}
       ${item && item.flavor ? `<div class="shop-item-flavor">${esc(itemFlavor(item))}</div>` : ''}
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
-      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">COMPRAR</button>
+      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">${esc(tr('COMPRAR'))}</button>
     </div>
   </div>`;
 }
@@ -702,7 +884,7 @@ function refreshMarketShop() {
 function openMarketShop(npc) {
   if (!npc) return;
   const actions = npc.actions || [];
-  // NPC sem loja (a Caravana não vende mais materiais) só mostra a fala.
+  // NPC sem loja só mostra a fala.
   if (!actions.length) {
     hideMarketShop();
     const line = marketPickLine(npc, 'lines', npc.line);
@@ -1298,12 +1480,26 @@ function itemEffectText(item) {
     const label = tr(fx.label || 'reforço temporário');
     return en ? `${label} · lasts 1 stage` : `${label} · dura 1 estágio`;
   }
+  if (item.type === 'material') {
+    if (item.key === 'mat_forge_core') {
+      return en ? 'Weapon reinforcement material. The caravan consumes cores and gold to raise a weapon level.' : 'Material de reforço de armas. A caravana consome núcleos e ouro para subir um nível da arma.';
+    }
+    if (item.key === 'mat_upgrade_star') {
+      return en ? 'Grants 25% of the XP needed for the next level of any weapon, armor or accessory.' : 'Concede 25% do XP necessário para o próximo nível de qualquer arma, armadura ou acessório.';
+    }
+  }
   return '';
 }
 function itemTooltipHtml(item) {
   const level = window.tr ? window.tr('Nível') : 'Nível';
+  const capLevel = item.type === 'equipment' ? gearLevelCap(item) : 0;
+  const levelText = item.type === 'equipment' ? ` · ${level} ${item.ilvl || 1} / ${capLevel}` : '';
+  const xp = item.type === 'equipment'
+    ? `<div class="tt-sub">${(item.ilvl || 1) >= capLevel ? (window.tr ? window.tr('NÍVEL MÁXIMO') : 'NÍVEL MÁXIMO') : `XP ${item.xp || 0} / ${gearXpNeed(item.ilvl || 1)}`}</div>`
+    : '';
   return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
-    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${level} ${item.ilvl || 1}</div>
+    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${levelText}</div>
+    ${xp}
     <div class="tt-rule"></div>
     <div class="tt-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="tt-effect">${esc(itemEffectText(item))}</div>` : ''}
@@ -1349,13 +1545,14 @@ function renderBagDetail() {
       <div class="detail-icon">${iconMarkup(item.icon)}</div>
       <div class="detail-head-text">
         <div class="detail-title rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
-        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</div>
+        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${item.type === 'equipment' ? ` · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1} / ${gearLevelCap(item)}` : ''}</div>
       </div>
     </div>
     <div class="detail-stats">${itemStatsRows(item)}</div>
+    ${item.type === 'equipment' ? `<div class="detail-sub">${(item.ilvl || 1) >= gearLevelCap(item) ? (window.tr ? window.tr('NÍVEL MÁXIMO') : 'NÍVEL MÁXIMO') : `XP ${item.xp || 0} / ${gearXpNeed(item.ilvl || 1)}`}</div>` : ''}
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
-    <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${window.tr ? window.tr('Consumível') : 'Consumível'}</span><b>—</b></div>`}</div>
+    <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${esc(slotLabel(item.type))}</span><b>—</b></div>`}</div>
     <div class="detail-flavor">${esc(itemFlavor(item))}</div>
     <div class="bag-actions">
       ${canEquip ? `<button class="btn small primary" data-bag-action="equip">${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
@@ -2086,7 +2283,7 @@ function lootChatDetailHtml(entry) {
       : `<div class="loot-chat-detail-status">${en ? 'Added to bag' : 'Adicionado à bolsa'}</div>`;
   return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup(item.icon)}</span>
-      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(itemName(item))}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</span></span>
+      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(itemName(item))}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${item.type === 'equipment' ? ` · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1} / ${gearLevelCap(item)}` : ''}</span></span>
       <button type="button" class="loot-chat-back" data-loot-back aria-label="${en ? 'Back' : 'Voltar'}">←</button>
     </div>
     <div class="loot-chat-detail-stats">${itemStatsRows(item)}</div>
@@ -2230,7 +2427,7 @@ function retryStage() {
 // O Âmbar da Segunda Chama volta no mesmo combate, com no máximo 30% da vida.
 function useReviveItem() {
   if (!P.dead && !TEAM_DOWN) {
-    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'icons/potion_elixir.png?v=2.55', 'mythic');
+    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'flame', 'mythic');
     return false;
   }
   const idx = BAG.findIndex((s) => s && s.item && s.item.type === 'potion' && s.item.potion === 'revive');
@@ -2250,7 +2447,7 @@ function useReviveItem() {
   for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
   if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
   markSave();
-  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'icons/potion_elixir.png?v=2.55', 'mythic');
+  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'flame', 'mythic');
   updateHUD(performance.now(), true);
   return true;
 }
@@ -2442,6 +2639,13 @@ function bindEvents() {
     if (act === 'craft') { marketCraft(btn.dataset.marketKey); return; }
     if (act === 'character') { marketBuyCharacter(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'upgrade-level') { marketUpgradeLevel(btn.dataset.marketTarget); return; }
+    if (act === 'upgrade-xp') { marketUpgradeXp(btn.dataset.marketTarget); return; }
+  });
+  els.marketShop.addEventListener('change', (e) => {
+    if (!e.target || e.target.id !== 'market-upgrade-select') return;
+    MARKET.upgradeSel = e.target.value;
+    refreshMarketShop();
   });
   const mcv = els.marketCanvas;
   const marketPoint = (e) => {

@@ -50,6 +50,21 @@ const RARITY_LABEL = { common: 'Comum', magic: 'Mágico', rare: 'Raro', legendar
 const RARITY_COLOR = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
 const RARITY_MULT = { common: 1, magic: 1.12, rare: 1.28, legendary: 1.5, mythic: 1.85 };
 const RARITY_AFFIXES = { common: 0, magic: [1, 2], rare: [2, 3], legendary: [3, 4], mythic: [4, 5] };
+// Teto de nível por raridade. Armas comuns param no 5; só uma relíquia mítica
+// chega ao 50. O mesmo teto vale para armaduras e acessórios.
+const GEAR_LEVEL_CAP = { common: 5, magic: 10, rare: 20, legendary: 35, mythic: 50 };
+const GEAR_XP_FRAC = 0.25;   // cada Estrela de Aprimoramento concede 25% do XP do nível
+function gearLevelCap(item) {
+  const base = GEAR_LEVEL_CAP[item && item.rarity] || GEAR_LEVEL_CAP.common;
+  // Itens de saves antigos podem ter nível acima do novo teto. Eles continuam
+  // válidos, mas já contam como máximo e não sobem mais.
+  const atual = Math.max(0, Math.floor(Number(item && item.ilvl) || 0));
+  return Math.max(base, atual);
+}
+function gearXpNeed(level) { return 100 + Math.max(0, Math.floor(Number(level) || 1)) * 50; }
+function gearXpForStar(item) { return Math.max(10, Math.ceil(gearXpNeed(item && item.ilvl) * GEAR_XP_FRAC)); }
+function gearUpgradeCoreCost(item) { return 1 + Math.floor((Math.max(1, Number(item && item.ilvl) || 1) - 1) / 10); }
+function gearUpgradeGoldCost(item) { return 100 + Math.max(1, Number(item && item.ilvl) || 1) * 40; }
 
 /* ---------- ícones (SVG original, estilo pixel/gravura) ---------- */
 const ICONS = {
@@ -112,7 +127,7 @@ function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe
 function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
   if (isImageIcon(src)) return `<img class="icon-img ${cls}" src="${src}" alt="" draggable="false">`;
-  return iconSvg(name);
+  return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
 }
 function iconImage(name) {
   const src = normalizeIconUrl(name);
@@ -223,7 +238,7 @@ const CRAFT_RECIPES = [
 function craftWeaponLevel() {
   const ativo = typeof RUN_ACTIVE !== 'undefined' && RUN_ACTIVE;
   const wave = typeof WAVE === 'number' ? WAVE : 1;
-  return Math.max(15, Math.round((ativo ? Math.max(1, wave) : 1) + 5));
+  return Math.min(GEAR_LEVEL_CAP.mythic, Math.max(15, Math.round((ativo ? Math.max(1, wave) : 1) + 5)));
 }
 function craftWeaponStats(recipe, level = craftWeaponLevel()) {
   const flat = 1 + Math.max(0, level - 15) * 0.05;
@@ -250,6 +265,8 @@ function makeCraftedWeapon(recipe) {
     rarity: 'mythic',
     ilvl: level,
     stats: craftWeaponStats(recipe, level),
+    xp: 0,
+    upgraded: false,
     flavor: recipe.flavor,
     value: Math.round(recipe.gold * 0.6),
     crafted: true,
@@ -341,7 +358,7 @@ const makePotion = (kind = 'health') => {
     health: { name: 'Poção de Vida', icon: 'icons/potion_health.png?v=2.55', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
     essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png?v=2.55', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
     elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png?v=2.55', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
-    revive: { name: 'Âmbar da Segunda Chama', icon: 'icons/potion_elixir.png?v=2.55', value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
+    revive: { name: 'Âmbar da Segunda Chama', icon: 'flame', value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
   };
   const d = defs[kind] || defs.health;
   const rarity = kind === 'revive' ? 'mythic' : kind === 'elixir' ? 'rare' : 'common';
@@ -357,14 +374,23 @@ const makeMaterial = (kind = 'bone') => {
     gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
     ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png?v=2.55', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
     herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png?v=2.55', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
-    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' }
+    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' },
+    // Itens especiais da Caravana para reforçar equipamento.
+    forge_core: { name: 'Núcleo de Forja', icon: 'icons/material_gem_blue.png?v=2.55', rarity: 'rare', value: 900, flavor: 'Um núcleo azul que guarda o calor da bigorna. Usado para reforçar armas.' },
+    upgrade_star: { name: 'Estrela de Aprimoramento', icon: 'star', rarity: 'magic', value: 1000, flavor: 'Uma estrela lapidada pela caravana. Concede XP a qualquer arma, armadura ou acessório.' }
   };
   const d = defs[kind] || defs.bone;
-  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
+  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
 };
 function foodDefinition(item) {
   if (!item) return null;
   return FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) || null;
+}
+function normalizePotionItems() {
+  for (const slot of BAG) {
+    const item = slot && slot.item;
+    if (item && ((item.type === 'potion' && item.potion === 'revive') || item.key === 'potion_revive')) item.icon = 'flame';
+  }
 }
 function normalizeFoodItems() {
   for (const slot of BAG) {
@@ -473,6 +499,8 @@ function rollCardItemRarity(wave = 1) {
 }
 
 function makeItem(base, rarity, level = 1, opts = {}) {
+  const cap = gearLevelCap({ rarity });
+  const ilvl = Math.min(cap, Math.max(1, Math.round(level)));
   const item = {
     uid: uidItem('item'),
     key: base.key,
@@ -484,12 +512,14 @@ function makeItem(base, rarity, level = 1, opts = {}) {
     type: 'equipment',
     icon: base.icon,
     rarity,
-    ilvl: Math.max(1, Math.round(level)),
+    ilvl,
     stats: {},
+    xp: 0,
+    upgraded: false,
     flavor: base.flavor || '',
-    value: 8 + level * 3 + RARITY_ORDER[rarity] * 25
+    value: 8 + ilvl * 3 + RARITY_ORDER[rarity] * 25
   };
-  const mult = (RARITY_MULT[rarity] || 1) * (1 + (level - 1) * 0.12);
+  const mult = (RARITY_MULT[rarity] || 1) * (1 + (ilvl - 1) * 0.12);
   for (const [k, v] of Object.entries(base.stats || {})) item.stats[k] = Math.max(1, Math.round(v * mult));
   const affixRange = RARITY_AFFIXES[rarity] || [0, 0];
   const affixCount = Array.isArray(affixRange) ? randomInt(affixRange[0], affixRange[1]) : 0;
@@ -499,7 +529,7 @@ function makeItem(base, rarity, level = 1, opts = {}) {
     if (!pool.length) break;
     const a = pick(pool);
     used.add(a.key);
-    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (level - 1) * 0.1)));
+    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (ilvl - 1) * 0.1)));
   }
   if (rarity === 'common') item.name = base.name;
   else if (rarity === 'magic') item.name = base.name + ' ' + pick(AFFIXES).suffix;
@@ -524,9 +554,111 @@ function bagStackKey(item) {
   if (!item) return '';
   if (item.type !== 'equipment') return 'item:' + item.key;
   // Relíquias forjadas em níveis diferentes não podem virar a mesma pilha:
-  // a versão mais forte seria perdida ao equipar.
+  // a versão mais forte seria perdida ao equipar. O mesmo vale para itens
+  // reforçados: nível e XP fazem parte da identidade da pilha.
   const forja = item.crafted ? ':forja:' + (item.ilvl || 1) : '';
-  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '') + forja;
+  const up = item.upgraded ? ':up:' + (item.ilvl || 1) + ':' + (item.xp || 0) : '';
+  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '') + forja + up;
+}
+function cloneGearItem(item) {
+  return Object.assign({}, item, { uid: uidItem('item'), stats: Object.assign({}, item.stats || {}) });
+}
+// Recalcula os atributos para o novo nível. Itens normais crescem pela mesma
+// curva usada na criação (12% por nível); relíquias forjadas usam a receita.
+function scaleGearStats(item, fromLevel, toLevel) {
+  if (!item || !item.stats) return;
+  if (item.crafted) {
+    const recipe = CRAFT_RECIPES.find((r) => r.key === item.recipeKey);
+    if (recipe) { item.stats = craftWeaponStats(recipe, toLevel); return; }
+  }
+  const fromF = 1 + Math.max(0, fromLevel - 1) * 0.12;
+  const toF = 1 + Math.max(0, toLevel - 1) * 0.12;
+  const mult = toF / fromF;
+  const subindo = toLevel > fromLevel;
+  for (const key of Object.keys(item.stats)) {
+    const raw = (Number(item.stats[key]) || 0) * mult;
+    item.stats[key] = Math.max(1, subindo ? Math.ceil(raw) : Math.round(raw));
+  }
+}
+function upgradeGearLevel(item, levels = 1) {
+  if (!item || item.type !== 'equipment') return 0;
+  const cap = gearLevelCap(item);
+  const from = Math.max(1, Math.floor(Number(item.ilvl) || 1));
+  const to = Math.min(cap, from + Math.max(0, Math.floor(Number(levels) || 0)));
+  if (to <= from) return 0;
+  scaleGearStats(item, from, to);
+  item.ilvl = to;
+  item.upgraded = true;
+  const xp = Math.max(0, Math.floor(Number(item.xp) || 0));
+  item.xp = to >= cap ? 0 : Math.min(xp, Math.max(0, gearXpNeed(to) - 1));
+  item.value = Math.round((Number(item.value) || 0) * (1 + (to - from) * 0.12));
+  return to - from;
+}
+// XP de equipamento: sobe de nível enquanto houver XP suficiente, respeitando
+// o teto da raridade. Retorna quantos níveis ganhou.
+function addGearXp(item, amount) {
+  if (!item || item.type !== 'equipment') return 0;
+  const cap = gearLevelCap(item);
+  item.xp = Math.max(0, Math.floor(Number(item.xp) || 0)) + Math.max(0, Math.floor(Number(amount) || 0));
+  let gained = 0;
+  while (Math.max(1, Math.floor(Number(item.ilvl) || 1)) < cap) {
+    const need = gearXpNeed(item.ilvl || 1);
+    if (item.xp < need) break;
+    item.xp -= need;
+    const up = upgradeGearLevel(item, 1);
+    if (!up) break;
+    gained += up;
+  }
+  if (Math.max(1, Math.floor(Number(item.ilvl) || 1)) >= cap) item.xp = 0;
+  item.upgraded = true;
+  return gained;
+}
+// Alvos do serviço de reforço: equipamento da equipe ativa + equipamento na bolsa.
+function resolveGearTarget(target) {
+  if (typeof target !== 'string') return null;
+  if (target.startsWith('eq:')) {
+    const rest = target.slice(3);
+    const sep = rest.indexOf(':');
+    if (sep < 0) return null;
+    const charId = rest.slice(0, sep);
+    const slot = rest.slice(sep + 1);
+    const item = EQUIP[charId] && EQUIP[charId][slot];
+    if (!item || item.type !== 'equipment') return null;
+    return { item, charId, slot, ci: CHARS.findIndex((c) => c.id === charId), equipped: true };
+  }
+  if (target.startsWith('bag:')) {
+    const uid = target.slice(4);
+    const bagIdx = BAG.findIndex((s) => s && s.item && s.item.uid === uid && s.item.type === 'equipment');
+    if (bagIdx < 0) return null;
+    return { item: BAG[bagIdx].item, bagIdx, equipped: false };
+  }
+  return null;
+}
+// Tira uma unidade da bolsa para reforçar. Pilhas com mais de uma unidade são
+// clonadas para que o reforço não altere as outras cópias.
+function takeGearForUpgrade(found) {
+  if (!found) return null;
+  if (found.equipped) return found;
+  const slot = BAG[found.bagIdx];
+  if (!slot || !slot.item) return null;
+  let item = slot.item;
+  const qty = Math.max(1, Math.floor(Number(slot.qty) || 1));
+  if (qty > 1) {
+    slot.qty = qty - 1;
+    item = cloneGearItem(item);
+  } else {
+    BAG[found.bagIdx] = null;
+  }
+  return Object.assign({}, found, { item, equipped: false });
+}
+function returnGearAfterUpgrade(found) {
+  if (!found) return null;
+  if (found.equipped) {
+    if (found.ci >= 0) refreshStats(found.ci);
+    return 'eq:' + found.charId + ':' + found.slot;
+  }
+  const placed = addToBag(found.item, 1);
+  return 'bag:' + ((placed && placed.uid) || found.item.uid);
 }
 function pickBaseForBias(bias) {
   const list = Array.isArray(bias) && bias.length ? bias : null;
@@ -656,6 +788,7 @@ function loadSave() {
     GOLD = Number(data.gold) || 0;
     BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
     compactBag();
+    normalizePotionItems();
     normalizeFoodItems();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
     const CHAR_ALIASES = { assassino: 'crimson', espadachim: 'orc' };
@@ -803,6 +936,7 @@ function initItems() {
     WAVE = 1; WAVE_MAX = 1; waveTimeLeft = 0; waveFailed = false;
     GOLD = 75;
     BAG = defaultBag();
+    normalizePotionItems();
     normalizeFoodItems();
     EQUIP = defaultEquip();
     LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
@@ -832,12 +966,12 @@ function addToBag(item, qty = 1) {
     if (bagStackKey(slot.item) === key) {
       slot.qty = Math.max(1, Math.floor(Number(slot.qty) || 1)) + amount;
       markSave();
-      return true;
+      return slot.item;
     }
   }
   BAG.push({ item, qty: amount });
   markSave();
-  return true;
+  return item;
 }
 // Consolida pilhas antigas do save sem perder quantidades e sem limite de espaço.
 function compactBag() {

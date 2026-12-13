@@ -731,6 +731,32 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .shop-craft-req .ok { color: #8fb98a; }
 .shop-craft-req .lack { color: #d98282; }
 .shop-craft-req .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a6, #c9a35c 45%, #6d4b1e 75%); border: 1px solid #e7c47e; box-shadow: 0 0 5px rgba(255, 180, 80, .3); }
+.shop-upgrade { display: flex; flex-direction: column; gap: 8px; padding: 10px 11px; border: 1px solid #5b3f2a; background: linear-gradient(180deg, rgba(42, 28, 18, .75), rgba(14, 11, 14, .7)); }
+.shop-upgrade-head { display: flex; align-items: center; gap: 10px; }
+.shop-upgrade-title { font: 700 14px/1.1 var(--font-title); letter-spacing: .1em; color: var(--gold-2); text-shadow: 0 1px 2px #000; }
+.shop-upgrade-where { margin-top: 3px; font: 9px/1.2 var(--font-title); letter-spacing: .1em; text-transform: uppercase; color: #a4937d; }
+.shop-upgrade-label { font: 700 9px/1.2 var(--font-title); letter-spacing: .12em; color: #b7a184; text-transform: uppercase; }
+.shop-upgrade-select { width: 100%; padding: 7px 8px; border: 1px solid #4a3326; background: #0d090d; color: #e6d3ab; font: 12px/1.25 var(--font-body); }
+.shop-upgrade-select:focus { outline: none; border-color: #9a6a3e; }
+.shop-upgrade-card { padding: 8px 9px; border: 1px solid rgba(201, 163, 92, .18); background: rgba(0, 0, 0, .25); }
+.shop-upgrade-name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; font: 700 14px/1.2 var(--font-title); color: #e6d3ab; }
+.shop-upgrade-name span { flex: none; font: 700 10px/1.2 var(--font-title); letter-spacing: .06em; color: #cdb58a; }
+.shop-upgrade-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; font: 11.5px/1.3 var(--font-body); color: var(--gold-2); }
+.shop-upgrade-xp { height: 7px; margin-top: 7px; border: 1px solid #3e2d24; background: #090609; overflow: hidden; }
+.shop-upgrade-xp span { display: block; height: 100%; background: linear-gradient(90deg, #8a5a28, #e2b45a); box-shadow: 0 0 7px rgba(226, 180, 90, .35); }
+.shop-upgrade-xp-text { margin-top: 3px; font: 9px/1.2 var(--font-title); letter-spacing: .08em; color: #a4937d; text-transform: uppercase; }
+.shop-upgrade-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-upgrade-req { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 11px/1.2 var(--font-title); letter-spacing: .03em; color: #a4937d; }
+.shop-upgrade-req .mat { display: inline-flex; align-items: center; gap: 4px; }
+.shop-upgrade-req .icon-img { width: 15px; height: 15px; object-fit: contain; }
+.shop-upgrade-req .ok { color: #8fb98a; }
+.shop-upgrade-req .lack { color: #d98282; }
+.shop-upgrade-req .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a6, #c9a35c 45%, #6d4b1e 75%); border: 1px solid #e7c47e; }
+.shop-upgrade-sep { color: #cdb58a; }
+.shop-upgrade-cap { padding: 6px 8px; border-left: 2px solid rgba(209, 140, 255, .6); font: 700 10px/1.25 var(--font-title); letter-spacing: .08em; color: #d9a7ff; background: rgba(60, 32, 68, .35); }
+.shop-upgrade-note { font: 9px/1.2 var(--font-title); letter-spacing: .07em; color: #8a7a64; }
+.shop-upgrade-hint { font: 10px/1.3 var(--font-body); color: #8f7e68; font-style: italic; }
+.shop-upgrade-empty { padding: 8px 2px; font: 12px/1.35 var(--font-body); color: #a4937d; }
 .market-shop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 .market-shop-hint { font: 9px/1.3 var(--font-title); letter-spacing: .08em; text-transform: uppercase; color: #8a7a64; }
 @media (max-width: 760px) {
@@ -754,6 +780,13 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
   .shop-craft-stats { font-size: 11px; }
   .shop-craft-req { gap: 4px 10px; font-size: 9.5px; }
   .shop-craft-req .icon-img { width: 12px; height: 12px; }
+  .shop-upgrade { gap: 6px; padding: 8px; }
+  .shop-upgrade-title { font-size: 12px; }
+  .shop-upgrade-select { font-size: 11px; padding: 6px; }
+  .shop-upgrade-name { font-size: 13px; }
+  .shop-upgrade-stats { font-size: 10.5px; }
+  .shop-upgrade-req { gap: 4px 10px; font-size: 9.5px; }
+  .shop-upgrade-hint { font-size: 9.5px; }
   .market-hint { display: none; }
 }
 
