@@ -984,9 +984,8 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .bag-detail .detail-stats { display: flex; flex-direction: column; gap: 4px; }
 .bag-detail .detail-flavor { font-size: 14px; font-style: italic; color: var(--bone-dim); border-top: 1px solid rgba(214, 173, 102, .14); padding-top: 8px; }
 .bag-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.bag-footer { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 58px 9px 66px; border-top: 1px solid rgba(214, 173, 102, .16); background: rgba(13, 10, 13, .45); }
+.bag-footer { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 9px 58px 9px 66px; border-top: 1px solid rgba(214, 173, 102, .16); background: rgba(13, 10, 13, .45); }
 .bag-scroll-hint { display: none; }
-.shop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .item-stat-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--bone-dim); }
 .item-stat-line b { color: var(--bone); font-family: var(--font-title); font-size: 12px; }
 .item-stat-line .pos { color: var(--green); }

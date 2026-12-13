@@ -69,7 +69,7 @@ const els = {
   charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
   bagBody: $('.bag-body'), bagScrollHint: $('#bag-scroll-hint'),
-  bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'), bagDestroy: $('#bag-destroy'), buyHealth: $('#buy-health'), buyEssence: $('#buy-essence'),
+  bagFilters: $('#bag-filters'), bagSort: $('#bag-sort'),
   bossPicker: $('#boss-picker'), bossClear: $('#boss-clear'),
   skillPoints: $('#skill-points'), skillRoster: $('#skill-roster'), skillTree: $('#skill-tree'), skillDetail: $('#skill-detail'),
   optionsList: $('#options-list'), tooltip: $('#tooltip'), toasts: $('#toasts'), btnOpenBag: $('#btn-open-bag')
@@ -1620,7 +1620,6 @@ function renderBagDetail() {
   if (BAG_SELECTED < 0 || !BAG[BAG_SELECTED]) {
     els.bagDetail.className = 'bag-detail empty';
     els.bagDetail.textContent = 'Selecione um item para ver os detalhes.';
-    els.bagDestroy.disabled = true;
     return;
   }
   const item = BAG[BAG_SELECTED].item;
@@ -1648,7 +1647,6 @@ function renderBagDetail() {
       ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
       <button class="btn small ghost" data-bag-action="destroy">DESCARTAR</button>
     </div>`;
-  els.bagDestroy.disabled = false;
 }
 function renderBag() {
   // A grade é recriada; sem esconder o tooltip ele pode ficar apontando para
@@ -1727,16 +1725,6 @@ function sortBag() {
   markSave();
   renderBag();
 }
-function buyPotion(kind, cost) {
-  if (GOLD < cost) { showToast('Ouro insuficiente', 'Derrote monstros para juntar mais.', 'coin'); return; }
-  if (!addToBag(makePotion(kind), 1)) { showToast('Bolsa cheia', 'Libere um espaço primeiro.', 'bag'); return; }
-  GOLD -= cost;
-  markSave();
-  renderBag();
-  updateHUD(performance.now(), true);
-  showToast('Compra concluída', makePotion(kind).name + ' adicionada à bolsa', makePotion(kind).icon, 'magic');
-}
-
 /* ---------- habilidades ---------- */
 const SKILL_MAX_RANK = 10;
 // Custo do próximo rank: 1, 2, 4, 8... 512.
@@ -3220,15 +3208,6 @@ function bindEvents() {
     if (!BAG[BAG_SELECTED]) BAG_SELECTED = -1;
     renderBag(); updateHUD(performance.now(), true);
   });
-  els.bagDestroy.addEventListener('click', () => {
-    if (BAG_SELECTED < 0 || !BAG[BAG_SELECTED]) return;
-    if (!confirm('Descartar este item? Ele será perdido para sempre.')) return;
-    removeFromBag(BAG_SELECTED, 1);
-    if (!BAG[BAG_SELECTED]) BAG_SELECTED = -1;
-    renderBag(); updateHUD(performance.now(), true);
-  });
-  els.buyHealth.addEventListener('click', () => buyPotion('health', 40));
-  els.buyEssence.addEventListener('click', () => buyPotion('essence', 60));
 
   els.partyList.addEventListener('click', (e) => {
     const card = e.target.closest('[data-party-slot]');
