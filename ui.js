@@ -2530,14 +2530,20 @@ function setWidth(el, pct) {
   const v = pct + '%';
   if (el.style.width !== v) el.style.width = v;
 }
+// O líquido dos globos sobe e desce de baixo para cima: o controle é a altura.
+function setHeight(el, pct) {
+  if (!el) return;
+  const v = pct + '%';
+  if (el.style.height !== v) el.style.height = v;
+}
 function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
   if (!force && now - lastHudAt < 90) return;
   lastHudAt = now;
   const hpP = TEAM_HP_MAX > 0 ? Math.max(0, Math.min(100, TEAM_HP / TEAM_HP_MAX * 100)) : 0;
   const esP = TEAM_ESS_MAX > 0 ? Math.max(0, Math.min(100, TEAM_ESS / TEAM_ESS_MAX * 100)) : 0;
-  setWidth(els.lifeLiquid, hpP);
-  setWidth(els.essenceLiquid, esP);
+  setHeight(els.lifeLiquid, hpP);
+  setHeight(els.essenceLiquid, esP);
   setText(els.lifeText, `${Math.ceil(TEAM_HP)} / ${TEAM_HP_MAX}`);
   setText(els.essenceText, `${Math.floor(TEAM_ESS)} / ${TEAM_ESS_MAX}`);
   const L = LEVELS[P.ci] || { lvl: 0, xp: 0 };
