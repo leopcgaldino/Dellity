@@ -1,7 +1,7 @@
 /* Service worker do Castelo Sombrio.
    Só é registrado em HTTPS fora de localhost, para não atrapalhar o desenvolvimento.
    Ao mudar versões de CSS/JS no index.html, atualize CACHE e CORE. */
-const CACHE = 'dellity-shell-v3.86';
+const CACHE = 'dellity-shell-v3.87';
 const CORE = [
   './',
   './index.html',
@@ -19,8 +19,8 @@ const CORE = [
   './cards.js?v=21',
   './skills.js?v=6',
   './sfx.js?v=4',
-  './i18n.js?v=44',
-  './ui.js?v=3.54',
+  './i18n.js?v=45',
+  './ui.js?v=3.55',
   './auth.js?v=5',
   './firebase-config.js?v=1',
   './ui-logo.png',

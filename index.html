@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.73 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.74 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2300,6 +2300,7 @@ function gainEssence(n) {
 function teamDown() {
   if (TEAM_DOWN) return;
   TEAM_DOWN = true;
+  clearManualAbilityBuffer();
   P.dead = true; P.deathT = 0; P.vx = 0; P.vy = 0;
   P.atk.t = 0; P.act.t = 0; P.hitT = 0; P.roll.t = 0;
   for (const f of TEAM_AI) { f.atk.t = 0; f.ab = null; f.walking = false; }
@@ -5185,6 +5186,7 @@ function resetMatch() {
 function startStage(wave, opts = {}) {
   const n = Math.max(1, Math.round(Number(wave) || 1));
   WAVE = n;
+  clearManualAbilityBuffer();
   if (typeof resetSkills === 'function') resetSkills();
   if (WAVE_MAX < n) WAVE_MAX = n;
   waveSpawned = 0; waveKilled = 0; waveWait = 0; waveEnding = false; waveFailed = false;
@@ -5552,19 +5554,51 @@ function assignTeamTargets() {
   return map;
 }
 
-// Piloto automático: anda até o monstro mais perto, usa habilidades e ataca com o combo Z
+// Piloto automático: anda até o monstro mais perto, usa habilidades e ataca com o combo Z.
+// Habilidades pedidas pelo jogador têm prioridade e ficam até 2 s na fila
+// enquanto o personagem termina a ação automática atual.
 let autoT = 0;
+let MANUAL_ABILITY_BUFFER = null;
+const MANUAL_ABILITY_BUFFER_TICKS = 120;
+function clearManualAbilityBuffer() { MANUAL_ABILITY_BUFFER = null; }
 function autoPilot(e) {
   if (!FIGHT || P.dead) return e;
   keys.ArrowLeft = false; keys.ArrowRight = false; keys.ArrowUp = false; keys.x = false;
+  const lista = abilityList();
+  // Consome as teclas/cliques manuais desta janela. O automático não pode
+  // escolher outra habilidade por cima quando o jogador pediu uma.
+  const manuais = lista.filter((ab) => e[ab.key]);
+  for (const ab of lista) e[ab.key] = false;
+  let manual = null;
+  for (const ab of manuais) {
+    if (!CUR.tags[ab.tag] || P.cool[ab.tag] > 0) continue;
+    if (TEAM_ESS < abilityCost(ab)) {
+      if (typeof essenceWarn === 'function') essenceWarn();
+      continue;
+    }
+    manual = ab;
+    break;
+  }
+  if (manual) MANUAL_ABILITY_BUFFER = { key: manual.key, tag: manual.tag, t: MANUAL_ABILITY_BUFFER_TICKS };
+  const podeAgir = P.act.t <= 0 && P.atk.t <= 0 && P.roll.t <= 0 && P.sheatheT <= 0 && P.hitT <= 0;
+  let buffered = null;
+  if (MANUAL_ABILITY_BUFFER) {
+    MANUAL_ABILITY_BUFFER.t--;
+    const ab = lista.find((a) => a.tag === MANUAL_ABILITY_BUFFER.tag && a.key === MANUAL_ABILITY_BUFFER.key);
+    if (!ab || !CUR.tags[ab.tag] || P.cool[ab.tag] > 0 || TEAM_ESS < abilityCost(ab) || MANUAL_ABILITY_BUFFER.t <= 0) {
+      MANUAL_ABILITY_BUFFER = null;
+    } else {
+      buffered = ab;
+    }
+  }
   const escolhido = TARGETS.get('P');
   const alvo = escolhido && !escolhido.dead ? escolhido : MONSTERS.find((m) => !m.dead);
+  if (buffered && podeAgir) e[buffered.key] = true;
   if (!alvo || P.hitT > 0) return e;
   const dist = alvo.x - P.x;
   const lado = dist > 0 ? 'ArrowRight' : 'ArrowLeft';
-  // Habilidades sozinhas: cura/apoio quando vale a pena, dano quando o alvo está no alcance
-  const lista = abilityList();
-  if (lista.length && P.act.t <= 0 && P.atk.t <= 0 && P.roll.t <= 0) {
+  // Habilidades automáticas: cura/apoio quando vale a pena, dano quando o alvo está no alcance.
+  if (!buffered && podeAgir && lista.length) {
     const ab = pickAbility(lista, P.cool, teamHpFrac(), Math.abs(dist), P);
     if (ab && CUR.tags[ab.tag] && TEAM_ESS >= abilityCost(ab)) e[ab.key] = true;
   }
@@ -5575,8 +5609,12 @@ function autoPilot(e) {
   } else {
     // Vira de frente sem andar: segurar a seta aqui empurrava o corpo para dentro do monstro.
     P.facing = Math.sign(dist) || P.facing;
-    autoT++;
-    if (autoT % 28 === 0) e.z = true;   // golpes em sequência, até 3 no combo
+    // Com uma habilidade manual na fila, o automático não inicia outro golpe
+    // básico: isso faria o ataque passar na frente da habilidade no mesmo frame.
+    if (!buffered) {
+      autoT++;
+      if (autoT % 28 === 0) e.z = true;   // golpes em sequência, até 3 no combo
+    }
   }
   return e;
 }
@@ -5601,6 +5639,7 @@ function updateLock() {
 function toggleFight() {
   FIGHT = !FIGHT;
   autoT = 0;
+  clearManualAbilityBuffer();
   if (!FIGHT) releaseAll();   // personagem controlado volta ao controle manual
 }
 
@@ -5945,6 +5984,7 @@ function switchTo(slot) {
   if (slot === PLAYER_SLOT) return;
   const idx = TEAM_AI.findIndex((f) => f.slot === slot);
   if (idx < 0) return;
+  clearManualAbilityBuffer();
   const novo = TEAM_AI.splice(idx, 1)[0];
   const antigo = makeFighter(TEAM[PLAYER_SLOT], P.x, PLAYER_SLOT);
   antigo.facing = P.facing; antigo.cd = 30; antigo.maxHp = P.maxHp;
@@ -7999,8 +8039,8 @@ function warmGameImages() {
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=6"></script>
 <script src="sfx.js?v=4"></script>
-<script src="i18n.js?v=44"></script>
-<script src="ui.js?v=3.54"></script>
+<script src="i18n.js?v=45"></script>
+<script src="ui.js?v=3.55"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>

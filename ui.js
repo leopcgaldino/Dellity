@@ -459,6 +459,7 @@ function renderMenu() {
 }
 function openMenu() {
   clearPressed();
+  if (typeof clearManualAbilityBuffer === 'function') clearManualAbilityBuffer();
   UI_PANEL = null;
   hidePanels();
   setScreen('menu');
@@ -1891,7 +1892,9 @@ function toggleSpeed() {
   showToast('Velocidade da batalha', OPTIONS.speed === 2 ? 'Agora em 2x' : 'De volta a 1x', 'hourglass');
 }
 function applyOptions() {
-  FIGHT = !!OPTIONS.auto;
+  const nextFight = !!OPTIONS.auto;
+  if (FIGHT !== nextFight && typeof clearManualAbilityBuffer === 'function') clearManualAbilityBuffer();
+  FIGHT = nextFight;
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
   SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'eyes';
   ANTI_LOCK = true;
@@ -2141,6 +2144,7 @@ els.eventTestList.addEventListener('click', (e) => {
 });
 function openPanel(name) {
   if (UI_PANEL === name) { closePanel(); return; }
+  if (typeof clearManualAbilityBuffer === 'function') clearManualAbilityBuffer();
   const returnTo = UI_PANEL ? PAUSE_RETURN : UI_SCREEN;
   if (!UI_PANEL && RUN_ACTIVE) { mode = 'menu'; clearPressed(); }
   PAUSE_RETURN = returnTo;
