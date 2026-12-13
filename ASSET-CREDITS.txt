@@ -375,3 +375,12 @@ braçadeiras, anéis, amuletos, berloques, brincos e uma tornozeleira.
 Uso comercial e não comercial em jogos permitido. Proibido revender ou
 redistribuir os arquivos brutos como pack de assets standalone.
 Textos completos em licenses/accessories-vol33.txt e licenses/accessories-vol34.txt.
+
+Vol17 Holy Relics & Divine Prayers
+------------------------------------
+20 relíquias sagradas de fantasia por M-Xing Studio: incenso, cruz, cálice,
+reliquário, halo, crucifixo, água benta, evangelho, selo, pergaminho, sudário,
+sino, medalhão, óleo, contas, pluma, ostensório, martelo, açoite e sigilo.
+Uso comercial e não comercial em jogos permitido. Proibido revender ou
+redistribuir os arquivos brutos como pack de assets standalone.
+Texto completo em licenses/relics-vol17.txt.

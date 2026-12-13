@@ -125,6 +125,13 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - Auto-equipar, comparação de atributos, filtros da bolsa e o sistema de reforço da Caravana reconhecem os novos slots.
 - Créditos e licenças em `licenses/accessories-vol33.txt`, `licenses/accessories-vol34.txt` e `ASSET-CREDITS.txt`.
 
+## Relíquias sagradas
+- O pacote **Vol17 Holy Relics & Divine Prayers** (M-Xing Studio) adiciona 20 relíquias sagradas como acessórios.
+- Foi criado o slot **Relíquia** na faixa de acessórios da ficha, ao lado de Capa, Ombreira, Cinto e Adorno.
+- São itens diferentes das **armas forjadas pelo Serafim**: aqui são incenso, cruz, cálice, reliquário, halo, crucifixo, água benta, evangelho, selo, pergaminho, sudário, sino, medalhão, óleo, contas, pluma, ostensório, martelo, açoite e sigilo.
+- As relíquias são livres para todas as classes, entram nos drops, no auto-equipar, na comparação de atributos, na bolsa e no sistema de reforço da Caravana.
+- Créditos e licença em `licenses/relics-vol17.txt` e `ASSET-CREDITS.txt`.
+
 ## Estágios e farm
 - Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.
 - Concluir a meta dentro do tempo avança para o próximo estágio. O tempo esgotado não concede recompensa e deixa uma janela aberta até o jogador escolher **tentar novamente do zero** ou **selecionar outro andar**.

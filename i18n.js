@@ -83,7 +83,7 @@
     'Progresso salvo apenas neste dispositivo.': 'Progress saved only on this device.',
     'Entre com Google para salvar a jornada na nuvem e continuar em outro aparelho.': 'Sign in with Google to save your journey to the cloud and continue on another device.',
     'Login Google ainda não configurado. Preencha firebase-config.js para ativar.': 'Google login is not configured. Fill in firebase-config.js to enable it.',
-    'v3.59 · arte original · inspire-se na escuridão': 'v3.59 · original art · embrace the darkness',
+    'v3.60 · arte original · inspire-se na escuridão': 'v3.60 · original art · embrace the darkness',
     'Sua jornada': 'Your journey',
     'Fechar conta': 'Close account',
     'O login é opcional. Jogar como convidado mantém o progresso neste dispositivo.': 'Login is optional. Playing as a guest keeps progress on this device.',
@@ -1231,6 +1231,29 @@
     'Peso e proteção no mesmo ombro.': 'Weight and protection on the same shoulder.',
     'Tudo o que você precisa, ao alcance da mão.': 'Everything you need, within reach.',
     'Uma pequena relíquia que muda a sorte.': 'A small relic that changes luck.'
+
+    'Incenso Sagrado': 'Sacred Incense',
+    'Lasca da Vera Cruz': 'Splinter of the True Cross',
+    'Cálice Dourado': 'Golden Chalice',
+    'Relicário de Ossos de Santo': 'Saint\',
+    'Diadema de Halo': 'Halo Diadem',
+    'Crucifixo de Prata': 'Silver Crucifix',
+    'Frasco de Água Benta': 'Holy Water Phial',
+    'Evangelho Iluminado': 'Illuminated Gospel',
+    'Selo do Inquisidor': 'Inquisitor\',
+    'Pergaminho de Voto': 'Vow Scroll',
+    'Sudário de Santa': 'Saintly Shroud',
+    'Sino de Purificação': 'Purification Bell',
+    'Medalhão do Sol': 'Sun Medallion',
+    'Vaso de Óleo Sagrado': 'Blessed Oil Vessel',
+    'Contas de Oração': 'Prayer Beads',
+    'Pluma Divina': 'Divine Feather',
+    'Ostensório': 'Monstrance',
+    'Martelo do Juízo': 'Judgement Gavel',
+    'Açoite da Penitência': 'Scourge Whip',
+    'Sigilo do Serafim': 'Seraphim Sigil',
+    'Relíquia': 'Relic',
+    'Uma relíquia sagrada. A fé ainda arde dentro dela.': 'A holy relic. Faith still burns within it.'
   };
 
   const ITEM_SUFFIXES = {

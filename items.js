@@ -127,7 +127,7 @@ function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe
 function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
   if (isImageIcon(src)) {
-    const smooth = /^icons\/(potions|accessories)\//.test(src) ? ' icon-smooth' : '';
+    const smooth = /^icons\/(potions|accessories|relics)\//.test(src) ? ' icon-smooth' : '';
     return `<img class="icon-img${smooth} ${cls}" src="${src}" alt="" draggable="false">`;
   }
   return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
@@ -305,6 +305,28 @@ for (const asset of (window.ACCESSORY_PACK || [])) {
 }
 BASES.push(...ACCESSORY_PACK_BASES);
 
+/* ---------- relíquias sagradas do pacote Vol17 ---------- */
+const RELIC_STATS = [
+  { hp: 6, def: 1 }, { cdr: 2, hp: 4 }, { dmg: 2, crit: 1 },
+  { leech: 1, hp: 5 }, { crit: 1, agi: 1 }, { def: 2, hp: 4 }
+];
+const HOLY_RELIC_BASES = (window.HOLY_RELICS || []).map((asset, index) => {
+  if (!asset || !asset.icon) return null;
+  return {
+    key: 'holy_' + asset.key,
+    name: asset.name,
+    nameEn: asset.nameEn || asset.name,
+    slot: 'relic',
+    icon: asset.icon,
+    stats: Object.assign({}, RELIC_STATS[index % RELIC_STATS.length]),
+    legendary: asset.name,
+    mythic: asset.name,
+    flavor: 'Uma relíquia sagrada. A fé ainda arde dentro dela.',
+    packKey: 'holy_' + asset.key
+  };
+}).filter(Boolean);
+BASES.push(...HOLY_RELIC_BASES);
+
 // Restrições de classe por família de arma. O `classKey` do herói precisa
 // estar nesta lista para equipar a arma ou o item de mão secundária.
 const CLASS_WEAPON_FAMILIES = {
@@ -442,7 +464,7 @@ function makeCraftedWeapon(recipe) {
 }
 
 function baseGroup(base) {
-  if (['ring', 'amulet', 'earring', 'bracelet', 'cloak', 'pauldron', 'belt', 'trinket'].includes(base.slot)) return 'accessory';
+  if (['ring', 'amulet', 'earring', 'bracelet', 'cloak', 'pauldron', 'belt', 'trinket', 'relic'].includes(base.slot)) return 'accessory';
   if (base.slot === 'offhand') return 'offhand';
   if (base.slot === 'weapon') return 'weapon';
   return 'armor';
@@ -500,7 +522,8 @@ const EQUIP_SLOTS = [
   { key: 'cloak', label: 'Capa', type: 'cloak', icon: 'wing', side: 'extra' },
   { key: 'pauldron', label: 'Ombreira', type: 'pauldron', icon: 'shield', side: 'extra' },
   { key: 'belt', label: 'Cinto', type: 'belt', icon: 'bracelet', side: 'extra' },
-  { key: 'trinket', label: 'Adorno', type: 'trinket', icon: 'rune', side: 'extra' }
+  { key: 'trinket', label: 'Adorno', type: 'trinket', icon: 'rune', side: 'extra' },
+  { key: 'relic', label: 'Relíquia', type: 'relic', icon: 'star', side: 'extra' }
 ];
 
 /* ---------- estado ---------- */
@@ -951,7 +974,7 @@ function maybeGrantFirstBossWeapon(wave = WAVE) {
 
 function defaultEquip() {
   const e = {};
-  for (const c of CHARS) e[c.id] = { helm: null, weapon: null, ring1: null, chest: null, bracelet: null, offhand: null, gloves: null, ring2: null, amulet: null, earring: null, boots: null, cloak: null, pauldron: null, belt: null, trinket: null };
+  for (const c of CHARS) e[c.id] = { helm: null, weapon: null, ring1: null, chest: null, bracelet: null, offhand: null, gloves: null, ring2: null, amulet: null, earring: null, boots: null, cloak: null, pauldron: null, belt: null, trinket: null, relic: null };
   return e;
 }
 function defaultSkills() {
@@ -1897,7 +1920,7 @@ function drawLoot() {
     const icon = l.kind === 'gold' ? iconImage('coin') : (item ? iconImage(item.icon) : iconImage('rune'));
     const iy = baseY - 18 + bob;
     if (icon.complete && icon.naturalWidth) {
-      const smoothIcon = item && /icons\/(potions|accessories)\//.test(item.icon);
+      const smoothIcon = item && /icons\/(potions|accessories|relics)\//.test(item.icon);
       const smoothBefore = ctx.imageSmoothingEnabled;
       if (smoothIcon) ctx.imageSmoothingEnabled = true;
       ctx.drawImage(icon, x - 10, iy, 20, 20);

@@ -279,8 +279,8 @@ function characterPriorityOrder() {
 function currentCi() { return Math.max(0, CHARS.indexOf(CUR)); }
 function slotLabel(slot) {
   const map = window.GAME_LANG === 'en'
-    ? { weapon: 'Weapon', offhand: 'Offhand', helm: 'Helmet', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet', earring: 'Earring', bracelet: 'Bracelet', cloak: 'Cloak', pauldron: 'Pauldron', belt: 'Belt', trinket: 'Trinket', potion: 'Consumable', food: 'Food', material: 'Material' }
-    : { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', cloak: 'Capa', pauldron: 'Ombreira', belt: 'Cinto', trinket: 'Adorno', potion: 'Consumível', food: 'Comida', material: 'Material' };
+    ? { weapon: 'Weapon', offhand: 'Offhand', helm: 'Helmet', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet', earring: 'Earring', bracelet: 'Bracelet', cloak: 'Cloak', pauldron: 'Pauldron', belt: 'Belt', trinket: 'Trinket', relic: 'Relic', potion: 'Consumable', food: 'Food', material: 'Material' }
+    : { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', cloak: 'Capa', pauldron: 'Ombreira', belt: 'Cinto', trinket: 'Adorno', relic: 'Relíquia', potion: 'Consumível', food: 'Comida', material: 'Material' };
   return map[slot] || slot;
 }
 function statName(key) {
