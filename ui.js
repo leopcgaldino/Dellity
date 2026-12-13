@@ -412,7 +412,9 @@ function resumeGame() {
   UI_PANEL = null;
   hidePanels();
   setScreen('game');
-  updateHUD(performance.now(), true);
+  // Sair do teste de chefes devolve a jornada ao estágio atual com ondas normais.
+  if (TEST_ARENA) startStage(WAVE, { ageCards: false });
+  else updateHUD(performance.now(), true);
 }
 function openSelect() {
   SELECT_RETURN = RUN_ACTIVE ? 'game' : 'menu';
@@ -1553,7 +1555,7 @@ function renderBagDetail() {
   const classOk = canEquip ? canCharacterUseItem(SELECTED, item) : true;
   const classUse = canEquip ? itemClassUseLabel(item) : '';
   const canUse = (item.type === 'potion' || item.type === 'food') && RUN_ACTIVE && !P.dead;
-  els.bagDetail.innerHTML = `<div class="detail-head">
+  els.bagDetail.innerHTML = `<div class="bag-detail-scroll"><div class="detail-head">
       <div class="detail-icon">${iconMarkup(item.icon)}</div>
       <div class="detail-head-text">
         <div class="detail-title rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
@@ -1566,7 +1568,7 @@ function renderBagDetail() {
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
     <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${esc(slotLabel(item.type))}</span><b>—</b></div>`}</div>
-    <div class="detail-flavor">${esc(itemFlavor(item))}</div>
+    <div class="detail-flavor">${esc(itemFlavor(item))}</div></div>
     <div class="bag-actions">
       ${canEquip ? `<button class="btn small primary" data-bag-action="equip" ${classOk ? '' : 'disabled'}>${classOk ? `${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}` : (window.tr ? window.tr('CLASSE INCOMPATÍVEL') : 'CLASSE INCOMPATÍVEL')}</button>` : ''}
       ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
