@@ -172,6 +172,7 @@ function startSkillCast(m, id) {
   const x = alvo ? alvo.x : OBELISK.x;
   SKILL_CASTS.push({ id, x, t: 0, done: false, boss: m });
   noteStatusAbility(SKILL_DEFS[id].name, SKILL_EFFECTS[SKILL_DEFS[id].eff].label, 'skills/' + id + '.png', 'neg', 240, id);
+  if (typeof SFX !== 'undefined') SFX.bossSkillCast(m, id);
 }
 
 function resolveSkill(c) {
@@ -185,6 +186,7 @@ function resolveSkill(c) {
   }
   SHOCKS.push({ x: c.x, t: 0, color: SKILL_EFFECTS[sk.eff].color });
   SHAKE = Math.max(SHAKE, 8);
+  if (typeof SFX !== 'undefined') SFX.bossSkillImpact(c.id, c.x);
 }
 
 // Chamado a cada quadro, junto com a atualização de combate

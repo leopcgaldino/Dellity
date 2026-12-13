@@ -544,7 +544,7 @@ let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let MILESTONES = { firstBossWeapon: false };
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
-let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
+let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
@@ -1122,6 +1122,7 @@ function loadSave() {
       delete OPTIONS.debug;
       delete OPTIONS.skin;
       if (OPTIONS.music === undefined) OPTIONS.music = true;
+      if (OPTIONS.sfx === undefined) OPTIONS.sfx = true;
     }
     MILESTONES = {
       firstBossWeapon: !!(data.milestones && typeof data.milestones === 'object' ? data.milestones.firstBossWeapon : false)
@@ -1214,7 +1215,7 @@ function resetProgress() {
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
+  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
   applyEquipmentDefaults(true);
   invalidateStatTotals();
   saveGame();
@@ -1426,6 +1427,7 @@ function equipFromBag(bagIdx, slotKey) {
   if (!equipBagItemFor(SELECTED, bagIdx, key)) return false;
   refreshStats(SELECTED);
   markSave();
+  if (typeof SFX !== 'undefined') SFX.equip();
   if (typeof showToast === 'function') showToast(itemName(item), 'Equipado por ' + CHARS[SELECTED].name, item.icon, item.rarity);
   return true;
 }
@@ -1644,6 +1646,7 @@ function applyConsumable(item) {
   if (ef.essence) gainEssence(ef.essence);
   if (ef.buff) for (const f of allFighters()) giveFx(f, ef.buff.kind, ef.buff.mul, ef.buff.ticks);
   if (ef.foodFx) for (const f of allFighters()) giveFoodFx(f, ef.foodFx.kind, ef.foodFx.mul);
+  if (typeof SFX !== 'undefined') SFX.potion();
   return true;
 }
 // Vale a pena gastar agora? Evita desperdício com a equipe cheia.
@@ -1856,6 +1859,7 @@ function logGold(amount) {
   } else {
     addLootLog({ kind: 'gold', name: 'Ouro', icon: 'coin', rarity: 'common', gold: amount, status: 'gold' });
   }
+  if (typeof SFX !== 'undefined') SFX.coin();
   markSave();
 }
 function spawnGroundLoot(x, kind, payload, dx = 0, opts = {}) {
@@ -1885,6 +1889,7 @@ function awardLootItem(item, kind, x, dx = 0) {
     }
   }
   spawnGroundLoot(x, kind, { item }, dx, { ttl: 110, lost: !got, logId: entry.id });
+  if (typeof SFX !== 'undefined') SFX.item();
   return entry;
 }
 function randomFood(boss = false) {
@@ -2026,6 +2031,7 @@ function onWaveComplete(wave) {
 }
 function onLevelUp(ci) {
   markSave();
+  if (typeof SFX !== 'undefined') SFX.levelUp();
   if (typeof showToast === 'function') showToast('Nível ' + LEVELS[ci].lvl + ' alcançado', CHARS[ci].name + ' · +1 ponto de habilidade', 'star');
 }
 

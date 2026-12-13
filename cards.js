@@ -287,6 +287,7 @@ function chooseCard(i) {
   });
   btn.setAttribute('aria-label', `${def.name}: ${def.desc}`);
   CARD_PICK.el.querySelector('.cp-result').textContent = 'Virando...';
+  if (typeof SFX !== 'undefined') SFX.card();
   playCardFlip(btn, def, () => {
     // O timeout do flip pode disparar depois de outra escolha/estágio: só
     // atualiza se esta ainda for a escolha aberta.

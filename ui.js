@@ -1155,6 +1155,7 @@ function selectBack() {
   openMenu();
 }
 function startRun() {
+  if (typeof SFX !== 'undefined') SFX.unlock();
   clearPressed();
   TEAM = TEAM.filter((ci) => Number.isInteger(ci) && ci >= 0 && CHARS[ci] && charOwned(CHARS[ci].id)).slice(0, 4);
   if (!TEAM.length) TEAM = defaultTeam();
@@ -1864,6 +1865,7 @@ function applyOptions() {
   SPEED = OPTIONS.speed === 2 ? 2 : 1;
   SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'eyes';
   ANTI_LOCK = true;
+  if (typeof SFX !== 'undefined') SFX.setEnabled(OPTIONS.sfx !== false);
   if (![1, 1.5, 2].includes(OPTIONS.renderScale)) OPTIONS.renderScale = 1.5;
   if (!COMBAT_MUSIC_ORDER.includes(OPTIONS.combatMusic)) OPTIONS.combatMusic = 'auto';
   if (typeof setRenderScale === 'function') setRenderScale(OPTIONS.renderScale);
@@ -1916,6 +1918,7 @@ function renderOptions() {
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
+    row('Efeitos sonoros', OPTIONS.sfx === false ? 'DESLIGADOS' : 'LIGADOS', 'sfx', OPTIONS.sfx !== false) +
     row('Música de combate', combatMusicLabel(), 'combatMusic', OPTIONS.combatMusic !== 'auto') +
     row('Idioma', OPTIONS.language === 'en' ? 'ENGLISH' : 'PORTUGUÊS', 'language', OPTIONS.language === 'en') +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
@@ -1934,6 +1937,7 @@ function toggleOption(key) {
     return;
   }
   if (key === 'music') OPTIONS.music = OPTIONS.music === false;
+  else if (key === 'sfx') OPTIONS.sfx = OPTIONS.sfx === false;
   else if (key === 'combatMusic') {
     const i = Math.max(0, COMBAT_MUSIC_ORDER.indexOf(OPTIONS.combatMusic));
     OPTIONS.combatMusic = COMBAT_MUSIC_ORDER[(i + 1) % COMBAT_MUSIC_ORDER.length];
@@ -2509,6 +2513,7 @@ function useReviveItem() {
   for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
   if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
   markSave();
+  if (typeof SFX !== 'undefined') SFX.potion();
   showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', makePotion('revive').icon, 'mythic');
   updateHUD(performance.now(), true);
   return true;

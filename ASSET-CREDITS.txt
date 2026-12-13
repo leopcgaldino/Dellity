@@ -384,3 +384,11 @@ sino, medalhão, óleo, contas, pluma, ostensório, martelo, açoite e sigilo.
 Uso comercial e não comercial em jogos permitido. Proibido revender ou
 redistribuir os arquivos brutos como pack de assets standalone.
 Texto completo em licenses/relics-vol17.txt.
+
+Efeitos sonoros
+---------------
+PUNCH90 SFX Library v1.0 — Nancy Sadkov (nancygold.itch.io)
+Licença royalty-free para uso em jogos comerciais e não comerciais, com
+crédito apreciado (PUNCH90 by Nancy Sadkov). Proibido revender ou redistribuir
+os arquivos como biblioteca/pack standalone.
+Texto completo em sfx/LICENSE.txt.

@@ -179,7 +179,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.65 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.66 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -432,6 +432,7 @@
       <div class="credits-line"><span>Ícone do projeto (castelo e caveira)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Armas (ícones)</span><b>Fantasy Weapons Pack 1 · arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Habilidades (ícones)</span><b>arte fornecida pelo usuário</b></div>
+      <div class="credits-line"><span>Efeitos sonoros</span><b>PUNCH90 SFX Library · Nancy Sadkov</b></div>
       <div class="credits-line"><span>Poções e materiais</span><b>PixelPotions · Paint Pixel Icons · Craftpix</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
       <div class="credits-note">Esta interface é uma homenagem original ao estilo dark fantasy de ARPGs. Nenhum asset de Diablo foi utilizado.</div>
@@ -1820,6 +1821,7 @@ function hitObelisk(m) {
   const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * ((m && m.eliteDmg) || 1);
   const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
   damagePool(dmg);
+  if (typeof SFX !== 'undefined') SFX.play('stoneHit', { x: OBELISK.x, volume: 0.3, throttle: 90 });
   OBELISK.flash = 8;
   gainEssence(3);
   pushDmgPop({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'pilar', col: '#ff8a8a' });
@@ -2237,6 +2239,7 @@ function damagePool(amount) {
   if (!(amount > 0) || TEAM_HP <= 0) return 0;
   const dealt = Math.min(TEAM_HP, amount);
   TEAM_HP -= dealt;
+  if (typeof SFX !== 'undefined') SFX.teamHurt(dealt);
   if (TEAM_HP <= 0) teamDown();
   syncPool();
   return dealt;
@@ -2576,6 +2579,7 @@ function pisadaGigante(step = 1) {
   const n = clamp(step, 1, STOMP_COUNT);
   const mult = STOMP_POWER[n] || 1;
   const cfg = stompCfg();
+  if (typeof SFX !== 'undefined') SFX.eventImpact(STOMP.kind, STOMP.x);
   const radius = cfg.radius * (1 + (n / STOMP_COUNT) * 0.12);
   const base = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
   const dmg = Math.round(base * mult * eventDamageScale());
@@ -2783,6 +2787,7 @@ function startAttack(type, combo) {
   A.type = type; A.combo = combo; A.dur = d.dur; A.t = 1;
   A.lastType = type; A.lastCombo = combo;
   A.serial = ++HIT_SEQ;
+  if (typeof SFX !== 'undefined') SFX.basicSwing(CUR.id, type);
   // O Necromante deixa um rastro de vazio; o samurai, um corte de sangue.
   if (typeof VOID_VFX !== 'undefined' && (CUR.id === 'necromante' || CUR.id === 'samurai')) {
     const sy = type === 'up' ? GROUND - 72 : type === 'down' ? GROUND - 20 : GROUND - 46;
@@ -3211,6 +3216,7 @@ function resetDragonEvent() {
 function startDragonEvent() {
   if (DRAGON.active || TEAM_DOWN || !RUN_ACTIVE) return false;
   ensureDragonAsset();
+  if (typeof SFX !== 'undefined') SFX.play('dragonRoar', { volume: 0.45, throttle: 400, priority: 4 });
   DRAGON.active = true;
   DRAGON.side = Math.random() < 0.5 ? -1 : 1;
   DRAGON.t = 0;
@@ -3233,6 +3239,7 @@ function endDragonEvent() {
 }
 function dragonFireDamage() {
   if (TEAM_DOWN) return;
+  if (typeof SFX !== 'undefined') SFX.eventImpact('dragon', DRAGON.side * W * 0.5);
   const base = Math.max(15, Math.round(TEAM_HP_MAX * 0.03) + WAVE * 2);
   const dmg = Math.max(1, Math.round(base * eventDamageScale()));
   for (const f of allFighters()) {
@@ -3419,6 +3426,7 @@ function resetCombatEvents() {
 }
 function startStompEvent(kind = 'foot') {
   if (STOMP.active) return;
+  if (typeof SFX !== 'undefined') SFX.play('stomp', { volume: 0.18, rate: 0.8, throttle: 300, priority: 2 });
   STOMP.active = true; STOMP.f = 0; STOMP.t = 0; STOMP.hit = false; STOMP.stomps = 0; STOMP.flash = 0; STOMP.kind = kind;
   STOMP.x = clamp(P.x + (Math.random() * 120 - 60), 24, W - 24);
   SHAKE = Math.max(SHAKE, 8);
@@ -3438,6 +3446,7 @@ function updateCombatEvents() {
   if (EVENT.kind !== 'none' && remain <= EVENT_WARNING_MS && !EVENT.warned) {
     EVENT.warned = true;
     const isDragon = EVENT.kind === 'dragon';
+    if (typeof SFX !== 'undefined') SFX.eventWarn(isDragon ? 'dragon' : EVENT.stomp);
     if (typeof showToast === 'function') {
       showToast(isDragon ? 'Dragão do portal' : STOMP_KINDS[EVENT.stomp].title,
         isDragon
@@ -3584,6 +3593,7 @@ function guardMul(srcX) {
 // Impacto do chefe: fere todo mundo da equipe que estiver perto da pancada
 function bossSmash(m) {
   const ix = m.x + m.facing * BOSS_IMPACT_X;
+  if (typeof SFX !== 'undefined') SFX.bossBasic(m, ix);
   // O impacto também atinge o pilar: é ele que carrega a vida da equipe.
   if (Math.abs(OBELISK.x - ix) <= BOSS_IMPACT_R) {
     const obDmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * 1.15));
@@ -3654,6 +3664,7 @@ function spawnGlacialBolt(m, alvo, spread = 0) {
 }
 
 function glacialPulse(m) {
+  if (typeof SFX !== 'undefined') SFX.play('hitIce', { x: m.x, volume: 0.55, rate: 0.9, throttle: 120, priority: 4 });
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
@@ -3737,9 +3748,16 @@ function updateGlacialBoss(m, alvo) {
     m.cycle = (m.cycle || 0) + 1;
     const k = m.cycle % 4;
     m.st = 0; m.hitDone = false;
-    if (k === 3) m.state = 'zero';
-    else if (k === 1) m.state = 'barrier';
-    else m.state = 'bolt';
+    if (k === 3) {
+      m.state = 'zero';
+      if (typeof SFX !== 'undefined') { SFX.play('castIce', { x: m.x, volume: 0.5, rate: 0.85 }); SFX.bossRoar(m); }
+    } else if (k === 1) {
+      m.state = 'barrier';
+      if (typeof SFX !== 'undefined') SFX.play('barrier', { x: m.x, volume: 0.4 });
+    } else {
+      m.state = 'bolt';
+      if (typeof SFX !== 'undefined') SFX.play('castIce', { x: m.x, volume: 0.34 });
+    }
   }
 }
 
@@ -3756,6 +3774,7 @@ function updateGlacialFx() {
         if (f === P && (P.dead || P.immuneT > 0)) continue;
         if (Math.abs(f.x - b.tx) < 30) {
           serafDamage(f, b.dmg, 'gelo', b.x);
+          if (typeof SFX !== 'undefined') SFX.play('hitIce', { x: b.tx, volume: 0.38, throttle: 50, priority: 3 });
           pushDmgPop({ x: f.x, t: 0, text: 'CONGELADO', dice: '', col: '#bfefff' });
           break;
         }
@@ -3882,6 +3901,7 @@ function serafDamage(f, base, dice, srcX) {
   const guard = f === P ? guardMul(srcX) : 1;
   const dmg = Math.max(2, Math.round(base * fxMul(f, 'def') * guard));
   damagePool(dmg);
+  if (guard < 1 && typeof SFX !== 'undefined') SFX.block(f.x);
   pushDmgPop({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
   if (f === P) {
     P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
@@ -3915,6 +3935,7 @@ function updateBloodFx() {
 }
 // Onda de tela cheia: atinge toda a equipe, perto ou longe.
 function bossWaveHit(m) {
+  if (typeof SFX !== 'undefined') SFX.play('hitBlood', { x: m.x, volume: 0.55, rate: 0.9, priority: 5 });
   for (const f of allFighters()) serafDamage(f, rollDice(1, 8) + Math.floor(WAVE / 2), '1d8', m.x);
   SHAKE = Math.max(SHAKE, 16);
 }
@@ -3927,6 +3948,7 @@ function boltStrike(x) {
     if (d <= best) { best = d; alvo = f; }
   }
   if (alvo) serafDamage(alvo, rollDice(1, 6) + Math.floor(WAVE / 4), '1d6', x);
+  if (typeof SFX !== 'undefined') SFX.play('hitLightning', { x, volume: 0.4, throttle: 55, priority: 3 });
   THUNDER = 7;
   SHAKE = Math.max(SHAKE, 6);
   addShock(x, '#ff3b57');
@@ -3961,9 +3983,13 @@ function updateStillBoss(m, alvo) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
       const k = m.cycle % SERAF_WAVE_EVERY;
-      if (k === 0) { m.state = 'warn'; m.warnNext = 'wave'; }
-      else if (k === 2) { m.state = 'warn'; m.warnNext = 'rain'; }
-      else m.state = 'wind';
+      if (k === 0) {
+        m.state = 'warn'; m.warnNext = 'wave';
+        if (typeof SFX !== 'undefined') SFX.play('castBlood', { x: m.x, volume: 0.4, throttle: 120 });
+      } else if (k === 2) {
+        m.state = 'warn'; m.warnNext = 'rain';
+        if (typeof SFX !== 'undefined') SFX.play('castBlood', { x: m.x, volume: 0.35, throttle: 120 });
+      } else m.state = 'wind';
     }
   } else if (m.state === 'warn') {
     m.facing = dir;
@@ -4151,6 +4177,7 @@ function flameStrike(x) {
     if (d <= best) { best = d; alvo = f; }
   }
   if (alvo) serafDamage(alvo, rollDice(1, 10) + Math.floor(WAVE / 2), '1d10', x);
+  if (typeof SFX !== 'undefined') SFX.play('hitFire', { x, volume: 0.35, throttle: 80, priority: 3 });
 }
 // Pisão: abalo no chão, chamas negras e a equipe perto leva o impacto.
 function stompImpact(m) {
@@ -4169,6 +4196,7 @@ function meleeImpact(m) {
 function healBoss(m) {
   const h = Math.round(m.maxHp * 0.06);
   m.hp = Math.min(m.maxHp, m.hp + h);
+  if (typeof SFX !== 'undefined') SFX.play('heal', { x: m.x, volume: 0.35, throttle: 150 });
   pushDmgPop({ x: m.x, t: 0, text: `+${h}`, dice: 'cura', col: '#7dff9a' });
 }
 // Tempestade negra: raios e gotas do céu, chamas negras em cima dos personagens.
@@ -4199,11 +4227,17 @@ function updateGeneral(m, alvo) {
       if (k === 0) m.state = 'slash';
       else if (k === 1) m.state = 'stomp';
       else if (k === 2) m.state = m.hp < m.maxHp * 0.8 ? 'heal' : 'attack';
-      else { m.state = 'warn'; m.warnNext = 'storm'; }
+      else {
+        m.state = 'warn'; m.warnNext = 'storm';
+        if (typeof SFX !== 'undefined') SFX.play('castLightning', { x: m.x, volume: 0.35, throttle: 120 });
+      }
     }
   } else if (m.state === 'warn') {
     m.facing = dir;
-    if (m.st >= SERAF_WARN) { m.state = 'storm'; m.st = 0; SHAKE = 8; }
+    if (m.st >= SERAF_WARN) {
+      m.state = 'storm'; m.st = 0; SHAKE = 8;
+      if (typeof SFX !== 'undefined') SFX.bossRoar(m);
+    }
   } else if (m.state === 'slash') {
     if (m.st === GEN_SLASH_IMPACT) { spawnBloodArc(m.x, m.facing); spawnBloodDrops(m.x, m.facing); bossSmash(m); }
     if (m.st >= GEN_ACT_T) { m.state = 'recover'; m.st = 0; }
@@ -4243,6 +4277,7 @@ function bossBabyFrame(m) {
 }
 // Ácido: poça que queima quem estiver em cima a cada meio segundo.
 function acidHit(x) {
+  if (typeof SFX !== 'undefined') SFX.play('hitPoison', { x, volume: 0.16, throttle: 140, priority: 1 });
   for (const f of allFighters()) {
     if (!f || f.dead) continue;   // mesmo filtro dos demais hazards
     if (Math.abs(f.x - x) > 14) continue;
@@ -4283,6 +4318,7 @@ function updateBaby(m, alvo) {
   } else if (m.state === 'vomit') {
     // Cospe três poças de ácido à frente, uma atrás da outra.
     if (m.st === 24 || m.st === 30 || m.st === 36) {
+      if (m.st === 24 && typeof SFX !== 'undefined') SFX.play('castPoison', { x: m.x, volume: 0.4 });
       ACID.push({ x: clamp(m.x + m.facing * (50 + (m.st - 24) * 10), 10, W - 10), t: 0 });
     }
     if (m.st >= BABY_ACT_T) { m.state = 'recover'; m.st = 0; }
@@ -4325,8 +4361,10 @@ function updateSamurai(m, alvo) {
       m.facing = dir;
       const raivoso = m.hp < m.maxHp * 0.5;          // abaixo de metade da vida, o grito com trovão aparece mais cedo
       const k = m.cycle % 5;
-      if (k === 4 || (raivoso && k === 1)) { m.state = 'shout'; m.rage = raivoso; }
-      else m.state = k === 0 ? 'attack' : k === 1 ? 'wings' : k === 2 ? 'dive' : 'dodge';
+      if (k === 4 || (raivoso && k === 1)) {
+        m.state = 'shout'; m.rage = raivoso;
+        if (typeof SFX !== 'undefined') SFX.bossRoar(m);
+      } else m.state = k === 0 ? 'attack' : k === 1 ? 'wings' : k === 2 ? 'dive' : 'dodge';
     }
   } else if (m.state === 'attack') {
     if (m.st === 22) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); spawnBloodArc(m.x, m.facing); bossSmash(m); }
@@ -4364,6 +4402,7 @@ const SENT_ACT_T = 54, SENT_RECOVER_T = 24;
 // Grito sombrio: onda de choque ao redor do chefe que fere quem estiver perto (raio de 96 unidades).
 function sentinelRoar(m) {
   addShock(m.x, m.color);
+  if (typeof SFX !== 'undefined') SFX.bossRoar(m);
   SHAKE = Math.max(SHAKE, 12);
   for (const f of allFighters()) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
@@ -4419,6 +4458,7 @@ function updateSentinel(m, alvo) {
   } else if (m.state === 'erupt') {
     // Erupção de cristal: três estacas brotam ao redor do herói
     if (m.st === 30) {
+      if (typeof SFX !== 'undefined') SFX.play('castEarth', { x: m.x, volume: 0.35, throttle: 120 });
       const cx = clamp(alvo.x, 12, W - 12);
       [-30, 0, 30].forEach((dx, i) => SPIKES.push({ x: clamp(cx + dx, 10, W - 10), t: -i * 5 }));
       addShock(m.x, m.color);
@@ -4470,6 +4510,7 @@ function bossOgreFrame(m) {
 }
 // Espinhos: perfuram quem estiver em cima deles a cada meio segundo
 function spikeHit(x) {
+  if (typeof SFX !== 'undefined') SFX.play('hitEarth', { x, volume: 0.34, throttle: 80, priority: 3 });
   for (const f of allFighters()) {
     if (Math.abs(f.x - x) > 12) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
@@ -4519,8 +4560,10 @@ function updateOgre(m, alvo) {
       m.facing = dir;
       const k = m.cycle % 6;
       const raivoso = m.hp < m.maxHp * 0.5;          // abaixo de metade da vida, o trovão vem mais cedo e mais forte
-      if (k === 5 || (raivoso && k === 1)) { m.state = 'thunder'; m.rage = raivoso; }
-      else m.state = k === 0 ? 'slam' : k === 2 ? 'punch' : k === 3 ? 'smash' : k === 4 ? 'stomp' : 'kick';
+      if (k === 5 || (raivoso && k === 1)) {
+        m.state = 'thunder'; m.rage = raivoso;
+        if (typeof SFX !== 'undefined') SFX.play('castLightning', { x: m.x, volume: 0.35, throttle: 120 });
+      } else m.state = k === 0 ? 'slam' : k === 2 ? 'punch' : k === 3 ? 'smash' : k === 4 ? 'stomp' : 'kick';
     }
   } else if (m.state === 'slam') {
     if (m.st === 36) slamImpact(m);
@@ -4596,6 +4639,7 @@ function startBossAoe(m) {
   if (!kind) return false;
   const d = BOSS_AOE_DEFS[kind];
   m.state = 'aoeWarn'; m.st = 0; m.aoeKind = kind; m.aoeHit = false;
+  if (typeof SFX !== 'undefined') SFX.bossAoeWarn(kind);
   if (typeof showToast === 'function') showToast(d.title, d.warnText, 'skull');
   return true;
 }
@@ -4611,6 +4655,7 @@ function bossAoeHit(m, kind) {
   OBELISK.flash = Math.max(OBELISK.flash, 14);
   SHAKE = Math.max(SHAKE, d.shake);
   addShock(W / 2, d.shock);
+  if (typeof SFX !== 'undefined') SFX.bossAoeImpact(kind, m.x);
   BOSS_AOE_FX.push({ kind, t: 0, x: m.x, color: m.color || d.color, seed: Math.random() * 100 });
 }
 function updateBossAoeFx() {
@@ -5119,6 +5164,7 @@ function spawnHazard() {
 function hazardStrike(h, flame) {
   const d = HAZARD_DEFS[h.kind];
   if (!d) return;
+  if (typeof SFX !== 'undefined' && !flame) SFX.hazardImpact(h.kind, h.x);
   const fighters = allFighters().filter((f) => f && !f.dead && !(f === P && (P.dead || P.immuneT > 0)));
   const reach = d.area.type === 'line' ? d.area.halfWidth : d.area.radius;
   const hit = fighters.filter((f) => Math.abs(f.x - h.x) <= reach);
@@ -5557,6 +5603,7 @@ function killMonster(m, killerCi) {
   m.dead = true;
   m.deadT = 0;
   m.killer = killerCi;
+  if (typeof SFX !== 'undefined') SFX.monsterDeath(m);
   if (!m.counted) {
     m.counted = true;
     if (m.fromWave) waveKilled++;
@@ -5571,12 +5618,14 @@ function killMonster(m, killerCi) {
 // Dano de um golpe da equipe: caixa local (olhando para +x), dados e o reforço de dano de quem bate
 function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
   const alcance = melee ? Math.min(lx2, 30) : lx2;
+  let landed = false, hitX = 0;
   for (const m of MONSTERS) {
     if (m.dead) continue;
     const rel = (m.x - A.x) * A.facing;   // positivo = à frente do personagem
     const extra = bodyHalfWidth(m) - 10;  // corpo do chefe passa do alcance da arma
     if (rel > lx1 - extra && rel < alcance + extra && m.allySerial !== serial) {
       m.allySerial = serial;
+      if (!landed) { landed = true; hitX = m.x; }
       const [n, sides] = dice;
       const hit = rollHit(A, n, sides);
       const roll = hurtMonster(m, hit.roll);
@@ -5589,6 +5638,9 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
       if (stun > 0 && m.hp > 0) m.stunT = Math.max(m.stunT || 0, m.boss ? Math.round(stun * 0.35) : stun);
       if (!m.dead && m.hp <= 0) killMonster(m, A.ci);
     }
+  }
+  if (landed && typeof SFX !== 'undefined') {
+    SFX.heroImpact(CHARS[A.ci].id, A.ab ? A.ab.ab : null, hitX);
   }
 }
 
@@ -5658,12 +5710,14 @@ function updateFighter(A) {
       spendEssence(abilityCost(ab));
       A.ab = { tag: ab.tag, t: 0, dur: ab.dur, ab, serial: ++ALLY_SERIAL, hit: false };
       A.cool[ab.tag] = cooldownOf(A.ci, ab.tag);
+      if (typeof SFX !== 'undefined') SFX.abilityCast(ab, CHARS[A.ci].id);
       applyAbilityEffect(ab, A);   // cura e reforços saem no começo da conjuração
       return;
     }
   }
   if (!A.walking && A.cd === 0) {
     A.atk.t = 1; A.atk.serial = ++ALLY_SERIAL; A.atk.hit = false; A.cd = ALLY_COOLDOWN;
+    if (typeof SFX !== 'undefined') SFX.basicSwing(CHARS[A.ci].id);
   }
 }
 
@@ -5768,6 +5822,10 @@ function monsterStrike(m, alvo) {
     const guard = guardMul(m.x);
     const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(P, 'def') * guard));
     damagePool(dmg);
+    if (typeof SFX !== 'undefined') {
+      SFX.enemyStrike(m, P.x);
+      if (guard < 1) SFX.block(P.x);
+    }
     P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
     gainEssence(4);
     pushDmgPop({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
@@ -5775,6 +5833,7 @@ function monsterStrike(m, alvo) {
   }
   const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(alvo, 'def')));
   damagePool(dmg);
+  if (typeof SFX !== 'undefined') SFX.enemyStrike(m, alvo.x);
   alvo.flash = 6;
   gainEssence(4);
   pushDmgPop({ x: alvo.x, t: 0, text: `-${dmg}`, dice: diceLabel });
@@ -5838,6 +5897,7 @@ function updateMonster(m) {
 let MPROJ = [];
 function fireProjectile(m, alvo) {
   if (!alvo || alvo.dead) return;
+  if (typeof SFX !== 'undefined') SFX.enemyShot(m);
   const dir = Math.sign(alvo.x - m.x) || m.facing || 1;
   MPROJ.push({
     x: m.x + dir * 20, y: GROUND - (m.hover || 0) - 30, vx: dir * 2.6, t: 0,
@@ -5856,6 +5916,7 @@ function updateProjectiles() {
       const [dn, ds] = (p.def && p.def.dmg) || [1, 4];
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(f, 'def')));
       damagePool(dmg);
+      if (typeof SFX !== 'undefined') SFX.projectileHit(p.x);
       f.flash = 6;
       if (f === P) { P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0; }
       pushDmgPop({ x: f.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
@@ -5868,6 +5929,7 @@ function updateProjectiles() {
       const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1);
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
       damagePool(dmg);
+      if (typeof SFX !== 'undefined') SFX.projectileHit(OBELISK.x);
       OBELISK.flash = 8;
       pushDmgPop({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
       p.dead = true;
@@ -5901,6 +5963,10 @@ function summonVoidMinions(f, count) {
   ensureVoidAssets();
   const dir = f.facing || 1;
   const px = clamp(f.x + dir * 36, 28, W - 28);
+  if (typeof SFX !== 'undefined') {
+    SFX.play('portalOpen', { x: px, volume: 0.3, throttle: 120 });
+    SFX.play('summon', { x: px, volume: 0.24, throttle: 120 });
+  }
   VOID_RIFTS.push({ x: px, y: GROUND, t: 0, dur: 86, scale: 1 });
   const n = Math.max(1, Math.min(MAX_VOID_MINIONS, count || 1));
   for (let i = 0; i < n; i++) {
@@ -5955,6 +6021,7 @@ function updateVoidSummons() {
           if (!alvo.dead && Math.abs(alvo.x - s.x) < 56) {
             const bruto = 3 + Math.floor(Math.random() * 4) + Math.floor(WAVE / 3);
             const dmg = hurtMonster(alvo, bruto);
+            if (typeof SFX !== 'undefined') SFX.play('hitArcane', { x: alvo.x, volume: 0.2, throttle: 90, priority: 2 });
             alvo.flash = 8;
             if (alvo.def && alvo.def.sheet && alvo.def.sheet.anims.hurt) alvo.hurtT = 10;
             pushDmgPop({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'vazio', col: '#c9a6ff' });
@@ -6151,6 +6218,7 @@ function updateFrostFx() {
           w.atkCd = 42;
           const bruto = 4 + Math.floor(WAVE / 2) + randomInt(0, 2);
           const dmg = hurtMonster(alvo, bruto);
+          if (typeof SFX !== 'undefined') SFX.play('hitIce', { x: alvo.x, volume: 0.2, throttle: 90, priority: 2 });
           alvo.flash = 8;
           if (alvo.def && alvo.def.sheet && alvo.def.sheet.anims.hurt) alvo.hurtT = 10;
           pushDmgPop({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'lobo', col: '#bfefff' });
@@ -6753,6 +6821,7 @@ function updateSamuraiFx() {
     z.t++;
     if (z.t >= z.next) {
       z.next += z.tick;
+      if (typeof SFX !== 'undefined') SFX.play('hitBlood', { x: z.x, volume: 0.18, throttle: 140, priority: 1 });
       for (const m of MONSTERS) {
         if (m.dead || Math.abs(m.x - z.x) > z.radius) continue;
         const dmg = hurtMonster(m, rollDice(z.dice[0], z.dice[1]));
@@ -6946,6 +7015,13 @@ function updateMonsters() {
       const hw = bodyHalfWidth(m);
       if (b.x1 < m.x + hw && b.x2 > m.x - hw && (m.hover > 0 || (b.y1 < GROUND && b.y2 > GROUND - 30))) {
         m.lastSerial = hit.serial;
+        if (typeof SFX !== 'undefined' && P.lastSfxSerial !== hit.serial) {
+          P.lastSfxSerial = hit.serial;
+          const ability = P.act.t > 0 ? P.act.ab : null;
+          SFX.heroImpact(CUR.id, ability, m.x, {
+            heavy: !ability && (P.atk.type !== 'stand' || P.atk.combo === 2)
+          });
+        }
         const [n, sides] = hit.dice;
         const strike = rollHit(P, n, sides);
         const roll = hurtMonster(m, strike.roll);
@@ -7363,6 +7439,7 @@ function update(e) {
         P.act.name = ab.tag; P.act.t = 1; P.act.dur = ab.dur;
         P.act.serial = ++HIT_SEQ;
         P.act.ab = ab;
+        if (typeof SFX !== 'undefined') SFX.abilityCast(ab, CUR.id);
         applyAbilityEffect(ab, P);   // cura e reforços saem no começo da conjuração
         attacking = true;
         break;
@@ -7762,11 +7839,12 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.42"></script>
-<script src="cards.js?v=20"></script>
-<script src="skills.js?v=4"></script>
-<script src="i18n.js?v=37"></script>
-<script src="ui.js?v=3.50"></script>
+<script src="items.js?v=3.43"></script>
+<script src="cards.js?v=21"></script>
+<script src="skills.js?v=5"></script>
+<script src="sfx.js?v=1"></script>
+<script src="i18n.js?v=38"></script>
+<script src="ui.js?v=3.51"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>
