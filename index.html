@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.80 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.81 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -1849,7 +1849,7 @@ function drawObeliskBar() {
 function hitObelisk(m) {
   const def = (m && m.def) || {};
   const [dn, ds] = def.dmg || [1, 4];
-  const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * ((m && m.eliteDmg) || 1);
+  const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * ((m && m.eliteDmg) || 1) * ddaEnemyDmgMul();
   const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
   damagePool(dmg);
   if (typeof SFX !== 'undefined') SFX.play('stoneHit', { x: OBELISK.x, volume: 0.3, throttle: 90 });
@@ -2304,6 +2304,7 @@ function teamDown() {
   clearVoidSummons();
   clearSamuraiFx();
   clearHazards();
+  if (typeof ddaOnFailure === 'function') ddaOnFailure();
   npcSay('A companhia caiu. A noite venceu.');
 }
 
@@ -3014,6 +3015,75 @@ const MON_DMG_MULT = 1.4;    // dano base ×1,4
 const MON_WAVE_HP = 0.35;    // vida cresce 35% por onda
 const MON_WAVE_DMG = 0.08;   // dano cresce 8% por onda
 
+/* ===== Dificuldade adaptativa invisível =====
+   O rating começa em 1 e anda devagar entre 0,75 e 1,40. Se o jogador termina
+   fases com muita vida/tempo sobrando, o jogo endurece um pouco; se ele cai
+   ou termina no limite, o jogo alivia. O ajuste é aplicado em HP/dano/spawn
+   sem aviso na interface. O estágio 5 e o teste de chefes ficam fora. */
+const DDA_MIN = 0.75;
+const DDA_MAX = 1.4;
+const DDA_NEUTRAL_LOW = 0.42;
+const DDA_NEUTRAL_HIGH = 0.72;
+function ddaEnabled() {
+  return typeof WAVE === 'number' && WAVE > 5 && !TEST_ARENA
+    && typeof DDA !== 'undefined' && !!DDA;
+}
+function ddaRating() {
+  if (typeof DDA === 'undefined' || !DDA) return 1;
+  const r = Number(DDA.rating);
+  return Number.isFinite(r) ? Math.max(DDA_MIN, Math.min(DDA_MAX, r)) : 1;
+}
+function ddaEnemyHpMul() {
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.85 : 1;
+}
+function ddaEnemyDmgMul() {
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.7 : 1;
+}
+function ddaBossHpMul() {
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.55 : 1;
+}
+function ddaBossDmgMul() {
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.55 : 1;
+}
+function ddaSpawnMul() {
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.35 : 1;
+}
+function ddaMaxAliveBonus() {
+  return ddaEnabled() ? Math.round((ddaRating() - 1) * 3) : 0;
+}
+function ddaStagePerformance(bossStage = false) {
+  const maxHp = Number(TEAM_HP_MAX) || 0;
+  const hpFrac = maxHp > 0 ? Math.max(0, Math.min(1, TEAM_HP / maxHp)) : 0;
+  if (bossStage) return hpFrac;
+  const maxTime = typeof waveTimeTicks === 'function' ? waveTimeTicks(WAVE) : 0;
+  const timeFrac = maxTime > 0 ? Math.max(0, Math.min(1, waveTimeLeft / maxTime)) : 0;
+  return hpFrac * 0.65 + timeFrac * 0.35;
+}
+function ddaOnStageClear(bossStage = false) {
+  if (!ddaEnabled()) return;
+  const perf = ddaStagePerformance(bossStage);
+  let delta = 0;
+  if (perf >= DDA_NEUTRAL_HIGH) delta = 0.02 + (perf - DDA_NEUTRAL_HIGH) * 0.12;
+  else if (perf <= DDA_NEUTRAL_LOW) delta = -(0.02 + (DDA_NEUTRAL_LOW - perf) * 0.12);
+  // Depois de apanhar, uma vitória não devolve a dificuldade de uma vez.
+  if (DDA.failStreak > 0) delta *= 0.5;
+  DDA.rating = Math.max(DDA_MIN, Math.min(DDA_MAX, ddaRating() + delta));
+  DDA.clears = Math.max(0, Math.floor(Number(DDA.clears) || 0)) + 1;
+  DDA.failStreak = 0;
+  DDA.lastWave = WAVE;
+  if (typeof markSave === 'function') markSave();
+}
+function ddaOnFailure() {
+  if (!ddaEnabled()) return;
+  DDA.fails = Math.max(0, Math.floor(Number(DDA.fails) || 0)) + 1;
+  DDA.failStreak = Math.max(0, Math.floor(Number(DDA.failStreak) || 0)) + 1;
+  // Cada falha seguida alivia um pouco mais, até o piso.
+  const drop = 0.06 + Math.min(0.12, DDA.failStreak * 0.03);
+  DDA.rating = Math.max(DDA_MIN, Math.min(DDA_MAX, ddaRating() - drop));
+  DDA.lastWave = WAVE;
+  if (typeof markSave === 'function') markSave();
+}
+
 // Cogumelos: grade 9×9, uma linha por monstro.
 const SHEET_FUNGAL = {
   imgs: MON_SHEETS, cw: 160, ch: 160, footX: 80, footY: 128, ss: 2,
@@ -3326,9 +3396,13 @@ const FIGHT_MAX = 8;  // base de monstros vivos ao mesmo tempo
 const FIGHT_SPAWN = 90;   // quadros base entre um spawn e outro (1,5 s)
 // O surgimento acelera a cada duas ondas: 2x, 3x, 4x e no máximo 5x.
 function waveSpawnFactor(wave = WAVE) { return Math.min(5, 1 + Math.ceil(wave / 2)); }
-function waveSpawnInterval(wave = WAVE) { return Math.max(18, Math.round(FIGHT_SPAWN / waveSpawnFactor(wave))); }
+function waveSpawnInterval(wave = WAVE) {
+  const base = Math.max(18, Math.round(FIGHT_SPAWN / waveSpawnFactor(wave)));
+  return Math.max(12, Math.round(base / ddaSpawnMul()));
+}
 function waveMaxAlive(wave = WAVE) {
-  return Math.min(16, FIGHT_MAX + (waveSpawnFactor(wave) - 2) * 3);
+  const base = Math.min(16, FIGHT_MAX + (waveSpawnFactor(wave) - 2) * 3);
+  return Math.min(20, Math.max(1, base + ddaMaxAliveBonus()));
 }
 
 function spawnRandom() {
@@ -3340,7 +3414,7 @@ function spawnRandom() {
   spawnMonster(keys[Math.floor(Math.random() * keys.length)], lado < 0 ? 30 : W - 30);
   const m = MONSTERS[MONSTERS.length - 1];
   if (!m) return;
-  m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)) * cardMul('monHp'));   // mais forte a cada onda; cartas podem aumentar a vida
+  m.maxHp = Math.round(m.def.hp * MON_HP_MULT * (1 + MON_WAVE_HP * (WAVE - 1)) * cardMul('monHp') * ddaEnemyHpMul());   // mais forte a cada onda; cartas podem aumentar a vida
   m.hp = Math.round(m.maxHp * cardMul('monStart'));   // cartas podem fazer o monstro começar a onda com parte da vida
   m.fromWave = true;   // conta para a quota da onda
   m.spawnFxT = 0;
@@ -3776,8 +3850,9 @@ function spawnBoss(i) {
   ensureBoss(d.sheet);
   const c = BOSS_SHEETS[d.sheet];
   const tutorial = bossIsTutorial(WAVE, i);
-  const hp = tutorial ? (d.baseHp || d.hp) : d.hp;
-  const dmgMul = tutorial ? 1 : BOSS_DMG_MULT;
+  const baseHp = tutorial ? (d.baseHp || d.hp) : d.hp;
+  const hp = Math.max(1, Math.round(baseHp * (tutorial ? 1 : ddaBossHpMul())));
+  const dmgMul = tutorial ? 1 : BOSS_DMG_MULT * ddaBossDmgMul();
   const bars = tutorial ? 1 : bossBarsForWave(WAVE);
   const mw = Math.max(c.bwL, c.bwR) * d.scale;              // margem simétrica: vale para qualquer lado
   const lo = mw, hi = W - mw;                               // mantém o corpo inteiro dentro da moldura
@@ -5584,6 +5659,7 @@ function updateFight() {
   const objectiveDone = bossStage ? (bossLoaded && !waveBossAlive) : (!waveBossAlive && waveKilled >= quota);
   if (objectiveDone) {
     waveEnding = true; waveFailed = false; waveWait = 0;
+    if (typeof ddaOnStageClear === 'function') ddaOnStageClear(bossStage);
     grantWaveXP();
     npcSay('Estágio ' + WAVE + ' concluído. Não baixem a guarda.');
     return;
@@ -5591,6 +5667,7 @@ function updateFight() {
   if (!bossStage) {
     if (waveTimeLeft <= 0) {
       waveEnding = true; waveFailed = true; waveWait = 0;
+      if (typeof ddaOnFailure === 'function') ddaOnFailure();
       npcSay('O tempo acabou. Voltem um estágio e fiquem mais fortes.');
       return;
     }
@@ -6110,7 +6187,7 @@ function monsterStrike(m, alvo) {
   const def = m.def || {};
   const [dn, ds] = def.dmg || [1, 4];
   const diceLabel = `${dn}d${ds}`;
-  const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (m.eliteDmg || 1);
+  const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (m.eliteDmg || 1) * ddaEnemyDmgMul();
   if (alvo === P) {
     if (P.hitT > 0 || P.dead || P.immuneT > 0) return false;
     const guard = guardMul(m.x);
@@ -6206,7 +6283,7 @@ function updateProjectiles() {
     for (const f of allFighters()) {
       if (Math.abs(f.x - p.x) > 14) continue;
       if (f === P && (P.dead || P.immuneT > 0)) continue;
-      const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1);
+      const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1) * ddaEnemyDmgMul();
       const [dn, ds] = (p.def && p.def.dmg) || [1, 4];
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(f, 'def')));
       damagePool(dmg);
@@ -6220,7 +6297,7 @@ function updateProjectiles() {
     // Se passou pelos heróis, acerta o pilar.
     if (!p.dead && Math.abs(p.x - OBELISK.x) < 12) {
       const [dn, ds] = (p.def && p.def.dmg) || [1, 4];
-      const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1);
+      const waveMul = MON_DMG_MULT * (1 + MON_WAVE_DMG * (WAVE - 1)) * (p.eliteDmg || 1) * ddaEnemyDmgMul();
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
       damagePool(dmg);
       if (typeof SFX !== 'undefined') SFX.projectileHit(OBELISK.x);
@@ -8136,7 +8213,7 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.47"></script>
+<script src="items.js?v=3.48"></script>
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=7"></script>
 <script src="sfx.js?v=4"></script>

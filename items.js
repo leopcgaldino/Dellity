@@ -581,6 +581,11 @@ let SAVE_FAILED = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let MILESTONES = { firstBossWeapon: false };
+// Dificuldade adaptativa invisível. O rating fica perto de 1 e se move devagar:
+// acima de 1 quando o jogador sobra, abaixo de 1 quando ele apanha. É salvo
+// junto da jornada, mas nunca aparece na interface.
+const DDA_DEFAULTS = { rating: 1, clears: 0, fails: 0, failStreak: 0, lastWave: 1 };
+let DDA = Object.assign({}, DDA_DEFAULTS);
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
 let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, musicVolume: 100, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
@@ -1420,6 +1425,15 @@ function loadSave() {
     MILESTONES = {
       firstBossWeapon: !!(data.milestones && typeof data.milestones === 'object' ? data.milestones.firstBossWeapon : false)
     };
+    const savedDda = data.dda && typeof data.dda === 'object' ? data.dda : {};
+    const ddaRating = Number(savedDda.rating);
+    DDA = {
+      rating: Number.isFinite(ddaRating) ? Math.max(0.75, Math.min(1.4, ddaRating)) : 1,
+      clears: Math.max(0, Math.floor(Number(savedDda.clears) || 0)),
+      fails: Math.max(0, Math.floor(Number(savedDda.fails) || 0)),
+      failStreak: Math.max(0, Math.floor(Number(savedDda.failStreak) || 0)),
+      lastWave: Math.max(1, Math.floor(Number(savedDda.lastWave) || 1))
+    };
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
       if (!EQUIP[c.id]) {
@@ -1457,6 +1471,7 @@ function saveGame() {
       wave: WAVE, waveMax: WAVE_MAX,
       ownedChars: OWNED_CHARS.slice(),
       milestones: MILESTONES,
+      dda: DDA,
       itemDex: serializeItemDex(),
       options: OPTIONS,
       itemUid: ITEM_UID
@@ -1508,6 +1523,7 @@ function resetProgress() {
   SKILL_POINTS = CHARS.map(() => 1);
   SKILL_RANKS = defaultSkills();
   MILESTONES = { firstBossWeapon: false };
+  DDA = Object.assign({}, DDA_DEFAULTS);
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
@@ -1533,6 +1549,7 @@ function initItems() {
     LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
     SKILL_POINTS = CHARS.map(() => 1);
     SKILL_RANKS = defaultSkills();
+    DDA = Object.assign({}, DDA_DEFAULTS);
     OWNED_CHARS = INITIAL_CHAR_IDS.slice();
     TEAM = defaultTeam();
     SELECTED = defaultSelected();
