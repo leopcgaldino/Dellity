@@ -183,6 +183,9 @@ const Music = {
     this.enabled = !(typeof OPTIONS !== 'undefined' && OPTIONS.music === false);
     this.desiredKey = desiredMusic();
     if (!this.unlocked) return;
+    // Não troca de faixa com a escolha de carta aberta: baixar/decodificar
+    // 3–4 MB de áudio no mesmo instante das cartas engasga no celular.
+    if (typeof CARD_PICK !== 'undefined' && CARD_PICK) return;
     if (!this.enabled) {
       for (const p of this.players) {
         p.volume = Math.max(0, p.volume * 0.8);
@@ -3213,7 +3216,10 @@ function loop(now) {
     }
     // Depois de um engasgo, joga fora o backlog em vez de acumular updates.
     if (gameAcc >= STEP) gameAcc = 0;
-    if (now - lastSaveFlush > 2500) { lastSaveFlush = now; flushSave(); }
+    if (now - lastSaveFlush > 2500 && !(typeof cardPickOpen === 'function' && cardPickOpen())) {
+      lastSaveFlush = now;
+      flushSave();
+    }
     if (RUN_ACTIVE && !MONSTERS.some((m) => m.boss && !m.dead) && els.bossBars.childElementCount) {
       els.bossBars.innerHTML = '';
       lastBossHtml = '';
@@ -3227,7 +3233,10 @@ function loop(now) {
   // No mercado a tela é opaca e o próprio mercado tem loop de canvas: desenhar
   // a cena do jogo atrás dela é trabalho jogado fora.
   renderAcc = Math.min(renderAcc + dt, 100);
-  if (UI_SCREEN !== 'market' && renderAcc >= STEP - 0.75) {
+  // Com a escolha de carta aberta o jogo está pausado; redesenhar a cena
+  // inteira atrás do painel só sobrecarrega a GPU do celular.
+  const pickPaused = typeof cardPickOpen === 'function' && cardPickOpen();
+  if (UI_SCREEN !== 'market' && !pickPaused && renderAcc >= STEP - 0.75) {
     renderAcc = renderAcc % STEP;
     const r0 = performance.now();
     render(now);

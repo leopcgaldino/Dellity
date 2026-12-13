@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="stylesheet" href="ui.css?v=3.35">
-<link rel="stylesheet" href="cards.css?v=4">
+<link rel="stylesheet" href="cards.css?v=5">
 <link rel="stylesheet" href="account.css?v=3">
 <link rel="preload" as="image" href="cards/flip/verso.webp">
 <title>Castelo Sombrio — ARPG Gótico</title>
@@ -180,7 +180,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.64 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.65 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -973,12 +973,21 @@ function ensureBoss(idx) {
   if (b.imgAtk) ensureLoaded(b.imgAtk);
 }
 // Pre-carrega o chefe da proxima onda e, se for o Glacial, os efeitos de gelo.
+// Espera a escolha de carta fechar: decodificar um chefe de 1–3 MB enquanto as
+// cartas abrem era outro pico desnecessário no celular.
 function prefetchBoss(idx) {
   const b = BOSS_SHEETS[idx];
   if (!b) return;
-  queueIdle(() => ensureBoss(idx));
+  const whenCardsClosed = (fn) => {
+    const run = () => {
+      if (typeof cardPickOpen === 'function' && cardPickOpen()) { setTimeout(run, 700); return; }
+      fn();
+    };
+    queueIdle(run);
+  };
+  whenCardsClosed(() => ensureBoss(idx));
   if (!b.glacial) return;
-  queueIdle(() => {
+  whenCardsClosed(() => {
     const arts = Object.values(FROST_ART);
     for (const a of arts) ensureFrostArt(a);
     let tentativas = 0;
@@ -3066,8 +3075,10 @@ function pickWaveTheme(wave) {
 function beginWave(wave) {
   resetHazards();
   pickWaveTheme(wave);
-  ensureFamily(WAVE_THEME);
-  if (WAVE_MIX) ensureFamily(WAVE_MIX);
+  // Não carregue a família inteira aqui: isso disparava 40–80 imagens no
+  // exato instante em que as cartas de fim de estágio abrem, travando o jogo
+  // no celular. Cada monstro carrega a própria folha quando surge
+  // (spawnMonster -> ensureMonsterDef), espalhando o custo pela onda.
   const nextBoss = bossForWave(wave + 1);
   if (nextBoss >= 0) prefetchBoss(nextBoss);
   npcSay(MON_FAMILIES[WAVE_THEME].label + '.');
@@ -5262,7 +5273,15 @@ function updateFight() {
       const next = WAVE + 1;
       WAVE_MAX = Math.max(WAVE_MAX, next);
       startStage(next, { ageCards: true, heal: WAVE_HEAL });
-      if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
+      // Abre a escolha em uma tarefa separada: startStage acabou de preparar a
+      // nova onda e atualizar o HUD. Criar as cartas no mesmo frame concentrava
+      // todo o custo no celular e podia congelar a tela.
+      if (typeof openQueuedCardPick === 'function') {
+        setTimeout(() => {
+          try { openQueuedCardPick(); }
+          catch (err) { console.error('Falha ao abrir a escolha de carta', err); }
+        }, 0);
+      }
     }
     return;
   }
@@ -7745,10 +7764,10 @@ function warmGameImages() {
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
 <script src="items.js?v=3.42"></script>
-<script src="cards.js?v=17"></script>
+<script src="cards.js?v=18"></script>
 <script src="skills.js?v=3"></script>
-<script src="i18n.js?v=35"></script>
-<script src="ui.js?v=3.48"></script>
+<script src="i18n.js?v=36"></script>
+<script src="ui.js?v=3.49"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>

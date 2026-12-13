@@ -57,7 +57,6 @@
   background-repeat: no-repeat;
   background-size: 100% 100%;
   background-position: 0 0;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55));
 }
 .cp-flip.is-sprite { background-size: 800% 300%; }
 
@@ -71,7 +70,6 @@
   opacity: 0;
   transform: scale(.94);
   transition: opacity .26s ease, transform .34s cubic-bezier(.2, .9, .25, 1.15);
-  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .5));
   pointer-events: none;
 }
 .cp-card.is-revealed .cp-front { opacity: 1; transform: scale(1); }

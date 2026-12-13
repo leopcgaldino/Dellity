@@ -255,10 +255,15 @@ function openCardPick(wave) {
   CARD_PICK = { wave, options, chosen: -1, el, busy: false };
   el.querySelectorAll('.cp-card').forEach((btn) => btn.addEventListener('click', () => chooseCard(+btn.dataset.idx)));
   el.querySelector('.cp-continue').addEventListener('click', closeCardPick);
-  // Foco inicial: Enter/Espaço já escolhem a primeira carta e o painel deixa
-  // claro que o jogo está pausado esperando esta decisão.
-  const first = el.querySelector('.cp-card');
-  if (first) first.focus({ preventScroll: true });
+  // Foco inicial em um frame separado: focar durante a criação do painel
+  // forçava layout no mesmo instante em que a nova onda era montada.
+  requestAnimationFrame(() => {
+    if (!CARD_PICK || CARD_PICK.el !== el) return;
+    const first = el.querySelector('.cp-card');
+    if (!first) return;
+    try { first.focus({ preventScroll: true }); }
+    catch (err) { try { first.focus(); } catch (e) { /* sem foco */ } }
+  });
 }
 
 // Só a carta escolhida é virada. As outras duas continuam com o verso e sem sprite carregado.
@@ -290,7 +295,8 @@ function chooseCard(i) {
     CARD_PICK.el.querySelector('.cp-result').textContent = applyCardEffect(def, CARD_PICK.wave);
     const cont = CARD_PICK.el.querySelector('.cp-continue');
     cont.disabled = false;
-    cont.focus({ preventScroll: true });
+    try { cont.focus({ preventScroll: true }); }
+    catch (err) { try { cont.focus(); } catch (e) { /* sem foco */ } }
   });
 }
 
