@@ -544,7 +544,7 @@ let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let MILESTONES = { firstBossWeapon: false };
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
-let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
+let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, musicVolume: 100, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
@@ -1440,7 +1440,7 @@ function resetProgress() {
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
+  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, musicVolume: 100, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
   applyEquipmentDefaults(true);
   backfillItemDex(true);
   invalidateStatTotals();

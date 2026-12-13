@@ -106,8 +106,20 @@ const TOASTS = [];
 // Menu: funeral march · Castelo: batalha · Floresta/pântano: caçada · Chefes: valsa macabra.
 const COMBAT_MUSIC_ORDER = ['auto', 'combat', 'forest', 'boss'];
 const COMBAT_MUSIC_LABELS = { auto: 'AUTOMÁTICA', combat: 'BATALHA', forest: 'CAÇADA', boss: 'VALSA MACABRA' };
+const COMBAT_MUSIC_DESCRIPTIONS = {
+  auto: 'Escolhe pelo cenário e pelo chefe',
+  combat: 'Tema principal de batalha',
+  forest: 'Caçada, floresta e pântano',
+  boss: 'Valsa macabra para chefes'
+};
+function trText(text) { return typeof window.tr === 'function' ? window.tr(text) : text; }
+function combatMusicLabelFor(key) { return trText(COMBAT_MUSIC_LABELS[key] || COMBAT_MUSIC_LABELS.auto); }
 function combatMusicLabel() {
-  return COMBAT_MUSIC_LABELS[OPTIONS.combatMusic] || COMBAT_MUSIC_LABELS.auto;
+  return combatMusicLabelFor(OPTIONS.combatMusic);
+}
+function musicVolumePct() {
+  const value = Number(OPTIONS.musicVolume);
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : 100;
 }
 function desiredMusic() {
   if (!RUN_ACTIVE || UI_SCREEN === 'menu' || UI_SCREEN === 'select' || UI_SCREEN === 'market' || TEAM_DOWN) return 'menu';
@@ -127,6 +139,7 @@ const Music = {
   active: 1,
   currentKey: null,
   desiredKey: 'menu',
+  previewKey: null,
   enabled: true,
   unlocked: false,
   fade: null,
@@ -150,6 +163,9 @@ const Music = {
     document.addEventListener('keydown', unlock, { once: true });
     setInterval(() => this.tick(), 100);
   },
+  volumeLevel() {
+    return this.baseVolume * (musicVolumePct() / 100);
+  },
   preload(key) {
     if (!this.unlocked) return;
     const idx = this.active === 0 ? 1 : 0;
@@ -164,8 +180,25 @@ const Music = {
     this.tick();
   },
   url(key) { return 'audio/' + key + '.' + this.ext; },
+  // Prévia explícita das faixas de combate nas Opções. Ela ignora a pausa do
+  // menu e o volume reduzido dos painéis, mas usa o mesmo slider de volume.
+  preview(key) {
+    if (!['combat', 'forest', 'boss'].includes(key)) return false;
+    this.unlock();
+    this.previewKey = key;
+    this.startTrack(key);
+    this.tick();
+    return true;
+  },
+  stopPreview() {
+    if (!this.previewKey) return false;
+    this.previewKey = null;
+    this.tick();
+    return true;
+  },
   startTrack(key) {
-    if (!this.unlocked || !this.enabled || this.currentKey === key) return;
+    const previewing = !!this.previewKey;
+    if (!this.unlocked || (!this.enabled && !previewing) || this.currentKey === key) return;
     const idx = this.active === 0 ? 1 : 0;
     const next = this.players[idx];
     const prev = this.players[this.active];
@@ -188,12 +221,12 @@ const Music = {
   },
   tick() {
     this.enabled = !(typeof OPTIONS !== 'undefined' && OPTIONS.music === false);
-    this.desiredKey = desiredMusic();
+    this.desiredKey = this.previewKey || desiredMusic();
     if (!this.unlocked) return;
     // Não troca de faixa com a escolha de carta aberta: baixar/decodificar
     // 3–4 MB de áudio no mesmo instante das cartas engasga no celular.
-    if (typeof CARD_PICK !== 'undefined' && CARD_PICK) return;
-    if (!this.enabled) {
+    if (typeof CARD_PICK !== 'undefined' && CARD_PICK && !this.previewKey) return;
+    if (!this.enabled && !this.previewKey) {
       for (const p of this.players) {
         p.volume = Math.max(0, p.volume * 0.8);
         if (p.volume < 0.01) p.pause();
@@ -203,8 +236,8 @@ const Music = {
       return;
     }
     if (this.currentKey !== this.desiredKey) this.startTrack(this.desiredKey);
-    const duck = (UI_SCREEN === 'game' && UI_PANEL) ? 0.35 : 1;
-    const target = this.baseVolume * duck;
+    const duck = this.previewKey ? 1 : ((UI_SCREEN === 'game' && UI_PANEL) ? 0.35 : 1);
+    const target = this.volumeLevel() * duck;
     if (this.fade) {
       this.fade.t += 100 / this.fadeDur;
       const k = Math.min(1, this.fade.t);
@@ -398,6 +431,7 @@ function selectedChar() { return CHARS[clamp(SELECTED, 0, CHARS.length - 1)]; }
 
 /* ---------- telas ---------- */
 function hidePanels() {
+  if (typeof Music !== 'undefined') Music.stopPreview();
   for (const el of [els.panelCharacter, els.panelBag, els.panelSkills, els.panelStages, els.panelCatalog, els.modalOptions, els.modalCredits, els.modalBosses, els.modalEvents]) el.classList.add('hidden');
   els.tooltip.classList.add('hidden');
 }
@@ -1876,6 +1910,7 @@ function applyOptions() {
   if (typeof SFX !== 'undefined') SFX.setEnabled(OPTIONS.sfx !== false);
   if (![1, 1.5, 2].includes(OPTIONS.renderScale)) OPTIONS.renderScale = 1.5;
   if (!COMBAT_MUSIC_ORDER.includes(OPTIONS.combatMusic)) OPTIONS.combatMusic = 'auto';
+  OPTIONS.musicVolume = musicVolumePct();
   if (typeof setRenderScale === 'function') setRenderScale(OPTIONS.renderScale);
   updateSpeedButton();
 }
@@ -1918,6 +1953,26 @@ function renderOptions() {
   const blocoPacote = pacote
     ? `<div class="opt-label" style="margin:12px 0 6px">PACOTE NOITE ETERNA <span class="muted" style="font-size:9px">${Object.values(SCENES).filter((s) => s.pack).length} cenários</span></div><div class="scene-picker">${pacote}</div>`
     : '';
+  const previewKey = Music.previewKey;
+  const previewActive = !!(previewKey && previewKey === OPTIONS.combatMusic);
+  const previewPossible = OPTIONS.combatMusic !== 'auto';
+  const musicCards = COMBAT_MUSIC_ORDER.map((key) => {
+    const active = OPTIONS.combatMusic === key;
+    const playing = previewKey === key;
+    return `<button type="button" class="music-card ${active ? 'active' : ''} ${playing ? 'playing' : ''}" data-combat-music="${key}" aria-pressed="${active}" title="${esc(combatMusicLabelFor(key))}">
+      <span class="music-card-name">${esc(combatMusicLabelFor(key))}</span>
+      <span class="music-card-desc">${esc(trText(COMBAT_MUSIC_DESCRIPTIONS[key]))}</span>
+      ${key === 'auto' ? '' : `<span class="music-card-play" aria-hidden="true">${playing ? '■' : '▶'}</span>`}
+    </button>`;
+  }).join('');
+  const previewState = previewActive
+    ? `${trText('TOCANDO')}: ${esc(combatMusicLabelFor(OPTIONS.combatMusic))}`
+    : OPTIONS.combatMusic === 'auto'
+      ? esc(trText('A automática usa o tema do cenário e do chefe.'))
+      : esc(trText('Clique em ouvir prévia para testar.'));
+  const volume = musicVolumePct();
+  const optionsScroll = els.optionsList.closest('.modal-window');
+  const keepScroll = (typeof UI_PANEL !== 'undefined' && UI_PANEL === 'options' && optionsScroll) ? optionsScroll.scrollTop : 0;
   els.optionsList.innerHTML = `<div class="opt-label" style="margin-bottom:6px">CENÁRIO</div>
     <div class="scene-picker">${principais}</div>${blocoPacote}` +
     row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
@@ -1926,8 +1981,9 @@ function renderOptions() {
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
     row('Música', OPTIONS.music === false ? 'DESLIGADA' : 'LIGADA', 'music', OPTIONS.music !== false) +
+    `<div class="opt-row opt-row-volume"><span class="opt-label">${esc(trText('Volume da música'))}</span><div class="opt-value"><input type="range" class="opt-range" min="0" max="100" step="5" value="${volume}" data-music-volume aria-label="${esc(trText('Volume da música'))}"><b class="opt-range-value" id="music-volume-value">${volume}%</b></div></div>` +
+    `<div class="opt-block"><div class="opt-label">${esc(trText('MÚSICA DE COMBATE'))}</div><div class="music-picker">${musicCards}</div><div class="music-preview-bar"><button type="button" class="btn small ${previewActive ? 'primary' : 'ghost'} music-preview-btn" data-music-preview ${previewPossible ? '' : 'disabled'}>${esc(trText(previewActive ? 'PARAR PRÉVIA' : 'OUVIR PRÉVIA'))}</button><span class="music-preview-state">${previewState}</span></div></div>` +
     row('Efeitos sonoros', OPTIONS.sfx === false ? 'DESLIGADOS' : 'LIGADOS', 'sfx', OPTIONS.sfx !== false) +
-    row('Música de combate', combatMusicLabel(), 'combatMusic', OPTIONS.combatMusic !== 'auto') +
     row('Idioma', OPTIONS.language === 'en' ? 'ENGLISH' : 'PORTUGUÊS', 'language', OPTIONS.language === 'en') +
     `<div class="credits-note" style="margin-top:12px;font-size:12px;line-height:1.5">
       <b style="color:var(--gold-2);font-family:var(--font-title);font-size:10px;letter-spacing:.12em">CONTROLES</b><br>
@@ -1935,6 +1991,27 @@ function renderOptions() {
       A/S/D/F/G/H habilidades · Q poção de vida · I bolsa · P personagem · K habilidades · Esc menu/pausa<br>
       R reinicia o personagem · B troca cenário · N dragão do portal · 1-9 monstros · , . ' / ; \ = - chefes
     </div>`;
+  if (optionsScroll) optionsScroll.scrollTop = keepScroll;
+}
+function setCombatMusic(key, doPreview = true) {
+  if (!COMBAT_MUSIC_ORDER.includes(key)) return;
+  OPTIONS.combatMusic = key;
+  if (key === 'auto') {
+    if (typeof Music !== 'undefined') Music.stopPreview();
+  } else if (doPreview && typeof Music !== 'undefined') {
+    Music.preview(key);
+  }
+  markSave();
+  renderOptions();
+  updateHUD(performance.now(), true);
+}
+function toggleMusicPreview() {
+  const key = OPTIONS.combatMusic;
+  if (!['combat', 'forest', 'boss'].includes(key)) return;
+  if (typeof Music === 'undefined') return;
+  if (Music.previewKey === key) Music.stopPreview();
+  else Music.preview(key);
+  renderOptions();
 }
 function toggleOption(key) {
   if (key === 'language') {
@@ -1944,7 +2021,10 @@ function toggleOption(key) {
     location.reload();
     return;
   }
-  if (key === 'music') OPTIONS.music = OPTIONS.music === false;
+  if (key === 'music') {
+    OPTIONS.music = OPTIONS.music === false;
+    if (OPTIONS.music === false && typeof Music !== 'undefined') Music.stopPreview();
+  }
   else if (key === 'sfx') OPTIONS.sfx = OPTIONS.sfx === false;
   else if (key === 'combatMusic') {
     const i = Math.max(0, COMBAT_MUSIC_ORDER.indexOf(OPTIONS.combatMusic));
@@ -2156,6 +2236,7 @@ function selectStage(n) {
   if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
 }
 function closePanel() {
+  if (typeof Music !== 'undefined') Music.stopPreview();
   const ret = PAUSE_RETURN || 'menu';
   UI_PANEL = null;
   document.body.classList.remove('panel-open');
@@ -3180,8 +3261,20 @@ function bindEvents() {
   els.optionsList.addEventListener('click', (e) => {
     const sc = e.target.closest('[data-scene]');
     if (sc) { setScene(sc.dataset.scene); return; }
+    const music = e.target.closest('[data-combat-music]');
+    if (music) { setCombatMusic(music.dataset.combatMusic); return; }
+    const preview = e.target.closest('[data-music-preview]');
+    if (preview) { toggleMusicPreview(); return; }
     const b = e.target.closest('[data-opt]');
     if (b) toggleOption(b.dataset.opt);
+  });
+  els.optionsList.addEventListener('input', (e) => {
+    if (!e.target || !e.target.matches('[data-music-volume]')) return;
+    OPTIONS.musicVolume = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+    const label = document.getElementById('music-volume-value');
+    if (label) label.textContent = OPTIONS.musicVolume + '%';
+    if (typeof Music !== 'undefined') Music.tick();
+    markSave();
   });
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-close]');
