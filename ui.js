@@ -1951,6 +1951,9 @@ function renderBossPicker() {
     const d = BOSS_DEFS[i];
     const c = BOSS_SHEETS[d.sheet];
     const g = cv.getContext('2d');
+    // Carrega a arte sob demanda: imagens vazias reportam complete=true e nunca
+    // disparariam o evento de load sozinhas.
+    if (typeof ensureBoss === 'function') ensureBoss(d.sheet);
     const draw = () => {
       if (!c.img.complete || !c.img.naturalWidth) return;
       const fr = bossPreviewFrame(c);
@@ -1961,7 +1964,7 @@ function renderBossPicker() {
       g.drawImage(c.img, sx, sy, c.cw, c.ch,
         (72 - c.cw * s) / 2, (72 - c.ch * s) / 2, c.cw * s, c.ch * s);
     };
-    if (c.img.complete) draw(); else c.img.addEventListener('load', draw, { once: true });
+    if (c.img.complete && c.img.naturalWidth) draw(); else c.img.addEventListener('load', draw, { once: true });
   });
 }
 function clearBossArena() {

@@ -174,7 +174,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.61 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.62 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2604,7 +2604,8 @@ function drawStomp() {
   ctx.stroke();
   ctx.restore();
   const img = cfg.img;
-  if (img && !img.complete) ensureLoaded(img);
+  // Imagem vazia tambem reporta complete=true: testa o src para disparar o carregamento.
+  if (img && !img.src) ensureLoaded(img);
   if (!img.complete || !img.naturalWidth) return;
   const f = Math.min(STOMP.f, cfg.cell.frames - 1);
   const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
@@ -3324,6 +3325,9 @@ function applyNextEvent() {
   if (!pick) { EVENT.kind = 'none'; EVENT.stomp = 'foot'; return; }
   EVENT.kind = pick === 'dragon' ? 'dragon' : 'stomp';
   EVENT.stomp = pick === 'dragon' ? 'foot' : pick;
+  // Deixa a arte do próximo evento pronta durante os 30 s de espera.
+  if (pick === 'dragon') ensureDragonAsset();
+  else ensureLoaded(STOMP_KINDS[pick].img);
 }
 const EVENT_ALERT = {
   root: document.getElementById('event-alert'),
@@ -5127,7 +5131,8 @@ function updateHazards() {
   }
 }
 function drawHazardArt(a, elapsed, x, alpha, scale) {
-  if (a && !a.img.complete) ensureLoaded(a.img);
+  // Imagem vazia tambem reporta complete=true: testa o src para disparar o carregamento.
+  if (a && !a.img.src) ensureLoaded(a.img);
   if (!a || !a.img.complete || !a.img.naturalWidth) return;
   const total = a.frames * a.frameMs;
   if (total <= 0) return;
@@ -7704,8 +7709,8 @@ function warmGameImages() {
 <script src="items.js?v=3.41"></script>
 <script src="cards.js?v=15"></script>
 <script src="skills.js?v=2"></script>
-<script src="i18n.js?v=32"></script>
-<script src="ui.js?v=3.45"></script>
+<script src="i18n.js?v=33"></script>
+<script src="ui.js?v=3.46"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>
