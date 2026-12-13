@@ -44,6 +44,19 @@ foreach ($dir in Get-ChildItem monsters/forest -Directory) {
     AddEntry ("monsters/forest/" + $dir.Name + "/" + $f.Name) $cell $cell 0
   }
 }
+# crypt / cavern (cada pasta tem célula própria)
+$cryptCells = @{
+  'skeleton-guard' = 146; 'skeleton-sentinel' = 146; 'wandering-zombie' = 146;
+  'corpse-walker' = 146; 'goblin-scout' = 160; 'cavern-spider' = 160; 'stonehide-ogre' = 146
+}
+foreach ($dir in Get-ChildItem monsters/crypt -Directory) {
+  $cell = $cryptCells[$dir.Name]
+  if (-not $cell) { continue }
+  foreach ($f in Get-ChildItem $dir.FullName -File -Filter *.png) {
+    AddEntry ("monsters/crypt/" + $dir.Name + "/" + $f.Name) $cell $cell 0
+  }
+}
+# OBS: a Sentinela é .webp e o System.Drawing não lê WebP; ela fica sem bounds.
 # void minions
 $voidCols = @{ 'idle' = 4; 'flying' = 4; 'attack' = 8; 'death' = 7 }
 foreach ($k in $voidCols.Keys) { AddEntry ("monsters/void/void_demon_$k.png") 81 71 $voidCols[$k] }

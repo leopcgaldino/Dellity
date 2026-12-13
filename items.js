@@ -539,6 +539,7 @@ let LOOT_LOG_ID = 1;
 let BAG_NEW = false;
 let PENDING_AUTO_EQUIP = [];   // equipamentos que acabaram de cair e aguardam o auto-equipar
 let SAVE_DIRTY = false;
+let SAVE_FAILED = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
 let MILESTONES = { firstBossWeapon: false };
@@ -553,14 +554,14 @@ const POTION_ICONS = {
   elixir: 'icons/potions/golden_elixir_of_vitality.png',
   revive: 'icons/potions/eternal_potion.png'
 };
+const POTION_DEFS = {
+  health: { name: 'Poção de Vida', icon: POTION_ICONS.health, value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
+  essence: { name: 'Elixir de Essência', icon: POTION_ICONS.essence, value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
+  elixir: { name: 'Elixir do Rei Caído', icon: POTION_ICONS.elixir, value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
+  revive: { name: 'Âmbar da Segunda Chama', icon: POTION_ICONS.revive, value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
+};
 const makePotion = (kind = 'health') => {
-  const defs = {
-    health: { name: 'Poção de Vida', icon: POTION_ICONS.health, value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
-    essence: { name: 'Elixir de Essência', icon: POTION_ICONS.essence, value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
-    elixir: { name: 'Elixir do Rei Caído', icon: POTION_ICONS.elixir, value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
-    revive: { name: 'Âmbar da Segunda Chama', icon: POTION_ICONS.revive, value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
-  };
-  const d = defs[kind] || defs.health;
+  const d = POTION_DEFS[kind] || POTION_DEFS.health;
   const rarity = kind === 'revive' ? 'mythic' : kind === 'elixir' ? 'rare' : 'common';
   return {
     uid: 'potion_' + kind, key: 'potion_' + kind, name: d.name,
@@ -568,18 +569,18 @@ const makePotion = (kind = 'health') => {
     stackable: true, maxStack: kind === 'revive' ? 9 : 999, value: d.value, flavor: d.flavor
   };
 };
+const MATERIAL_DEFS = {
+  bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png?v=2.55', value: 8, flavor: 'Osso denso, usado pela forja de relíquias do Serafim.' },
+  gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
+  ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png?v=2.55', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
+  herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png?v=2.55', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
+  essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' },
+  // Itens especiais da Caravana para reforçar equipamento.
+  forge_core: { name: 'Núcleo de Forja', icon: 'icons/material_gem_blue.png?v=2.55', rarity: 'rare', value: 900, flavor: 'Um núcleo azul que guarda o calor da bigorna. Usado para reforçar armas.' },
+  upgrade_star: { name: 'Estrela de Aprimoramento', icon: 'star', rarity: 'magic', value: 1000, flavor: 'Uma estrela lapidada pela caravana. Concede XP a qualquer arma, armadura ou acessório.' }
+};
 const makeMaterial = (kind = 'bone') => {
-  const defs = {
-    bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png?v=2.55', value: 8, flavor: 'Osso denso, usado pela forja de relíquias do Serafim.' },
-    gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
-    ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png?v=2.55', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
-    herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png?v=2.55', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
-    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' },
-    // Itens especiais da Caravana para reforçar equipamento.
-    forge_core: { name: 'Núcleo de Forja', icon: 'icons/material_gem_blue.png?v=2.55', rarity: 'rare', value: 900, flavor: 'Um núcleo azul que guarda o calor da bigorna. Usado para reforçar armas.' },
-    upgrade_star: { name: 'Estrela de Aprimoramento', icon: 'star', rarity: 'magic', value: 1000, flavor: 'Uma estrela lapidada pela caravana. Concede XP a qualquer arma, armadura ou acessório.' }
-  };
-  const d = defs[kind] || defs.bone;
+  const d = MATERIAL_DEFS[kind] || MATERIAL_DEFS.bone;
   return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
 };
 function foodDefinition(item) {
@@ -619,6 +620,22 @@ function makeFood(key) {
 function randomInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function uidItem(prefix) { return prefix + '_' + (ITEM_UID++); }
+// Maior UID numérico presente na bolsa/equipamento. Usado ao carregar o save
+// para que itens novos não repitam UIDs antigos (o mercado busca por uid).
+function maxItemUid() {
+  let max = 0;
+  const scan = (it) => {
+    const m = it && typeof it.uid === 'string' ? /^[a-z]+_(\d+)$/i.exec(it.uid) : null;
+    if (m) max = Math.max(max, Number(m[1]));
+  };
+  for (const slot of BAG) if (slot && slot.item) scan(slot.item);
+  for (const id in EQUIP) {
+    const eq = EQUIP[id];
+    if (!eq) continue;
+    for (const k of Object.keys(eq)) scan(eq[k]);
+  }
+  return max;
+}
 function slotIsRing(slot) { return slot === 'ring' || slot === 'ring1' || slot === 'ring2'; }
 
 function itemName(item) {
@@ -984,15 +1001,18 @@ function defaultSkills() {
 }
 
 function defaultBag() {
-  return [
+  const bag = [
     { item: makePotion('health'), qty: 3 },
     { item: makePotion('essence'), qty: 1 },
     { item: makeFood('pao'), qty: 2 },
     { item: makeFood('carne'), qty: 1 },
     { item: makeMaterial('bone'), qty: 2 },
-    { item: makeMaterial('gem'), qty: 1 },
-    { item: makeItem(ACCESSORY_PACK_BASES.find((b) => b.slot === 'ring') || BASES.find((b) => b.slot === 'ring'), 'magic', 1), qty: 1 }
+    { item: makeMaterial('gem'), qty: 1 }
   ];
+  // O anel vem do pacote de acessórios; sem o pacote, não cria item inválido.
+  const ringBase = ACCESSORY_PACK_BASES.find((b) => b.slot === 'ring') || BASES.find((b) => b.slot === 'ring');
+  if (ringBase) bag.push({ item: makeItem(ringBase, 'magic', 1), qty: 1 });
+  return bag;
 }
 
 function applyEquipmentDefaults(giveStarter = false) {
@@ -1043,6 +1063,9 @@ function loadSave() {
     normalizePotionItems();
     normalizeFoodItems();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
+    // O contador não era salvo em saves antigos. Retoma depois do maior UID
+    // existente para não colidir com itens guardados.
+    ITEM_UID = Math.max(1, Number(data.itemUid) || 0, maxItemUid() + 1);
     const CHAR_ALIASES = { assassino: 'crimson', espadachim: 'orc' };
     const CHAR_ALIAS_IDS = { crimson: 'assassino', orc: 'espadachim' };
     const indexById = (id) => CHARS.findIndex((c) => c.id === (CHAR_ALIASES[id] || id));
@@ -1089,17 +1112,20 @@ function loadSave() {
       : (Number.isInteger(data.selected) ? LEGACY_CHAR_IDS[data.selected] : null);
     const selectedIndex = selectedId ? indexById(selectedId) : -1;
     SELECTED = selectedIndex >= 0 && charOwned(CHARS[selectedIndex].id) ? selectedIndex : (TEAM.length ? TEAM[0] : defaultSelected());
-    if (data.options) {
-      OPTIONS = Object.assign(OPTIONS, data.options);
+    if (data.options && typeof data.options === 'object') {
+      // Copia só chaves conhecidas: um save adulterado com "__proto__" não
+      // pode alterar o protótipo de OPTIONS.
+      for (const k of Object.keys(OPTIONS)) {
+        if (Object.prototype.hasOwnProperty.call(data.options, k)) OPTIONS[k] = data.options[k];
+      }
       delete OPTIONS.antiLock;
       delete OPTIONS.debug;
       delete OPTIONS.skin;
       if (OPTIONS.music === undefined) OPTIONS.music = true;
     }
-    MILESTONES = Object.assign(
-      { firstBossWeapon: false },
-      data.milestones && typeof data.milestones === 'object' ? data.milestones : {}
-    );
+    MILESTONES = {
+      firstBossWeapon: !!(data.milestones && typeof data.milestones === 'object' ? data.milestones.firstBossWeapon : false)
+    };
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
       if (!EQUIP[c.id]) {
@@ -1109,6 +1135,7 @@ function loadSave() {
       if (!SKILL_RANKS[c.id]) SKILL_RANKS[c.id] = defaultSkills()[c.id];
     }
     normalizeEquipmentClasses();
+    invalidateStatTotals();
     return true;
   } catch (e) {
     console.warn('Falha ao carregar o save:', e);
@@ -1135,15 +1162,26 @@ function saveGame() {
       wave: WAVE, waveMax: WAVE_MAX,
       ownedChars: OWNED_CHARS.slice(),
       milestones: MILESTONES,
-      options: OPTIONS
+      options: OPTIONS,
+      itemUid: ITEM_UID
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     SAVE_DIRTY = false;
+    SAVE_FAILED = false;
     // Gancho de sincronização com a nuvem (auth.js). Não bloqueia o save local.
     if (typeof window.CASTELO_ON_SAVE === 'function') {
       try { window.CASTELO_ON_SAVE(data); } catch (e) { /* a nuvem nunca impede o jogo local */ }
     }
-  } catch (e) { /* sem localStorage */ }
+  } catch (e) {
+    // Quota cheia / modo privado: avisa uma vez e mantém SAVE_DIRTY para tentar
+    // de novo, em vez de parar de salvar em silêncio.
+    if (!SAVE_FAILED) {
+      SAVE_FAILED = true;
+      if (typeof showToast === 'function') {
+        showToast('Não foi possível salvar', 'Armazenamento cheio. Libere espaço no navegador para não perder progresso.', 'skull', 'negative');
+      }
+    }
+  }
 }
 function markSave() { SAVE_DIRTY = true; }
 function flushSave() { if (SAVE_DIRTY) saveGame(); }
@@ -1159,6 +1197,7 @@ function hasSave() {
 function resetProgress() {
   // Heróis comprados são progressão permanente: não somem ao começar outra jornada.
   const keepOwned = OWNED_CHARS.slice();
+  const keepLang = (OPTIONS && OPTIONS.language) || 'pt';
   clearSave();
   SAVE_STARTED = false;
   LOOT = [];
@@ -1175,8 +1214,9 @@ function resetProgress() {
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
-  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
+  OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
   applyEquipmentDefaults(true);
+  invalidateStatTotals();
   saveGame();
 }
 
@@ -1248,7 +1288,9 @@ function removeFromBag(idx, qty = 1) {
   const slot = BAG[idx];
   if (!slot) return false;
   slot.qty -= qty;
-  if (slot.qty <= 0) BAG[idx] = null;
+  // Remove de verdade em vez de deixar buracos: a barra rápida mostra os
+  // primeiros 8 slots e buracos escondiam itens que ainda existiam.
+  if (slot.qty <= 0) BAG.splice(idx, 1);
   markSave();
   return true;
 }
@@ -1300,7 +1342,17 @@ function skillStats(ci) {
   }
   return out;
 }
+// Totais de equipamento + passivas são lidos em todo golpe e, para agilidade,
+// todo frame. O cache é invalidado por refreshStats()/loadSave().
+let STAT_TOTALS_CACHE = new Map();
+let STAT_TOTALS_VERSION = 0;
+function invalidateStatTotals() {
+  STAT_TOTALS_VERSION++;
+  STAT_TOTALS_CACHE.clear();
+}
 function statTotals(ci) {
+  const hit = STAT_TOTALS_CACHE.get(ci);
+  if (hit && hit.v === STAT_TOTALS_VERSION) return hit.t;
   const a = equipmentStats(ci), b = skillStats(ci), out = {};
   for (const k of ['atk', 'dmg', 'def', 'hp', 'agi', 'crit', 'cdr', 'leech']) out[k] = (a[k] || 0) + (b[k] || 0);
   // limites efetivos: itens míticos são fortes, mas não quebram os atributos
@@ -1309,6 +1361,7 @@ function statTotals(ci) {
   out.cdr = Math.min(60, out.cdr);
   out.leech = Math.min(30, out.leech);
   out.agi = Math.min(100, out.agi);
+  STAT_TOTALS_CACHE.set(ci, { v: STAT_TOTALS_VERSION, t: out });
   return out;
 }
 function totalMaxHp(ci) {
@@ -1339,6 +1392,7 @@ function cooldownOf(ci, tag) {
   return Math.max(20, Math.round(base * (1 - cdr / 100)));
 }
 function refreshStats(ci) {
+  invalidateStatTotals();
   const mx = totalMaxHp(ci);
   if (P.ci === ci) P.maxHp = mx;
   for (const f of TEAM_AI) if (f.ci === ci) f.maxHp = mx;
@@ -1382,14 +1436,19 @@ function equipBagItemFor(ci, bagIdx, slotKey) {
   if (!target || !slot || !slot.item) return false;
   if (!canCharacterUseItem(ci, slot.item)) return false;
   const old = target[slotKey];
+  let item;
   if (slot.qty > 1) {
     if (old && !addToBag(old, 1)) return false;
+    // Copia o item: a pilha restante continua na bolsa com uid próprio, para
+    // que aprimorar o equipado não altere também a cópia guardada.
+    item = cloneGearItem(slot.item);
     slot.qty -= 1;
   } else {
-    BAG[bagIdx] = null;
-    if (old && !addToBag(old, 1)) { BAG[bagIdx] = slot; return false; }
+    if (old && !addToBag(old, 1)) return false;
+    item = slot.item;
+    BAG.splice(bagIdx, 1);
   }
-  target[slotKey] = slot.item;
+  target[slotKey] = item;
   return true;
 }
 function unequip(slotKey) {
@@ -1484,12 +1543,18 @@ function autoEquipRings(ci, target) {
     slot.qty -= 1;
     if (slot.qty <= 0) BAG[entry.idx] = null;
   }
+  compactBag();
   for (const item of current) {
     if (!item || chosenSigs.has(itemSignature(item))) continue;
     if (!addToBag(item, 1)) { BAG = bagBackup; return 0; }
   }
-  target.ring1 = chosen[0] ? chosen[0].item : null;
-  target.ring2 = chosen[1] ? chosen[1].item : null;
+  // Anel vindo de pilha também é copiado, pelo mesmo motivo do equipar manual.
+  const equipRing = (entry) => {
+    if (!entry) return null;
+    return entry.source === 'bag' ? cloneGearItem(entry.item) : entry.item;
+  };
+  target.ring1 = equipRing(chosen[0]);
+  target.ring2 = equipRing(chosen[1]);
   return chosen.filter((entry) => entry.source === 'bag').length;
 }
 function autoEquipCharacter(ci) {
@@ -1738,6 +1803,14 @@ const MON_LOOT = {
   // Esqueletos: armadura e escudo; o campeão paga mais ouro.
   skeleton_white: { tier: 2, bias: ['armor', 'offhand'], itemChance: 0.20, consumable: 0.28 },
   skeleton_yellow: { tier: 3, bias: ['armor', 'weapon'], itemChance: 0.24, consumable: 0.26, goldMul: 1.4 },
+  // Cripta e caverna: antes caíam no fallback tier 1 (loot pobre para todos).
+  crypt_guard: { tier: 2, bias: ['armor', 'offhand'], itemChance: 0.18, consumable: 0.28 },
+  crypt_sentinel: { tier: 3, bias: ['armor', 'weapon'], itemChance: 0.22, consumable: 0.26, goldMul: 1.2 },
+  wandering_zombie: { tier: 1, bias: ['armor', 'accessory'], itemChance: 0.14, consumable: 0.30 },
+  corpse_walker: { tier: 2, bias: ['weapon', 'boots'], itemChance: 0.17, consumable: 0.28 },
+  goblin_scout: { tier: 1, bias: ['weapon', 'accessory'], itemChance: 0.13, consumable: 0.30, goldMul: 1.15 },
+  cavern_spider: { tier: 1, bias: ['weapon', 'gloves'], itemChance: 0.14, consumable: 0.30 },
+  stonehide_ogre: { tier: 4, bias: ['armor', 'weapon'], itemChance: 0.26, consumable: 0.26, goldMul: 1.5 },
   // Demônio: recompensa maior por ser voador e atacar à distância.
   demon: { tier: 3, bias: ['accessory', 'weapon'], itemChance: 0.24, consumable: 0.30, goldMul: 1.3 },
   // Floresta: presas e árvores antigas; o tier acompanha o tamanho do inimigo.
