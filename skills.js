@@ -128,14 +128,17 @@ function skillPower() {
 }
 
 // Aplica (ou renova) um efeito negativo em um personagem
-function applyNegStatus(f, skillId) {
+function applyNegStatus(f, skillId, mul = 1) {
   if (!f || f.dead || !SKILL_DEFS[skillId]) return;
   if (f === P && P.immuneT > 0) return;
   const eff = SKILL_EFFECTS[SKILL_DEFS[skillId].eff];
   f.negs = f.negs || [];
   const atual = f.negs.find((e) => e.skill === skillId);
-  if (atual) { atual.t = Math.max(atual.t, eff.ticks); atual.tick = 0; }
-  else f.negs.push({ skill: skillId, t: eff.ticks, tick: 0 });
+  if (atual) {
+    atual.t = Math.max(atual.t, eff.ticks);
+    atual.tick = 0;
+    atual.mul = Math.max(atual.mul || 1, mul);
+  } else f.negs.push({ skill: skillId, t: eff.ticks, tick: 0, mul });
 }
 
 // Multiplicador vindo dos status negativos ativos ('agi' = velocidade, 'def' = dano recebido)
@@ -180,11 +183,12 @@ function startSkillCast(m, id) {
 function resolveSkill(c) {
   const sk = SKILL_DEFS[c.id];
   const dano = Math.max(2, Math.round(skillPower() * (sk.power || 1)));
+  const mul = c.boss ? (c.boss.dmgMul || 1) : 1;
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
     if (Math.abs(f.x - c.x) > sk.radius) continue;
-    serafDamage(f, dano, sk.name, c.x);
-    applyNegStatus(f, c.id);
+    serafDamage(f, dano, sk.name, c.x, mul);
+    applyNegStatus(f, c.id, mul);
   }
   SHOCKS.push({ x: c.x, t: 0, color: SKILL_EFFECTS[sk.eff].color });
   SHAKE = Math.max(SHAKE, 8);
@@ -204,7 +208,7 @@ function updateSkillSystem() {
         e.tick++;
         if (e.tick >= eff.every) {
           e.tick = 0;
-          serafDamage(f, eff.dot + Math.floor(WAVE / 2), eff.label, f.x);
+          serafDamage(f, eff.dot + Math.floor(WAVE / 2), eff.label, f.x, e.mul || 1);
         }
       }
       if (e.t <= 0) f.negs.splice(i, 1);

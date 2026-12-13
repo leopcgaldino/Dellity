@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.78 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.79 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -3721,17 +3721,26 @@ for (const b of BOSS_SHEETS) {
   b.img = new Image(); b.img.__asset = b.src;
   if (b.srcAtk) { b.imgAtk = new Image(); b.imgAtk.__asset = b.srcAtk; }
 }
+// Chefes fora do estágio 5 recebem muito mais vida e dano. O primeiro chefe
+// continua sendo o encontro de tutorial, com os valores originais.
+const BOSS_HP_MULT = 3;
+const BOSS_DMG_MULT = 2;
+const BOSS_TUTORIAL_WAVE = 5;
+const BOSS_TUTORIAL_INDEX = 0;
+function bossIsTutorial(wave = WAVE, index = -1) {
+  return wave === BOSS_TUTORIAL_WAVE && index === BOSS_TUTORIAL_INDEX;
+}
 const BOSS_DEFS = [
-  { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
-  { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 20000, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
-  { sheet: 2, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
-  { sheet: 3, name: 'BOSS V · GENERAL SANGRENTO', hp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
-  { sheet: 4, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
-  { sheet: 5, name: 'BOSS VII · OGRO DE GUERRA', hp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
-  { sheet: 6, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
-  { sheet: 7, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
+  { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 60000, baseHp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
+  { sheet: 1, name: 'BOSS II · OLHO DO VAZIO', hp: 60000, baseHp: 20000, scale: 2.8, hover: 9, color: 'rgb(150,140,255)' },
+  { sheet: 2, name: 'BOSS IV · SERAFIM SANGRENTO', hp: 60000, baseHp: 20000, scale: 1.5, hover: 0, color: 'rgb(230,30,60)' },
+  { sheet: 3, name: 'BOSS V · GENERAL SANGRENTO', hp: 60000, baseHp: 20000, scale: 1.1, hover: 0, color: 'rgb(200,20,50)' },
+  { sheet: 4, name: 'BOSS VI · BEBÊ MONSTRUOSO', hp: 60000, baseHp: 20000, scale: 1.45, hover: 0, color: 'rgb(140,220,80)' },
+  { sheet: 5, name: 'BOSS VII · OGRO DE GUERRA', hp: 60000, baseHp: 20000, scale: 1.45, hover: 0, color: 'rgb(170,120,60)' },
+  { sheet: 6, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 60000, baseHp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
+  { sheet: 7, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 72000, baseHp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
   // Sentinela de Obsidiana: só no Teste de Chefes (tecla `), fora do rodízio das ondas.
-  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 24000, scale: 1.5, hover: 0, color: 'rgb(90,220,255)' }
+  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 72000, baseHp: 24000, scale: 1.5, hover: 0, color: 'rgb(90,220,255)' }
 ];
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
@@ -3750,13 +3759,16 @@ function spawnBoss(i) {
   if (!d) return;
   ensureBoss(d.sheet);
   const c = BOSS_SHEETS[d.sheet];
+  const tutorial = bossIsTutorial(WAVE, i);
+  const hp = tutorial ? (d.baseHp || d.hp) : d.hp;
+  const dmgMul = tutorial ? 1 : BOSS_DMG_MULT;
   const mw = Math.max(c.bwL, c.bwR) * d.scale;              // margem simétrica: vale para qualquer lado
   const lo = mw, hi = W - mw;                               // mantém o corpo inteiro dentro da moldura
   MONSTERS = MONSTERS.filter((m) => m.boss !== i + 1);   // um de cada tipo por vez
   MONSTERS.push({
     sheet: d.sheet, boss: i + 1, name: d.name,
     x: clamp(P.x + 96 * (P.facing || 1), lo, hi),
-    hp: d.hp, maxHp: d.hp, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
+    hp, maxHp: hp, dmgMul, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0, turnT: 0
   });
@@ -3796,10 +3808,11 @@ function guardMul(srcX) {
 // Impacto do chefe: fere todo mundo da equipe que estiver perto da pancada
 function bossSmash(m) {
   const ix = m.x + m.facing * BOSS_IMPACT_X;
+  const mul = m.dmgMul || 1;
   if (typeof SFX !== 'undefined') SFX.bossBasic(m, ix);
   // O impacto também atinge o pilar: é ele que carrega a vida da equipe.
   if (Math.abs(OBELISK.x - ix) <= BOSS_IMPACT_R) {
-    const obDmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * 1.15));
+    const obDmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * 1.15 * mul));
     damagePool(obDmg);
     OBELISK.flash = 10;
     SHAKE = Math.max(SHAKE, 7);
@@ -3809,7 +3822,7 @@ function bossSmash(m) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     if (Math.abs(f.x - ix) > BOSS_IMPACT_R) continue;
     const guard = f === P ? guardMul(m.x) : 1;
-    const dmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * fxMul(f, 'def') * guard));
+    const dmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * mul * fxMul(f, 'def') * guard));
     damagePool(dmg);
     gainEssence(6);
     pushDmgPop({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '3d8', col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
@@ -3862,7 +3875,8 @@ function spawnGlacialBolt(m, alvo, spread = 0) {
     x: m.x + (m.facing || 1) * 20, y: GROUND - 74,
     x0: m.x, y0: GROUND - 74, tx, ty: GROUND - 30,
     t: 0, dur: 50, hit: false,
-    dmg: Math.max(6, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * 1.15))
+    dmg: Math.max(6, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * 1.15)),
+    mul: m.dmgMul || 1
   });
 }
 
@@ -3872,7 +3886,7 @@ function glacialPulse(m) {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     const base = Math.max(5, Math.round(TEAM_HP_MAX * 0.012) + Math.floor(WAVE * 0.3));
-    serafDamage(f, base, 'zero', m.x);
+    serafDamage(f, base, 'zero', m.x, m.dmgMul || 1);
   }
   SHAKE = Math.max(SHAKE, 12);
 }
@@ -3976,7 +3990,7 @@ function updateGlacialFx() {
         if (!f || f.dead) continue;
         if (f === P && (P.dead || P.immuneT > 0)) continue;
         if (Math.abs(f.x - b.tx) < 30) {
-          serafDamage(f, b.dmg, 'gelo', b.x);
+          serafDamage(f, b.dmg, 'gelo', b.x, b.mul || 1);
           if (typeof SFX !== 'undefined') SFX.play('hitIce', { x: b.tx, volume: 0.38, throttle: 50, priority: 3 });
           pushDmgPop({ x: f.x, t: 0, text: 'CONGELADO', dice: '', col: '#bfefff' });
           break;
@@ -4098,11 +4112,13 @@ function spawnBloodDrops(x, dir) {
 function spawnBloodWave() { BLOOD_WAVES.push({ t: 0 }); }
 
 // Dano do serafim no pool compartilhado, respeitando defesa, bloqueio e imunidade.
-function serafDamage(f, base, dice, srcX) {
+// `mul` permite que cada chefe aplique seu multiplicador de dano sem afetar
+// eventos de cenário que também usam esta função.
+function serafDamage(f, base, dice, srcX, mul = 1) {
   if (TEAM_DOWN) return;
   if (f === P && (P.dead || P.immuneT > 0)) return;
   const guard = f === P ? guardMul(srcX) : 1;
-  const dmg = Math.max(2, Math.round(base * fxMul(f, 'def') * guard));
+  const dmg = Math.max(2, Math.round(base * mul * fxMul(f, 'def') * guard));
   damagePool(dmg);
   if (guard < 1 && typeof SFX !== 'undefined') SFX.block(f.x);
   pushDmgPop({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
@@ -4127,11 +4143,11 @@ function updateBloodFx() {
   }, RAIN_POOL);
   for (const b of BOLTS) {
     b.t++;
-    if (b.t === 16) boltStrike(b.x);
+    if (b.t === 16) boltStrike(b.x, b.mul || 1);
   }
   compactArray(BOLTS, (b) => b.t < 26);
   for (const fl of FLAMES) fl.t++;
-  for (const fl of FLAMES) if (fl.t === 12) flameStrike(fl.x);
+  for (const fl of FLAMES) if (fl.t === 12) flameStrike(fl.x, fl.mul || 1);
   compactArray(FLAMES, (fl) => fl.t < 40);
   updateAcid();
   if (THUNDER > 0) THUNDER--;
@@ -4139,18 +4155,18 @@ function updateBloodFx() {
 // Onda de tela cheia: atinge toda a equipe, perto ou longe.
 function bossWaveHit(m) {
   if (typeof SFX !== 'undefined') SFX.play('hitBlood', { x: m.x, volume: 0.55, rate: 0.9, priority: 5 });
-  for (const f of allFighters()) serafDamage(f, rollDice(1, 8) + Math.floor(WAVE / 2), '1d8', m.x);
+  for (const f of allFighters()) serafDamage(f, rollDice(1, 8) + Math.floor(WAVE / 2), '1d8', m.x, m.dmgMul || 1);
   SHAKE = Math.max(SHAKE, 16);
 }
 // Raio: atinge no máximo um lutador na faixa onde cai.
-function boltStrike(x) {
+function boltStrike(x, mul = 1) {
   let alvo = null, best = 22;
   for (const f of allFighters()) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     const d = Math.abs(f.x - x);
     if (d <= best) { best = d; alvo = f; }
   }
-  if (alvo) serafDamage(alvo, rollDice(1, 6) + Math.floor(WAVE / 4), '1d6', x);
+  if (alvo) serafDamage(alvo, rollDice(1, 6) + Math.floor(WAVE / 4), '1d6', x, mul);
   if (typeof SFX !== 'undefined') SFX.play('hitLightning', { x, volume: 0.4, throttle: 55, priority: 3 });
   THUNDER = 7;
   SHAKE = Math.max(SHAKE, 6);
@@ -4165,7 +4181,7 @@ function updateRain(m) {
     const alvos = allFighters();
     const f = alvos[Math.floor(Math.random() * alvos.length)];
     const x = clamp((f ? f.x : W / 2) + (Math.random() - 0.5) * 24, 10, W - 10);
-    BOLTS.push({ x, t: 0 });
+    BOLTS.push({ x, t: 0, mul: m.dmgMul || 1 });
   }
 }
 
@@ -4367,19 +4383,19 @@ function bossGeneralFrame(m) {
     default: return 0;
   }
 }
-function spawnFlame(x) { FLAMES.push({ x: clamp(x, 10, W - 10), t: 0 }); }
-function spawnFlamesAround(x) {
-  for (let i = -2; i <= 2; i++) spawnFlame(x + i * 34 + (Math.random() - 0.5) * 8);
+function spawnFlame(x, mul = 1) { FLAMES.push({ x: clamp(x, 10, W - 10), t: 0, mul }); }
+function spawnFlamesAround(x, mul = 1) {
+  for (let i = -2; i <= 2; i++) spawnFlame(x + i * 34 + (Math.random() - 0.5) * 8, mul);
 }
 // Cada chama atinge no máximo um lutador, para não empilhar dano no mesmo lugar.
-function flameStrike(x) {
+function flameStrike(x, mul = 1) {
   let alvo = null, best = 20;
   for (const f of allFighters()) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     const d = Math.abs(f.x - x);
     if (d <= best) { best = d; alvo = f; }
   }
-  if (alvo) serafDamage(alvo, rollDice(1, 10) + Math.floor(WAVE / 2), '1d10', x);
+  if (alvo) serafDamage(alvo, rollDice(1, 10) + Math.floor(WAVE / 2), '1d10', x, mul);
   if (typeof SFX !== 'undefined') SFX.play('hitFire', { x, volume: 0.35, throttle: 80, priority: 3 });
 }
 // Pisão: abalo no chão, chamas negras e a equipe perto leva o impacto.
@@ -4387,7 +4403,7 @@ function stompImpact(m) {
   addShock(m.x, m.color);
   SHAKE = 14;
   bossSmash(m);
-  spawnFlamesAround(m.x);
+  spawnFlamesAround(m.x, m.dmgMul || 1);
   spawnBloodDrops(m.x, 1);
 }
 function meleeImpact(m) {
@@ -4408,7 +4424,7 @@ function updateStorm(m) {
   if (m.st % 22 === 0) {
     const alvos = allFighters();
     const f = alvos[Math.floor(Math.random() * alvos.length)];
-    spawnFlame((f ? f.x : W / 2) + (Math.random() - 0.5) * 30);
+    spawnFlame((f ? f.x : W / 2) + (Math.random() - 0.5) * 30, m.dmgMul || 1);
   }
 }
 function updateGeneral(m, alvo) {
@@ -4479,18 +4495,18 @@ function bossBabyFrame(m) {
   }
 }
 // Ácido: poça que queima quem estiver em cima a cada meio segundo.
-function acidHit(x) {
+function acidHit(x, mul = 1) {
   if (typeof SFX !== 'undefined') SFX.play('hitPoison', { x, volume: 0.16, throttle: 140, priority: 1 });
   for (const f of allFighters()) {
     if (!f || f.dead) continue;   // mesmo filtro dos demais hazards
     if (Math.abs(f.x - x) > 14) continue;
-    serafDamage(f, rollDice(1, 4) + Math.floor(WAVE / 2), '1d4', x);
+    serafDamage(f, rollDice(1, 4) + Math.floor(WAVE / 2), '1d4', x, mul);
   }
 }
 function updateAcid() {
   for (const a of ACID) {
     a.t++;
-    if (a.t % 30 === 0 && a.t < 180) acidHit(a.x);
+    if (a.t % 30 === 0 && a.t < 180) acidHit(a.x, a.mul || 1);
   }
   compactArray(ACID, (a) => a.t < 180);
 }
@@ -4522,7 +4538,7 @@ function updateBaby(m, alvo) {
     // Cospe três poças de ácido à frente, uma atrás da outra.
     if (m.st === 24 || m.st === 30 || m.st === 36) {
       if (m.st === 24 && typeof SFX !== 'undefined') SFX.play('castPoison', { x: m.x, volume: 0.4 });
-      ACID.push({ x: clamp(m.x + m.facing * (50 + (m.st - 24) * 10), 10, W - 10), t: 0 });
+      ACID.push({ x: clamp(m.x + m.facing * (50 + (m.st - 24) * 10), 10, W - 10), t: 0, mul: m.dmgMul || 1 });
     }
     if (m.st >= BABY_ACT_T) { m.state = 'recover'; m.st = 0; }
   } else if (m.state === 'recover' && m.st >= BABY_RECOVER_T) {
@@ -4589,7 +4605,7 @@ function updateSamurai(m, alvo) {
     if (m.st === 30) {
       const alvo0 = clamp(alvo.x, 10, W - 10);
       const xs = m.rage ? [-44, -22, 0, 22, 44] : [-24, 0, 24];
-      for (const dx of xs) BOLTS.push({ x: clamp(alvo0 + dx + (Math.random() - 0.5) * 6, 10, W - 10), t: 0 });
+      for (const dx of xs) BOLTS.push({ x: clamp(alvo0 + dx + (Math.random() - 0.5) * 6, 10, W - 10), t: 0, mul: m.dmgMul || 1 });
       addShock(m.x, m.color);
       SHAKE = m.rage ? 14 : 10;
     }
@@ -4611,7 +4627,7 @@ function sentinelRoar(m) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
     if (Math.abs(f.x - m.x) > 96) continue;
     const guard = f === P ? guardMul(m.x) : 1;
-    const dmg = Math.max(2, Math.round((rollDice(2, 8) + WAVE) * fxMul(f, 'def') * guard));
+    const dmg = Math.max(2, Math.round((rollDice(2, 8) + WAVE) * (m.dmgMul || 1) * fxMul(f, 'def') * guard));
     damagePool(dmg);
     gainEssence(4);
     DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '2d8', col: '#8fe8ff' });
@@ -4665,7 +4681,7 @@ function updateSentinel(m, alvo) {
     if (m.st === 30) {
       if (typeof SFX !== 'undefined') SFX.play('castEarth', { x: m.x, volume: 0.35, throttle: 120 });
       const cx = clamp(alvo.x, 12, W - 12);
-      [-30, 0, 30].forEach((dx, i) => SPIKES.push({ x: clamp(cx + dx, 10, W - 10), t: -i * 5 }));
+      [-30, 0, 30].forEach((dx, i) => SPIKES.push({ x: clamp(cx + dx, 10, W - 10), t: -i * 5, mul: m.dmgMul || 1 }));
       addShock(m.x, m.color);
       SHAKE = Math.max(SHAKE, 10);
     }
@@ -4714,12 +4730,12 @@ function bossOgreFrame(m) {
   }
 }
 // Espinhos: perfuram quem estiver em cima deles a cada meio segundo
-function spikeHit(x) {
+function spikeHit(x, mul = 1) {
   if (typeof SFX !== 'undefined') SFX.play('hitEarth', { x, volume: 0.34, throttle: 80, priority: 3 });
   for (const f of allFighters()) {
     if (Math.abs(f.x - x) > 12) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
-    const dmg = Math.max(2, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * fxMul(f, 'def')));
+    const dmg = Math.max(2, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * mul * fxMul(f, 'def')));
     damagePool(dmg);
     syncPool();
     pushDmgPop({ x: f.x, t: 0, text: `-${dmg}`, dice: '1d8', col: '#d0d6e6' });
@@ -4732,12 +4748,12 @@ function spikeHit(x) {
 }
 // Golpe no cenário: o pisão faz uma fileira de espinhos brotar do chão na direção do herói
 function spawnSpikeRow(m) {
-  for (let i = 0; i < 5; i++) SPIKES.push({ x: clamp(m.x + m.facing * (40 + i * 28), 10, W - 10), t: -i * 5 });
+  for (let i = 0; i < 5; i++) SPIKES.push({ x: clamp(m.x + m.facing * (40 + i * 28), 10, W - 10), t: -i * 5, mul: m.dmgMul || 1 });
 }
 function updateSpikes() {
   for (const s of SPIKES) {
     s.t++;
-    if (s.t >= 0 && s.t % 30 === 0 && s.t < 150) spikeHit(s.x);
+    if (s.t >= 0 && s.t % 30 === 0 && s.t < 150) spikeHit(s.x, s.mul || 1);
   }
   compactArray(SPIKES, (s) => s.t < 150);
 }
@@ -4785,8 +4801,8 @@ function updateOgre(m, alvo) {
       addShock(m.x, m.color);
       SHAKE = 14;
       bossSmash(m);
-      spawnFlamesAround(m.x);
-      spawnFlamesAround(m.x + m.facing * 90);
+      spawnFlamesAround(m.x, m.dmgMul || 1);
+      spawnFlamesAround(m.x + m.facing * 90, m.dmgMul || 1);
       spawnBloodDrops(m.x, 1);
     }
     if (m.st >= OGRE_ACT_T) { m.state = 'recover'; m.st = 0; }
@@ -4799,7 +4815,7 @@ function updateOgre(m, alvo) {
     if (m.st === OGRE_THUNDER_AT) {
       const alvo0 = clamp(alvo.x, 10, W - 10);
       const xs = m.rage ? [-44, -22, 0, 22, 44] : [-24, 0, 24];
-      for (const dx of xs) BOLTS.push({ x: clamp(alvo0 + dx + (Math.random() - 0.5) * 6, 10, W - 10), t: 0 });
+      for (const dx of xs) BOLTS.push({ x: clamp(alvo0 + dx + (Math.random() - 0.5) * 6, 10, W - 10), t: 0, mul: m.dmgMul || 1 });
       addShock(m.x, m.color);
       SHAKE = m.rage ? 14 : 10;
       if (m.rage) spawnSpikeRow(m);
@@ -4855,7 +4871,7 @@ function bossAoeHit(m, kind) {
   const base = rollDice(d.dice[0], d.dice[1]) + Math.floor(WAVE / d.waveDiv);
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
-    serafDamage(f, base, d.diceLabel, m.x);
+    serafDamage(f, base, d.diceLabel, m.x, m.dmgMul || 1);
   }
   OBELISK.flash = Math.max(OBELISK.flash, 14);
   SHAKE = Math.max(SHAKE, d.shake);
@@ -8090,7 +8106,7 @@ function warmGameImages() {
 <script src="relic-pack.js?v=1"></script>
 <script src="items.js?v=3.47"></script>
 <script src="cards.js?v=21"></script>
-<script src="skills.js?v=6"></script>
+<script src="skills.js?v=7"></script>
 <script src="sfx.js?v=4"></script>
 <script src="i18n.js?v=48"></script>
 <script src="ui.js?v=3.58"></script>
