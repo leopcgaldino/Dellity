@@ -1,8 +1,8 @@
 /* ============================================================
-   CASTELO SOMBRIO — UI gótica (landscape / responsiva)
-   Arte original inspirada em ARPGs sombrios. Sem dependências.
+   CASTELO SOMBRIO â€” UI gÃ³tica (landscape / responsiva)
+   Arte original inspirada em ARPGs sombrios. Sem dependÃªncias.
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+/* Fontes do sistema: sem request externo bloqueante no first paint. */
 
 :root {
   color-scheme: dark;
@@ -77,6 +77,7 @@ body::after {
 }
 button { font: inherit; color: inherit; }
 .hidden { display: none !important; }
+.perf-hud { position: fixed; z-index: 999; left: 6px; top: 6px; max-width: calc(100vw - 12px); padding: 4px 6px; border: 1px solid #6b4931; background: rgba(0, 0, 0, .78); color: #9dffb0; font: 10px/1.3 monospace; white-space: normal; pointer-events: none; }
 #app { position: relative; z-index: 1; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
 /* ---------- brasas / tochas de ambiente ---------- */
@@ -136,7 +137,7 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .skull.small { width: 24px; height: 24px; }
 .skull.big { width: 72px; height: 72px; }
 
-/* ---------- botões ---------- */
+/* ---------- botÃµes ---------- */
 .btn {
   --btn-bg: linear-gradient(180deg, #24161a 0%, #130d0e 55%, #0b0708 100%);
   position: relative;
@@ -380,8 +381,8 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .boss-bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .stage-speed-btn {
   flex: none;
-  min-width: 42px;
-  height: 32px;
+  min-width: 44px;
+  height: 40px;
   padding: 0 9px;
   border: 1px solid #6d4b33;
   border-radius: 2px;
@@ -730,6 +731,32 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .shop-craft-req .ok { color: #8fb98a; }
 .shop-craft-req .lack { color: #d98282; }
 .shop-craft-req .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a6, #c9a35c 45%, #6d4b1e 75%); border: 1px solid #e7c47e; box-shadow: 0 0 5px rgba(255, 180, 80, .3); }
+.shop-upgrade { display: flex; flex-direction: column; gap: 8px; padding: 10px 11px; border: 1px solid #5b3f2a; background: linear-gradient(180deg, rgba(42, 28, 18, .75), rgba(14, 11, 14, .7)); }
+.shop-upgrade-head { display: flex; align-items: center; gap: 10px; }
+.shop-upgrade-title { font: 700 14px/1.1 var(--font-title); letter-spacing: .1em; color: var(--gold-2); text-shadow: 0 1px 2px #000; }
+.shop-upgrade-where { margin-top: 3px; font: 9px/1.2 var(--font-title); letter-spacing: .1em; text-transform: uppercase; color: #a4937d; }
+.shop-upgrade-label { font: 700 9px/1.2 var(--font-title); letter-spacing: .12em; color: #b7a184; text-transform: uppercase; }
+.shop-upgrade-select { width: 100%; padding: 7px 8px; border: 1px solid #4a3326; background: #0d090d; color: #e6d3ab; font: 12px/1.25 var(--font-body); }
+.shop-upgrade-select:focus { outline: none; border-color: #9a6a3e; }
+.shop-upgrade-card { padding: 8px 9px; border: 1px solid rgba(201, 163, 92, .18); background: rgba(0, 0, 0, .25); }
+.shop-upgrade-name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; font: 700 14px/1.2 var(--font-title); color: #e6d3ab; }
+.shop-upgrade-name span { flex: none; font: 700 10px/1.2 var(--font-title); letter-spacing: .06em; color: #cdb58a; }
+.shop-upgrade-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; font: 11.5px/1.3 var(--font-body); color: var(--gold-2); }
+.shop-upgrade-xp { height: 7px; margin-top: 7px; border: 1px solid #3e2d24; background: #090609; overflow: hidden; }
+.shop-upgrade-xp span { display: block; height: 100%; background: linear-gradient(90deg, #8a5a28, #e2b45a); box-shadow: 0 0 7px rgba(226, 180, 90, .35); }
+.shop-upgrade-xp-text { margin-top: 3px; font: 9px/1.2 var(--font-title); letter-spacing: .08em; color: #a4937d; text-transform: uppercase; }
+.shop-upgrade-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-upgrade-req { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 11px/1.2 var(--font-title); letter-spacing: .03em; color: #a4937d; }
+.shop-upgrade-req .mat { display: inline-flex; align-items: center; gap: 4px; }
+.shop-upgrade-req .icon-img { width: 15px; height: 15px; object-fit: contain; }
+.shop-upgrade-req .ok { color: #8fb98a; }
+.shop-upgrade-req .lack { color: #d98282; }
+.shop-upgrade-req .coin { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a6, #c9a35c 45%, #6d4b1e 75%); border: 1px solid #e7c47e; }
+.shop-upgrade-sep { color: #cdb58a; }
+.shop-upgrade-cap { padding: 6px 8px; border-left: 2px solid rgba(209, 140, 255, .6); font: 700 10px/1.25 var(--font-title); letter-spacing: .08em; color: #d9a7ff; background: rgba(60, 32, 68, .35); }
+.shop-upgrade-note { font: 9px/1.2 var(--font-title); letter-spacing: .07em; color: #8a7a64; }
+.shop-upgrade-hint { font: 10px/1.3 var(--font-body); color: #8f7e68; font-style: italic; }
+.shop-upgrade-empty { padding: 8px 2px; font: 12px/1.35 var(--font-body); color: #a4937d; }
 .market-shop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 .market-shop-hint { font: 9px/1.3 var(--font-title); letter-spacing: .08em; text-transform: uppercase; color: #8a7a64; }
 @media (max-width: 760px) {
@@ -753,6 +780,13 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
   .shop-craft-stats { font-size: 11px; }
   .shop-craft-req { gap: 4px 10px; font-size: 9.5px; }
   .shop-craft-req .icon-img { width: 12px; height: 12px; }
+  .shop-upgrade { gap: 6px; padding: 8px; }
+  .shop-upgrade-title { font-size: 12px; }
+  .shop-upgrade-select { font-size: 11px; padding: 6px; }
+  .shop-upgrade-name { font-size: 13px; }
+  .shop-upgrade-stats { font-size: 10.5px; }
+  .shop-upgrade-req { gap: 4px 10px; font-size: 9.5px; }
+  .shop-upgrade-hint { font-size: 9.5px; }
   .market-hint { display: none; }
 }
 
@@ -1017,10 +1051,10 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .rarity-legendary { color: var(--rarity-legendary); }
 .rarity-mythic { color: #d18cff; text-shadow: 0 0 8px rgba(209, 140, 255, .35); }
 
-/* ícones rasterizados do pacote Raven */
+/* Ã­cones rasterizados do pacote Raven */
 .icon-img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; }
 .item-icon img, .slot-icon img, .quick-slot img, .loot-icon img, .toast-icon img, .detail-icon img, .tt-icon img, .action-icon img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-/* Habilidades usam arte pintada: escala suave, sem pixelado, e cabe dentro do nó da árvore. */
+/* Habilidades usam arte pintada: escala suave, sem pixelado, e cabe dentro do nÃ³ da Ã¡rvore. */
 .action-slot .action-icon img.icon-img,
 .ability-row .ability-icon img.icon-img,
 .skill-node .node-frame img.icon-img { image-rendering: auto; }
@@ -1058,7 +1092,7 @@ body.panel-open .toasts, body.mode-menu .toasts { display: flex; }
 .toggle { min-width: 92px; min-height: 28px; padding: 4px 10px; border: 1px solid #5a3e2e; background: #100b0e; color: var(--bone-dim); font: 700 10px/1 var(--font-title); letter-spacing: .08em; cursor: pointer; text-shadow: 0 1px 1px #000; }
 .toggle.on { color: var(--gold-2); border-color: #8b5a2b; background: rgba(80, 42, 24, .35); }
 
-/* Seletor de cenário: miniaturas clicáveis dentro de Opções */
+/* Seletor de cenÃ¡rio: miniaturas clicÃ¡veis dentro de OpÃ§Ãµes */
 .scene-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 12px; }
 .scene-card { display: flex; flex-direction: column; padding: 0; border: 1px solid #4a352a; background: #0f0b0e; cursor: pointer; overflow: hidden; transition: border-color .14s, box-shadow .14s; }
 .scene-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; opacity: .72; transition: opacity .14s; }
@@ -1136,8 +1170,8 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
     .wave-chip .wave-caret { display: none; }
   }
   .gold-chip { padding: 0 7px; font-size: 11px; }
-  .icon-btn { width: 32px; height: 32px; }
-  .icon-btn svg { width: 17px; height: 17px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .icon-btn svg { width: 18px; height: 18px; }
   .game-layout { padding: 0; gap: 0; }
   .stage-column { height: 100%; justify-content: center; }
   .stage-frame { height: 100dvh; max-height: none; width: auto; max-width: 100vw; border: 0; box-shadow: none; }
@@ -1147,7 +1181,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .event-alert-name { font-size: 8px; }
   .event-alert-time { font-size: 14px; }
   .event-alert-sub { font-size: 6.5px; }
-  .hud-bar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: 96px; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 2px; padding: 2px 5px 6px; background: linear-gradient(180deg, rgba(15, 10, 12, .78), rgba(6, 4, 6, .96)); }
+  .hud-bar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; min-height: calc(96px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 2px; padding: 2px 5px calc(6px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(15, 10, 12, .78), rgba(6, 4, 6, .96)); }
   .globe { width: 56px; height: 56px; box-shadow: 0 0 0 3px #0c0707, 0 0 0 4px #6d4b33, 0 0 0 6px #140d09, 0 8px 20px rgba(0, 0, 0, .65), inset 0 0 18px #000; }
   .globe-wrap { gap: 10px; }
   .globe-label { position: relative; z-index: 2; }
@@ -1160,16 +1194,16 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .action-cost { display: none; }
   .action-hints { display: none; }
   .xp-line { height: 9px; }
-  .touch-controls { display: flex; position: fixed; z-index: 45; left: 0; right: 0; bottom: 92px; padding: 0 12px; }
+  .touch-controls { display: flex; position: fixed; z-index: 45; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding: 0 max(12px, env(safe-area-inset-left, 0px)) 0 max(12px, env(safe-area-inset-right, 0px)); }
   .side-log { position: fixed; z-index: 35; left: 8px; right: 8px; bottom: 176px; width: auto; max-width: none; margin: 0; }
   .status-chat, .loot-chat { position: relative; z-index: auto; }
   .loot-chat { height: clamp(34px, calc(7.5dvh - 22px), 48px); }
   .status-chat-list { max-height: 40px; }
   .loot-chat-head { min-height: 20px; padding: 3px 8px; }
-  .loot-chat-title, .loot-chat-count { font-size: 8px; }
-  .loot-chat-row { min-height: 23px; }
-  .loot-chat-name { font-size: 9px; }
-  .loot-chat-sub, .loot-chat-qty { font-size: 8px; }
+  .loot-chat-title, .loot-chat-count { font-size: 10px; }
+  .loot-chat-row { min-height: 26px; }
+  .loot-chat-name { font-size: 10px; }
+  .loot-chat-sub, .loot-chat-qty { font-size: 10px; }
   .stage-top-overlay { top: 6px; left: 6px; right: 6px; }
   .boss-bar { padding: 4px 7px 5px; }
   .boss-name { font-size: 9px; }
@@ -1280,24 +1314,24 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   #bag-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  /* Em telas estreitas o nome da marca empurrava a onda e os botões para fora da tela. */
-  .topbar { padding: 0 8px; gap: 6px; }
+  /* Em telas estreitas o nome da marca empurrava a onda e os botÃµes para fora da tela. */
+  .topbar { padding: 0 max(8px, env(safe-area-inset-left, 0px)) 0 max(8px, env(safe-area-inset-right, 0px)); gap: 6px; }
   .brand > div { display: none; }
   .brand-emblem { width: 30px; height: 30px; }
   .top-actions { gap: 5px; }
   .gold-chip { min-height: 30px; padding: 0 6px; gap: 5px; }
-  .icon-btn { width: 30px; height: 30px; }
-  /* Slots maiores e mais fáceis de tocar no celular. */
+  .icon-btn { width: 44px; height: 44px; }
+  /* Slots maiores e mais fÃ¡ceis de tocar no celular. */
   .bag-grid.big { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @media (orientation: portrait) and (max-width: 760px) {
   .game-layout { height: 100%; }
   .stage-column { justify-content: flex-start; padding-top: 0; }
   .stage-frame { height: auto; width: 100vw; max-height: none; }
-  .loot-chat { height: clamp(64px, calc(100dvh - 176px - 52px - 8px - 87.5vw - 44px), 300px); }
-  .hud-bar { min-height: 108px; grid-template-columns: 64px minmax(0, 1fr) 64px; }
+  .loot-chat { height: clamp(0px, calc(100dvh - 176px - 52px - 8px - 87.5vw - 44px), 300px); }
+  .hud-bar { min-height: calc(108px + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 64px minmax(0, 1fr) 64px; }
   .globe { width: 54px; height: 54px; }
-  .touch-controls { display: flex; bottom: 116px; }
+  .touch-controls { display: flex; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   .touch-btn { width: 46px; height: 46px; }
   .touch-btn.big { width: 56px; height: 56px; }
   .doll-columns { grid-template-columns: 52px minmax(0, 1fr) 52px; }
@@ -1306,7 +1340,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .equip-slot .slot-label { display: none; }
   .bag-detail { order: -1; }
   .bag-body > div:first-child { order: 1; }
-  /* No retrato, o elenco de habilidades vira uma faixa horizontal para a árvore aparecer primeiro. */
+  /* No retrato, o elenco de habilidades vira uma faixa horizontal para a Ã¡rvore aparecer primeiro. */
   .skill-roster {
     display: flex;
     flex-direction: row;
@@ -1369,13 +1403,17 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: 46px; min-height: 46px; background: linear-gradient(180deg, rgba(8, 5, 7, .82), rgba(8, 5, 7, .18)); border-bottom: 0; box-shadow: none; }
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: 46px; min-height: 46px; background: none; border-bottom: 0; box-shadow: none; pointer-events: none; grid-template-columns: auto auto 1fr auto; padding: 0 max(8px, env(safe-area-inset-left, 0px)) 0 max(8px, env(safe-area-inset-right, 0px)); }
+  .topbar .brand, .topbar .top-center, .topbar .top-actions { pointer-events: auto; }
+  .topbar .top-center { grid-column: 2; justify-self: start; }
+  .topbar .top-actions { grid-column: 4; }
   .game-layout { height: 100dvh; padding: 0; }
   .stage-column { height: 100dvh; justify-content: flex-start; }
-  .stage-frame { height: calc(100dvh - 96px); width: auto; max-width: 100vw; max-height: none; margin: 0 auto; }
-  .hud-bar { min-height: 96px; height: 96px; }
-  .touch-controls { display: flex; position: fixed; z-index: 46; top: 50%; bottom: auto; left: 0; right: 0; transform: translateY(-50%); padding: 0 10px; }
-  .side-log { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(230px, 30vw); max-width: none; margin: 0; }
+  .stage-frame { height: calc(100dvh - 88px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); width: auto; max-width: 100vw; max-height: none; margin: 0 auto; }
+  .hud-bar { min-height: calc(88px + env(safe-area-inset-bottom, 0px)); height: calc(88px + env(safe-area-inset-bottom, 0px)); padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .globe { width: 48px; height: 48px; }
+  .touch-controls { display: flex; position: fixed; z-index: 46; top: 50%; bottom: auto; left: 0; right: 0; transform: translateY(-50%); padding: 0 max(10px, env(safe-area-inset-left, 0px)) 0 max(10px, env(safe-area-inset-right, 0px)); }
+  .side-log { position: fixed; z-index: 47; left: 10px; right: auto; top: 52px; bottom: auto; width: min(190px, 24vw); max-width: none; margin: 0; }
   .status-chat, .loot-chat { position: relative; z-index: auto; width: 100%; max-width: none; }
   .loot-chat { height: clamp(40px, 9dvh, 50px); }
   .status-chat-list { max-height: 84px; }
@@ -1420,11 +1458,23 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .touch-actions { display: grid; grid-template-columns: repeat(2, 46px); gap: 6px; }
   .touch-btn { width: 46px; height: 46px; }
   .touch-btn.big { width: 46px; height: 46px; }
-  /* Na paisagem a bolsa usa as duas colunas: inventário à esquerda e detalhe à direita. */
+  /* Na paisagem a bolsa usa as duas colunas: inventÃ¡rio Ã  esquerda e detalhe Ã  direita. */
   .bag-body { display: grid !important; grid-template-columns: minmax(0, 1fr) 250px !important; gap: 8px; padding: 8px; overflow: hidden; }
   .bag-body > div:first-child { order: 0; width: auto; min-height: 0; overflow-y: auto; }
   .bag-detail { order: 0; width: auto; min-height: 0 !important; max-height: none; overflow-y: auto; }
   .bag-grid.big { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: none; }
+}
+@media (max-width: 380px) {
+  .icon-btn { width: 42px; height: 42px; }
+  .topbar { gap: 4px; }
+  .touch-controls { padding: 0 4px; }
+  .touch-move, .touch-actions { gap: 2px; }
+  .touch-btn { width: 44px; height: 44px; }
+  .touch-btn.big { width: 48px; height: 48px; }
+  .stage-speed-btn { min-width: 44px; height: 40px; }
+}
+@media (max-width: 360px) {
+  .brand { display: none; }
 }
 /* ---------- safe areas (notch, home indicator) ---------- */
 @media (max-width: 760px), (max-height: 560px) {
@@ -1448,7 +1498,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .market-top { padding-top: calc(10px + env(safe-area-inset-top)); }
 }
 @media (orientation: portrait) and (max-width: 760px) {
-  /* O registro de drops preenche exatamente o vão entre o palco e os controles. */
+  /* O registro de drops preenche exatamente o vÃ£o entre o palco e os controles. */
   .side-log {
     top: calc(52px + env(safe-area-inset-top) + 87.5vw + 8px);
     bottom: calc(176px + env(safe-area-inset-bottom));
@@ -1511,6 +1561,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 .shop-character .shop-item-icon img { object-fit: contain; object-position: center; }
 .shop-character.owned { opacity: .72; }
 .shop-character .shop-item-name { font-size: 15px; }
+
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }

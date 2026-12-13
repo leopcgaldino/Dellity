@@ -44,7 +44,7 @@ const els = {
   partyList: $('#party-list'), sideGold: $('#side-gold'), sideWave: $('#side-wave'), sideEnemies: $('#side-enemies'),
   lifeLiquid: $('#life-liquid'), lifeText: $('#life-text'), essenceLiquid: $('#essence-liquid'), essenceText: $('#essence-text'),
   xpFill: $('#xp-fill'), xpText: $('#xp-text'), actionBar: $('#action-bar'),
-  rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), waveProgress: $('#wave-progress-fill'),
+  rightWave: $('#right-wave'), rightRemaining: $('#right-remaining'), rightRemainingLabel: $('#right-remaining-label'), waveProgress: $('#wave-progress-fill'),
   bossBars: $('#boss-bars'), stageNotice: $('#stage-notice'), quickBag: $('#quick-bag'), btnSpeed: $('#btn-speed'),
   lootChatList: $('#loot-chat-list'), lootChatDetail: $('#loot-chat-detail'), lootChatCount: $('#loot-chat-count'),
   menuContinue: $('#menu-continue'), menuPlay: $('#menu-play'), menuBosses: $('#menu-bosses'), menuEvents: $('#menu-events'), menuOptions: $('#menu-options'), menuCredits: $('#menu-credits'),
@@ -135,14 +135,24 @@ const Music = {
     }
     this.players[0].src = this.url('menu');
     this.players[0].load();
+    // Combate e pre-carregado so depois do menu, fora do caminho da primeira pintura.
+    setTimeout(() => this.preload('combat'), 3000);
     const unlock = () => this.unlock();
     document.addEventListener('pointerdown', unlock, { once: true });
     document.addEventListener('keydown', unlock, { once: true });
     setInterval(() => this.tick(), 100);
   },
+  preload(key) {
+    if (!this.unlocked) return;
+    const idx = this.active === 0 ? 1 : 0;
+    const p = this.players[idx];
+    const url = this.url(key);
+    if (p.getAttribute('src') !== url) { p.src = url; p.load(); }
+  },
   unlock() {
     if (this.unlocked) return;
     this.unlocked = true;
+    setTimeout(() => this.preload('combat'), 400);
     this.tick();
   },
   url(key) { return 'audio/' + key + '.' + this.ext; },
@@ -476,16 +486,30 @@ const MARKET_NPCS = [
     actions: [{ label: 'Pão de centeio · 10', act: 'food', key: 'pao', cost: 10 }, { label: 'Queijo curado · 14', act: 'food', key: 'queijo', cost: 14 }, { label: 'Vinho élfico · 28', act: 'food', key: 'vinho', cost: 28 }]
   },
   {
-    name: 'Mestre da Caravana', short: 'Caravana', role: 'Materiais só caem em combate',
+    name: 'Mestre da Caravana', short: 'Caravana', role: 'Reforço de equipamentos',
     x: 1040, y: 812, sheet: 'caravan', fw: 256, fh: 256, frames: 24, fps: 10,
     ax: 154.5, ay: 187, scale: 1.6, portrait: 'scenes/caravan_portrait.png',
     lines: [
       'Osso, ferro, erva, gema e essência? Só caem dos monstros agora.',
       'A caravana não vende mais matérias-primas. A estrada as enterrou.',
+      'Núcleo de Forja sobe armas. Estrela de Aprimoramento alimenta o que você já tem.',
       'Quer forjar? Faça os monstros cuspirem o que a bigorna precisa.',
       'Minério? Osso? Nada disso está à venda. Só o campo entrega.',
       'A forja do Serafim vive de drops, não de moedas.',
       'Traga o que a noite deixar cair.'
+    ],
+    reacts: {
+      upgrade: ['{item} subiu de nível. O aço reconhece o investimento.', 'Reforçado. Agora aguenta mais uma noite.', 'Pronto. O núcleo fez o trabalho.'],
+      upgradeXp: ['A estrela alimentou {item}. Ainda há chama ali.', 'XP entregue. O equipamento está mais perto do limite.', 'Cada estrela conta. {item} agradece.'],
+      cap: ['{item} já está no nível máximo da raridade. Traga algo melhor.', 'O limite é a raridade, não o núcleo. Este item não sobe mais.'],
+      missing: ['Falta material. A caravana não empresta núcleo nem estrela.', 'Traga mais {material}. O reforço não nasce do nada.'],
+      poor: ['Ouro insuficiente. Reforço também tem preço.', 'Volte quando a bolsa pesar mais.'],
+      full: ['Sua bolsa transborda. Nem um núcleo caberia aí.']
+    },
+    actions: [
+      { act: 'upgrade' },
+      { label: 'Núcleo de Forja · 900', act: 'material', key: 'forge_core', cost: 900 },
+      { label: 'Estrela de Aprimoramento · 1000', act: 'material', key: 'upgrade_star', cost: 1000 }
     ]
   },
   {
@@ -539,7 +563,7 @@ const MARKET_NPCS = [
     ]
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
-const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, returnTo: 'menu', npcs: MARKET_NPCS };
+const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, upgradeSel: null, returnTo: 'menu', npcs: MARKET_NPCS };
 
 function marketPickLine(npc, key, fallback) {
   const arr = (npc && npc[key]) || [];
@@ -626,7 +650,7 @@ function marketCharacterRow(a) {
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
-      <button class="btn small primary" data-market-action="character" data-market-key="${esc(c.id)}" data-market-cost="${a.cost || 0}" ${owned ? 'disabled' : ''}>${owned ? 'RECRUTADO' : 'RECRUTAR'}</button>
+      <button class="btn small primary" data-market-action="character" data-market-key="${esc(c.id)}" data-market-cost="${a.cost || 0}" ${owned ? 'disabled' : ''}>${owned ? tr('RECRUTADO') : tr('RECRUTAR')}</button>
     </div>
   </div>`;
 }
@@ -645,12 +669,14 @@ function marketCraftRow(a) {
     .map(([key, value]) => itemStatLabel(key, value))
     .join(' · ');
   const tr = window.tr || ((s) => s);
+  const classUse = classesForWeaponFamily(r.family).map((name) => tr(name)).join(' · ');
   return `<div class="shop-item shop-craft ${ok ? 'ready' : ''}">
     <span class="shop-item-icon">${iconMarkup(r.icon)}</span>
     <div class="shop-item-info">
       <div class="shop-item-name rarity-mythic">${esc(itemName(r))}</div>
-      <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}</div>
+      <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}/${GEAR_LEVEL_CAP.mythic}</div>
       <div class="shop-craft-stats">${statLine}</div>
+      ${classUse ? `<div class="shop-item-effect">${esc(tr('USO'))}: ${esc(classUse)}</div>` : ''}
       <div class="shop-craft-req">
         <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(itemName(mat))} ${have}/${r.qty}</span>
         <span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${r.gold} ${esc(tr('ouro'))}</span>
@@ -658,13 +684,181 @@ function marketCraftRow(a) {
       <div class="shop-item-flavor">${esc(tr(r.flavor))}</div>
     </div>
     <div class="shop-item-buy">
-      <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>FORJAR</button>
+      <button class="btn small primary" data-market-action="craft" data-market-key="${r.key}" ${ok ? '' : 'disabled'}>${tr('FORJAR')}</button>
     </div>
   </div>`;
+}
+function marketUpgradeTargets() {
+  const out = [];
+  const seen = new Set();
+  const add = (target, item, extra) => {
+    if (!item || item.type !== 'equipment' || seen.has(target)) return;
+    seen.add(target);
+    out.push(Object.assign({ target, item }, extra));
+  };
+  for (const ci of TEAM) {
+    const c = CHARS[ci];
+    if (!c || !charOwned(c.id)) continue;
+    const eq = EQUIP[c.id];
+    if (!eq) continue;
+    for (const slot of Object.keys(eq)) {
+      const item = eq[slot];
+      if (item && item.type === 'equipment') add('eq:' + c.id + ':' + slot, item, { equipped: true, ci, char: c, slot });
+    }
+  }
+  BAG.forEach((slot, idx) => {
+    if (slot && slot.item && slot.item.type === 'equipment') {
+      if (!slot.item.uid) slot.item.uid = uidItem('item');
+      add('bag:' + slot.item.uid, slot.item, { equipped: false, bagIdx: idx, qty: slot.qty });
+    }
+  });
+  return out;
+}
+function marketUpgradeRow() {
+  const tr = window.tr || ((s) => s);
+  const escTr = (s) => esc(tr(s));
+  const lvTag = window.GAME_LANG === 'en' ? 'Lv' : 'Nv';
+  const targets = marketUpgradeTargets();
+  if (!targets.length) {
+    return `<div class="shop-upgrade"><div class="shop-upgrade-title">${escTr('REFORÇO DE EQUIPAMENTO')}</div><div class="shop-upgrade-empty">${escTr('Coloque um equipamento na bolsa ou na equipe ativa para reforçar.')}</div></div>`;
+  }
+  let current = targets.find((t) => t.target === MARKET.upgradeSel);
+  if (!current) current = targets[0];
+  MARKET.upgradeSel = current.target;
+  const item = current.item;
+  const cap = gearLevelCap(item);
+  const level = Math.max(1, Math.floor(Number(item.ilvl) || 1));
+  const atCap = level >= cap;
+  const core = makeMaterial('forge_core');
+  const star = makeMaterial('upgrade_star');
+  const coreHave = bagQtyOf(core.key);
+  const starHave = bagQtyOf(star.key);
+  const coreCost = gearUpgradeCoreCost(item);
+  const goldCost = gearUpgradeGoldCost(item);
+  const isWeapon = item.slot === 'weapon';
+  const coreOk = coreHave >= coreCost;
+  const goldOk = GOLD >= goldCost;
+  const canLevel = isWeapon && !atCap && coreOk && goldOk;
+  const canXp = !atCap && starHave > 0;
+  const need = gearXpNeed(level);
+  const xp = Math.max(0, Math.min(need, Math.floor(Number(item.xp) || 0)));
+  const xpPct = atCap ? 100 : Math.max(0, Math.min(100, Math.round((xp / need) * 100)));
+  const stats = Object.entries(item.stats || {})
+    .filter(([, value]) => value)
+    .map(([key, value]) => `<span>${esc(itemStatLabel(key, value))}</span>`)
+    .join('');
+  const where = current.equipped
+    ? `${tr('EQUIPADO')} · ${current.char.name} · ${slotLabel(current.slot)}`
+    : `${tr('BOLSA')}${current.qty > 1 ? ' x' + current.qty : ''}`;
+  const optionFor = (t) => {
+    const owner = t.equipped ? `${t.char.name} · ${slotLabel(t.slot)}` : `${tr('BOLSA')}${t.qty > 1 ? ' x' + t.qty : ''}`;
+    const xpTag = (t.item.xp || 0) > 0 ? ` · XP ${t.item.xp}/${gearXpNeed(t.item.ilvl || 1)}` : '';
+    const text = `${owner} — ${itemName(t.item)} · ${lvTag} ${t.item.ilvl || 1}/${gearLevelCap(t.item)}${xpTag}`;
+    return `<option value="${esc(t.target)}"${t.target === current.target ? ' selected' : ''}>${esc(text)}</option>`;
+  };
+  const eqTargets = targets.filter((t) => t.equipped);
+  const bagTargets = targets.filter((t) => !t.equipped);
+  const options = [
+    eqTargets.length ? `<optgroup label="${escTr('EQUIPADOS')}">${eqTargets.map(optionFor).join('')}</optgroup>` : '',
+    bagTargets.length ? `<optgroup label="${escTr('BOLSA')}">${bagTargets.map(optionFor).join('')}</optgroup>` : ''
+  ].join('');
+  const coreReq = `<span class="mat ${coreOk ? 'ok' : 'lack'}">${iconMarkup(core.icon)} ${escTr('NÚCLEO')} ${coreHave}/${coreCost}</span>`;
+  const goldReq = `<span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${goldCost}</span>`;
+  const starReq = `<span class="mat ${starHave > 0 ? 'ok' : 'lack'}">${iconMarkup(star.icon)} ${starHave}</span>`;
+  const weaponBtn = isWeapon
+    ? `<button class="btn small primary" data-market-action="upgrade-level" data-market-target="${esc(current.target)}" ${canLevel ? '' : 'disabled'}>${escTr('REFORÇAR +1')}</button>`
+    : `<span class="shop-upgrade-note">${escTr('REFORÇO DIRETO APENAS PARA ARMAS')}</span>`;
+  const capMsg = atCap
+    ? `<div class="shop-upgrade-cap">${escTr('NÍVEL MÁXIMO PARA ESTA RARIDADE')}</div>`
+    : `<div class="shop-upgrade-req">${isWeapon ? coreReq + goldReq : ''}<span class="shop-upgrade-sep">${escTr('ESTRELA')}:</span>${starReq}</div>`;
+  return `<div class="shop-upgrade">
+    <div class="shop-upgrade-head">
+      <span class="shop-item-icon">${iconMarkup(item.icon)}</span>
+      <div class="shop-item-info">
+        <div class="shop-upgrade-title">${escTr('REFORÇO DE EQUIPAMENTO')}</div>
+        <div class="shop-upgrade-where">${esc(where)}</div>
+      </div>
+    </div>
+    <label class="shop-upgrade-label" for="market-upgrade-select">${escTr('ESCOLHER ITEM')}</label>
+    <select class="shop-upgrade-select" id="market-upgrade-select">${options}</select>
+    <div class="shop-upgrade-card">
+      <div class="shop-upgrade-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}<span>${lvTag} ${level}/${cap}</span></div>
+      <div class="shop-upgrade-stats">${stats}</div>
+      <div class="shop-upgrade-xp"><span style="width:${xpPct}%"></span></div>
+      <div class="shop-upgrade-xp-text">${atCap ? escTr('NÍVEL MÁXIMO') : `${escTr('XP')} ${xp} / ${need}`}</div>
+    </div>
+    ${capMsg}
+    <div class="shop-upgrade-actions">
+      ${weaponBtn}
+      <button class="btn small" data-market-action="upgrade-xp" data-market-target="${esc(current.target)}" ${canXp ? '' : 'disabled'}>${escTr('USAR ESTRELA')}${starHave ? ` (${starHave})` : ''}</button>
+    </div>
+    <div class="shop-upgrade-hint">${escTr('O reforço direto é só para armas. A Estrela de Aprimoramento concede XP a qualquer equipamento.')}</div>
+  </div>`;
+}
+function marketUpgradeLevel(target) {
+  const found = resolveGearTarget(target);
+  if (!found) { marketSay('Este item não está mais disponível.'); return; }
+  const item = found.item;
+  if (item.slot !== 'weapon') { marketSay('O reforço direto é só para armas.'); return; }
+  if ((item.ilvl || 1) >= gearLevelCap(item)) { marketSay(marketReaction('cap', itemName(item))); return; }
+  const core = makeMaterial('forge_core');
+  const coreCost = gearUpgradeCoreCost(item);
+  const goldCost = gearUpgradeGoldCost(item);
+  const have = bagQtyOf(core.key);
+  if (have < coreCost) {
+    marketSay(marketReaction('missing', null, { n: coreCost - have, material: itemName(core) }));
+    return;
+  }
+  if (GOLD < goldCost) { marketSay(marketReaction('poor')); return; }
+  removeBagQty(core.key, coreCost);
+  GOLD -= goldCost;
+  const taken = takeGearForUpgrade(resolveGearTarget(target));
+  if (!taken) { marketSay('Este item não está mais disponível.'); return; }
+  upgradeGearLevel(taken.item, 1);
+  MARKET.upgradeSel = returnGearAfterUpgrade(taken);
+  markSave();
+  updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('upgrade', itemName(taken.item)));
+  if (typeof showToast === 'function') {
+    showToast('Arma reforçada', `${itemName(taken.item)} · Nível ${taken.item.ilvl}/${gearLevelCap(taken.item)}`, taken.item.icon, taken.item.rarity);
+  }
+}
+function marketUpgradeXp(target) {
+  const found = resolveGearTarget(target);
+  if (!found) { marketSay('Este item não está mais disponível.'); return; }
+  const item = found.item;
+  if ((item.ilvl || 1) >= gearLevelCap(item)) { marketSay(marketReaction('cap', itemName(item))); return; }
+  const star = makeMaterial('upgrade_star');
+  if (bagQtyOf(star.key) < 1) {
+    marketSay(marketReaction('missing', null, { n: 1, material: itemName(star) }));
+    return;
+  }
+  const gained = gearXpForStar(item);
+  removeBagQty(star.key, 1);
+  const taken = takeGearForUpgrade(resolveGearTarget(target));
+  if (!taken) { marketSay('Este item não está mais disponível.'); return; }
+  addGearXp(taken.item, gained);
+  MARKET.upgradeSel = returnGearAfterUpgrade(taken);
+  markSave();
+  updateMarketGold();
+  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderQuickBag === 'function') renderQuickBag();
+  if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
+  refreshMarketShop();
+  marketSay(marketReaction('upgradeXp', itemName(taken.item)));
+  if (typeof showToast === 'function') {
+    showToast('Equipamento aprimorado', `${itemName(taken.item)} · Nível ${taken.item.ilvl}/${gearLevelCap(taken.item)}`, star.icon, star.rarity);
+  }
 }
 function marketShopRow(a) {
   if (a.act === 'character') return marketCharacterRow(a);
   if (a.act === 'craft') return marketCraftRow(a);
+  if (a.act === 'upgrade') return marketUpgradeRow(a);
+  const tr = window.tr || ((s) => s);
   const item = marketActionItem(a);
   const name = item ? itemName(item) : a.label;
   const effect = item ? itemEffectText(item) : '';
@@ -674,13 +868,13 @@ function marketShopRow(a) {
     <span class="shop-item-icon">${item ? iconMarkup(item.icon) : ''}</span>
     <div class="shop-item-info">
       <div class="shop-item-name rarity-${item ? (item.rarity || 'common') : 'common'}">${esc(name)}</div>
-      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">NA BOLSA: ${owned}</span>` : ''}</div>
+      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">${esc(tr('NA BOLSA'))}: ${owned}</span>` : ''}</div>
       ${effect ? `<div class="shop-item-effect">${esc(effect)}</div>` : ''}
       ${item && item.flavor ? `<div class="shop-item-flavor">${esc(itemFlavor(item))}</div>` : ''}
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
-      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">COMPRAR</button>
+      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">${esc(tr('COMPRAR'))}</button>
     </div>
   </div>`;
 }
@@ -694,7 +888,7 @@ function refreshMarketShop() {
 function openMarketShop(npc) {
   if (!npc) return;
   const actions = npc.actions || [];
-  // NPC sem loja (a Caravana não vende mais materiais) só mostra a fala.
+  // NPC sem loja só mostra a fala.
   if (!actions.length) {
     hideMarketShop();
     const line = marketPickLine(npc, 'lines', npc.line);
@@ -949,6 +1143,10 @@ function startRun() {
   SELECTED_SLOT = 0;
   PLAYER_SLOT = 0;
   CUR = CHARS[TEAM[0]];
+  TEAM.forEach((ci) => ensureHeroAssets(CHARS[ci], true));
+  if (typeof warmTeamAssets === 'function') warmTeamAssets();
+  if (typeof warmTeamVfx === 'function') setTimeout(warmTeamVfx, 6000);
+  if (typeof warmTeamFrost === 'function') setTimeout(warmTeamFrost, 6000);
   P = makePlayer();
   P.ci = TEAM[0];
   P.maxHp = mhpOf(TEAM[0]);
@@ -1286,12 +1484,34 @@ function itemEffectText(item) {
     const label = tr(fx.label || 'reforço temporário');
     return en ? `${label} · lasts 1 stage` : `${label} · dura 1 estágio`;
   }
+  if (item.type === 'material') {
+    if (item.key === 'mat_forge_core') {
+      return en ? 'Weapon reinforcement material. The caravan consumes cores and gold to raise a weapon level.' : 'Material de reforço de armas. A caravana consome núcleos e ouro para subir um nível da arma.';
+    }
+    if (item.key === 'mat_upgrade_star') {
+      return en ? 'Grants 25% of the XP needed for the next level of any weapon, armor or accessory.' : 'Concede 25% do XP necessário para o próximo nível de qualquer arma, armadura ou acessório.';
+    }
+  }
   return '';
+}
+function itemClassUseLabel(item) {
+  const text = typeof itemClassUseText === 'function' ? itemClassUseText(item) : '';
+  if (!text) return '';
+  const tr = window.tr || ((s) => s);
+  return text.split(' · ').map((name) => tr(name)).join(' · ');
 }
 function itemTooltipHtml(item) {
   const level = window.tr ? window.tr('Nível') : 'Nível';
+  const classUse = itemClassUseLabel(item);
+  const capLevel = item.type === 'equipment' ? gearLevelCap(item) : 0;
+  const levelText = item.type === 'equipment' ? ` · ${level} ${item.ilvl || 1} / ${capLevel}` : '';
+  const xp = item.type === 'equipment'
+    ? `<div class="tt-sub">${(item.ilvl || 1) >= capLevel ? (window.tr ? window.tr('NÍVEL MÁXIMO') : 'NÍVEL MÁXIMO') : `XP ${item.xp || 0} / ${gearXpNeed(item.ilvl || 1)}`}</div>`
+    : '';
   return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
-    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${level} ${item.ilvl || 1}</div>
+    <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${levelText}</div>
+    ${xp}
+    ${classUse ? `<div class="tt-sub">${window.tr ? window.tr('USO') : 'USO'}: ${esc(classUse)}</div>` : ''}
     <div class="tt-rule"></div>
     <div class="tt-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="tt-effect">${esc(itemEffectText(item))}</div>` : ''}
@@ -1332,21 +1552,25 @@ function renderBagDetail() {
   const item = BAG[BAG_SELECTED].item;
   els.bagDetail.className = 'bag-detail';
   const canEquip = item.type === 'equipment';
+  const classOk = canEquip ? canCharacterUseItem(SELECTED, item) : true;
+  const classUse = canEquip ? itemClassUseLabel(item) : '';
   const canUse = (item.type === 'potion' || item.type === 'food') && RUN_ACTIVE && !P.dead;
   els.bagDetail.innerHTML = `<div class="bag-detail-scroll"><div class="detail-head">
       <div class="detail-icon">${iconMarkup(item.icon)}</div>
       <div class="detail-head-text">
         <div class="detail-title rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
-        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</div>
+        <div class="detail-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${item.type === 'equipment' ? ` · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1} / ${gearLevelCap(item)}` : ''}</div>
       </div>
     </div>
     <div class="detail-stats">${itemStatsRows(item)}</div>
+    ${item.type === 'equipment' ? `<div class="detail-sub">${(item.ilvl || 1) >= gearLevelCap(item) ? (window.tr ? window.tr('NÍVEL MÁXIMO') : 'NÍVEL MÁXIMO') : `XP ${item.xp || 0} / ${gearXpNeed(item.ilvl || 1)}`}</div>` : ''}
+    ${classUse ? `<div class="detail-sub">${window.tr ? window.tr('USO') : 'USO'}: ${esc(classUse)}</div>` : ''}
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
-    <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${window.tr ? window.tr('Consumível') : 'Consumível'}</span><b>—</b></div>`}</div>
+    <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${esc(slotLabel(item.type))}</span><b>—</b></div>`}</div>
     <div class="detail-flavor">${esc(itemFlavor(item))}</div></div>
     <div class="bag-actions">
-      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
+      ${canEquip ? `<button class="btn small primary" data-bag-action="equip" ${classOk ? '' : 'disabled'}>${classOk ? `${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}` : (window.tr ? window.tr('CLASSE INCOMPATÍVEL') : 'CLASSE INCOMPATÍVEL')}</button>` : ''}
       ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
       <button class="btn small ghost" data-bag-action="destroy">DESCARTAR</button>
     </div>`;
@@ -1825,6 +2049,15 @@ function openPanel(name) {
   if (name === 'bosses') { els.modalBosses.classList.remove('hidden'); renderBossPicker(); }
   if (name === 'events') { els.modalEvents.classList.remove('hidden'); renderEventTest(); }
 }
+function stageGoalText(n) {
+  const en = window.GAME_LANG === 'en';
+  if (typeof isBossStage === 'function' && isBossStage(n)) {
+    return en ? 'Defeat the boss · no time limit' : 'Derrote o chefe · sem limite de tempo';
+  }
+  return en
+    ? `${waveQuota(n)} kills in ${formatStageTime(waveTimeLimit(n))}`
+    : `${waveQuota(n)} abates em ${formatStageTime(waveTimeLimit(n))}`;
+}
 function renderStages() {
   const max = Math.max(1, WAVE_MAX);
   const min = Math.max(1, max - 3);
@@ -1839,7 +2072,7 @@ function renderStages() {
     html += `<button class="stage-card ${ativo ? 'active' : ''} ${fronteira ? 'frontier' : ''}" data-stage="${n}">
       <span class="stage-card-top"><span class="stage-card-kicker">${fronteira ? 'FRONTEIRA' : ativo ? 'ATUAL' : 'ANTERIOR'}</span><span class="stage-card-number">${String(n).padStart(2, '0')}</span></span>
       <span class="stage-card-name">ESTÁGIO ${n}</span>
-      <span class="stage-card-goal"><b>${waveQuota(n)}</b> abates em <b>${formatStageTime(waveTimeLimit(n))}</b></span>
+      <span class="stage-card-goal">${esc(stageGoalText(n))}</span>
       <span class="stage-card-state">${ativo ? 'EM ANDAMENTO' : fronteira ? 'CONCLUA PARA AVANÇAR' : 'JOGAR ESTÁGIO'}</span>
     </button>`;
   }
@@ -1866,7 +2099,7 @@ function selectStage(n) {
   PAUSE_RETURN = 'game';
   setScreen('game');
   clearPressed();
-  showToast(`Estágio ${stage}`, `${waveQuota(stage)} abates em ${formatStageTime(waveTimeLimit(stage))}`, 'skull');
+  showToast(`Estágio ${stage}`, stageGoalText(stage), 'skull');
   markSave();
   updateHUD(performance.now(), true);
   if (typeof openQueuedCardPick === 'function') openQueuedCardPick();
@@ -1960,29 +2193,62 @@ function updateActionBar() {
     b.classList.toggle('disabled', cd > 0 || TEAM_ESS < cost);
   }
 }
+let partySig = '';
 function renderParty() {
-  if (!TEAM.length) { els.partyList.innerHTML = ''; return; }
-  els.partyList.innerHTML = TEAM.map((ci, slot) => {
+  if (!TEAM.length) { els.partyList.innerHTML = ''; partySig = ''; return; }
+  const sig = TEAM.join(',') + '|' + PLAYER_SLOT;
+  if (partySig !== sig || els.partyList.children.length !== TEAM.length) {
+    partySig = sig;
+    els.partyList.innerHTML = TEAM.map((ci, slot) => {
+      const c = CHARS[ci];
+      return `<div class="party-card" data-party-slot="${slot}" data-party-ci="${ci}">
+        ${slot === PLAYER_SLOT ? '<span class="party-active-tag">▶ ATIVO</span>' : ''}
+        <div class="party-portrait"><img src="${portraitSrc(c)}" alt="${esc(c.name)}"></div>
+        <div class="party-info">
+          <div class="party-name">${esc(c.short || c.name)}</div>
+          <div class="party-lv">Nv <b>0</b> · <span class="party-essence">0 ess.</span></div>
+          <div class="party-bars"><div class="bar"><i style="width:100%"></i></div><div class="bar ess"><i style="width:100%"></i></div></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  const cards = els.partyList.children;
+  for (let slot = 0; slot < TEAM.length; slot++) {
+    const card = cards[slot];
+    if (!card) continue;
+    const ci = TEAM[slot];
     const c = CHARS[ci];
-    // O controlado pode estar em qualquer vaga depois de usar CONTROLAR; P pertence a PLAYER_SLOT.
     const f = slot === PLAYER_SLOT ? P : TEAM_AI.find((x) => x.slot === slot);
-    if (!f) return '';
-    const hpP = Math.max(0, Math.min(100, f.hp / f.maxHp * 100));
-    const esP = Math.max(0, Math.min(100, (f.essence || 0) / (f.essenceMax || 100) * 100));
+    if (!f) continue;
     const active = slot === PLAYER_SLOT;
-    return `<div class="party-card ${active ? 'active' : ''}" data-party-slot="${slot}" data-party-ci="${ci}">
-      ${active ? '<span class="party-active-tag">▶ ATIVO</span>' : ''}
-      <div class="party-portrait"><img src="${portraitSrc(c)}" alt="${esc(c.name)}"></div>
-      <div class="party-info">
-        <div class="party-name">${esc(c.short || c.name)}</div>
-        <div class="party-lv">${window.tr ? window.tr('Nv') : 'Nv'} <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ${window.tr ? window.tr('ess.') : 'ess.'}</span></div>
-        <div class="party-bars"><div class="bar"><i style="width:${hpP}%"></i></div><div class="bar ess"><i style="width:${esP}%"></i></div></div>
-      </div>
-    </div>`;
-  }).join('');
+    card.classList.toggle('active', active);
+    let tag = card.querySelector('.party-active-tag');
+    if (active && !tag) {
+      tag = document.createElement('span');
+      tag.className = 'party-active-tag';
+      tag.textContent = '▶ ATIVO';
+      card.insertBefore(tag, card.firstChild);
+    } else if (!active && tag) tag.remove();
+    const nameEl = card.querySelector('.party-name');
+    const name = c.short || c.name;
+    if (nameEl.textContent !== name) nameEl.textContent = name;
+    const lv = card.querySelector('.party-lv');
+    const nvLabel = window.tr ? window.tr('Nv') : 'Nv';
+    const essLabel = window.tr ? window.tr('ess.') : 'ess.';
+    const lvHtml = `${nvLabel} <b>${LEVELS[ci].lvl}</b> · <span class="party-essence">${Math.floor(f.essence || 0)} ${essLabel}</span>`;
+    if (lv.innerHTML !== lvHtml) lv.innerHTML = lvHtml;
+    const bars = card.querySelectorAll('.bar > i');
+    if (bars[0]) bars[0].style.width = Math.max(0, Math.min(100, f.hp / f.maxHp * 100)) + '%';
+    if (bars[1]) bars[1].style.width = Math.max(0, Math.min(100, (f.essence || 0) / (f.essenceMax || 100) * 100)) + '%';
+  }
 }
+let quickSig = '';
 function renderQuickBag() {
-  els.quickBag.innerHTML = BAG.slice(0, 8).map((slot) => {
+  const slice = BAG.slice(0, 8);
+  const sig = slice.map((s) => s ? (s.item.key + ':' + (s.qty || 1)) : '-').join('|');
+  if (quickSig === sig && els.quickBag.children.length === 8) return;
+  quickSig = sig;
+  els.quickBag.innerHTML = slice.map((slot) => {
     if (!slot) return `<div class="quick-slot"></div>`;
     return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(itemName(slot.item))}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}x</span>` : ''}</div>`;
   }).join('');
@@ -2032,28 +2298,21 @@ function lootChatDetailHtml(entry) {
       : `<div class="loot-chat-detail-status">${en ? 'Added to bag' : 'Adicionado à bolsa'}</div>`;
   return `<div class="loot-chat-detail-head">
       <span class="loot-chat-detail-icon">${iconMarkup(item.icon)}</span>
-      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(itemName(item))}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))} · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1}</span></span>
+      <span><span class="loot-chat-detail-name rarity-${rarity}">${esc(itemName(item))}</span><span class="loot-chat-detail-sub">${RARITY_LABEL[rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${item.type === 'equipment' ? ` · ${window.tr ? window.tr('Nível') : 'Nível'} ${item.ilvl || 1} / ${gearLevelCap(item)}` : ''}</span></span>
       <button type="button" class="loot-chat-back" data-loot-back aria-label="${en ? 'Back' : 'Voltar'}">←</button>
     </div>
     <div class="loot-chat-detail-stats">${itemStatsRows(item)}</div>
+    ${itemClassUseLabel(item) ? `<div class="loot-chat-detail-effect">${window.tr ? window.tr('USO') : 'USO'}: ${esc(itemClassUseLabel(item))}</div>` : ''}
     ${itemEffectText(item) ? `<div class="loot-chat-detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(itemFlavor(item))}</div>` : ''}
     ${status}
     <div class="loot-chat-detail-value">VALOR: ${item.value || 0} ${window.tr ? window.tr('OURO') : 'OURO'}</div>`;
 }
+const LOOT_CHAT_VISIBLE = 24;
 function renderLootChat() {
   if (!els.lootChatList) return;
   const list = els.lootChatList;
   const wasHidden = list.classList.contains('hidden');
-  const wasAtTop = list.scrollTop < 8;
-  let anchorId = null, anchorTop = 0;
-  if (!wasHidden) {
-    const listTop = list.getBoundingClientRect().top;
-    for (const row of list.querySelectorAll('.loot-chat-row')) {
-      const r = row.getBoundingClientRect();
-      if (r.bottom > listTop + 1) { anchorId = +row.dataset.lootId; anchorTop = r.top; break; }
-    }
-  }
   if (LOOT_CHAT_SELECTED != null && !LOOT_LOG.some((e) => e.id === LOOT_CHAT_SELECTED)) LOOT_CHAT_SELECTED = null;
   if (els.lootChatCount) els.lootChatCount.textContent = LOOT_LOG.length;
   if (LOOT_CHAT_SELECTED != null) {
@@ -2066,19 +2325,45 @@ function renderLootChat() {
   list.classList.remove('hidden');
   els.lootChatDetail.classList.add('hidden');
   els.lootChatDetail.innerHTML = '';
+  // Nao le o layout de cada linha: reconstrucao completa so em abertura/troca de tela.
   list.innerHTML = LOOT_LOG.length
-    ? LOOT_LOG.map(lootChatRowHtml).join('')
+    ? LOOT_LOG.slice(0, LOOT_CHAT_VISIBLE).map(lootChatRowHtml).join('')
     : '<div class="loot-chat-empty">Nada além de cinzas…</div>';
   LOOT_CHAT_FRESH = 0;
-  if (wasHidden && LOOT_CHAT_SCROLL > 0) {
-    list.scrollTop = LOOT_CHAT_SCROLL;
-  } else if (!wasAtTop && anchorId != null) {
-    const anchor = list.querySelector(`[data-loot-id="${anchorId}"]`);
-    if (anchor) list.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
-    else list.scrollTop = 0;
-  } else {
-    list.scrollTop = 0;
+  list.scrollTop = wasHidden && LOOT_CHAT_SCROLL > 0 ? LOOT_CHAT_SCROLL : 0;
+}
+// Caminho quente: 1 linha nova no topo, sem innerHTML do log inteiro e sem leitura de layout.
+function updateLootChatIncremental(entry, stacked) {
+  const list = els.lootChatList;
+  if (!list) return;
+  if (els.lootChatCount) els.lootChatCount.textContent = LOOT_LOG.length;
+  if (LOOT_CHAT_SELECTED != null) return;
+  list.classList.remove('hidden');
+  if (els.lootChatDetail) { els.lootChatDetail.classList.add('hidden'); els.lootChatDetail.innerHTML = ''; }
+  if (stacked) {
+    const row = list.querySelector(`[data-loot-id="${entry.id}"]`);
+    if (row) {
+      let q = row.querySelector('.loot-chat-qty');
+      if (!q) {
+        q = document.createElement('span');
+        q.className = 'loot-chat-qty';
+        row.appendChild(q);
+      }
+      q.textContent = entry.kind === 'gold' ? '+' + (entry.gold || 0) : '×' + (entry.qty || 1);
+      LOOT_CHAT_FRESH = 0;
+      return;
+    }
   }
+  const first = list.firstElementChild;
+  if (first && first.classList.contains('loot-chat-empty')) list.innerHTML = '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = lootChatRowHtml(entry);
+  const row = tmp.firstElementChild;
+  if (!row) return;
+  list.insertBefore(row, list.firstChild);
+  while (list.children.length > LOOT_CHAT_VISIBLE) list.removeChild(list.lastChild);
+  LOOT_CHAT_FRESH = 0;
+  if (list.scrollTop < 8) list.scrollTop = 0;
 }
 function noteLootChatEntry(id) { LOOT_CHAT_FRESH = id; }
 function openLootLogEntry(id) {
@@ -2158,7 +2443,7 @@ function retryStage() {
 // O Âmbar da Segunda Chama volta no mesmo combate, com no máximo 30% da vida.
 function useReviveItem() {
   if (!P.dead && !TEAM_DOWN) {
-    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'icons/potion_elixir.png?v=2.55', 'mythic');
+    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'flame', 'mythic');
     return false;
   }
   const idx = BAG.findIndex((s) => s && s.item && s.item.type === 'potion' && s.item.potion === 'revive');
@@ -2178,7 +2463,7 @@ function useReviveItem() {
   for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
   if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
   markSave();
-  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'icons/potion_elixir.png?v=2.55', 'mythic');
+  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'flame', 'mythic');
   updateHUD(performance.now(), true);
   return true;
 }
@@ -2206,21 +2491,31 @@ function updateHUD(now = performance.now(), force = false) {
   const remaining = Math.max(0, quota - waveKilled);
   const leftSec = Math.max(0, Math.ceil(waveTimeLeft / 60));
   const clock = stageClock(waveTimeLeft);
-  const urgente = leftSec <= 10 && !waveEnding;
+  const bossStage = typeof isBossStage === 'function' && isBossStage(WAVE);
+  const urgente = !bossStage && leftSec <= 10 && !waveEnding;
+  const en = window.GAME_LANG === 'en';
+  const boss = bossStage ? MONSTERS.find((m) => m.boss && !m.dead) : null;
   els.hudWave.textContent = WAVE;
-  els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
+  if (bossStage) {
+    els.hudWaveSub.textContent = en ? 'BOSS · NO TIME LIMIT' : 'CHEFE · SEM TEMPO';
+    els.rightRemaining.textContent = '—';
+    if (els.rightRemainingLabel) els.rightRemainingLabel.textContent = en ? 'defeat the boss' : 'derrote o chefe';
+    els.rightTime.textContent = en ? 'NO LIMIT' : 'SEM LIMITE';
+    els.waveProgress.style.width = boss ? Math.max(0, Math.min(100, (1 - boss.hp / boss.maxHp) * 100)) + '%' : '100%';
+  } else {
+    els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
+    els.rightRemaining.textContent = remaining;
+    if (els.rightRemainingLabel) els.rightRemainingLabel.textContent = en ? 'kills remaining' : 'abates restantes';
+    els.rightTime.textContent = clock;
+    els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
+  }
   els.hudWaveSub.classList.toggle('danger', urgente);
   els.sideGold.textContent = GOLD;
   els.sideWave.textContent = WAVE;
   els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
   els.hudGold.textContent = GOLD;
   els.rightWave.textContent = WAVE;
-  els.rightRemaining.textContent = remaining;
-  if (els.rightTime) {
-    els.rightTime.textContent = clock;
-    els.rightTime.classList.toggle('danger', urgente);
-  }
-  els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
+  if (els.rightTime) els.rightTime.classList.toggle('danger', urgente);
   els.bagBadge.classList.toggle('hidden', !BAG_NEW);
   if (actionBarChar !== CUR.id) renderActionBar(); else updateActionBar();
   if (force || now - lastPartyAt > 260) { lastPartyAt = now; renderParty(); }
@@ -2252,7 +2547,7 @@ function updateHUD(now = performance.now(), force = false) {
         html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">O tempo acabou. Reinicie o estágio do zero ou escolha outro andar.</div><div class="notice-actions"><button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-stage-panel>ESCOLHER ESTÁGIO</button></div></div>`;
       } else {
         const next = WAVE + 1;
-        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${waveQuota(next)} abates em ${formatStageTime(waveTimeLimit(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
+        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${esc(stageGoalText(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
       }
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
@@ -2268,7 +2563,7 @@ function computeSulBox(c) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const cv = document.createElement('canvas');
     cv.width = iw; cv.height = ih;
-    const g = cv.getContext('2d');
+    const g = cv.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, iw, ih).data;
     let x0 = iw, y0 = ih, x1 = -1, y1 = -1;
@@ -2290,6 +2585,7 @@ function drawCharPreview(cv, ci, time) {
   if (!cv) return;
   const c = CHARS[ci];
   if (!c) return;
+  if (!c.sulImg) c.sulImg = sulImg(c.sul);
   const g = cv.getContext('2d');
   const w = cv.width, h = cv.height;
   g.clearRect(0, 0, w, h);
@@ -2359,6 +2655,13 @@ function bindEvents() {
     if (act === 'craft') { marketCraft(btn.dataset.marketKey); return; }
     if (act === 'character') { marketBuyCharacter(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'upgrade-level') { marketUpgradeLevel(btn.dataset.marketTarget); return; }
+    if (act === 'upgrade-xp') { marketUpgradeXp(btn.dataset.marketTarget); return; }
+  });
+  els.marketShop.addEventListener('change', (e) => {
+    if (!e.target || e.target.id !== 'market-upgrade-select') return;
+    MARKET.upgradeSel = e.target.value;
+    refreshMarketShop();
   });
   const mcv = els.marketCanvas;
   const marketPoint = (e) => {
@@ -2729,18 +3032,85 @@ function bindEvents() {
 
 /* ---------- loop ---------- */
 const STEP = 1000 / 60;
+const MAX_CATCHUP_STEPS = 3;
 let gameAcc = 0, gameLast = performance.now(), lastSaveFlush = 0;
+let renderAcc = STEP;
 
+const perfHud = document.getElementById('perf-hud');
+const PERF_COUNTS = {};
+let perfInstrumented = false, perfHudAt = 0, perfHudFrames = 0, perfHudDraws = 0;
+if (typeof PERF !== 'undefined') {
+  PERF.debug = /(?:^|[?&])perf=1/.test(location.search);
+  PERF.gap = 0; PERF.refresh = 16.7; PERF.autoScale = 0; PERF.stableAt = 0;
+}
+function perfInstrument() {
+  if (perfInstrumented || !PERF || !PERF.debug) return;
+  perfInstrumented = true;
+  const proto = CanvasRenderingContext2D.prototype;
+  for (const n of ['drawImage', 'fillRect', 'fillText', 'fill', 'stroke', 'save', 'restore', 'beginPath', 'ellipse', 'createLinearGradient', 'createRadialGradient']) {
+    const orig = proto[n];
+    PERF_COUNTS[n] = 0;
+    proto[n] = function () {
+      if (this.canvas && this.canvas.id === 'game') { PERF_COUNTS[n]++; PERF.drawsTotal = (PERF.drawsTotal || 0) + 1; }
+      return orig.apply(this, arguments);
+    };
+  }
+}
+function perfAuto(dt) {
+  if (!PERF || mode !== 'game') return;
+  if (dt > 2 && dt < PERF.refresh) PERF.refresh = dt;
+  PERF.gap = PERF.gap ? PERF.gap * 0.92 + dt * 0.08 : dt;
+  PERF.autoReady = (PERF.autoReady || 0) + 1;
+  if (PERF.autoReady < 120) return;
+  const target = Math.max(16.7, PERF.refresh * 1.7);
+  if (PERF.gap > target) PERF.slow = (PERF.slow || 0) + 1;
+  else PERF.slow = Math.max(0, (PERF.slow || 0) - 1);
+  if (PERF.slow > 90) {
+    PERF.slow = 0;
+    if (PERF.autoScale === 0 && RENDER_SCALE > 1.26) {
+      PERF.autoScale = 1;
+      setRenderScale(1.25);
+    } else if (PERF.autoScale <= 1 && RENDER_SCALE > 1) {
+      PERF.autoScale = 2;
+      setRenderScale(1);
+    }
+  }
+  if (PERF.autoScale && PERF.gap < PERF.refresh * 1.12) {
+    PERF.stable = (PERF.stable || 0) + 1;
+    if (PERF.stable > 360 && RENDER_SCALE < OPTIONS.renderScale) {
+      PERF.autoScale = 0; PERF.stable = 0; PERF.slow = 0;
+      setRenderScale(OPTIONS.renderScale);
+    }
+  } else PERF.stable = 0;
+}
+function updatePerfHud(now) {
+  if (!PERF || !PERF.debug || !perfHud) return;
+  perfInstrument();
+  perfHud.classList.remove('hidden');
+  if (now - perfHudAt < 500) return;
+  const dt = now - perfHudAt;
+  const fps = dt > 0 ? (PERF.frames - perfHudFrames) * 1000 / dt : 0;
+  const frames = Math.max(1, PERF.frames - perfHudFrames);
+  const draws = (PERF.drawsTotal || 0) - perfHudDraws;
+  const counts = Object.keys(PERF_COUNTS).map((k) => k + ':' + ((PERF_COUNTS[k] || 0) / frames).toFixed(1)).join(' ');
+  perfHud.textContent = `FPS ${fps.toFixed(0)}  render ${PERF.renderMs.toFixed(1)}ms  update ${PERF.updateMs.toFixed(1)}ms  draw ${(draws / frames).toFixed(0)}  DOM ${document.getElementsByTagName('*').length}  scale ${RENDER_SCALE}${PERF.autoScale ? ' AUTO' : ''}  ${counts}`;
+  for (const k in PERF_COUNTS) PERF_COUNTS[k] = 0;
+  perfHudAt = now;
+  perfHudFrames = PERF.frames;
+  perfHudDraws = PERF.drawsTotal || 0;
+}
 function loop(now) {
   const dt = Math.min(now - gameLast, 100);
   gameLast = now;
+  const u0 = performance.now();
   const stageFailurePause = mode === 'game'
     && typeof waveEnding !== 'undefined' && waveEnding
     && typeof waveFailed !== 'undefined' && waveFailed;
   if (mode === 'game' && !stageFailurePause) {
     // Com a escolha de carta aberta o jogo fica parado (sem acumular tempo)
     gameAcc += cardPickOpen() ? 0 : dt;
-    while (gameAcc >= STEP) {
+    let steps = 0;
+    while (gameAcc >= STEP && steps < MAX_CATCHUP_STEPS) {
       for (let k = 0; k < SPEED; k++) {
         assignTeamTargets();
         update(autoPilot(takeEdges()));
@@ -2757,8 +3127,11 @@ function loop(now) {
         autoUseTick();   // poções e comidas: cura crítica, essência e buffs
       }
       gameAcc -= STEP;
+      steps++;
       if (cardPickOpen()) { gameAcc = 0; break; }
     }
+    // Depois de um engasgo, joga fora o backlog em vez de acumular updates.
+    if (gameAcc >= STEP) gameAcc = 0;
     if (now - lastSaveFlush > 2500) { lastSaveFlush = now; flushSave(); }
     if (RUN_ACTIVE && !MONSTERS.some((m) => m.boss && !m.dead) && els.bossBars.childElementCount) {
       els.bossBars.innerHTML = '';
@@ -2768,9 +3141,19 @@ function loop(now) {
   } else {
     gameAcc = 0;
   }
-  render(now);
-  drawPreviews(now);
-  if (RUN_ACTIVE) updateHUD(now);
+  PERF.updateMs = performance.now() - u0;
+  // Em telas de 90/120 Hz, nao redesena a mesma logica de 60 Hz em todo rAF.
+  renderAcc = Math.min(renderAcc + dt, 100);
+  if (renderAcc >= STEP - 0.75) {
+    renderAcc = renderAcc % STEP;
+    const r0 = performance.now();
+    render(now);
+    PERF.renderMs = performance.now() - r0;
+    if (UI_SCREEN === 'select' || UI_PANEL === 'character') drawPreviews(now);
+    PERF.frames++;
+  }
+  perfAuto(dt);
+  updatePerfHud(now);
   requestAnimationFrame(loop);
 }
 
@@ -2790,6 +3173,12 @@ function initUI() {
     setTimeout(warmGameImages, 700);
   }
   bindEvents();
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'F9') return;
+    PERF.debug = !PERF.debug;
+    if (!PERF.debug && perfHud) perfHud.classList.add('hidden');
+    if (PERF.debug) perfInstrument();
+  });
   Music.init();
   renderMenu();
   setScreen('menu');

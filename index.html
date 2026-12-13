@@ -7,13 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Castelo Sombrio">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.28">
+<link rel="stylesheet" href="ui.css?v=3.30">
 <link rel="stylesheet" href="cards.css?v=3">
 <link rel="stylesheet" href="account.css?v=2">
 <title>Castelo Sombrio — ARPG Gótico</title>
@@ -128,7 +125,7 @@
       <div class="side-box wave-box">
         <div class="box-title">Estágio <span id="right-wave">1</span></div>
         <div class="big-count" id="right-remaining">40</div>
-        <div class="muted">abates restantes</div>
+        <div class="muted" id="right-remaining-label">abates restantes</div>
         <div class="wave-progress"><i id="wave-progress-fill"></i></div>
         <div class="wave-time"><span>TEMPO</span><b id="right-time">1:00</b></div>
         <button class="btn small ghost" id="btn-stages-side">ESCOLHER ESTÁGIO</button>
@@ -177,7 +174,7 @@
         <button class="btn big" id="menu-options">OPÇÕES</button>
         <button class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.48 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.56 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -461,15 +458,112 @@
 
   <div id="tooltip" class="tooltip hidden"></div>
   <div id="toasts" class="toasts"></div>
+  <div id="perf-hud" class="perf-hud hidden"></div>
 </div>
 
 
+<script src="sprite-bounds.js?v=3.00"></script>
 <script>
 'use strict';
 
 // ===== Constantes =====
 const W = 320, H = 180, GROUND = 150;
 const TORCHES = [{ x: 62, y: 92 }, { x: 258, y: 92 }];
+
+// ===== Assets: bounds, lazy load e orcamento =====
+// SPRITE_BOUNDS/ASSET_BYTES vem de sprite-bounds.js (gerado a partir da arte).
+const BOUNDS_DATA = typeof SPRITE_BOUNDS !== 'undefined' ? SPRITE_BOUNDS : {};
+const ASSET_SIZE_DATA = typeof ASSET_BYTES !== 'undefined' ? ASSET_BYTES : {};
+const BOUND_KEYS = Object.keys(BOUNDS_DATA);
+const LOADED_ASSETS = new Map();
+
+function keyFromSrc(src) {
+  if (!src) return '';
+  const p = String(src).split('?')[0].replace(/\\/g, '/');
+  for (let i = 0; i < BOUND_KEYS.length; i++) {
+    const k = BOUND_KEYS[i];
+    if (p === k || p.endsWith('/' + k) || p.endsWith(k)) return k;
+  }
+  return '';
+}
+function noteAsset(src) {
+  const k = keyFromSrc(src);
+  if (k) LOADED_ASSETS.set(k, ASSET_SIZE_DATA[k] || 0);
+  return k;
+}
+function bytesOfSrc(src) {
+  const k = keyFromSrc(src);
+  return k ? (ASSET_SIZE_DATA[k] || 0) : 0;
+}
+function boundsOf(img) {
+  if (!img || !img.src) return null;
+  if (img.__bounds !== undefined) return img.__bounds;
+  const k = keyFromSrc(img.src);
+  img.__boundsKey = k;
+  img.__bounds = k ? BOUNDS_DATA[k] : null;
+  return img.__bounds;
+}
+// Rect visivel (px nativos) do quadro `fr`; null = usar a celula inteira.
+function frameRect(img, fr) {
+  const e = boundsOf(img);
+  if (!e) return null;
+  const i = (fr | 0) * 4;
+  if (i < 0 || i + 3 >= e.b.length) return null;
+  const r = { x: e.b[i], y: e.b[i + 1], w: e.b[i + 2], h: e.b[i + 3] };
+  return r.w > 0 && r.h > 0 ? r : { x: 0, y: 0, w: 0, h: 0, empty: true };
+}
+// Carrega a imagem sob demanda (o src so e definido aqui).
+function ensureImageSrc(img, src, decode) {
+  if (!img || !src) return img;
+  if (img.__assetSrc !== src) {
+    img.__assetSrc = src;
+    img.__bounds = undefined;
+    img.__boundsKey = undefined;
+    img.__decodeDone = false;
+    img.src = src;
+    noteAsset(src);
+  }
+  if (decode) queueDecode(img);
+  return img;
+}
+function ensureLoaded(img) {
+  if (img && img.__asset) ensureImageSrc(img, img.__asset, true);
+  return img;
+}
+
+// Fila de decodificacao/pre-aquecimento em idle (orcamento de 1.5 ms por fatia).
+const IDLE_QUEUE = [];
+let idleScheduled = false;
+function runIdleSlice(deadline) {
+  idleScheduled = false;
+  const t0 = performance.now();
+  while (IDLE_QUEUE.length && performance.now() - t0 < 1.5 && (!deadline || deadline.timeRemaining() > 1)) {
+    const fn = IDLE_QUEUE.shift();
+    try { fn(); } catch (e) { /* nunca derruba o frame */ }
+  }
+  if (IDLE_QUEUE.length) scheduleIdle();
+}
+function scheduleIdle() {
+  if (idleScheduled) return;
+  idleScheduled = true;
+  if (window.requestIdleCallback) requestIdleCallback(runIdleSlice, { timeout: 120 });
+  else setTimeout(() => runIdleSlice({ timeRemaining: () => 1.5 }), 0);
+}
+function queueIdle(fn) { IDLE_QUEUE.push(fn); scheduleIdle(); }
+function queueDecode(img) {
+  if (!img || img.__decodeQueued || img.__decodeDone) return;
+  img.__decodeQueued = true;
+  queueIdle(() => {
+    img.__decodeQueued = false;
+    if (img.decode) img.decode().then(() => { img.__decodeDone = true; }).catch(() => {});
+  });
+}
+const PERF = {
+  renderMs: 0, updateMs: 0, frames: 0, fps: 0, debug: false, autoScale: 0,
+  loadedBytes() { let n = 0; for (const v of LOADED_ASSETS.values()) n += v; return n; },
+  loadedCount() { return LOADED_ASSETS.size; }
+};
+window.__perfAssets = () => ({ count: PERF.loadedCount(), bytes: PERF.loadedBytes(), keys: Array.from(LOADED_ASSETS.keys()).sort() });
 const DASH_T = 28;
 const DASH_SPEED = 3.2;
 const GRAV = 0.33;
@@ -484,6 +578,33 @@ function compactArray(arr, keep) {
   arr.length = w;
   return arr;
 }
+// Pool de objetos para VFX/pops: reusa a instancia em vez de alocar por evento.
+function poolTake(pool, props) {
+  const o = pool.pop() || {};
+  for (const k in o) delete o[k];
+  Object.assign(o, props);
+  return o;
+}
+function poolGive(pool, o) {
+  if (pool.length < 512) pool.push(o);
+}
+function compactPooled(arr, keep, pool) {
+  let w = 0;
+  for (let r = 0; r < arr.length; r++) {
+    const v = arr[r];
+    if (keep(v)) arr[w++] = v; else poolGive(pool, v);
+  }
+  arr.length = w;
+  return arr;
+}
+const POP_POOL = [], VOID_POOL = [], BLOOD_POOL = [], RAIN_POOL = [], ELF_POOL = [], FROST_POOL = [], SAMURAI_POOL = [];
+function pushDmgPop(o) { if (DMG_POPS.length < 80) DMG_POPS.push(poolTake(POP_POOL, o)); }
+function pushVoidFx(o) { if (VOID_VFX.length < 80) VOID_VFX.push(poolTake(VOID_POOL, o)); }
+function pushBloodDrop(o) { if (BLOOD_DROPS.length < 420) BLOOD_DROPS.push(poolTake(BLOOD_POOL, o)); }
+function pushRainDrop(o) { if (RAIN_DROPS.length < 340) RAIN_DROPS.push(poolTake(RAIN_POOL, o)); }
+function pushElfFx(o) { if (ELF_FX.length < 90) ELF_FX.push(poolTake(ELF_POOL, o)); }
+function pushFrostFx(o) { if (FROST_FX.length < 48) FROST_FX.push(poolTake(FROST_POOL, o)); }
+function pushSamuraiFx(o) { if (SAMURAI_FX.length < 40) SAMURAI_FX.push(poolTake(SAMURAI_POOL, o)); }
 
 // ===== Personagens selecionáveis =====
 // Escala visual dos campeões em batalha. Os monstros usam a própria escala;
@@ -766,7 +887,13 @@ const CHARS = [
     }
   }
 ];
-CHARS.forEach((c) => { c.img = new Image(); c.img.src = c.src; });
+CHARS.forEach((c) => { c.img = new Image(); c.img.__asset = c.src; });
+// Carrega so o heroi que vai entrar em jogo (menu/selecao usa ensureHeroAssets).
+function ensureHeroAssets(c, decode) {
+  if (!c) return;
+  ensureImageSrc(c.img, c.src, decode);
+  if (c.sul) { const im = sulImg(c.sul); if (decode) queueDecode(im); }
+}
 
 // ===== Cinco classes clássicas de RPG =====
 // A classe define o papel de combate. As habilidades continuam únicas por herói,
@@ -793,7 +920,7 @@ const CHAR_CLASS_BY_ID = {
   relampago: 'dano',
   sombrio: 'dano',
   walker: 'tanque',
-  drone: 'guerreiro',
+  drone: 'mago',
   glacierbreaker: 'guerreiro',
   silverstorm: 'tanque',
   chieftain: 'guerreiro',
@@ -812,36 +939,72 @@ for (const c of CHARS) {
   c.classRole = CLASS_DEFS[key].role;
   if (TANK_ROLE_TEXT[c.id]) c.papel = TANK_ROLE_TEXT[c.id];
 }
-
-// Pré-decodifica sprites grandes fora do quadro de gameplay. Sem isso, o
-// primeiro desenho de uma folha pesada (dragão, gelo, chefes) pode travar.
-const WARM_CELL = document.createElement('canvas');
-const WARM_CELL_CTX = WARM_CELL.getContext('2d');
-WARM_CELL_CTX.imageSmoothingEnabled = false;
-function warmImage(img, cellW, cellH) {
-  if (!img || img.__warm) return;
-  img.__warm = true;
-  if (typeof img.decode !== 'function') return;
-  img.decode().then(() => {
-    if (!cellW || !cellH) return;
-    try {
-      // Desenha um quadro nativo (1:1) para subir a textura sem redimensionar a folha inteira.
-      WARM_CELL.width = cellW; WARM_CELL.height = cellH;
-      WARM_CELL_CTX.imageSmoothingEnabled = false;
-      WARM_CELL_CTX.clearRect(0, 0, cellW, cellH);
-      WARM_CELL_CTX.drawImage(img, 0, 0, cellW, cellH, 0, 0, cellW, cellH);
-    } catch (e) { /* imagem ainda indisponível */ }
-  }).catch(() => {});
+function ensureSheet(sh) {
+  if (!sh || !sh.imgs) return;
+  for (const k in sh.imgs) ensureLoaded(sh.imgs[k]);
 }
+function ensureMonsterDef(def) {
+  if (def && def.sheet) ensureSheet(def.sheet);
+  if (def && def.key === 'demon') ensureLoaded(DEMON_PROJ_IMG);
+}
+function ensureFamily(fam) {
+  const f = MON_FAMILIES[fam];
+  if (!f) return;
+  for (const key of f.keys) ensureMonsterDef(MON_DB[key]);
+}
+function ensureBoss(idx) {
+  const b = BOSS_SHEETS[idx];
+  if (!b) return;
+  ensureLoaded(b.img);
+  if (b.imgAtk) ensureLoaded(b.imgAtk);
+}
+// Pre-carrega o chefe da proxima onda e, se for o Glacial, os efeitos de gelo.
+function prefetchBoss(idx) {
+  const b = BOSS_SHEETS[idx];
+  if (!b) return;
+  queueIdle(() => ensureBoss(idx));
+  if (!b.glacial) return;
+  queueIdle(() => {
+    const arts = Object.values(FROST_ART);
+    for (const a of arts) ensureFrostArt(a);
+    const build = () => {
+      if (arts.some((a) => !a.img.complete || !a.img.naturalWidth)) { setTimeout(build, 300); return; }
+      for (const a of arts) getFrostCache(a);
+    };
+    setTimeout(build, 800);
+  });
+}
+function ensureVfxTag(tag) {
+  const v = VFX[tag];
+  if (v) ensureLoaded(v.img);
+}
+function ensureFrostArt(art) { if (art) ensureLoaded(art.img); }
+function ensureHazardArt(a) { if (a) ensureLoaded(a.img); }
+let SPAWN_RIFT_PRELOADED = false;
+function ensureSpawnRift() {
+  if (SPAWN_RIFT_PRELOADED) return;
+  SPAWN_RIFT_PRELOADED = true;
+  for (let i = 0; i < 8; i++) ensureLoaded(SPAWN_FX_IMGS[i]);
+  for (let i = 8; i < SPAWN_FX_IMGS.length; i++) queueIdle(() => ensureLoaded(SPAWN_FX_IMGS[i]));
+}
+function ensureDemonAssets() {
+  for (const im of DEMON_IMGS) ensureLoaded(im);
+}
+function ensureVoidAssets() {
+  for (const k in VOID_MINION_SHEETS) ensureLoaded(VOID_MINION_SHEETS[k]);
+  ensureLoaded(VOID_RIFT_IMG);
+}
+function ensureStompAsset() { ensureLoaded(STOMP_IMG); }
+function ensureDragonAsset() { ensureLoaded(DRAGON_ART.img); }
 
 // Retratos frontais (posição sul) usados na foto dos cartões de HP: já recortados no tamanho da janela do cartão.
 const SUL_IMGS = {};
 function sulImg(src) {
   const url = src + '?v=2.97';   // renova os retratos e VFX em cache
-  if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; SUL_IMGS[url] = im; }
+  if (!SUL_IMGS[url]) { const im = new Image(); im.src = url; noteAsset(url); SUL_IMGS[url] = im; }
   return SUL_IMGS[url];
 }
-CHARS.forEach((c) => { c.sulImg = sulImg(c.sul); });
+// Retratos sao carregados sob demanda por who os usa (party/painel/selecao).
 
 // ===== Efeitos (VFX) das habilidades =====
 // Os quadros foram reduzidos a partir do mesmo sistema de coordenadas das planilhas de personagem,
@@ -849,7 +1012,7 @@ CHARS.forEach((c) => { c.sulImg = sulImg(c.sul); });
 const VFX = {};
 const VFX_IMGS = {};
 function defVfx(src, cell, foot, ranges) {
-  if (!VFX_IMGS[src]) { const im = new Image(); im.src = src; VFX_IMGS[src] = im; }
+  if (!VFX_IMGS[src]) { const im = new Image(); im.__asset = src; VFX_IMGS[src] = im; }
   for (const tag in ranges) {
     VFX[tag] = {
       img: VFX_IMGS[src], fw: cell[0], fh: cell[1], cols: 16,
@@ -864,7 +1027,7 @@ defVfx('vfx_santuario.png?v=2.96', [181, 181], [82, 134], { win: [0, 14], sun: [
 // Cada folha tem uma sequência por linha; a linha vira uma tag de VFX.
 function defVfxGrid(src, cols, ss, footX, rows) {
   const im = new Image();
-  im.src = src;
+  im.__asset = src;
   for (const [tag, row, count, footY] of rows) {
     VFX[tag] = {
       img: im, fw: 256, fh: 256, cols, footX,
@@ -935,7 +1098,7 @@ let DMG_POPS = [];   // números de dano flutuantes
 
 // ===== Canvas =====
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 ctx.imageSmoothingEnabled = false;
 const hud = document.getElementById('hud');
 // Toda a lógica usa unidades de 320×180; o canvas tem o dobro de resolução para os sprites ficarem nítidos
@@ -1538,59 +1701,67 @@ function sceneBg() {
 // O pilar é a vida da equipe: os monstros convergem para ele e cada golpe cai no pool.
 const OBELISK = { x: W / 2, t: 0, flash: 0 };
 const OB_IMG = new Image();
-OB_IMG.src = 'obelisk/obelisk.png';
+OB_IMG.src = 'obelisk/obelisk.png'; noteAsset('obelisk/obelisk.png');
 const OB_FRAME_W = 200, OB_FRAME_H = 400, OB_FRAMES = 13;
 const OB_ART_H = 328, OB_ART_BASE = 384, OB_ART_CX = 102, OB_HEIGHT = 128;
 const OB_TARGET = { x: W / 2, obelisk: true };
-const OB_TMP = document.createElement('canvas');
-OB_TMP.width = OB_FRAME_W; OB_TMP.height = OB_FRAME_H;
-const OB_TMP_CTX = OB_TMP.getContext('2d');
-let OB_CACHE = null;
+let OB_CACHE = null, OB_FLASH_CACHE = null;
 function getObeliskFrame(fr) {
   if (!OB_CACHE) OB_CACHE = [];
   if (OB_CACHE[fr]) return OB_CACHE[fr];
   if (!(OB_IMG.complete && OB_IMG.naturalWidth)) return null;
+  const rect = frameRect(OB_IMG, fr);
+  if (rect && rect.empty) return null;
+  const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : OB_FRAME_W, rh = rect ? rect.h : OB_FRAME_H;
   const cv = document.createElement('canvas');
-  cv.width = OB_FRAME_W; cv.height = OB_FRAME_H;
+  cv.width = rw; cv.height = rh;
   const g = cv.getContext('2d');
-  g.drawImage(OB_IMG, fr * OB_FRAME_W, 0, OB_FRAME_W, OB_FRAME_H, 0, 0, OB_FRAME_W, OB_FRAME_H);
+  g.drawImage(OB_IMG, fr * OB_FRAME_W + rx, ry, rw, rh, 0, 0, rw, rh);
+  cv._ox = rx; cv._oy = ry;
   OB_CACHE[fr] = cv;
+  return cv;
+}
+function getObeliskFlash(fr) {
+  if (!OB_FLASH_CACHE) OB_FLASH_CACHE = [];
+  if (OB_FLASH_CACHE[fr]) return OB_FLASH_CACHE[fr];
+  const base = getObeliskFrame(fr);
+  if (!base) return null;
+  const cv = document.createElement('canvas');
+  cv.width = base.width; cv.height = base.height;
+  const g = cv.getContext('2d');
+  g.drawImage(base, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  g.fillRect(0, 0, cv.width, cv.height);
+  cv._ox = base._ox; cv._oy = base._oy;
+  OB_FLASH_CACHE[fr] = cv;
   return cv;
 }
 function updateObelisk() {
   OBELISK.t++;
   if (OBELISK.flash > 0) OBELISK.flash--;
 }
-function drawObelisk() {
+function drawObelisk(cg = ctx) {
   if (!(OB_IMG.complete && OB_IMG.naturalWidth)) return;
   const k = OB_HEIGHT / OB_ART_H;
   const dx = OBELISK.x - OB_ART_CX * k;
   const dy = GROUND - OB_ART_BASE * k;
   const fr = Math.floor(OBELISK.t / 6) % OB_FRAMES;
-  let frame = null;
-  if (OBELISK.flash > 0) {
-    const t = OB_TMP_CTX;
-    t.clearRect(0, 0, OB_FRAME_W, OB_FRAME_H);
-    t.drawImage(OB_IMG, fr * OB_FRAME_W, 0, OB_FRAME_W, OB_FRAME_H, 0, 0, OB_FRAME_W, OB_FRAME_H);
-    t.globalCompositeOperation = 'source-atop';
-    t.fillStyle = 'rgba(255,255,255,0.75)';
-    t.fillRect(0, 0, OB_FRAME_W, OB_FRAME_H);
-    t.globalCompositeOperation = 'source-over';
-    frame = OB_TMP;
-  } else {
-    frame = getObeliskFrame(fr);
-  }
+  const frame = OBELISK.flash > 0 ? getObeliskFlash(fr) : getObeliskFrame(fr);
   if (!frame) return;
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(OBELISK.x, GROUND + 1, 22, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const prev = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(frame, dx, dy, OB_FRAME_W * k, OB_FRAME_H * k);
-  ctx.imageSmoothingEnabled = prev;
-  ctx.restore();
+  cg.save();
+  cg.fillStyle = 'rgba(0,0,0,0.45)';
+  cg.beginPath();
+  cg.ellipse(OBELISK.x, GROUND + 1, 22, 4, 0, 0, Math.PI * 2);
+  cg.fill();
+  const prev = cg.imageSmoothingEnabled;
+  cg.imageSmoothingEnabled = true;
+  cg.drawImage(frame, dx + (frame._ox || 0) * k, dy + (frame._oy || 0) * k, frame.width * k, frame.height * k);
+  cg.imageSmoothingEnabled = prev;
+  cg.restore();
+}
+function drawObeliskBar() {
+  if (!(OB_IMG.complete && OB_IMG.naturalWidth)) return;
   // barra de vida do pilar (é a vida da equipe)
   const frac = TEAM_HP_MAX > 0 ? Math.max(0, TEAM_HP / TEAM_HP_MAX) : 0;
   const bw = 54;
@@ -1609,7 +1780,7 @@ function hitObelisk(m) {
   damagePool(dmg);
   OBELISK.flash = 8;
   gainEssence(3);
-  DMG_POPS.push({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'pilar', col: '#ff8a8a' });
+  pushDmgPop({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'pilar', col: '#ff8a8a' });
   return true;
 }
 
@@ -1617,8 +1788,8 @@ function hitObelisk(m) {
 // Duas poses da arte (mão aberta / mão esticada). Entra pela borda, fica um tempo
 // trocando de quadro e recolhe. É puramente decorativa.
 const SKULL_FRAMES = [new Image(), new Image()];
-SKULL_FRAMES[0].src = 'skull/peek_a.png?v=3.26';
-SKULL_FRAMES[1].src = 'skull/peek_b.png?v=3.26';
+SKULL_FRAMES[0].src = 'skull/peek_a.png?v=3.26'; noteAsset('skull/peek_a.png');
+SKULL_FRAMES[1].src = 'skull/peek_b.png?v=3.26'; noteAsset('skull/peek_b.png');
 const PEEK = { phase: 'wait', timer: 420, side: 1, t: 0, emerged: 0, frame: 0 };
 function updatePeekSkull() {
   const p = PEEK;
@@ -1657,12 +1828,7 @@ function drawPeekSkull() {
   const ey = by + hgt * 0.36;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const glow = ctx.createRadialGradient(ex, ey, 1, ex, ey, wid * 0.6);
-  glow.addColorStop(0, 'rgba(150,90,255,0.30)');
-  glow.addColorStop(0.5, 'rgba(110,60,200,0.10)');
-  glow.addColorStop(1, 'rgba(110,60,200,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(ex - wid * 0.6, ey - wid * 0.6, wid * 1.2, wid * 1.2);
+  ctx.drawImage(getPeekGlow(), ex - wid * 0.6, ey - wid * 0.6, wid * 1.2, wid * 1.2);
   ctx.restore();
   ctx.save();
   if (p.side < 0) {
@@ -1682,7 +1848,7 @@ function drawPeekSkull() {
 const DEMON_IMGS = [];
 for (let i = 0; i < 4; i++) {
   const im = new Image();
-  im.src = 'demon/demon_' + i + '.png?v=2.45';
+  im.__asset = 'demon/demon_' + i + '.png?v=2.45';
   DEMON_IMGS.push(im);
 }
 const DEMON_SEQ = [
@@ -1696,6 +1862,7 @@ const DEMON = { phase: 'wait', idx: 0, t: 0, timer: 300, alpha: 0, slide: 0 };
 
 function updateDemon() {
   const d = DEMON;
+  if (SCENE === 'village') ensureDemonAssets();
   if (SCENE !== 'village') { d.phase = 'wait'; d.alpha = 0; d.timer = 300; d.slide = 0; return; }
   if (d.phase === 'wait') {
     if (--d.timer <= 0) {
@@ -1761,13 +1928,10 @@ function drawDemon() {
   const flick = 0.86 + 0.14 * Math.sin(monTick * 0.29 + 1.7);
   const gx = x + wid * 0.55, gy = y + hgt * 0.40;
   const rad = Math.max(wid * 1.25, hgt * 0.62);
-  const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
-  glow.addColorStop(0, `rgba(205,70,160,${(0.32 * d.alpha * flick).toFixed(3)})`);
-  glow.addColorStop(0.55, `rgba(255,92,36,${(0.13 * d.alpha * flick).toFixed(3)})`);
-  glow.addColorStop(1, 'rgba(160,40,90,0)');
   ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = glow;
-  ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+  ctx.globalAlpha = d.alpha * flick;
+  ctx.drawImage(getDemonGlow(), gx - rad, gy - rad, rad * 2, rad * 2);
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 
   drawDemonFrame(img, d.alpha);
@@ -1786,18 +1950,18 @@ const DECOR = [
   { src: 'barracks.png', s: 0.5, cx: 278, bottom: 240 }     // quartel de arqueiros (lado direito, parte fora da tela)
 ];
 const DECOR_BASE = 152;   // base das casas, na linha do chão
-for (const d of DECOR) { d.img = new Image(); d.img.src = d.src; }
-function drawDecor() {
+for (const d of DECOR) { d.img = new Image(); d.img.src = d.src; noteAsset(d.src); }
+function drawDecor(cg = ctx) {
   if (!SCENES[SCENE] || !SCENES[SCENE].decor) return;   // arte importada já traz o próprio cenário
-  ctx.save();
-  drawNpcSerafim();          // o gigante fica atrás das casas: só o tronco para cima aparece
+  cg.save();
+  drawNpcSerafim(cg);          // o gigante fica atrás das casas: só o tronco para cima aparece
   for (const d of DECOR) {
     if (!d.img.complete || !d.img.naturalWidth) continue;
     const w = 256 * d.s;
-    ctx.drawImage(d.img, d.cx - w / 2, DECOR_BASE - d.bottom * d.s, w, w);
+    cg.drawImage(d.img, d.cx - w / 2, DECOR_BASE - d.bottom * d.s, w, w);
   }
-  drawGoatMascot();
-  ctx.restore();
+  drawGoatMascot(cg);
+  cg.restore();
 }
 
 // ===== Mascote: cabra do norte pastando atrás dos lutadores (sem colisão, sem dano) =====
@@ -1805,27 +1969,21 @@ const GOAT = {
   img: new Image(), fw: 30, fh: 27, cols: 16, footX: 15, footY: 27, ss: 1,
   idle: [0, 11], walk: [12, 23], x: 118, dir: 1, t: 0, wait: 90
 };
-GOAT.img.src = 'goat.png';
+GOAT.img.src = 'goat.png'; noteAsset('goat.png');
 const GOAT_Y = 152;   // mesma base das casas
-function drawGoatMascot() {
+function drawGoatMascot(cg = ctx) {
   const g = GOAT;
   if (!g.img.complete || !g.img.naturalWidth) return;
-  g.t++;
-  if (g.wait > 0) g.wait--;
-  else {
-    g.x += 0.09 * g.dir;
-    if (g.x > 214 || g.x < 92) { g.dir = -g.dir; g.wait = 96; }
-  }
   const andando = g.wait === 0;
   const t = andando ? g.walk : g.idle;
   const n = t[1] - t[0] + 1;
   const fr = t[0] + (Math.floor(g.t / (andando ? 9 : 14)) % n);
   const col = fr % g.cols, row = Math.floor(fr / g.cols);
-  ctx.save();
-  ctx.translate(Math.round(g.x), GOAT_Y);
-  ctx.scale(g.dir, 1);
-  ctx.drawImage(g.img, col * g.fw, row * g.fh, g.fw, g.fh, -g.footX, -g.footY, g.fw, g.fh);
-  ctx.restore();
+  cg.save();
+  cg.translate(Math.round(g.x), GOAT_Y);
+  cg.scale(g.dir, 1);
+  cg.drawImage(g.img, col * g.fw, row * g.fh, g.fw, g.fh, -g.footX, -g.footY, g.fw, g.fh);
+  cg.restore();
 }
 
 // ===== NPC: Serafim Sombrio, o gigante que observa as batalhas =====
@@ -1842,7 +2000,7 @@ const NPC = {
   rosto: 73,                    // altura do rosto dentro do quadro (0..145)
   fala: '', falaT: 0, espera: 150, ultima: -1
 };
-NPC.img.src = 'serafim.png';
+NPC.img.src = 'serafim.png'; noteAsset('serafim.png');
 NPC.topo = NPC.faceY - NPC.rosto * NPC.esc;   // posição do topo do quadro (y do céu)
 // Frases ditas durante as batalhas: ele é só um observador
 const NPC_FALAS = [
@@ -1898,10 +2056,19 @@ function getNpcGlow() {
   n._glow = cv;
   return cv;
 }
-function drawNpcSerafim() {
+function tickDecorVisuals() {
+  NPC.t++;
+  const g = GOAT;
+  g.t++;
+  if (g.wait > 0) g.wait--;
+  else {
+    g.x += 0.09 * g.dir;
+    if (g.x > 214 || g.x < 92) { g.dir = -g.dir; g.wait = 96; }
+  }
+}
+function drawNpcSerafim(cg = ctx) {
   const n = NPC;
   if (!n.img.complete || !n.img.naturalWidth) return;
-  n.t++;
   const nq = n.idle[1] - n.idle[0] + 1;
   const fr = n.idle[0] + (Math.floor(n.t / 9) % nq);
   const flutua = Math.sin(n.t * 0.016) * 2.5;       // sobe e desce devagar, como quem paira no céu
@@ -1911,64 +2078,26 @@ function drawNpcSerafim() {
   const dy = Math.round(n.topo + flutua + n._srcY * n.esc);
   const fy = n.faceY + flutua;
 
-  ctx.save();
+  cg.save();
   // Clarão atrás dele: separa o gigante do céu e chama o olho para o rosto.
-  ctx.drawImage(getNpcGlow(), n.faceX - 110, fy - 110);
-  ctx.drawImage(frame, dx, dy);
+  cg.drawImage(getNpcGlow(), n.faceX - 110, fy - 110);
+  cg.drawImage(frame, dx, dy);
 
   // Bruma na base: a parte de baixo dele se dissolve na distância.
   if (!n._fog || n._fogScene !== SCENE) {
     const mc = SCENE === 'lava' ? 'rgba(38,9,6,' : 'rgba(7,5,13,';
-    const mg = ctx.createLinearGradient(0, -4, 0, 92);
+    const mg = cg.createLinearGradient(0, -4, 0, 92);
     mg.addColorStop(0, mc + '0)');
     mg.addColorStop(0.5, mc + '0.24)');
     mg.addColorStop(1, mc + '0.66)');
     n._fog = mg;
     n._fogScene = SCENE;
   }
-  ctx.fillStyle = n._fog;
-  ctx.fillRect(0, -4, W, 96);
-  ctx.restore();
+  cg.fillStyle = n._fog;
+  cg.fillRect(0, -4, W, 96);
+  cg.restore();
 }
-// Balão de fala: só durante a partida e enquanto houver inimigo vivo em campo
-function drawNpcBubble() {
-  if (mode !== 'game') return;   // menus e painéis usam a cena só como pano de fundo
-  const n = NPC;
-  if (n.falaT > 0) n.falaT--;
-  else if (n.espera > 0) n.espera--;
-  if (n.falaT === 0 && n.espera === 0) {
-    if (!MONSTERS.some((m) => !m.dead)) {
-      n.espera = 60;                    // sem luta: tenta de novo em 1 s
-    } else {
-      let i = Math.floor(Math.random() * NPC_FALAS.length);
-      if (i === n.ultima) i = (i + 1) % NPC_FALAS.length;
-      n.ultima = i;
-      n.fala = typeof window.tr === 'function' ? window.tr(NPC_FALAS[i]) : NPC_FALAS[i];
-      n.falaT = 240;
-      n.espera = 360 + Math.floor(Math.random() * 300);   // 6 s a 11 s até a próxima
-    }
-  }
-  if (n.falaT <= 0 || !n.fala) return;
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, n.falaT / 20);   // some suavemente no fim
-  ctx.font = '7px monospace';
-  const lines = wrapText(n.fala, 138).slice(0, 3);
-  let tw = 0;
-  for (const l of lines) tw = Math.max(tw, ctx.measureText(l).width);
-  const w = Math.ceil(tw) + 12, lineH = 9, h = lines.length * lineH + 6;
-  const x = clamp(Math.round(n.faceX - w / 2), 4, W - 4 - w);
-  const y = Math.round(14 - h);                          // logo acima dos telhados
-  rectPx(x, y, w, h, 'rgba(10,7,16,0.93)');
-  borderPx(x, y, w, h, '#c9a24a');
-  ctx.fillStyle = '#ffe9c0';
-  ctx.textAlign = 'center';
-  lines.forEach((l, i) => ctx.fillText(l, x + w / 2, y + 10 + i * lineH));
-  const tx = clamp(Math.round(n.faceX), x + 8, x + w - 8);   // rabicho apontando para o rosto
-  rectPx(tx - 2, y - 1, 5, 1, '#c9a24a');
-  rectPx(tx - 1, y - 2, 3, 1, '#c9a24a');
-  rectPx(tx, y - 3, 1, 1, '#c9a24a');
-  ctx.restore();
-}
+// Balão de fala do NPC foi removido (o balão cobria a cena durante a batalha).
 
 const activeTorches = () => (SCENES[SCENE] && SCENES[SCENE].torches ? TORCHES : []);
 
@@ -2104,7 +2233,7 @@ function teamDown() {
 // eff.who = 'self' (só em quem conjurou) ou 'team' (equipe inteira);
 // eff.dmg/agi = multiplicador de dano/velocidade; eff.def = multiplicador do dano recebido (<1 = apanha menos);
 // eff.heal = fração da vida máxima curada na hora; eff.regen = fração da vida máxima por segundo;
-// eff.ticks = duração do efeito em passos de 60 Hz; eff.label = texto que flutua ao conjurar.
+// eff.ticks = duração do efeito em passos de 60 Hz; eff.label = efeito listado no painel STATUS.
 const ABIL = {
   // Crimson: cortes rápidos, dança de lâminas e manto defensivo
   crimson: [
@@ -2329,12 +2458,23 @@ function fxMul(f, kind) {
   if (f && typeof negMul === 'function') m *= negMul(f, kind);   // status negativos dos chefes (skills.js)
   return m;
 }
-function giveFx(f, kind, val, ticks) {
+function giveFx(f, kind, val, ticks, meta = {}) {
   const e = f.fx[kind];
-  if (kind === 'regen') e.per = e.t > 0 ? Math.max(e.per, val) : val;
-  else if (e.t > 0) e.mul = kind === 'def' ? Math.min(e.mul, val) : Math.max(e.mul, val);
-  else e.mul = val;
+  const ativo = e.t > 0;
+  let manda = false;   // este lançamento define o valor exibido no painel STATUS
+  if (kind === 'regen') {
+    if (!ativo || val >= e.per) { e.per = val; manda = true; }
+  } else if (!ativo) {
+    e.mul = val; manda = true;
+  } else if (kind === 'def' ? val <= e.mul : val >= e.mul) {
+    e.mul = val; manda = true;
+  }
   e.t = Math.max(e.t, ticks);
+  if (manda) {
+    if (meta.name) e.name = meta.name;
+    if (meta.icon) e.icon = meta.icon;
+    if (meta.label) e.label = meta.label;
+  }
 }
 function tickFx(f) {
   for (const kind in f.fx) {
@@ -2352,17 +2492,17 @@ function updateFx() { for (const f of allFighters()) tickFx(f); }
    Cada uma das três pisadas mostra a sombra de aviso, o pé levanta, encosta no
    chão e causa dano em quem estiver na área, com impacto crescente. */
 const STOMP_IMG = new Image();
-STOMP_IMG.src = 'pe_gigante.png';
+STOMP_IMG.__asset = 'pe_gigante.png';
 const FIST_IMG = new Image();
-FIST_IMG.src = 'punhos_gigantes.webp';
+FIST_IMG.__asset = 'punhos_gigantes.webp';
 const SPIKE_IMG = new Image();
-SPIKE_IMG.src = 'espinhos_abissais.webp';
+SPIKE_IMG.__asset = 'espinhos_abissais.webp';
 const SWORD_IMG = new Image();
-SWORD_IMG.src = 'lamina_sombria.webp';
+SWORD_IMG.__asset = 'lamina_sombria.webp';
 const LIGHTNING_IMG = new Image();
-LIGHTNING_IMG.src = 'raio_carmesim.webp';
+LIGHTNING_IMG.__asset = 'raio_carmesim.webp';
 const EYE_IMG = new Image();
-EYE_IMG.src = 'olho_arcano.webp';
+EYE_IMG.__asset = 'olho_arcano.webp';
 const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
 const STOMP_COUNT = 3;         // três pisadas por evento
 const STOMP_FRAME_T = 14;      // ticks por quadro; três ciclos cabem na janela do evento
@@ -2462,13 +2602,17 @@ function drawStomp() {
   ctx.stroke();
   ctx.restore();
   const img = cfg.img;
+  if (img && !img.complete) ensureLoaded(img);
   if (!img.complete || !img.naturalWidth) return;
   const f = Math.min(STOMP.f, cfg.cell.frames - 1);
   const sx = (f % cols) * w, sy = Math.floor(f / cols) * h;
+  const rect = frameRect(img, f);
+  if (rect && rect.empty) return;
+  const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : w, rh = rect ? rect.h : h;
   const scale = cfg.scale * (1 + power * 0.16);
-  ctx.drawImage(img, sx, sy, w, h,
-    Math.round(STOMP.x - cfg.contact.x * scale), Math.round(GROUND - cfg.contact.y * scale),
-    w * scale, h * scale);
+  ctx.drawImage(img, sx + rx, sy + ry, rw, rh,
+    Math.round(STOMP.x - cfg.contact.x * scale + rx * scale), Math.round(GROUND - cfg.contact.y * scale + ry * scale),
+    rw * scale, rh * scale);
   // Punhos: o contorno da área de dano é redesenhado por cima, senão fica escondido atrás dos punhos
   if (cfg !== STOMP_KINDS.foot) {
     ctx.save();
@@ -2487,7 +2631,7 @@ function healFighter(f, amount) {
   const antes = TEAM_HP;
   healPool(amount);
   const ganho = Math.round(TEAM_HP - antes);
-  if (ganho > 0) DMG_POPS.push({ x: f.x, t: 0, text: '+' + ganho, dice: 'cura', col: '#7ee08a' });
+  if (ganho > 0) pushDmgPop({ x: f.x, t: 0, text: '+' + ganho, dice: 'cura', col: '#7ee08a' });
 }
 // Fração de vida da equipe inteira (1 = todos cheios): decide quando vale gastar cura
 function teamHpFrac() {
@@ -2499,7 +2643,7 @@ function teamEssenceFrac() {
 }
 // Aplica o efeito da habilidade em quem conjurou ou na equipe inteira
 function applyAbilityEffect(ab, f) {
-  if (ab.taunt) setTaunt(f, ab.taunt);
+  if (ab.taunt) setTaunt(f, ab.taunt, { name: ab.nome, icon: ab.icon });
   // Invocações e efeitos de cenário do Necromante saem mesmo quando a
   // habilidade não tem buff (por exemplo, o portal e o eclipse).
   if (ab.summon) summonVoidMinions(f, ab.summon);
@@ -2517,13 +2661,24 @@ function applyAbilityEffect(ab, f) {
   if (ef.heal) healFighter(f, Math.round(TEAM_HP_MAX * ef.heal));
   if (ef.essence) gainEssence(ef.essence);
   if (ef.cdCut) for (const t of alvos) if (t.cool) for (const tag in t.cool) if (t.cool[tag] > 0) t.cool[tag] = Math.max(0, t.cool[tag] - ef.cdCut);
+  const meta = { name: ab.nome, icon: ab.icon, label: ef.label };
   for (const t of alvos) {
-    if (ef.regen) giveFx(t, 'regen', Math.round(t.maxHp * ef.regen), ef.ticks || 300);
-    if (ef.dmg) giveFx(t, 'dmg', ef.dmg, ef.ticks || 300);
-    if (ef.agi) giveFx(t, 'agi', ef.agi, ef.ticks || 300);
-    if (ef.def) giveFx(t, 'def', ef.def, ef.ticks || 300);
+    if (ef.regen) giveFx(t, 'regen', Math.round(t.maxHp * ef.regen), ef.ticks || 300, meta);
+    if (ef.dmg) giveFx(t, 'dmg', ef.dmg, ef.ticks || 300, meta);
+    if (ef.agi) giveFx(t, 'agi', ef.agi, ef.ticks || 300, meta);
+    if (ef.def) giveFx(t, 'def', ef.def, ef.ticks || 300, meta);
   }
-  if (ef.label) DMG_POPS.push({ x: f.x, t: 0, text: ef.label, dice: '', col: '#8fd9ff' });
+  // Efeitos instantâneos (cura, essência, recarga e invocação) entram como
+  // aviso temporário no painel STATUS, mesmo quando a habilidade também deixa
+  // um buff persistente. O AGRO tem chip próprio, controlado por TAUNT.
+  if (typeof noteStatusAbility === 'function') {
+    const instant = [];
+    if (ef.heal) instant.push((window.GAME_LANG === 'en' ? 'heal ' : 'cura ') + Math.round(ef.heal * 100) + '%');
+    if (ef.essence) instant.push('+' + ef.essence + (window.GAME_LANG === 'en' ? ' essence' : ' essência'));
+    if (ef.cdCut) instant.push('-' + Math.round(ef.cdCut / 60) + 's ' + (window.GAME_LANG === 'en' ? 'cooldown' : 'recarga'));
+    if (ab.summon) instant.push((window.GAME_LANG === 'en' ? 'summon ' : 'invoca ') + ab.summon);
+    if (instant.length) noteStatusAbility(ab.nome, instant.join(' · '), ab.icon, 'pos', 180);
+  }
 }
 // Poder médio dos dados de uma habilidade, usado para escolher o melhor golpe.
 function abilityPower(ab) {
@@ -2585,7 +2740,7 @@ function startAttack(type, combo) {
   // O Necromante deixa um rastro de vazio; o samurai, um corte de sangue.
   if (typeof VOID_VFX !== 'undefined' && (CUR.id === 'necromante' || CUR.id === 'samurai')) {
     const sy = type === 'up' ? GROUND - 72 : type === 'down' ? GROUND - 20 : GROUND - 46;
-    VOID_VFX.push({ kind: 'slash', blood: CUR.id === 'samurai', x: P.x, y: sy, dir: P.facing, t: 0, dur: 20 });
+    pushVoidFx({ kind: 'slash', blood: CUR.id === 'samurai', x: P.x, y: sy, dir: P.facing, t: 0, dur: 20 });
   }
 }
 
@@ -2631,14 +2786,11 @@ const MON_DEFS = [
 const MON_SHEETS = {};
 for (const key of ['idle', 'walk', 'attack', 'death', 'special']) {
   const im = new Image();
-  im.src = 'fungal_' + key + '.png';
+  im.__asset = 'fungal_' + key + '.png';
   MON_SHEETS[key] = im;
 }
 // Célula 160×160 (arte nativa), exibida a 80×80 (ss = 2); pés em x = 80, y = 128
 const MON_SHEET = { cw: 160, ch: 160, footX: 80, footY: 128, ss: 2, cols: 9 };
-const MON_TMP = document.createElement('canvas');
-MON_TMP.width = MON_SHEET.cw; MON_TMP.height = MON_SHEET.ch;
-const MON_TMP_CTX = MON_TMP.getContext('2d');
 
 /* ===== Registro de monstros =====
    Antes, "tipo de monstro" era o índice da linha na folha dos cogumelos. Agora cada
@@ -2661,7 +2813,7 @@ function skelSheet(color) {
   const imgs = {};
   for (const a of ['idle', 'walk', 'hurt', 'die', 'attack1', 'attack2']) {
     const im = new Image();
-    im.src = 'monsters/skeleton_' + color + '_' + a + '.png';
+    im.__asset = 'monsters/skeleton_' + color + '_' + a + '.png';
     imgs[a] = im;
   }
   return {
@@ -2678,7 +2830,7 @@ const DEMON_SHEET = (() => {
   const imgs = {};
   for (const a of ['idle', 'flying', 'attack', 'hurt', 'death']) {
     const im = new Image();
-    im.src = 'monsters/demon_' + a + '.png';
+    im.__asset = 'monsters/demon_' + a + '.png';
     imgs[a] = im;
   }
   return {
@@ -2690,7 +2842,7 @@ const DEMON_SHEET = (() => {
   };
 })();
 const DEMON_PROJ_IMG = new Image();
-DEMON_PROJ_IMG.src = 'monsters/demon_projectile.png';
+DEMON_PROJ_IMG.__asset = 'monsters/demon_projectile.png';
 
 // Liga as fichas antigas ao registro e acrescenta os monstros novos.
 const MON_DB = {};
@@ -2726,7 +2878,7 @@ function forestSheet(folder, cell, footX, footY, anims, files) {
   const imgs = {};
   for (const [img, file] of Object.entries(files)) {
     const im = new Image();
-    im.src = 'monsters/forest/' + folder + '/' + file + '.png';
+    im.__asset = 'monsters/forest/' + folder + '/' + file + '.png';
     imgs[img] = im;
   }
   return { imgs, cw: cell, ch: cell, footX, footY, ss: 1, anims };
@@ -2876,6 +3028,10 @@ function pickWaveTheme(wave) {
 function beginWave(wave) {
   resetHazards();
   pickWaveTheme(wave);
+  ensureFamily(WAVE_THEME);
+  if (WAVE_MIX) ensureFamily(WAVE_MIX);
+  const nextBoss = bossForWave(wave + 1);
+  if (nextBoss >= 0) prefetchBoss(nextBoss);
   npcSay(MON_FAMILIES[WAVE_THEME].label + '.');
 }
 function makeElite(m) {
@@ -2893,19 +3049,18 @@ const SPAWN_FX_SCALE = 0.55;
 const SPAWN_FX_SIZE = 256, SPAWN_FX_ANCHOR_Y = 231;
 const SPAWN_FX_IMGS = Array.from({ length: 30 }, (_, i) => {
   const im = new Image();
-  im.src = 'vfx/spawn-rift/frame_' + String(i).padStart(3, '0') + '.png';
+  im.__asset = 'vfx/spawn-rift/frame_' + String(i).padStart(3, '0') + '.png';
   return im;
 });
 // canvas temporário dos chefes, do tamanho da maior célula (256 x 256)
-const BOSS_TMP = document.createElement('canvas');
-BOSS_TMP.width = 256; BOSS_TMP.height = 256;
-const BOSS_TMP_CTX = BOSS_TMP.getContext('2d');
 let MONSTERS = [];
 let monTick = 0;
 
 function spawnMonster(keyOrIndex, xAt) {
   const def = typeof keyOrIndex === 'number' ? MON_DEFS[keyOrIndex] : MON_DB[keyOrIndex];
   if (!def) return;
+  ensureMonsterDef(def);
+  ensureSpawnRift();
   const x = xAt !== undefined ? xAt : clamp(P.x + 70 * P.facing, 30, W - 30);
   const hp = def.hp * MON_HP_MULT;
   MONSTERS.push({
@@ -2982,7 +3137,7 @@ function spawnRandom() {
 // e voltando. Enquanto o evento está ativo, o portal de monstros do lado do
 // dragão fica fechado: as ondas só nascem do lado oposto.
 const DRAGON_ART = { img: new Image(), fw: 504, fh: 284, cols: 4, frames: 16 };
-DRAGON_ART.img.src = 'dragon_portal.png';
+DRAGON_ART.img.__asset = 'dragon_portal.png';
 const DRAGON = {
   active: false, side: 1, t: 0, frame: 0, dmgT: 0, fireStarted: false,
   next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 12
@@ -3007,6 +3162,7 @@ function resetDragonEvent() {
 }
 function startDragonEvent() {
   if (DRAGON.active || TEAM_DOWN || !RUN_ACTIVE) return false;
+  ensureDragonAsset();
   DRAGON.active = true;
   DRAGON.side = Math.random() < 0.5 ? -1 : 1;
   DRAGON.t = 0;
@@ -3068,6 +3224,9 @@ function drawDragonEvent() {
   if (!(art.img.complete && art.img.naturalWidth)) return;
   const frame = Math.min(art.frames - 1, DRAGON.frame);
   const col = frame % art.cols, row = Math.floor(frame / art.cols);
+  const rect = frameRect(art.img, frame);
+  if (rect && rect.empty) return;
+  const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : art.fw, rh = rect ? rect.h : art.fh;
   // Um pouco menor: ainda domina a arena, mas reduz muito o overdraw do evento.
   const scale = 0.65;
   const w = art.fw * scale, h = art.fh * scale;
@@ -3077,7 +3236,9 @@ function drawDragonEvent() {
   ctx.translate(dx + (DRAGON.side < 0 ? w : 0), y);
   ctx.scale(DRAGON.side < 0 ? -1 : 1, 1);
   ctx.imageSmoothingQuality = 'low';
-  ctx.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh, 0, 0, w, h);
+  const drawX = DRAGON.side < 0 ? w - (rx + rw) * scale : rx * scale;
+  ctx.drawImage(art.img, col * art.fw + rx, row * art.fh + ry, rw, rh,
+                drawX, ry * scale, rw * scale, rh * scale);
   ctx.restore();
   // brilho do portal no lado em que o dragão está
   const portalX = DRAGON.side > 0 ? W - 22 : 22;
@@ -3313,8 +3474,8 @@ const BOSS_SHEETS = [
   }
 ];
 for (const b of BOSS_SHEETS) {
-  b.img = new Image(); b.img.src = b.src;
-  if (b.srcAtk) { b.imgAtk = new Image(); b.imgAtk.src = b.srcAtk; }
+  b.img = new Image(); b.img.__asset = b.src;
+  if (b.srcAtk) { b.imgAtk = new Image(); b.imgAtk.__asset = b.srcAtk; }
 }
 const BOSS_DEFS = [
   { sheet: 0, name: 'BOSS I · MEDUSA ABISSAL', hp: 20000, scale: 2.7, hover: 0, color: 'rgb(226,116,255)' },
@@ -3335,6 +3496,7 @@ function bossForWave(wave) {
   if (wave % 5 !== 0) return -1;
   return ((wave / 5 - 1) % WAVE_BOSS_COUNT + WAVE_BOSS_COUNT) % WAVE_BOSS_COUNT;
 }
+function isBossStage(wave = WAVE) { return bossForWave(wave) >= 0; }
 let SHOCKS = [];   // ondas de choque dos golpes dos chefes
 let SHAKE = 0;     // tremor dos personagens enquanto o impacto dura
 function addShock(x, color) { SHOCKS.push({ x, t: 0, color }); }
@@ -3342,6 +3504,7 @@ function addShock(x, color) { SHOCKS.push({ x, t: 0, color }); }
 function spawnBoss(i) {
   const d = BOSS_DEFS[i];
   if (!d) return;
+  ensureBoss(d.sheet);
   const c = BOSS_SHEETS[d.sheet];
   const mw = Math.max(c.bwL, c.bwR) * d.scale;              // margem simétrica: vale para qualquer lado
   const lo = mw, hi = W - mw;                               // mantém o corpo inteiro dentro da moldura
@@ -3383,7 +3546,7 @@ function bossSmash(m) {
     damagePool(obDmg);
     OBELISK.flash = 10;
     SHAKE = Math.max(SHAKE, 7);
-    DMG_POPS.push({ x: OBELISK.x, t: 0, text: `-${obDmg}`, dice: '3d8', col: '#ff8a8a' });
+    pushDmgPop({ x: OBELISK.x, t: 0, text: `-${obDmg}`, dice: '3d8', col: '#ff8a8a' });
   }
   for (const f of allFighters()) {
     if (f === P && (P.dead || P.immuneT > 0)) continue;
@@ -3392,7 +3555,7 @@ function bossSmash(m) {
     const dmg = Math.max(2, Math.round((rollDice(3, 8) + WAVE) * fxMul(f, 'def') * guard));
     damagePool(dmg);
     gainEssence(6);
-    DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '3d8', col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
+    pushDmgPop({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: '3d8', col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
     if (f === P) {
       P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
     } else {
@@ -3496,7 +3659,7 @@ function updateGlacialBoss(m, alvo) {
       m.barrierT = 150;
       m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * 0.035));
       GLACIAL_FX.push({ kind: 'barrier', x: m.x, y: GROUND, t: 0, dur: 140 });
-      DMG_POPS.push({ x: m.x, t: 0, text: 'BARREIRA', dice: '', col: '#bfefff' });
+      pushDmgPop({ x: m.x, t: 0, text: 'BARREIRA', dice: '', col: '#bfefff' });
     }
     if (m.st >= GLACIAL_BARRIER_T) { m.state = 'idle'; m.st = 0; m.cd = 40; }
     return;
@@ -3549,7 +3712,7 @@ function updateGlacialFx() {
         if (f === P && (P.dead || P.immuneT > 0)) continue;
         if (Math.abs(f.x - b.tx) < 30) {
           serafDamage(f, b.dmg, 'gelo', b.x);
-          DMG_POPS.push({ x: f.x, t: 0, text: 'CONGELADO', dice: '', col: '#bfefff' });
+          pushDmgPop({ x: f.x, t: 0, text: 'CONGELADO', dice: '', col: '#bfefff' });
           break;
         }
       }
@@ -3659,7 +3822,7 @@ function stillBob(m) {
 function spawnBloodArc(x, dir) { BLOOD_ARCS.push({ x, dir, t: 0 }); }
 function spawnBloodDrops(x, dir) {
   for (let i = 0; i < 16; i++) {
-    BLOOD_DROPS.push({
+    pushBloodDrop({
       x: x + dir * 18, y: GROUND - 100 + Math.random() * 40,
       vx: dir * (0.6 + Math.random() * 2.6) + (Math.random() - 0.5),
       vy: -(1.2 + Math.random() * 2.6), t: 0
@@ -3675,7 +3838,7 @@ function serafDamage(f, base, dice, srcX) {
   const guard = f === P ? guardMul(srcX) : 1;
   const dmg = Math.max(2, Math.round(base * fxMul(f, 'def') * guard));
   damagePool(dmg);
-  DMG_POPS.push({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
+  pushDmgPop({ x: f.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
   if (f === P) {
     P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
   } else {
@@ -3684,17 +3847,17 @@ function serafDamage(f, base, dice, srcX) {
 }
 function updateBloodFx() {
   for (const d of BLOOD_DROPS) { d.x += d.vx; d.y += d.vy; d.vy += 0.14; d.t++; }
-  compactArray(BLOOD_DROPS, (d) => d.y < GROUND && d.t < 90);
+  compactPooled(BLOOD_DROPS, (d) => d.y < GROUND && d.t < 90, BLOOD_POOL);
   for (const a of BLOOD_ARCS) a.t++;
   compactArray(BLOOD_ARCS, (a) => a.t < 14);
   for (const w of BLOOD_WAVES) w.t++;
   compactArray(BLOOD_WAVES, (w) => w.t < SERAF_WAVE_LIFE);
   for (const r of RAIN_DROPS) { r.y += r.vy; r.t++; }
-  compactArray(RAIN_DROPS, (r) => {
+  compactPooled(RAIN_DROPS, (r) => {
     if (r.y < GROUND) return true;
-    BLOOD_DROPS.push({ x: r.x, y: GROUND, vx: (Math.random() - 0.5) * 1.2, vy: -1, t: 0 });
+    pushBloodDrop({ x: r.x, y: GROUND, vx: (Math.random() - 0.5) * 1.2, vy: -1, t: 0 });
     return false;
-  });
+  }, RAIN_POOL);
   for (const b of BOLTS) {
     b.t++;
     if (b.t === 16) boltStrike(b.x);
@@ -3727,7 +3890,7 @@ function boltStrike(x) {
 // Durante a chuva: gotas constantes e um raio a cada 16 frames, mirando perto de alguém.
 function updateRain(m) {
   for (let i = 0; i < 3; i++) {
-    RAIN_DROPS.push({ x: Math.random() * W, y: -200 + Math.random() * 30, vy: 3 + Math.random() * 2, t: 0 });
+    pushRainDrop({ x: Math.random() * W, y: -200 + Math.random() * 30, vy: 3 + Math.random() * 2, t: 0 });
   }
   if (m.st % 16 === 0) {
     const alvos = allFighters();
@@ -3962,7 +4125,7 @@ function meleeImpact(m) {
 function healBoss(m) {
   const h = Math.round(m.maxHp * 0.06);
   m.hp = Math.min(m.maxHp, m.hp + h);
-  DMG_POPS.push({ x: m.x, t: 0, text: `+${h}`, dice: 'cura', col: '#7dff9a' });
+  pushDmgPop({ x: m.x, t: 0, text: `+${h}`, dice: 'cura', col: '#7dff9a' });
 }
 // Tempestade negra: raios e gotas do céu, chamas negras em cima dos personagens.
 function updateStorm(m) {
@@ -4263,7 +4426,7 @@ function spikeHit(x) {
     const dmg = Math.max(2, Math.round((rollDice(1, 8) + Math.floor(WAVE / 2)) * fxMul(f, 'def')));
     damagePool(dmg);
     syncPool();
-    DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: '1d8', col: '#d0d6e6' });
+    pushDmgPop({ x: f.x, t: 0, text: `-${dmg}`, dice: '1d8', col: '#d0d6e6' });
     if (f === P) {
       P.hitT = HIT_DUR; P.act.t = 0; P.atk.t = 0; P.atk.window = 0;
     } else {
@@ -4691,11 +4854,11 @@ function bossFrame(m, c) {
 const WAVE_XP = 50;                       // XP que cada personagem ganha ao concluir um estágio
 const WAVE_TIME_MIN = 60;                 // segundos do primeiro estágio
 const WAVE_TIME_MAX = 90;                 // teto dos estágios normais
-const WAVE_BOSS_TIME = 15;                // segundos extras nos estágios com chefe
 const WAVE_TARGET_MIN = 40;               // abates exigidos no primeiro estágio
 const WAVE_TARGET_MAX = 200;              // teto para não exigir mais do que o spawn comporta
 const waveQuota = (w) => Math.min(WAVE_TARGET_MAX, WAVE_TARGET_MIN + 10 * Math.max(0, w - 1));
-const waveTimeLimit = (w) => Math.min(WAVE_TIME_MAX, WAVE_TIME_MIN + 2 * Math.max(0, w - 1)) + (w % 5 === 0 ? WAVE_BOSS_TIME : 0);
+// Estágios de chefe não têm relógio: o único objetivo é derrotar o chefe.
+const waveTimeLimit = (w) => isBossStage(w) ? 0 : Math.min(WAVE_TIME_MAX, WAVE_TIME_MIN + 2 * Math.max(0, w - 1));
 const waveTimeTicks = (w) => waveTimeLimit(w) * 60;
 function formatStageTime(seconds) {
   const total = Math.max(0, Math.round(seconds));
@@ -4716,7 +4879,7 @@ function addXP(ci, amt) {
     if (typeof SKILL_POINTS !== 'undefined') SKILL_POINTS[ci] = (SKILL_POINTS[ci] || 0) + 1;
     if (typeof onLevelUp === 'function') onLevelUp(ci);
     const f = P.ci === ci ? P : TEAM_AI.find((t) => t.ci === ci);
-    if (f) DMG_POPS.push({ x: f.x, t: 0, text: 'NV UP', dice: '' });
+    if (f) pushDmgPop({ x: f.x, t: 0, text: 'NV UP', dice: '' });
   }
 }
 let WAVE = 1, WAVE_MAX = 1;
@@ -4793,6 +4956,7 @@ function startStage(wave, opts = {}) {
   beginWave(n);
   const bossIdx = bossForWave(n);
   if (bossIdx >= 0) spawnBoss(bossIdx);
+  if (n >= 5 && typeof maybeGrantFirstBossWeapon === 'function') maybeGrantFirstBossWeapon(n);
   if (opts.heal) healTeam(opts.heal);
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   if (typeof markSave === 'function') markSave();
@@ -4814,7 +4978,7 @@ const HAZARD_ART = {
   firePillar: { src: 'vfx/hazards/fire-pillar.png', w: 64, h: 112, frames: 24, frameMs: 70, pivotX: 32, pivotY: 102 },
   groundFlames: { src: 'vfx/hazards/ground-flames.png', w: 64, h: 40, frames: 16, frameMs: 75, pivotX: 32, pivotY: 33, loop: true, scale: 1.35 }
 };
-for (const a of Object.values(HAZARD_ART)) { a.img = new Image(); a.img.src = a.src; }
+for (const a of Object.values(HAZARD_ART)) { a.img = new Image(); a.img.__asset = a.src; }
 const HAZARD_DEFS = {
   meteor: {
     warn: HAZARD_ART.meteorShadow,
@@ -4915,7 +5079,7 @@ function hazardStrike(h, flame) {
   const base = flame ? hazardFlameDamage() : hazardBaseDamage();
   const dmg = Math.max(1, Math.round(base * fxMul(target, 'def') * guard));
   damagePool(dmg);
-  DMG_POPS.push({ x: target.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: flame ? 'fogo' : d.label, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
+  pushDmgPop({ x: target.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: flame ? 'fogo' : d.label, col: guard < 1 ? '#8fd9ff' : '#ff8a8a' });
   if (target === P) {
     P.hitT = Math.max(P.hitT, 24); P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
   } else {
@@ -4956,6 +5120,7 @@ function updateHazards() {
   }
 }
 function drawHazardArt(a, elapsed, x, alpha, scale) {
+  if (a && !a.img.complete) ensureLoaded(a.img);
   if (!a || !a.img.complete || !a.img.naturalWidth) return;
   const total = a.frames * a.frameMs;
   if (total <= 0) return;
@@ -4964,12 +5129,15 @@ function drawHazardArt(a, elapsed, x, alpha, scale) {
   else if (t < 0 || t >= total) return;
   const frame = Math.min(a.frames - 1, Math.floor(t / a.frameMs));
   const col = frame % 8, row = Math.floor(frame / 8);
+  const rect = frameRect(a.img, frame);
+  if (rect && rect.empty) return;
+  const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : a.w, rh = rect ? rect.h : a.h;
   const sc = scale === undefined ? (a.scale || 1) : scale;
   ctx.save();
   ctx.globalAlpha = alpha === undefined ? 1 : alpha;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(a.img, col * a.w, row * a.h, a.w, a.h,
-                x - a.pivotX * sc, GROUND - a.pivotY * sc, a.w * sc, a.h * sc);
+  ctx.drawImage(a.img, col * a.w + rx, row * a.h + ry, rw, rh,
+                x - (a.pivotX - rx) * sc, GROUND - (a.pivotY - ry) * sc, rw * sc, rh * sc);
   ctx.restore();
 }
 function drawHazardsBack() {
@@ -5060,21 +5228,26 @@ function updateFight() {
   spawnT++;
   const quota = waveQuota(WAVE);
   const alive = MONSTERS.filter((m) => !m.dead).length;
-  // O chefe sorteado para o estágio precisa cair antes de ele terminar.
+  // Em estágio de chefe, só a morte dele conclui a fase: sem meta de abates e sem relógio.
   const bossIdx = bossForWave(WAVE);
-  const waveBossAlive = bossIdx >= 0 && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
-  if (!waveBossAlive && waveKilled >= quota) {
+  const bossStage = bossIdx >= 0;
+  const bossLoaded = bossStage && MONSTERS.some((m) => m.boss === bossIdx + 1);
+  const waveBossAlive = bossLoaded && MONSTERS.some((m) => m.boss === bossIdx + 1 && !m.dead);
+  const objectiveDone = bossStage ? (bossLoaded && !waveBossAlive) : (!waveBossAlive && waveKilled >= quota);
+  if (objectiveDone) {
     waveEnding = true; waveFailed = false; waveWait = 0;
     grantWaveXP();
     npcSay('Estágio ' + WAVE + ' concluído. Não baixem a guarda.');
     return;
   }
-  if (waveTimeLeft <= 0) {
-    waveEnding = true; waveFailed = true; waveWait = 0;
-    npcSay('O tempo acabou. Voltem um estágio e fiquem mais fortes.');
-    return;
+  if (!bossStage) {
+    if (waveTimeLeft <= 0) {
+      waveEnding = true; waveFailed = true; waveWait = 0;
+      npcSay('O tempo acabou. Voltem um estágio e fiquem mais fortes.');
+      return;
+    }
+    waveTimeLeft--;
   }
-  waveTimeLeft--;
   // Spawn contínuo: o estágio acaba pela meta de abates ou pelo relógio, não por um lote fixo.
   if (spawnT >= waveSpawnInterval(WAVE) && alive < waveMaxAlive(WAVE)) {
     spawnT = 0; spawnRandom(); waveSpawned++;
@@ -5194,15 +5367,16 @@ function animTag(c, name) { return c.tags[name] || c.tags.idle; }
 
 // AGRO: o tanque puxa monstros e chefes para si por alguns segundos, tirando o
 // foco do obelisco. Só uma provocação fica ativa por vez.
-const TAUNT = { f: null, ticks: 0 };
+const TAUNT = { f: null, ticks: 0, name: '', icon: '' };
 function tauntTarget() {
   return TAUNT.f && !TAUNT.f.dead && TAUNT.ticks > 0 && allFighters().includes(TAUNT.f) ? TAUNT.f : null;
 }
-function setTaunt(f, ticks) {
+function setTaunt(f, ticks, meta = {}) {
   if (!f || f.dead || !(ticks > 0)) return;
   TAUNT.f = f;
   TAUNT.ticks = ticks;
-  DMG_POPS.push({ x: f.x, t: 0, text: 'AGRO', dice: '5s', col: '#ffd75e' });
+  TAUNT.name = meta.name || '';
+  TAUNT.icon = meta.icon || '';
 }
 function updateTaunt() {
   if (TAUNT.ticks <= 0) { TAUNT.f = null; TAUNT.ticks = 0; return; }
@@ -5317,6 +5491,20 @@ function hurtMonster(m, raw) {
   m.hp = Math.max(0, m.hp - dmg);
   return dmg;
 }
+// Centraliza a morte: conta a kill da onda imediatamente e garante que o loot
+// seja gerado uma única vez, qualquer que seja a fonte do dano.
+function killMonster(m, killerCi) {
+  if (!m || m.dead) return false;
+  m.dead = true;
+  m.deadT = 0;
+  m.killer = killerCi;
+  if (!m.counted) {
+    m.counted = true;
+    if (m.fromWave) waveKilled++;
+  }
+  dropLootFor(m);
+  return true;
+}
 
 // Dano de um golpe da equipe: caixa local (olhando para +x), dados e o reforço de dano de quem bate
 function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
@@ -5333,11 +5521,11 @@ function allyHit(A, serial, lx1, lx2, dice, melee, stun = 0) {
       m.flash = 8;
       if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
       if (!m.boss) m.kx = (m.x >= A.x ? 1 : -1) * 2;
-      DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: hit.crit ? '#ffd75e' : undefined });
+      pushDmgPop({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: hit.crit ? '#ffd75e' : undefined });
       gainEssence(4);
       const leech = statTotals(A.ci).leech || 0;      if (leech > 0) healFighter(A, Math.max(1, Math.round(roll * leech / 100)));
       if (stun > 0 && m.hp > 0) m.stunT = Math.max(m.stunT || 0, m.boss ? Math.round(stun * 0.35) : stun);
-      if (!m.dead && m.hp <= 0) { m.dead = true; m.deadT = 0; m.killer = A.ci; dropLootFor(m); }
+      if (!m.dead && m.hp <= 0) killMonster(m, A.ci);
     }
   }
 }
@@ -5426,14 +5614,18 @@ function getHeroFrame(c, fr) {
   if (!(c.img.complete && c.img.naturalWidth)) return null;
   const ss = c.ss || 1;
   const hs = heroScaleOf(c);
-  const cw = Math.max(1, Math.round(c.fw / ss * hs));
-  const ch = Math.max(1, Math.round(c.fh / ss * hs));
+  const r = frameRect(c.img, fr);
+  if (r && r.empty) return null;
+  const sx = r ? r.x : 0, sy = r ? r.y : 0, sw = r ? r.w : c.fw, sh = r ? r.h : c.fh;
+  const cw = Math.max(1, Math.round(sw / ss * hs));
+  const ch = Math.max(1, Math.round(sh / ss * hs));
   const cv = document.createElement('canvas');
   cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d');
   g.imageSmoothingQuality = 'low';
   const col = fr % c.cols, row = Math.floor(fr / c.cols);
-  g.drawImage(c.img, col * c.fw, row * c.fh, c.fw, c.fh, 0, 0, cw, ch);
+  g.drawImage(c.img, col * c.fw + sx, row * c.fh + sy, sw, sh, 0, 0, cw, ch);
+  cv._offX = sx / ss * hs; cv._offY = sy / ss * hs;
   c._frameW = cw; c._frameH = ch; c._heroScale = hs;
   c._frames[fr] = cv;
   return cv;
@@ -5471,8 +5663,8 @@ function drawFighter(A) {
   ctx.scale(A.facing, 1);
   if (A.flash > 0 && A.flash % 2 === 0) ctx.globalAlpha = 0.5;
   ctx.drawImage(cache,
-    -c.footX / ss * hs, -c.footY / ss * hs,
-    c._frameW, c._frameH);
+    -c.footX / ss * hs + (cache._offX || 0), -c.footY / ss * hs + (cache._offY || 0),
+    cache.width, cache.height);
   ctx.restore();
 }
 
@@ -5516,14 +5708,14 @@ function monsterStrike(m, alvo) {
     damagePool(dmg);
     P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0;
     gainEssence(4);
-    DMG_POPS.push({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
+    pushDmgPop({ x: P.x, t: 0, text: guard < 1 ? `-${dmg} BLOQ` : `-${dmg}`, dice: diceLabel, col: guard < 1 ? '#8fd9ff' : undefined });
     return true;
   }
   const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul * fxMul(alvo, 'def')));
   damagePool(dmg);
   alvo.flash = 6;
   gainEssence(4);
-  DMG_POPS.push({ x: alvo.x, t: 0, text: `-${dmg}`, dice: diceLabel });
+  pushDmgPop({ x: alvo.x, t: 0, text: `-${dmg}`, dice: diceLabel });
   return true;
 }
 
@@ -5604,7 +5796,7 @@ function updateProjectiles() {
       damagePool(dmg);
       f.flash = 6;
       if (f === P) { P.hitT = HIT_DUR; P.act.t = 0; P.sheatheT = 0; P.atk.t = 0; P.atk.window = 0; }
-      DMG_POPS.push({ x: f.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
+      pushDmgPop({ x: f.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
       p.dead = true;
       break;
     }
@@ -5615,7 +5807,7 @@ function updateProjectiles() {
       const dmg = Math.max(1, Math.round(rollDice(dn, ds) * waveMul));
       damagePool(dmg);
       OBELISK.flash = 8;
-      DMG_POPS.push({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
+      pushDmgPop({ x: OBELISK.x, t: 0, text: `-${dmg}`, dice: 'magia', col: '#c9a6ff' });
       p.dead = true;
     }
   }
@@ -5629,12 +5821,12 @@ const VOID_MINION_SHEETS = {};
 const VOID_MINION_COUNTS = { idle: 4, fly: 4, attack: 8, death: 7 };
 for (const key of Object.keys(VOID_MINION_COUNTS)) {
   const im = new Image();
-  im.src = 'monsters/void/void_demon_' + (key === 'fly' ? 'flying' : key) + '.png';
+  im.__asset = 'monsters/void/void_demon_' + (key === 'fly' ? 'flying' : key) + '.png';
   VOID_MINION_SHEETS[key] = im;
 }
 const VOID_MINION_CELL = { fw: 81, fh: 71, footX: 40, footY: 63, scale: 0.78 };
 const VOID_RIFT_IMG = new Image();
-VOID_RIFT_IMG.src = 'vfx_void.png';
+VOID_RIFT_IMG.__asset = 'vfx_void.png';
 const VOID_RIFT_CELL = { fw: 256, fh: 256, cols: 6, frames: 30, footX: 128, footY: 246, ss: 3.1 };
 const MAX_VOID_MINIONS = 3;
 let VOID_MINIONS = [];
@@ -5644,6 +5836,7 @@ let VOID_VFX = [];
 
 // Abre o portal na frente de quem conjurou e agenda a saída dos demônios.
 function summonVoidMinions(f, count) {
+  ensureVoidAssets();
   const dir = f.facing || 1;
   const px = clamp(f.x + dir * 36, 28, W - 28);
   VOID_RIFTS.push({ x: px, y: GROUND, t: 0, dur: 86, scale: 1 });
@@ -5661,14 +5854,14 @@ function spawnVoidMinion(x, ci) {
   // Nunca passa de três: o mais antigo volta ao Vazio.
   while (VOID_MINIONS.length >= MAX_VOID_MINIONS) {
     const old = VOID_MINIONS.shift();
-    VOID_VFX.push({ kind: 'burst', x: old.x, y: GROUND - 30, t: 0, dur: 18 });
+    pushVoidFx({ kind: 'burst', x: old.x, y: GROUND - 30, t: 0, dur: 18 });
   }
   VOID_MINIONS.push({
     x: clamp(x, 18, W - 18), facing: 1, state: 'idle', t: 0,
     animT: Math.random() * 80, life: 2100, atkCd: 34 + Math.random() * 24,
     dead: false, deadT: 0, flash: 0, bob: Math.random() * Math.PI * 2, ci: ci || 0
   });
-  VOID_VFX.push({ kind: 'burst', x: clamp(x, 18, W - 18), y: GROUND - 30, t: 0, dur: 24 });
+  pushVoidFx({ kind: 'burst', x: clamp(x, 18, W - 18), y: GROUND - 30, t: 0, dur: 24 });
   gainEssence(2);
 }
 
@@ -5702,13 +5895,10 @@ function updateVoidSummons() {
             const dmg = hurtMonster(alvo, bruto);
             alvo.flash = 8;
             if (alvo.def && alvo.def.sheet && alvo.def.sheet.anims.hurt) alvo.hurtT = 10;
-            DMG_POPS.push({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'vazio', col: '#c9a6ff' });
-            VOID_VFX.push({ kind: 'hit', x: alvo.x, y: GROUND - 38, t: 0, dur: 16 });
+            pushDmgPop({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'vazio', col: '#c9a6ff' });
+            pushVoidFx({ kind: 'hit', x: alvo.x, y: GROUND - 38, t: 0, dur: 16 });
             gainEssence(2);
-            if (!alvo.dead && alvo.hp <= 0) {
-              alvo.dead = true; alvo.deadT = 0; alvo.killer = s.ci;
-              dropLootFor(alvo);
-            }
+            if (!alvo.dead && alvo.hp <= 0) killMonster(alvo, s.ci);
           }
         }
         if (s.t >= 16) { s.state = 'idle'; s.t = 0; s.atkCd = 44; }
@@ -5746,16 +5936,16 @@ function updateVoidSummons() {
 // Cria o efeito visual da habilidade no cenário (independente do sprite do herói).
 function spawnVoidFx(kind, f, ab) {
   if (kind === 'lance') {
-    VOID_VFX.push({ kind: 'lance', x: f.x, y: GROUND, dir: f.facing || 1, t: 0, dur: (ab && ab.dur ? ab.dur : 52) + 16 });
+    pushVoidFx({ kind: 'lance', x: f.x, y: GROUND, dir: f.facing || 1, t: 0, dur: (ab && ab.dur ? ab.dur : 52) + 16 });
   } else if (kind === 'nova') {
-    VOID_VFX.push({ kind: 'nova', x: f.x, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 60) + 24 });
+    pushVoidFx({ kind: 'nova', x: f.x, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 60) + 24 });
   } else if (kind === 'shadowflame') {
     // Chamas negras que sobem ao redor do samurai sombrio no momento do golpe.
-    VOID_VFX.push({ kind: 'shadowflame', x: f.x, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 64) });
+    pushVoidFx({ kind: 'shadowflame', x: f.x, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 64) });
   } else if (kind === 'portal') {
-    VOID_VFX.push({ kind: 'portal', x: f.x + (f.facing || 1) * 36, y: GROUND - 42, t: 0, dur: (ab && ab.dur ? ab.dur : 76) });
+    pushVoidFx({ kind: 'portal', x: f.x + (f.facing || 1) * 36, y: GROUND - 42, t: 0, dur: (ab && ab.dur ? ab.dur : 76) });
   } else if (kind === 'eclipse') {
-    VOID_VFX.push({ kind: 'eclipse', x: W / 2, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 94) + 80 });
+    pushVoidFx({ kind: 'eclipse', x: W / 2, y: GROUND, t: 0, dur: (ab && ab.dur ? ab.dur : 94) + 80 });
     // Cinco fendas se abrem no cenário durante o eclipse.
     for (let i = 0; i < 5; i++) VOID_RIFTS.push({ x: 36 + i * 72, y: GROUND, t: -i * 8, dur: 74, scale: 0.62 });
   }
@@ -5765,7 +5955,7 @@ function updateVoidFx() {
   for (const r of VOID_RIFTS) r.t++;
   compactArray(VOID_RIFTS, (r) => r.t < r.dur + 12);
   for (const e of VOID_VFX) e.t++;
-  compactArray(VOID_VFX, (e) => e.t < e.dur);
+  compactPooled(VOID_VFX, (e) => e.t < e.dur, VOID_POOL);
 }
 
 function clearVoidSummons() {
@@ -5790,7 +5980,7 @@ const FROST_ART = {
   wolf: { src: 'vfx_frost_wolf.png', fw: 256, fh: 256, cols: 8, frames: 23 },
   zero: { src: 'vfx_absolute_zero.png', fw: 256, fh: 256, cols: 8, frames: 35 }
 };
-for (const a of Object.values(FROST_ART)) { a.img = new Image(); a.img.src = a.src; }
+for (const a of Object.values(FROST_ART)) { a.img = new Image(); a.img.__asset = a.src; }
 // Efeitos de gelo ligeiramente menores: menos overdraw aditivo e leitura melhor.
 const FROST_VFX_SCALE = 0.75;
 
@@ -5835,7 +6025,7 @@ function spawnFrostFx(kind, f, ab) {
   const prev = FROST_FX.find((x) => x.kind === kind && x.owner === f);
   if (prev) { prev.t = 0; prev.dur = e.dur; return; }
   if (FROST_FX.length >= FROST_FX_LIMIT) FROST_FX.shift();
-  FROST_FX.push(e);
+  pushFrostFx(e);
 }
 
 const FROST_DOME_SPRITES = new Map();
@@ -5874,7 +6064,7 @@ function frostDome(cx, cy, r, alpha, color = '150,235,255') {
 
 function updateFrostFx() {
   for (const e of FROST_FX) e.t++;
-  compactArray(FROST_FX, (e) => e.t < e.dur);
+  compactPooled(FROST_FX, (e) => e.t < e.dur, FROST_POOL);
   for (const w of FROST_WOLVES) {
     w.t++;
     if (w.life-- <= 0) continue;
@@ -5901,11 +6091,8 @@ function updateFrostFx() {
           const dmg = hurtMonster(alvo, bruto);
           alvo.flash = 8;
           if (alvo.def && alvo.def.sheet && alvo.def.sheet.anims.hurt) alvo.hurtT = 10;
-          DMG_POPS.push({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'lobo', col: '#bfefff' });
-          if (!alvo.dead && alvo.hp <= 0) {
-            alvo.dead = true; alvo.deadT = 0; alvo.killer = w.ci;
-            dropLootFor(alvo);
-          }
+          pushDmgPop({ x: alvo.x, t: 0, text: `-${dmg}`, dice: 'lobo', col: '#bfefff' });
+          if (!alvo.dead && alvo.hp <= 0) killMonster(alvo, w.ci);
         }
       }
     } else {
@@ -5927,35 +6114,42 @@ function clearFrostFx() {
 }
 
 function getFrostCache(art) {
+  ensureFrostArt(art);
   if (art._cache) return art._cache;
   if (!(art.img.complete && art.img.naturalWidth)) return null;
-  const cw = Math.max(1, Math.round(art.fw * FROST_VFX_SCALE));
-  const ch = Math.max(1, Math.round(art.fh * FROST_VFX_SCALE));
   const frames = new Array(art.frames);
   for (let f = 0; f < art.frames; f++) {
+    const rect = frameRect(art.img, f);
+    if (rect && rect.empty) { frames[f] = null; continue; }
+    const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : art.fw, rh = rect ? rect.h : art.fh;
+    const cw = Math.max(1, Math.round(rw * FROST_VFX_SCALE));
+    const ch = Math.max(1, Math.round(rh * FROST_VFX_SCALE));
     const col = f % art.cols, row = Math.floor(f / art.cols);
     const cv = document.createElement('canvas');
     cv.width = cw; cv.height = ch;
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'low';
-    g.drawImage(art.img, col * art.fw, row * art.fh, art.fw, art.fh, 0, 0, cw, ch);
+    g.drawImage(art.img, col * art.fw + rx, row * art.fh + ry, rw, rh, 0, 0, cw, ch);
+    cv._ox = rx * FROST_VFX_SCALE; cv._oy = ry * FROST_VFX_SCALE;
     frames[f] = cv;
   }
-  art._cache = { cw, ch, frames };
+  art._cache = { frames };
   return art._cache;
 }
 function drawFrostArt(art, frame, x, y, scale = 1.4, alpha = 1, additive = false) {
   const f = Math.max(0, Math.min(art.frames - 1, frame));
   const cache = getFrostCache(art);
-  if (!cache) return;
+  if (!cache || !cache.frames[f]) return;
   const s = scale * FROST_VFX_SCALE;
   const w = art.fw * s, h = art.fh * s;
+  const img = cache.frames[f];
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.imageSmoothingQuality = 'low';
   if (additive) ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(cache.frames[f],
-    Math.round(x - w / 2), Math.round(y - h * 0.78), w, h);
+  ctx.drawImage(img,
+    Math.round(x - w / 2 + (img._ox || 0) * scale), Math.round(y - h * 0.78 + (img._oy || 0) * scale),
+    img.width * scale, img.height * scale);
   ctx.restore();
 }
 
@@ -5966,12 +6160,15 @@ function drawFrostWolf(w) {
   const f = Math.floor(w.t / 3) % art.frames;
   const scale = 0.52;
   const wd = art.fw * scale, hg = art.fh * scale;
+  const img = cache.frames[f];
+  if (!img) return;
+  const k = scale / FROST_VFX_SCALE;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.92;
   ctx.translate(Math.round(w.x), GROUND + 4);
   ctx.scale(w.facing, 1);
-  ctx.drawImage(cache.frames[f], -wd / 2, -hg * 0.78, wd, hg);
+  ctx.drawImage(img, -wd / 2 + (img._ox || 0) * k, -hg * 0.78 + (img._oy || 0) * k, img.width * k, img.height * k);
   ctx.restore();
 }
 
@@ -6129,6 +6326,8 @@ function drawVoidRifts() {
 }
 
 function drawVoidMinions() {
+  if (!VOID_MINIONS.length) return;
+  ensureVoidAssets();
   for (const s of VOID_MINIONS) {
     const key = s.dead ? 'death' : s.state === 'attack' ? 'attack' : s.state === 'fly' ? 'fly' : 'idle';
     const img = VOID_MINION_SHEETS[key];
@@ -6139,6 +6338,9 @@ function drawVoidMinions() {
     else if (s.state === 'attack') fr = Math.min(n - 1, Math.floor((s.t / 16) * n));
     else fr = Math.floor(s.animT / 7) % n;
     const col = fr % n, row = Math.floor(fr / n);   // cada folha do demônio é uma tira única
+    const rect = frameRect(img, fr);
+    if (rect && rect.empty) continue;
+    const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : VOID_MINION_CELL.fw, rh = rect ? rect.h : VOID_MINION_CELL.fh;
     const bob = Math.sin(monTick * 0.09 + s.bob) * 3;
     const px = Math.round(s.x);
     const py = Math.round(GROUND - 38 + bob + (s.dead ? Math.min(12, s.deadT * 0.5) : 0));
@@ -6147,20 +6349,17 @@ function drawVoidMinions() {
     // Aura roxa atrás do corpo.
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const gr = ctx.createRadialGradient(px, py - 8, 3, px, py - 8, 24);
-    gr.addColorStop(0, `rgba(156,72,255,${0.16 * alpha})`);
-    gr.addColorStop(1, 'rgba(156,72,255,0)');
-    ctx.fillStyle = gr;
-    ctx.beginPath(); ctx.arc(px, py - 8, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(getVoidGlow(), px - 24, py - 8 - 24, 48, 48);
     ctx.restore();
     ctx.save();
     ctx.translate(px, py);
     ctx.scale(s.facing, 1);
     ctx.globalAlpha = alpha;
     if (s.flash > 0 && s.flash % 2 === 0) ctx.globalAlpha = alpha * 0.55;
-    ctx.drawImage(img, col * VOID_MINION_CELL.fw, row * VOID_MINION_CELL.fh, VOID_MINION_CELL.fw, VOID_MINION_CELL.fh,
-                  -VOID_MINION_CELL.footX * sc, -VOID_MINION_CELL.footY * sc,
-                  VOID_MINION_CELL.fw * sc, VOID_MINION_CELL.fh * sc);
+    ctx.drawImage(img, col * VOID_MINION_CELL.fw + rx, row * VOID_MINION_CELL.fh + ry, rw, rh,
+                  -(VOID_MINION_CELL.footX - rx) * sc, -(VOID_MINION_CELL.footY - ry) * sc,
+                  rw * sc, rh * sc);
     ctx.restore();
   }
 }
@@ -6224,22 +6423,20 @@ function drawVoidFx() {
     } else if (e.kind === 'nova') {
       const abertura = Math.min(1, e.t / 34);
       const raio = 10 + 66 * abertura;
+      const fadeAlpha = Math.max(0, 1 - Math.max(0, (k - 0.55) / 0.45));
       ctx.save();
       ctx.translate(Math.round(e.x), GROUND - 8);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (k - 0.55) / 0.45));
+      ctx.globalAlpha = fadeAlpha;
       for (let i = 0; i < 3; i++) {
         const rr = raio * (1 - i * 0.16);
         ctx.strokeStyle = ['rgba(198,92,255,0.9)', 'rgba(120,36,255,0.55)', 'rgba(255,226,255,0.75)'][i];
         ctx.lineWidth = 2.4 - i * 0.7;
         ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      const col = ctx.createLinearGradient(0, -78, 0, 0);
-      col.addColorStop(0, 'rgba(150,60,255,0)');
-      col.addColorStop(0.6, `rgba(170,80,255,${0.42 * (1 - k)})`);
-      col.addColorStop(1, 'rgba(210,140,255,0)');
-      ctx.fillStyle = col;
-      ctx.fillRect(-26, -78, 52, 78);
+      const col = getVoidNovaGlow();
+      ctx.globalAlpha = fadeAlpha * Math.max(0, 1 - k);
+      ctx.drawImage(col, -26, -78);
       ctx.restore();
     } else if (e.kind === 'eclipse') {
       const veil = Math.min(1, e.t / 24) * Math.max(0, 1 - Math.max(0, (k - 0.72) / 0.28));
@@ -6336,7 +6533,7 @@ function spawnElfFx(kind, f, ab) {
   } else if (kind === 'eb_dash') {
     e.dur = 60;
     for (let i = 0; i < 7; i++) {
-      ELF_FX.push({
+      pushElfFx({
         kind: 'leaf', x: f.x - dir * (6 + i * 7), y: GROUND - 24 - Math.random() * 26,
         dir, t: -i * 2, dur: 28 + i, vx: -dir * (0.4 + Math.random() * 0.8),
         vy: -0.5 - Math.random() * 0.8
@@ -6344,12 +6541,12 @@ function spawnElfFx(kind, f, ab) {
     }
   } else if (kind === 'eb_vortex') e.dur = (ab && ab.dur ? ab.dur : 78) + 30;
   else if (kind === 'eb_keen') e.dur = 80;
-  ELF_FX.push(e);
+  pushElfFx(e);
 }
 
 function updateElfFx() {
   for (const e of ELF_FX) e.t++;
-  compactArray(ELF_FX, (e) => e.t < e.dur);
+  compactPooled(ELF_FX, (e) => e.t < e.dur, ELF_POOL);
 }
 
 function clearElfFx() { ELF_FX = []; }
@@ -6472,10 +6669,10 @@ let BLOOD_ZONES = [];
 
 function spawnSamuraiFx(kind, f, ab) {
   const base = { x: f.x, y: GROUND, dir: f.facing || 1, t: 0 };
-  if (kind === 'dash') SAMURAI_FX.push({ ...base, kind, dur: 40 });
-  else if (kind === 'rain') SAMURAI_FX.push({ ...base, kind, dur: 196 });
-  else if (kind === 'seal') SAMURAI_FX.push({ ...base, kind, dur: 90 });
-  else if (kind === 'execute') SAMURAI_FX.push({ ...base, kind, dur: 124 });
+  if (kind === 'dash') pushSamuraiFx({ ...base, kind, dur: 40 });
+  else if (kind === 'rain') pushSamuraiFx({ ...base, kind, dur: 196 });
+  else if (kind === 'seal') pushSamuraiFx({ ...base, kind, dur: 90 });
+  else if (kind === 'execute') pushSamuraiFx({ ...base, kind, dur: 124 });
 }
 
 // A Chuva de Sangue deixa uma poça que fere os inimigos a cada 0,5 s.
@@ -6489,7 +6686,7 @@ function spawnBloodZone(x, dir, z, ci) {
 
 function updateSamuraiFx() {
   for (const e of SAMURAI_FX) e.t++;
-  compactArray(SAMURAI_FX, (e) => e.t < e.dur);
+  compactPooled(SAMURAI_FX, (e) => e.t < e.dur, SAMURAI_POOL);
   for (const z of BLOOD_ZONES) {
     z.t++;
     if (z.t >= z.next) {
@@ -6499,12 +6696,9 @@ function updateSamuraiFx() {
         const dmg = hurtMonster(m, rollDice(z.dice[0], z.dice[1]));
         m.flash = 8;
         if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
-        DMG_POPS.push({ x: m.x, t: 0, text: `-${dmg}`, dice: 'sangue', col: '#ff6b7a' });
+        pushDmgPop({ x: m.x, t: 0, text: `-${dmg}`, dice: 'sangue', col: '#ff6b7a' });
         gainEssence(2);
-        if (!m.dead && m.hp <= 0) {
-          m.dead = true; m.deadT = 0; m.killer = z.ci;
-          dropLootFor(m);
-        }
+        if (!m.dead && m.hp <= 0) killMonster(m, z.ci);
       }
     }
   }
@@ -6665,7 +6859,7 @@ function updateMonsters() {
   updateFx();   // efeitos temporários (buffs, debuffs e status) passam a expirar
   if (typeof updateSkillSystem === 'function') updateSkillSystem();
   for (const p of DMG_POPS) p.t++;
-  compactArray(DMG_POPS, (p) => p.t < 45);
+  compactPooled(DMG_POPS, (p) => p.t < 45, POP_POOL);
   const hit = currentHit();   // só existe nos quadros em que o golpe causa dano
   for (const m of MONSTERS) {
     if (m.dead) { m.deadT++; continue; }
@@ -6696,13 +6890,13 @@ function updateMonsters() {
         m.flash = 8;
         if (m.def && m.def.sheet && m.def.sheet.anims.hurt) m.hurtT = 10;
         lastRoll = `${n}d${sides} = ${roll}`;
-        DMG_POPS.push({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: strike.crit ? '#ffd75e' : undefined });
+        pushDmgPop({ x: m.x, t: 0, text: `-${roll}`, dice: `${n}d${sides}`, col: strike.crit ? '#ffd75e' : undefined });
         if (hit.stun > 0 && m.hp > 0) m.stunT = Math.max(m.stunT || 0, m.boss ? Math.round(hit.stun * 0.35) : hit.stun);
         gainEssence(6);
         const leech = statTotals(P.ci).leech || 0;
         if (leech > 0) healFighter(P, Math.max(1, Math.round(roll * leech / 100)));
         if (!m.boss) m.kx = (m.x >= P.x ? 1 : -1) * 2;
-        if (!m.dead && m.hp <= 0) { m.dead = true; m.deadT = 0; m.killer = P.ci; dropLootFor(m); }
+        if (!m.dead && m.hp <= 0) killMonster(m, P.ci);
       }
     }
   }
@@ -6730,15 +6924,10 @@ function updateMonsters() {
 
 function drawPops() {
   ctx.textAlign = 'center';
+  ctx.font = 'bold 8px monospace';
   for (const p of DMG_POPS) {
     const y = GROUND - 40 - p.t * 0.35;
     ctx.globalAlpha = Math.max(0, 1 - p.t / 45);
-    ctx.font = '5px monospace';
-    ctx.fillStyle = '#000';
-    ctx.fillText(p.dice, p.x + 1, y + 1);
-    ctx.fillStyle = '#b9afcc';
-    ctx.fillText(p.dice, p.x, y);
-    ctx.font = 'bold 8px monospace';
     ctx.fillStyle = '#000';
     ctx.fillText(p.text, p.x + 1, y + 9);
     ctx.fillStyle = p.col || '#ffd34d';
@@ -6782,17 +6971,58 @@ function monsterFrame(m) {
 
 function drawSpawnRift(m) {
   if (m.spawnFxT === undefined || m.spawnFxT >= SPAWN_FX_TICKS) return;
+  ensureSpawnRift();
   const idx = Math.min(SPAWN_FX_IMGS.length - 1, Math.floor(m.spawnFxT / 2));
   const img = SPAWN_FX_IMGS[idx];
+  if (!img.src) ensureLoaded(img);
   if (!(img.complete && img.naturalWidth)) return;
   const fadeIn = Math.min(1, m.spawnFxT / 4);
   const fadeOut = Math.min(1, (SPAWN_FX_TICKS - m.spawnFxT) / 10);
   const s = SPAWN_FX_SCALE;
+  const rect = frameRect(img, 0);
+  if (rect && rect.empty) return;
+  const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : SPAWN_FX_SIZE, rh = rect ? rect.h : SPAWN_FX_SIZE;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = fadeIn * fadeOut;
-  ctx.drawImage(img, m.spawnFxX - SPAWN_FX_SIZE / 2 * s, GROUND - SPAWN_FX_ANCHOR_Y * s, SPAWN_FX_SIZE * s, SPAWN_FX_SIZE * s);
+  ctx.drawImage(img, rx, ry, rw, rh,
+    m.spawnFxX - SPAWN_FX_SIZE / 2 * s + rx * s, GROUND - SPAWN_FX_ANCHOR_Y * s + ry * s, rw * s, rh * s);
   ctx.restore();
+}
+function sheetFrameRect(sh, img, frame, row) {
+  const e = boundsOf(img);
+  if (!e) return null;
+  const flat = e.cols ? (row || 0) * e.cols + (frame | 0) : (frame | 0);
+  return frameRect(img, flat);
+}
+// Cache de variantes tingidas/iluminadas por quadro. A copia offscreen acontece
+// uma vez por combinacao (imagem, quadro, tint/flash), nao por entidade por frame.
+function tintedFrame(sh, img, rect, srcX, srcY, tint, flash) {
+  const w = rect ? rect.w : sh.cw, h = rect ? rect.h : sh.ch;
+  if (w <= 0 || h <= 0) return null;
+  const key = (img.__assetSrc || '') + '|' + srcX + ',' + srcY + '|' + w + 'x' + h + '|' + (tint || '') + '|' + (flash ? 1 : 0);
+  if (!sh._tintCache) sh._tintCache = new Map();
+  let cv = sh._tintCache.get(key);
+  if (cv) return cv;
+  cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  g.drawImage(img, srcX, srcY, w, h, 0, 0, w, h);
+  if (tint) {
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = tint;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+  }
+  if (flash) {
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+  }
+  if (sh._tintCache.size > 420) sh._tintCache.delete(sh._tintCache.keys().next().value);
+  sh._tintCache.set(key, cv);
+  return cv;
 }
 function drawMonster(m) {
   drawSpawnRift(m);
@@ -6808,30 +7038,16 @@ function drawMonster(m) {
     if (!(img && img.complete && img.naturalWidth)) return;
   }
   const row = sh.row ? sh.row(m) : 0;
-  let drawImg = img, sx = a.frame * cw, sy = row * ch;
-  // Só cria o canvas temporário quando é preciso tingir/iluminar o monstro.
+  const rect = sheetFrameRect(sh, img, a.frame, row);
+  if (rect && rect.empty) return;
+  const cellX = a.frame * cw;
+  const srcX = cellX + (rect ? rect.x : 0), srcY = (row || 0) * ch + (rect ? rect.y : 0);
+  const bw = rect ? rect.w : cw, bh = rect ? rect.h : ch;
+  let drawImg = img, sx = srcX, sy = srcY, sw = bw, shh = bh;
   if (m.tint || m.flash > 0) {
-    if (!sh._tmp) {
-      sh._tmp = document.createElement('canvas');
-      sh._tmp.width = cw; sh._tmp.height = ch;
-      sh._tmpCtx = sh._tmp.getContext('2d');
-    }
-    const tctx = sh._tmpCtx;
-    tctx.clearRect(0, 0, cw, ch);
-    tctx.drawImage(img, sx, sy, cw, ch, 0, 0, cw, ch);
-    if (m.tint) {
-      tctx.globalCompositeOperation = 'source-atop';
-      tctx.fillStyle = m.tint;
-      tctx.fillRect(0, 0, cw, ch);
-      tctx.globalCompositeOperation = 'source-over';
-    }
-    if (m.flash > 0) {
-      tctx.globalCompositeOperation = 'source-atop';
-      tctx.fillStyle = 'rgba(255,255,255,0.8)';
-      tctx.fillRect(0, 0, cw, ch);
-      tctx.globalCompositeOperation = 'source-over';
-    }
-    drawImg = sh._tmp; sx = 0; sy = 0;
+    const cv = tintedFrame(sh, img, rect, srcX, srcY, m.tint, m.flash > 0);
+    if (!cv) return;
+    drawImg = cv; sx = 0; sy = 0; sw = cv.width; shh = cv.height;
   }
   // a morte toca a animação inteira e só depois desaparece aos poucos
   const deathN = sh.anims.death ? sh.anims.death.n : 9;
@@ -6839,6 +7055,7 @@ function drawMonster(m) {
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - fadeStart) / 16) : 1;
   const scale = normalMonsterScale(m);
   const shadowW = Math.round((cw * 0.16) * scale);
+  const offX = rect ? rect.x : 0, offY = rect ? rect.y : 0;
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -6846,7 +7063,8 @@ function drawMonster(m) {
   ctx.translate(Math.round(m.x), GROUND - (m.hover || 0));
   const flip = sh.facesLeft ? m.facing > 0 : m.facing < 0;
   ctx.scale(flip ? -1 : 1, 1);
-  ctx.drawImage(drawImg, sx, sy, cw, ch, -footX / ss * scale, -footY / ss * scale, cw / ss * scale, ch / ss * scale);
+  ctx.drawImage(drawImg, sx, sy, sw, shh,
+    -(footX - offX) / ss * scale, -(footY - offY) / ss * scale, sw / ss * scale, shh / ss * scale);
   ctx.restore();
   // barra de vida (o chefe usa a barra grande no topo)
   const barLift = Math.round(32 * scale);
@@ -6906,31 +7124,48 @@ function drawBoss(m) {
   ctx.beginPath();
   ctx.ellipse(px, GROUND + 1 + (m.hover ? 4 : 0), sw / 2, 2 + 1.5 * (sk - 1), 0, 0, Math.PI * 2);
   ctx.fill();
-  // sprite no canvas temporário, para poder espelhar e tingir de branco no dano
+  // Sprite direto da folha, recortado no bbox do quadro. O espelhamento agora
+  // e feito pela transformacao do canvas, sem copia offscreen por frame.
   const flip = m.facing < 0 && !c.still;
-  BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  BOSS_TMP_CTX.clearRect(0, 0, BOSS_TMP.width, BOSS_TMP.height);
-  if (flip) BOSS_TMP_CTX.setTransform(-1, 0, 0, 1, c.cw, 0);
-  BOSS_TMP_CTX.drawImage(img, sx, sy, c.cw, c.ch, 0, 0, c.cw, c.ch);
-  BOSS_TMP_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  if (m.flash > 0) {
-    BOSS_TMP_CTX.globalCompositeOperation = 'source-atop';
-    BOSS_TMP_CTX.fillStyle = c.glacial ? 'rgba(190,245,255,0.5)' : (c.still || c.general) ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)';
-    BOSS_TMP_CTX.fillRect(0, 0, c.cw, c.ch);
-    BOSS_TMP_CTX.globalCompositeOperation = 'source-over';
+  const rect = frameRect(img, fr);
+  if (!rect || !rect.empty) {
+    const bx = rect ? rect.x : 0, by = rect ? rect.y : 0;
+    const bw = rect ? rect.w : c.cw, bh = rect ? rect.h : c.ch;
+    const srcX = sx + bx, srcY = sy + by;
+    let drawImg = img, ssx = srcX, ssy = srcY, sw = bw, shh = bh;
+    if (m.flash > 0) {
+      const flashColor = c.glacial ? 'rgba(190,245,255,0.5)' : (c.still || c.general) ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)';
+      const key = (img.__assetSrc || '') + '|' + fr + '|' + srcX + ',' + srcY + '|' + bw + 'x' + bh + '|' + flashColor;
+      if (!c._flashCache) c._flashCache = new Map();
+      let cv = c._flashCache.get(key);
+      if (!cv) {
+        cv = document.createElement('canvas');
+        cv.width = bw; cv.height = bh;
+        const g = cv.getContext('2d');
+        g.drawImage(img, srcX, srcY, bw, bh, 0, 0, bw, bh);
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = flashColor;
+        g.fillRect(0, 0, bw, bh);
+        g.globalCompositeOperation = 'source-over';
+        if (c._flashCache.size > 420) c._flashCache.delete(c._flashCache.keys().next().value);
+        c._flashCache.set(key, cv);
+      }
+      drawImg = cv; ssx = 0; ssy = 0; sw = cv.width; shh = cv.height;
+    }
+    // O chefe é gigante: qualidade baixa no upscale evita custo alto no mobile.
+    const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
+    const smooth = c.smooth !== false && !c.general && !c.baby;
+    ctx.imageSmoothingEnabled = smooth;
+    ctx.imageSmoothingQuality = 'low';
+    ctx.save();
+    ctx.translate(px, py + sink);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(drawImg, ssx, ssy, sw, shh,
+                  -(c.footX - bx) * k, -(c.footY - by) * k * sac, sw * k, shh * k * sac);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = suave;
+    ctx.imageSmoothingQuality = qual;
   }
-  // âncora dos pés: no quadro espelhado o eixo anda para o outro lado da célula
-  const ax = flip ? c.cw - c.footX : c.footX;
-  // O chefe é gigante: os bosses grandes usam suavização; General e Bebê mantêm os pixels nítidos.
-  const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
-  const smooth = c.smooth !== false && !c.general && !c.baby;
-  ctx.imageSmoothingEnabled = smooth;
-  // O Coração Glacial é desenhado em 486 px; qualidade baixa evita custo alto.
-  ctx.imageSmoothingQuality = smooth ? (c.glacial ? 'low' : 'high') : 'low';
-  ctx.drawImage(BOSS_TMP, 0, 0, c.cw, c.ch,
-                px - ax * k, py - c.footY * k * sac + sink, c.cw * k, c.ch * k * sac);
-  ctx.imageSmoothingEnabled = suave;
-  ctx.imageSmoothingQuality = qual;
   ctx.restore();
   if (c.glacial && m.guardT > 0 && !m.dead) {
     ctx.save();
@@ -6945,6 +7180,7 @@ function drawBoss(m) {
 
 // Projétil do demônio voador
 function drawProjectile(p) {
+  if (!DEMON_PROJ_IMG.src) ensureLoaded(DEMON_PROJ_IMG);
   if (!(DEMON_PROJ_IMG.complete && DEMON_PROJ_IMG.naturalWidth)) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -6964,30 +7200,6 @@ function drawShocks() {  for (const s of SHOCKS) {
   }
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
-}
-
-// Barra grande de vida no topo da fase, uma por chefe vivo
-function drawBossBars() {
-  // colada no alto da moldura (acima do céu da fase), não no topo da cena
-  let y = (FRAME_TOP + 14 - STAGE_Y) / STAGE_K;
-  for (const m of MONSTERS) {
-    if (!m.boss || m.dead) continue;
-    const x = 34, w = W - 68, h = 7;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 6px monospace';
-    ctx.fillStyle = 'rgba(0,0,0,0.8)';
-    ctx.fillText(typeof window.tr === 'function' ? window.tr(m.name) : m.name, W / 2 + 1, y - 1);
-    ctx.fillStyle = m.color;
-    ctx.fillText(typeof window.tr === 'function' ? window.tr(m.name) : m.name, W / 2, y - 2);
-    R(ctx, x - 1, y - 1, w + 2, h + 2, 'rgba(0,0,0,0.8)');
-    R(ctx, x, y, w, h, '#2a0d0d');
-    R(ctx, x, y, Math.max(1, Math.round(w * Math.max(0, m.hp) / m.maxHp)), h, m.color);
-    ctx.fillStyle = '#f2e9ff';
-    ctx.font = '5px monospace';
-    ctx.fillText(Math.ceil(m.hp) + ' / ' + m.maxHp, W / 2, y + h - 1);
-    y += 16;
-  }
-  ctx.textAlign = 'left';
 }
 
 // ===== Atualização (passo fixo de 60 Hz) =====
@@ -7015,8 +7227,8 @@ function update(e) {
     if (actAb && actAb.dash && P.act.t > P.act.dur * 0.15 && P.act.t < P.act.dur * 0.62) {
       P.x = clamp(P.x + P.facing * actAb.dash, 12, W - 12);
       if (P.act.t % 4 === 0) {
-        if (actAb.wind) ELF_FX.push({ kind: 'dashTrail', x: P.x, y: GROUND - 34, dir: P.facing, t: 0, dur: 24 });
-        else VOID_VFX.push({ kind: 'slash', blood: true, x: P.x, y: GROUND - 48, dir: P.facing, t: 0, dur: 18 });
+        if (actAb.wind) pushElfFx({ kind: 'dashTrail', x: P.x, y: GROUND - 34, dir: P.facing, t: 0, dur: 24 });
+        else pushVoidFx({ kind: 'slash', blood: true, x: P.x, y: GROUND - 48, dir: P.facing, t: 0, dur: 18 });
       }
     }
     if (P.act.t > P.act.dur) {
@@ -7188,8 +7400,8 @@ function drawPlayer() {
   const ss = CUR.ss || 1;   // pixels da planilha por unidade lógica
   const hs = CUR._heroScale || heroScaleOf(CUR);
   ctx.drawImage(cache,
-                -CUR.footX / ss * hs, -CUR.footY / ss * hs,
-                CUR._frameW, CUR._frameH);
+                -CUR.footX / ss * hs + (cache._offX || 0), -CUR.footY / ss * hs + (cache._offY || 0),
+                cache.width, cache.height);
   ctx.restore();
 }
 
@@ -7200,35 +7412,42 @@ function getVfxCache(v) {
   if (v._cache) return v._cache;
   if (!v.img.complete || !v.img.naturalWidth) return null;
   const n = v.range[1] - v.range[0] + 1;
-  const cw = Math.max(1, Math.round(v.fw / v.ss));
-  const ch = Math.max(1, Math.round(v.fh / v.ss));
   const frames = new Array(n);
   for (let i = 0; i < n; i++) {
     const fr = v.range[0] + i;
     const col = fr % v.cols, row = Math.floor(fr / v.cols);
+    const rect = frameRect(v.img, fr);
+    if (rect && rect.empty) { frames[i] = null; continue; }
+    const rx = rect ? rect.x : 0, ry = rect ? rect.y : 0, rw = rect ? rect.w : v.fw, rh = rect ? rect.h : v.fh;
+    const cw = Math.max(1, Math.round(rw / v.ss));
+    const ch = Math.max(1, Math.round(rh / v.ss));
     const cv = document.createElement('canvas');
     cv.width = cw; cv.height = ch;
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'low';
-    g.drawImage(v.img, col * v.fw, row * v.fh, v.fw, v.fh, 0, 0, cw, ch);
+    g.drawImage(v.img, col * v.fw + rx, row * v.fh + ry, rw, rh, 0, 0, cw, ch);
+    cv._ox = rx / v.ss; cv._oy = ry / v.ss;
     frames[i] = cv;
   }
-  v._cache = { cw, ch, frames };
+  v._cache = { frames };
   return v._cache;
 }
 function drawVfxAt(x, y, facing, tag, t, dur) {
   const v = VFX[tag];
   if (!v) return;
+  ensureLoaded(v.img);
   const cache = getVfxCache(v);
   if (!cache) return;
   const n = v.range[1] - v.range[0] + 1;
   const k = Math.min(1, t / dur);
   const fr = Math.min(n - 1, Math.floor(k * n));
+  const img = cache.frames[fr];
+  if (!img) return;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.scale(facing, 1);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(cache.frames[fr], -v.footX / v.ss, -v.footY / v.ss, cache.cw, cache.ch);
+  ctx.drawImage(img, -v.footX / v.ss + (img._ox || 0), -v.footY / v.ss + (img._oy || 0), img.width, img.height);
   ctx.restore();
 }
 function drawPlayerVfx() {
@@ -7264,15 +7483,56 @@ function getTorchGlow() {
   }
   return TORCH_GLOW;
 }
+let PEEK_GLOW = null, DEMON_GLOW = null, VOID_GLOW = null, VOID_NOVA_GLOW = null;
+function radialGlowSprite(size, stops) {
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const g = cv.getContext('2d');
+  const r = size / 2;
+  const gr = g.createRadialGradient(r, r, 1, r, r, r);
+  for (const [at, color] of stops) gr.addColorStop(at, color);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, size, size);
+  return cv;
+}
+function getPeekGlow() {
+  if (!PEEK_GLOW) PEEK_GLOW = radialGlowSprite(128, [[0, 'rgba(150,90,255,0.30)'], [0.5, 'rgba(110,60,200,0.10)'], [1, 'rgba(110,60,200,0)']]);
+  return PEEK_GLOW;
+}
+function getDemonGlow() {
+  if (!DEMON_GLOW) DEMON_GLOW = radialGlowSprite(128, [[0, 'rgba(205,70,160,0.32)'], [0.55, 'rgba(255,92,36,0.13)'], [1, 'rgba(160,40,90,0)']]);
+  return DEMON_GLOW;
+}
+function getVoidGlow() {
+  if (!VOID_GLOW) VOID_GLOW = radialGlowSprite(64, [[0, 'rgba(156,72,255,0.16)'], [1, 'rgba(156,72,255,0)']]);
+  return VOID_GLOW;
+}
+function getVoidNovaGlow() {
+  if (!VOID_NOVA_GLOW) {
+    const cv = document.createElement('canvas');
+    cv.width = 52; cv.height = 78;
+    const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 78);
+    gr.addColorStop(0, 'rgba(150,60,255,0)');
+    gr.addColorStop(0.6, 'rgba(170,80,255,0.42)');
+    gr.addColorStop(1, 'rgba(210,140,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 52, 78);
+    VOID_NOVA_GLOW = cv;
+  }
+  return VOID_NOVA_GLOW;
+}
 
 function render(t) {
+  tickDecorVisuals();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   setSceneTransform();
   ctx.drawImage(sceneBg(), 0, SCENE_TOP, W, H + SKY_EXTRA);
   drawDecor();
   drawBossAoeWarnings();   // aviso de área no chão/ceu, atrás dos corpos
-  drawObelisk();   // pilar central: a vida da equipe
+  drawObelisk();
+  drawObeliskBar();
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -7341,67 +7601,67 @@ function render(t) {
   // drawNpcBubble();
 }
 
-// Decodifica só as folhas mais pesadas e as que causam hitches nas habilidades
-// glaciais e no dragão. Decodificar o acervo inteiro de uma vez disputa CPU/GPU
-// com o começo da jornada e piora o desempenho.
-function warmNpcFrames(retry = 12, frame = NPC.idle[0]) {
-  if (typeof mode !== 'undefined' && mode === 'game') return;
+// Manifesto de carregamento (base do lazy load): personagem -> imagens,
+// familia -> monstros, chefe -> planilhas. Consumido por ensure*/prefetch*.
+const ASSET_MANIFEST = {
+  heroes: Object.fromEntries(CHARS.map((c) => [c.id, { img: c.src, sul: c.sul }])),
+  families: MON_FAMILIES,
+  bosses: BOSS_SHEETS.map((b, i) => ({ index: i, img: b.src, imgAtk: b.srcAtk || null, glacial: !!b.glacial })),
+  scenes: Object.keys(SCENES),
+};
+window.__assetManifest = ASSET_MANIFEST;
+
+// Pre-aquecimento em idle: nunca constroi dezenas de canvases durante o primeiro cast.
+function warmNpcFrames(retry = 12) {
   if (!(NPC.img.complete && NPC.img.naturalWidth)) {
-    if (retry > 0) setTimeout(() => warmNpcFrames(retry - 1, frame), 350);
+    if (retry > 0) setTimeout(() => warmNpcFrames(retry - 1), 350);
     return;
   }
-  if (frame > NPC.idle[1]) return;
-  getNpcFrame(frame);
-  setTimeout(() => warmNpcFrames(retry, frame + 1), 25);
-}
-function warmFrostCaches(retry = 12) {
-  if (typeof mode !== 'undefined' && mode === 'game') return;
-  let pending = 0;
-  for (const art of Object.values(FROST_ART)) {
-    if (art.img.complete && art.img.naturalWidth) getFrostCache(art);
-    else pending++;
+  for (let fr = NPC.idle[0]; fr <= NPC.idle[1]; fr++) {
+    queueIdle(() => getNpcFrame(fr));
   }
-  if (pending && retry > 0) setTimeout(() => warmFrostCaches(retry - 1), 350);
 }
-function warmVfxCaches(retry = 12) {
-  if (typeof mode !== 'undefined' && mode === 'game') return;
-  const tags = Object.keys(VFX);
-  let i = 0, pending = 0;
-  function step() {
-    if (typeof mode !== 'undefined' && mode === 'game') return;
-    let built = 0;
-    while (i < tags.length && built < 2) {
-      const v = VFX[tags[i++]];
-      if (v && v.img.complete && v.img.naturalWidth) {
-        getVfxCache(v);
-        built++;
-      } else if (v) {
-        pending++;
-      }
+function warmTeamAssets() {
+  for (const ci of TEAM) ensureHeroAssets(CHARS[ci], true);
+}
+function warmTeamVfx() {
+  if (typeof RUN_ACTIVE !== 'undefined' && !RUN_ACTIVE) return;
+  const tags = new Set();
+  for (const ci of TEAM) {
+    const list = (typeof ABIL !== 'undefined' && ABIL[CHARS[ci].id]) || [];
+    for (const ab of list) {
+      if (ab.vfx) tags.add(ab.vfx);
+      if (ab.vfx2) tags.add(ab.vfx2);
+      tags.add(ab.tag);
     }
-    if (i < tags.length) setTimeout(step, 18);
-    else if (pending && retry > 0) setTimeout(() => warmVfxCaches(retry - 1), 350);
   }
-  step();
+  for (const tag of tags) {
+    if (!VFX[tag]) continue;
+    queueIdle(() => {
+      const v = VFX[tag];
+      ensureLoaded(v.img);
+      if (v.img.complete && v.img.naturalWidth) getVfxCache(v);
+    });
+  }
+}
+function warmTeamFrost() {
+  if (typeof RUN_ACTIVE !== 'undefined' && !RUN_ACTIVE) return;
+  let need = false;
+  for (const ci of TEAM) {
+    const list = (typeof ABIL !== 'undefined' && ABIL[CHARS[ci].id]) || [];
+    for (const ab of list) if (ab.fx && FROST_FX_KINDS.has(ab.fx)) need = true;
+  }
+  if (!need) return;
+  const arts = Object.values(FROST_ART);
+  for (const a of arts) ensureFrostArt(a);
+  const build = () => {
+    if (arts.some((a) => !a.img.complete || !a.img.naturalWidth)) { setTimeout(build, 400); return; }
+    for (const a of arts) getFrostCache(a);
+  };
+  setTimeout(build, 1000);
 }
 function warmGameImages() {
-  if (typeof mode !== 'undefined' && mode === 'game') return;
-  const ids = new Set(['glacierbreaker', 'silverstorm', 'chieftain', 'elvenbow', 'santuario', 'magister', 'hierofante', 'inquisidor']);
-  for (const c of CHARS) {
-    if (ids.has(c.id)) { warmImage(c.img, c.fw, c.fh); warmImage(c.sulImg); }
-    if (c.img.complete && c.img.naturalWidth && c.tags.idle) getHeroFrame(c, c.tags.idle[0]);
-  }
-  for (const a of Object.values(FROST_ART)) warmImage(a.img, a.fw, a.fh);
-  for (const img of Object.values(VFX_IMGS)) warmImage(img);
-  warmImage(VFX_IMGS['vfx_santuario.png?v=2.96'], 181, 181);
-  warmImage(VFX_IMGS['vfx_magister.png'], 256, 256);
-  warmImage(VFX_IMGS['vfx_hierofante.png'], 256, 256);
-  const glacialBoss = BOSS_SHEETS.find((b) => b.glacial);
-  if (glacialBoss) warmImage(glacialBoss.img, glacialBoss.cw, glacialBoss.ch);
-  warmImage(DRAGON_ART.img, DRAGON_ART.fw, DRAGON_ART.fh);
-  setTimeout(warmNpcFrames, 700);
-  setTimeout(warmFrostCaches, 900);
-  setTimeout(warmVfxCaches, 1200);
+  setTimeout(warmNpcFrames, 500);
 }
 
 </script>
@@ -7431,11 +7691,12 @@ function warmGameImages() {
     </div>
   </div>
 
-<script src="items.js?v=3.30"></script>
+<script src="legendary-weapons.js?v=1"></script>
+<script src="items.js?v=3.37"></script>
 <script src="cards.js?v=15"></script>
-<script src="skills.js?v=1"></script>
-<script src="i18n.js?v=19"></script>
-<script src="ui.js?v=3.35"></script>
+<script src="skills.js?v=2"></script>
+<script src="i18n.js?v=27"></script>
+<script src="ui.js?v=3.41"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=4"></script>
 </body>

@@ -1,2 +1,10 @@
 ﻿Raven Fantasy Icons (free pack) by Clockwork Raven Studios / Caio.
 https://www.patreon.com/clockworkravenstudios
+
+Legendary Weapons Mania (192 armas)
+-----------------------------------
+Pacote de 192 ícones 64x64 de armas lendárias mitológicas.
+Uso comercial e não comercial em jogos permitido; proibido revender
+ou redistribuir os PNGs como pack de assets standalone.
+Os ícones usados pelo jogo ficam em icons/legendary/.
+Texto completo em licenses/legendary-weapons.txt.

@@ -32,7 +32,8 @@ Princípios:
 4. **Pausa**
    - Mesmo menu principal, com a conta acessível.
 5. **Mercado**
-   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende apenas poções, elixires e o Âmbar. Nenhum NPC vende matérias-primas de forja.
+   - Vaskra vende heróis e o Âmbar da Segunda Chama; Ugor vende apenas poções, elixires e o Âmbar. O Mestre da Caravana vende os materiais de reforço e opera o serviço de upgrade.
+   - Nenhum NPC vende matérias-primas de forja (osso, gema, ferro, erva e essência arcana).
    - O elenco inicial é Crimson, Lyra, Kaldr e Aurelia. Os demais heróis custam ouro e são permanentes.
 6. **Painéis**
    - Personagem, bolsa, habilidades, opções e cartas em telas/folhas responsivas.
@@ -53,6 +54,8 @@ Princípios:
 - A equipe é montada pela tela **EQUIPE**, aberta na ficha do personagem ou ao iniciar um novo jogo.
 - Heróis bloqueados aparecem com a marca **RECRUTE/BLOQ.** e não podem ser equipados ou usados em batalha.
 - O botão **AUTO-EQUIPAR TODOS** distribui os melhores itens da bolsa apenas entre os personagens da equipe ativa. Heróis fora da equipe mantêm o equipamento atual e não são alterados.
+- Na primeira chegada ao **primeiro chefe** (estágio 5) de cada jornada, o jogador recebe uma **arma lendária** para um dos personagens de ataque da equipe. A recompensa é única e fica gravada em `milestones.firstBossWeapon` no save local e na nuvem.
+- Em saves antigos que já passaram do estágio 5 sem a flag, a recompensa é entregue no próximo estágio jogado a partir do 5.
 
 ### Classes de RPG
 O elenco é dividido em cinco classes clássicas:
@@ -62,7 +65,25 @@ O elenco é dividido em cinco classes clássicas:
 - **Mago** — dano massivo em área.
 - **Curandeiro** — cura, regeneração e suporte da equipe.
 
+### Armas e classes
+- As armas do jogo agora usam o pacote **Legendary Weapons Mania** (192 ícones). As antigas bases de arma foram substituídas; saves antigos continuam abrindo os itens que já possuem.
+- A classe limita a família da arma:
+  - **DANO** — adagas, espadas, arcos e aljavas.
+  - **TANQUE** — machados, maças, lanças e escudos.
+  - **GUERREIRO** — espadas, machados, maças, lanças e escudos.
+  - **MAGO** — cajados e relíquias.
+  - **CURANDEIRO** — cajados, maças, relíquias e escudos.
+- Escudos, aljavas e relíquias também são restritos por classe. Armaduras e acessórios continuam livres.
+- O auto-equipar ignora armas incompatíveis. Armas fora da classe em saves antigos voltam para a bolsa ao carregar.
+- O **Recon Drone** usa cajado e, para a regra de armas, conta como **MAGO**.
+- O primeiro chefe entrega uma arma lendária compatível com a classe do herói escolhido.
+- Nas raridades Comum/Mágica/Rara a arma usa o nome genérico da família (ex.: **Espada Antiga**); o nome lendário do pacote aparece nas raridades Lendária e Mítica.
+- As relíquias forjadas pelo Serafim também seguem a família da receita (cetro, espada, machado, adaga ou arco).
+- Créditos e licença do pacote em `licenses/legendary-weapons.txt` e `ASSET-CREDITS.txt`.
+
 O AGRO é aplicado por uma habilidade de cada tanque: **Santuário de Ferro** (Malachar), **Blindagem Reativa** (Walker) e **Cidadela de Gelo** (Sigrun). A duração é de 300 ticks (5 segundos) e a recarga impede mantê-lo permanentemente.
+
+O painel **STATUS** registra tudo que altera a luta: cartas ativas, buffs de dano/agilidade/defesa/regeneração, cura, essência, recarga, invocações, AGRO e os efeitos negativos dos chefes. Os efeitos e avisos de status das habilidades não sobem mais como texto flutuante no palco de combate.
 
 A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros priorizam cura, guerreiros alternam reforço e ataque, personagens de dano gastam a recarga em golpes e magos preferem a maior habilidade de área quando há dois ou mais monstros. As magias de área dos magos usam caixas de acerto mais largas e dados maiores (até 4d10).
 
@@ -70,10 +91,21 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - **Serafim, o Forjador** troca as poções pela forja das melhores armas do jogo.
 - São cinco receitas, uma para cada matéria-prima: **Osso Antigo**, **Gema Infernal**, **Minério de Ferro**, **Erva Sombria** e **Essência Arcana**.
 - Cada relíquia é uma arma mítica com atributos próprios: **Cetro do Ossuário Eterno** (osso), **Lâmina do Eclipse Rubro** (gema), **Carrasco da Forja Negra** (ferro), **Presa da Última Primavera** (erva) e **Arco da Estrela Morta** (essência).
-- O nível da arma acompanha a onda atual: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
-- As cinco matérias-primas **não são vendidas por NPCs**: só caem de monstros e do loot de combate. O **Mestre da Caravana** permanece na praça apenas como figura de lore e avisa que a estrada enterrou o comércio de materiais.
+- O nível da arma forjada acompanha a onda atual, até o teto mítico de 50: forjar mais tarde produz uma versão mais forte. Relíquias de níveis diferentes não se misturam na bolsa.
+- As cinco matérias-primas **não são vendidas por NPCs**: só caem de monstros e do loot de combate.
 - **Ugor** vende somente poções, elixires e o Âmbar da Segunda Chama.
 - Cada receita exige **200 unidades** da matéria-prima correspondente e **1.000.000 de ouro**. A linha fica desabilitada até os dois requisitos serem atendidos.
+- O **Mestre da Caravana** não vende matérias-primas; ele vende os itens especiais de reforço e opera a bancada de upgrade.
+
+## Reforço de equipamentos
+- **Núcleo de Forja** (900 ouro) sobe **+1 nível** de uma arma equipada ou da bolsa. O custo é `1 + floor((nível - 1) / 10)` núcleos e `100 + 40 × nível` de ouro.
+- **Estrela de Aprimoramento** (1.000 ouro) concede **25% do XP** necessário para o próximo nível de qualquer arma, armadura ou acessório. Ao completar o XP, o item sobe de nível automaticamente.
+- O reforço direto com núcleos é exclusivo para armas. A Estrela de Aprimoramento serve para todos os equipamentos.
+- Tetos por raridade: **Comum 5**, **Mágico 10**, **Raro 20**, **Lendário 35**, **Mítico 50**. Novos drops já nascem dentro desse teto. Um item no teto não consome mais materiais e o painel mostra o aviso de nível máximo.
+- O painel da Caravana lista equipamentos da **equipe ativa** e da **bolsa**. Armas e itens reforçados guardam nível e XP na pilha, sem se misturar com versões não reforçadas.
+- Os stats sobem junto com o nível. Relíquias forjadas usam a curva da própria receita e também param no nível 50.
+- Itens de saves antigos que já estavam acima do teto da raridade continuam válidos, aparecem como nível máximo e não sobem mais.
+- O **Âmbar da Segunda Chama** agora usa o ícone de chama, distinto das poções de vida e essência.
 
 ## Estágios e farm
 - Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.
@@ -83,13 +115,14 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - É possível voltar no máximo **3 estágios** em relação ao estágio mais alto já liberado. Ao concluir um estágio anterior selecionado, a jornada avança normalmente para o próximo, sem repetir aquele andar em loop.
 - A fronteira e o estágio ativo ficam salvos no `localStorage` e na nuvem.
 - Os eventos de cenário **Pé Gigante** e **Dragão do Portal** começam já no estágio 1, com dano moderado até o estágio 10. Do estágio 11 em diante o dano aumenta a cada estágio.
+- Estágios de **chefe** não têm limite de tempo nem meta de abates: a fase só termina quando o chefe é derrotado.
 
 ## Cartas de estágio
 - São **18 cartas únicas**: sete positivas, seis medianas e cinco negativas.
 - Nenhuma carta repete a habilidade de outra na mesma oferta: os efeitos são dano, defesa, agilidade, cura, ouro, item, essência, recarga, ponto de habilidade, regeneração de vida, regeneração de essência, sorte de drop, restauração combinada, perda de vida e perda de essência.
 - O baralho gira sem repetir as **três cartas oferecidas** (escolhidas ou recusadas) e seus efeitos por duas rodadas. Assim é raro o mesmo efeito aparecer em estágios consecutivos.
 - A carta **Balança** (item aleatório) tem peso menor na oferta e usa uma tabela de raridade própria, bem mais conservadora que os drops normais: a maioria dos itens é comum, e lendários/míticos são excepcionais. O foco continua sendo farmar abates para dropar equipamento.
-- A carta **Baú do Tesouro** aumenta a chance de drop de equipamento por dois estágios, com teto de 3% por abate.
+- A carta **Baú do Tesouro** aumenta a chance de drop de equipamento por dois estágios, com teto de 6% por abate.
 
 ## Morte, revive e comida
 - Ao cair, o jogador escolhe **TENTAR NOVAMENTE** (reinicia o estágio com vida cheia, perdendo o progresso da tentativa) ou usar o **Âmbar da Segunda Chama**.
@@ -98,7 +131,9 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - Comidas não curam mais: todas concedem apenas buffs temporários. As poções continuam sendo a fonte de cura.
 
 ## Drops de equipamento
-- Equipamentos são raros: a chance por abate começa em cerca de **0,7%** no estágio 1, chega a **1,1%** no estágio 10, **1,6%** no estágio 20 e tem teto de **2%**.
+- Os drops normais estão **2× mais generosos**: ouro, equipamentos, materiais e consumíveis.
+- Equipamentos: a chance por abate começa em cerca de **1,3%** no estágio 1, chega a **2,2%** no estágio 10, **3,2%** no estágio 20 e tem teto de **4%** sem carta de sorte.
+- Cada monstro da onda conta **uma única vez** na meta de abates, independentemente da fonte do dano. Invocações não contam; chefes continuam como objetivo extra.
 - A maior parte dos equipamentos que caem é **comum**; mágicos, raros, lendários e míticos ficam progressivamente mais improváveis.
 - O nível do item acompanha a onda atual, então o drop é básico para o momento. Chefes continuam com o tesouro próprio, mais forte.
 - Materiais e consumíveis mantêm as chances atuais para sustentar a forja e a sobrevivência.
@@ -166,6 +201,7 @@ ui-logo.png            emblema do canto superior esquerdo (recorte do ícone)
   "selected": 0,
   "selectedId": "crimson",
   "ownedChars": ["crimson", "huntress", "glacierbreaker", "santuario"],
+  "milestones": { "firstBossWeapon": false },
   "options": { "language": "pt" }
 }
 ```

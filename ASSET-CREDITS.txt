@@ -351,3 +351,11 @@ as demais aparecem no teste de chefes.
 Licença: uso pessoal e comercial permitido; proibido revender ou
 redistribuir como asset. Crédito apreciado; sem uso em NFT.
 Texto completo em licenses/obsidian-crab.txt.
+
+Legendary Weapons Mania (192 armas)
+-----------------------------------
+Pacote de 192 ícones 64x64 de armas lendárias mitológicas.
+Uso comercial e não comercial em jogos permitido; proibido revender
+ou redistribuir os PNGs como pack de assets standalone.
+Os ícones usados pelo jogo ficam em icons/legendary/.
+Texto completo em licenses/legendary-weapons.txt.

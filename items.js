@@ -50,6 +50,21 @@ const RARITY_LABEL = { common: 'Comum', magic: 'Mágico', rare: 'Raro', legendar
 const RARITY_COLOR = { common: '#cfc6b6', magic: '#6f9bff', rare: '#ffd75e', legendary: '#ff8a3c', mythic: '#d18cff' };
 const RARITY_MULT = { common: 1, magic: 1.12, rare: 1.28, legendary: 1.5, mythic: 1.85 };
 const RARITY_AFFIXES = { common: 0, magic: [1, 2], rare: [2, 3], legendary: [3, 4], mythic: [4, 5] };
+// Teto de nível por raridade. Armas comuns param no 5; só uma relíquia mítica
+// chega ao 50. O mesmo teto vale para armaduras e acessórios.
+const GEAR_LEVEL_CAP = { common: 5, magic: 10, rare: 20, legendary: 35, mythic: 50 };
+const GEAR_XP_FRAC = 0.25;   // cada Estrela de Aprimoramento concede 25% do XP do nível
+function gearLevelCap(item) {
+  const base = GEAR_LEVEL_CAP[item && item.rarity] || GEAR_LEVEL_CAP.common;
+  // Itens de saves antigos podem ter nível acima do novo teto. Eles continuam
+  // válidos, mas já contam como máximo e não sobem mais.
+  const atual = Math.max(0, Math.floor(Number(item && item.ilvl) || 0));
+  return Math.max(base, atual);
+}
+function gearXpNeed(level) { return 100 + Math.max(0, Math.floor(Number(level) || 1)) * 50; }
+function gearXpForStar(item) { return Math.max(10, Math.ceil(gearXpNeed(item && item.ilvl) * GEAR_XP_FRAC)); }
+function gearUpgradeCoreCost(item) { return 1 + Math.floor((Math.max(1, Number(item && item.ilvl) || 1) - 1) / 10); }
+function gearUpgradeGoldCost(item) { return 100 + Math.max(1, Number(item && item.ilvl) || 1) * 40; }
 
 /* ---------- ícones (SVG original, estilo pixel/gravura) ---------- */
 const ICONS = {
@@ -112,7 +127,7 @@ function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe
 function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
   if (isImageIcon(src)) return `<img class="icon-img ${cls}" src="${src}" alt="" draggable="false">`;
-  return iconSvg(name);
+  return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
 }
 function iconImage(name) {
   const src = normalizeIconUrl(name);
@@ -126,26 +141,6 @@ function iconImage(name) {
 
 /* ---------- bases e afixos ---------- */
 const BASES = [
-  // armas
-  { key: 'espada', name: 'Espada Longa', slot: 'weapon', icon: 'icons/weapon_sword.png?v=2.56', stats: { atk: 3 }, legendary: 'Lâmina do Fim', mythic: 'Lâmina do Fim', mythicIcon: 'icons/weapon_sword_mythic.png?v=2.56', flavor: 'O aço guarda o último suspiro de quem o forjou.' },
-  { key: 'espada_runa', name: 'Espada Rúnica', slot: 'weapon', icon: 'icons/weapon_sword_rune.png?v=2.56', stats: { atk: 4, crit: 1 }, legendary: 'Lâmina do Eclipse', mythic: 'Lâmina do Eclipse Eterno', mythicIcon: 'icons/weapon_sword_mythic.png?v=2.56', flavor: 'As runas bebem a luz antes de cada corte.' },
-  { key: 'machado', name: 'Machado de Guerra', slot: 'weapon', icon: 'icons/weapon_axe.png?v=2.56', stats: { atk: 4 }, legendary: 'Carrasco do Abismo', mythic: 'Carrasco do Fim', mythicIcon: 'icons/weapon_axe_mythic.png?v=2.56', flavor: 'Cada golpe abre uma nova boca na noite.' },
-  { key: 'machado_runa', name: 'Machado Rúnico', slot: 'weapon', icon: 'icons/weapon_axe_rune.png?v=2.56', stats: { atk: 5, def: 1 }, legendary: 'Machado do Fim', mythic: 'Machado do Último Inverno', mythicIcon: 'icons/weapon_axe_mythic.png?v=2.56', flavor: 'O metal é frio até quando sangra.' },
-  { key: 'adaga', name: 'Adaga Sombria', slot: 'weapon', icon: 'icons/weapon_dagger.png?v=2.56', stats: { atk: 2, crit: 2 }, legendary: 'Sussurro da Traição', mythic: 'Sussurro da Eternidade', mythicIcon: 'icons/weapon_dagger_mythic.png?v=2.56', flavor: 'Ela encontra o espaço entre as costelas.' },
-  { key: 'adaga_runa', name: 'Adaga Rúnica', slot: 'weapon', icon: 'icons/weapon_dagger_rune.png?v=2.56', stats: { atk: 3, crit: 3 }, legendary: 'Presa da Noite', mythic: 'Presa do Vazio', mythicIcon: 'icons/weapon_dagger_mythic.png?v=2.56', flavor: 'A lâmina lembra de cada nome que silenciou.' },
-  { key: 'cajado', name: 'Cajado Ossuário', slot: 'weapon', icon: 'icons/weapon_staff.png?v=2.56', stats: { atk: 2, cdr: 3 }, legendary: 'Cetro do Osso Rei', mythic: 'Cetro do Osso Rei', mythicIcon: 'icons/weapon_staff_mythic.png?v=2.56', flavor: 'Os mortos cantam quando a ponta toca o chão.' },
-  { key: 'cajado_runa', name: 'Cajado Rúnico', slot: 'weapon', icon: 'icons/weapon_staff_rune.png?v=2.56', stats: { atk: 3, dmg: 3 }, legendary: 'Cajado do Vazio', mythic: 'Cajado do Olho Cego', mythicIcon: 'icons/weapon_staff_mythic.png?v=2.56', flavor: 'O cristal no topo sonha com mundos que nunca existiram.' },
-  { key: 'maca', name: 'Maça do Carrasco', slot: 'weapon', icon: 'icons/weapon_mace.png?v=2.56', stats: { atk: 3, def: 1 }, legendary: 'Marte do Juízo', mythic: 'Marte do Juízo Final', mythicIcon: 'icons/weapon_mace_mythic.png?v=2.56', flavor: 'Não é uma arma para duelos. É uma arma para sentenças.' },
-  { key: 'maca_runa', name: 'Maça Rúnica', slot: 'weapon', icon: 'icons/weapon_mace_rune.png?v=2.56', stats: { atk: 4, def: 2 }, legendary: 'Quebra-Coroas', mythic: 'Quebra-Mundos', mythicIcon: 'icons/weapon_mace_mythic.png?v=2.56', flavor: 'O peso dela é medido em reinos caídos.' },
-  { key: 'lanca', name: 'Lança do Crepúsculo', slot: 'weapon', icon: 'icons/weapon_spear.png?v=2.56', stats: { atk: 3, agi: 2 }, legendary: 'Lança do Crepúsculo Eterno', mythic: 'Lança da Última Aurora', mythicIcon: 'icons/weapon_spear_mythic.png?v=2.56', flavor: 'Alcança o inimigo antes que a noite termine.' },
-  { key: 'lanca_runa', name: 'Lança Rúnica', slot: 'weapon', icon: 'icons/weapon_spear_rune.png?v=2.56', stats: { atk: 4, crit: 2 }, legendary: 'Fio do Destino', mythic: 'Fio do Fim', mythicIcon: 'icons/weapon_spear_mythic.png?v=2.56', flavor: 'A ponta risca o nome do alvo no ar.' },
-  { key: 'arco', name: 'Arco da Noite', slot: 'weapon', icon: 'icons/weapon_bow.png?v=2.56', stats: { atk: 3, crit: 2 }, legendary: 'Arco da Última Noite', mythic: 'Arco do Silêncio Eterno', mythicIcon: 'icons/weapon_bow_mythic.png?v=2.56', flavor: 'A corda é feita de um sussurro que nunca termina.' },
-  { key: 'arco_runa', name: 'Arco Rúnico', slot: 'weapon', icon: 'icons/weapon_bow_rune.png?v=2.56', stats: { atk: 3, cdr: 3 }, legendary: 'Chuva de Ossos', mythic: 'Chuva de Estrelas Mortas', mythicIcon: 'icons/weapon_bow_mythic.png?v=2.56', flavor: 'Cada flecha carrega uma pequena maldição.' },
-  // mão secundária
-  { key: 'escudo', name: 'Escudo de Ferro Negro', slot: 'offhand', icon: 'icons/offhand_shield.png', stats: { def: 3, hp: 6 }, legendary: 'Muralha do Silêncio', mythic: 'Muralha do Silêncio', mythicIcon: 'icons/offhand_shield_mythic.png', flavor: 'Nenhum grito atravessa o ferro amaldiçoado.' },
-  { key: 'escudo_runa', name: 'Escudo Rúnico', slot: 'offhand', icon: 'icons/offhand_shield_rune.png', stats: { def: 4, hp: 10 }, legendary: 'Baluarte do Abismo', mythic: 'Baluarte da Última Chama', flavor: 'As runas acendem quando o perigo se aproxima.' },
-  { key: 'grimorio', name: 'Grimório das Brasas', slot: 'offhand', icon: 'icons/offhand_tome.png', stats: { dmg: 3, cdr: 2 }, legendary: 'Códice do Fogo Eterno', mythic: 'Códice do Fogo Eterno', flavor: 'As páginas queimam, mas nunca viram cinzas.' },
-  { key: 'orbe', name: 'Orbe do Vazio', slot: 'offhand', icon: 'icons/offhand_orb.png', stats: { dmg: 2, cdr: 4 }, legendary: 'Olho do Vazio', mythic: 'Olho do Vazio', flavor: 'Há uma pupila dentro da pedra. Ela pisca.' },
   // elmos
   { key: 'elmo', name: 'Elmo do Carrasco', slot: 'helm', icon: 'icons/helm_iron.png', stats: { def: 2, hp: 8 }, legendary: 'Elmo do Rei Caído', mythic: 'Elmo do Rei Caído', flavor: 'A coroa pesa mais quando o reino já caiu.' },
   { key: 'elmo_runa', name: 'Elmo Rúnico', slot: 'helm', icon: 'icons/helm_rune.png', stats: { def: 3, crit: 2 }, legendary: 'Coroa do Último Rei', mythic: 'Coroa das Estrelas Mortas', mythicIcon: 'icons/helm_mythic.png', flavor: 'Cada runa guarda o nome de um rei esquecido.' },
@@ -182,6 +177,148 @@ const BASES = [
   { key: 'bracelete_ouro', name: 'Bracelete Dourado', slot: 'bracelet', icon: 'icons/bracelet_gold.png', stats: { def: 3, cdr: 2 }, legendary: 'Bracelete do Rei', mythic: 'Bracelete do Rei', flavor: 'O ouro escureceu com o sangue dos juramentos.' }
 ];
 
+/* ---------- armas do pacote Legendary Weapons ---------- */
+// O catálogo do pacote é convertido em bases de item. Armas usam weapon;
+// escudos, aljavas e relíquias usam offhand. O nome lendário só aparece nas
+// raridades Lendária/Mítica; as demais usam o nome genérico da família.
+const PACK_GROUP_NAMES = {
+  '01-norse': 'da mitologia nórdica',
+  '02-greek': 'da mitologia grega',
+  '03-celtic': 'das lendas irlandesas',
+  '04-arthur': 'das lendas arturianas',
+  '05-japan': 'das lendas japonesas',
+  '06-china': 'das epopeias chinesas',
+  '07-india': 'dos deuses e épicos da Índia',
+  '08-europe': 'das sagas heroicas europeias',
+  '09-world': 'das tradições do mundo',
+  '10-medieval-east': 'da Pérsia e do Leste Asiático',
+  '11-epics': 'das epopeias gregas e romanas',
+  '12-saga': 'das sagas nórdicas',
+  '13-china-epics': 'dos tesouros da China antiga',
+  '14-dhanurveda': 'das armas divinas da Índia',
+  '15-japan-legends': 'das lendas de guerreiros japoneses',
+  '16-ancient-gods': 'das relíquias divinas do Egito e da Grécia'
+};
+const PACK_FAMILY_DEFS = {
+  sword:  { slot: 'weapon', commonName: 'Espada Antiga', stats: { atk: 3, crit: 1 }, flavor: 'O aço ainda guarda o nome de quem o empunhou.', flavorEn: 'The steel still remembers the name of the one who wielded it.' },
+  spear:  { slot: 'weapon', commonName: 'Lança Antiga', stats: { atk: 3, agi: 2 }, flavor: 'A ponta alcança antes que a noite termine.', flavorEn: 'The tip reaches before the night ends.' },
+  bow:    { slot: 'weapon', commonName: 'Arco Antigo', stats: { atk: 3, crit: 2 }, flavor: 'A corda sussurra a distância entre a vida e o alvo.', flavorEn: 'The string whispers the distance between life and the target.' },
+  axe:    { slot: 'weapon', commonName: 'Machado Antigo', stats: { atk: 4 }, flavor: 'Cada golpe abre uma nova boca na noite.', flavorEn: 'Each blow opens a new mouth in the night.' },
+  mace:   { slot: 'weapon', commonName: 'Maça Antiga', stats: { atk: 4, def: 1 }, flavor: 'O peso é medido em reinos caídos.', flavorEn: 'Its weight is measured in fallen kingdoms.' },
+  staff:  { slot: 'weapon', commonName: 'Cajado Antigo', stats: { atk: 2, cdr: 3 }, flavor: 'O cristal no topo sonha com mundos que nunca existiram.', flavorEn: 'The crystal at its tip dreams of worlds that never existed.' },
+  dagger: { slot: 'weapon', commonName: 'Adaga Antiga', stats: { atk: 2, crit: 2 }, flavor: 'A lâmina encontra o espaço entre as costelas.', flavorEn: 'The blade finds the space between the ribs.' },
+  shield: { slot: 'offhand', commonName: 'Escudo Antigo', stats: { def: 3, hp: 6 }, flavor: 'Nenhum grito atravessa o ferro amaldiçoado.', flavorEn: 'No scream crosses the cursed iron.' },
+  quiver: { slot: 'offhand', commonName: 'Aljava Antiga', stats: { crit: 2, agi: 3 }, flavor: 'Cada flecha carrega uma pequena maldição.', flavorEn: 'Each arrow carries a small curse.' },
+  relic:  { slot: 'offhand', commonName: 'Talismã Antigo', stats: { dmg: 3, cdr: 3 }, flavor: 'O objeto pulsa com uma memória que não é sua.', flavorEn: 'The object pulses with a memory that is not its own.' }
+};
+const PACK_GROUP_NAMES_EN = {
+  '01-norse': 'Norse myth', '02-greek': 'Greek myth', '03-celtic': 'Irish legend',
+  '04-arthur': 'Arthurian legend', '05-japan': 'Japanese legend', '06-china': 'Chinese epics',
+  '07-india': 'Indian gods and epics', '08-europe': 'European heroic sagas',
+  '09-world': 'world traditions', '10-medieval-east': 'Persia and East Asia',
+  '11-epics': 'Greek and Roman epics', '12-saga': 'Norse sagas',
+  '13-china-epics': 'treasures of ancient China', '14-dhanurveda': 'divine weapons of India',
+  '15-japan-legends': 'Japanese warrior legends', '16-ancient-gods': 'divine relics of Egypt and Greece'
+};
+const PACK_TYPE_FAMILY = {
+  sword: 'sword', spear: 'spear', bow: 'bow', axe: 'axe',
+  club: 'mace', hammer: 'mace', staff: 'staff', magic: 'relic',
+  blade: 'dagger', shield: 'shield', arrow: 'quiver', relic: 'relic'
+};
+const PACK_BASES = (window.LEGENDARY_WEAPONS || []).map((asset) => {
+  if (!asset) return null;
+  const family = PACK_TYPE_FAMILY[asset.type];
+  const def = PACK_FAMILY_DEFS[family];
+  if (!def || !asset.icon) return null;
+  const group = PACK_GROUP_NAMES[asset.group] || 'de terras esquecidas';
+  const groupEn = PACK_GROUP_NAMES_EN[asset.group] || 'forgotten lands';
+  return {
+    key: 'lw_' + asset.key,
+    name: asset.name,
+    commonName: def.commonName,
+    slot: def.slot,
+    icon: asset.icon,
+    stats: Object.assign({}, def.stats),
+    legendary: asset.name,
+    mythic: asset.name,
+    flavor: `Relíquia ${group}. ${def.flavor}`,
+    flavorEn: `Relic of ${groupEn}. ${def.flavorEn}`,
+    weaponFamily: family,
+    packKey: asset.key,
+    packType: asset.type
+  };
+}).filter(Boolean);
+if (!PACK_BASES.length) {
+  // Fallback mínimo caso o arquivo de dados do pacote não carregue.
+  PACK_BASES.push({
+    key: 'fallback_sword', name: 'Espada Antiga', commonName: 'Espada Antiga',
+    slot: 'weapon', icon: 'icons/weapon_sword.png?v=2.56', stats: { atk: 3 },
+    legendary: 'Espada Antiga', mythic: 'Espada Antiga', weaponFamily: 'sword',
+    packKey: 'fallback', packType: 'sword',
+    flavor: 'Uma arma simples, mas ainda capaz de cortar a noite.',
+    flavorEn: 'A simple weapon, yet still able to cut through the night.'
+  });
+}
+BASES.push(...PACK_BASES);
+
+// Restrições de classe por família de arma. O `classKey` do herói precisa
+// estar nesta lista para equipar a arma ou o item de mão secundária.
+const CLASS_WEAPON_FAMILIES = {
+  dano: ['dagger', 'sword', 'bow', 'quiver'],
+  tanque: ['axe', 'mace', 'spear', 'shield'],
+  guerreiro: ['sword', 'axe', 'mace', 'spear', 'shield'],
+  mago: ['staff', 'relic'],
+  curandeiro: ['staff', 'mace', 'relic', 'shield']
+};
+const WEAPON_CLASS_LABELS = { dano: 'DANO', tanque: 'TANQUE', guerreiro: 'GUERREIRO', mago: 'MAGO', curandeiro: 'CURANDEIRO' };
+const CLASS_KEY_BY_LABEL = { DANO: 'dano', TANQUE: 'tanque', GUERREIRO: 'guerreiro', MAGO: 'mago', CURANDEIRO: 'curandeiro' };
+function classKeyOf(ch) {
+  if (!ch) return null;
+  return ch.classKey || CLASS_KEY_BY_LABEL[ch.classe] || ch.classe;
+}
+// Chaves antigas continuam válidas em saves existentes.
+const LEGACY_WEAPON_FAMILIES = {
+  espada: 'sword', espada_runa: 'sword',
+  machado: 'axe', machado_runa: 'axe',
+  adaga: 'dagger', adaga_runa: 'dagger',
+  cajado: 'staff', cajado_runa: 'staff',
+  maca: 'mace', maca_runa: 'mace',
+  lanca: 'spear', lanca_runa: 'spear',
+  arco: 'bow', arco_runa: 'bow',
+  escudo: 'shield', escudo_runa: 'shield',
+  grimorio: 'relic', orbe: 'relic',
+  forja_osso: 'staff', forja_gema: 'sword', forja_ferro: 'axe',
+  forja_erva: 'dagger', forja_essencia: 'bow'
+};
+function weaponFamilyOf(item) {
+  if (!item || item.type !== 'equipment') return null;
+  if (item.weaponFamily) return item.weaponFamily;
+  if (item.crafted && item.recipeKey) {
+    const recipe = CRAFT_RECIPES.find((r) => r.key === item.recipeKey);
+    if (recipe && recipe.family) return recipe.family;
+  }
+  return LEGACY_WEAPON_FAMILIES[item.baseKey || item.key] || null;
+}
+function classCanUseFamily(classe, family) {
+  const key = typeof classe === 'string' ? (CLASS_KEY_BY_LABEL[classe] || classe) : classKeyOf(classe);
+  const allowed = CLASS_WEAPON_FAMILIES[key];
+  return !allowed || !family || allowed.includes(family);
+}
+function canCharacterUseItem(ci, item) {
+  const ch = CHARS[ci];
+  if (!ch) return false;
+  if (!item || item.type !== 'equipment') return false;
+  return classCanUseFamily(ch, weaponFamilyOf(item));
+}
+function classesForWeaponFamily(family) {
+  return Object.keys(CLASS_WEAPON_FAMILIES)
+    .filter((key) => CLASS_WEAPON_FAMILIES[key].includes(family))
+    .map((key) => WEAPON_CLASS_LABELS[key] || key);
+}
+function itemClassUseText(item) {
+  return classesForWeaponFamily(weaponFamilyOf(item)).join(' · ');
+}
+
 // ===== Forja de relíquias =====
 // Cinco receitas, uma para cada matéria-prima do jogo. O nível da arma
 // acompanha a jornada, então uma nova forja sempre produz uma versão melhor.
@@ -191,31 +328,31 @@ const RELIC_GOLD = 1000000;
 const CRAFT_RECIPES = [
   {
     key: 'forja_osso', material: 'bone', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
-    name: 'Cetro do Ossuário Eterno', icon: 'icons/weapon_staff_mythic.png?v=2.56',
+    name: 'Cetro do Ossuário Eterno', icon: 'icons/legendary/yama-danda.png', family: 'staff',
     flavor: 'O osso do primeiro rei ainda lembra o peso da coroa.',
     stats: { atk: 22, dmg: 30, cdr: 18, crit: 8, hp: 40 }
   },
   {
     key: 'forja_gema', material: 'gem', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
-    name: 'Lâmina do Eclipse Rubro', icon: 'icons/weapon_sword_mythic.png?v=2.56',
+    name: 'Lâmina do Eclipse Rubro', icon: 'icons/legendary/excalibur.png', family: 'sword',
     flavor: 'A gema foi lapidada com o último suspiro de um eclipse.',
     stats: { atk: 34, dmg: 26, crit: 18, agi: 10, cdr: 8 }
   },
   {
     key: 'forja_ferro', material: 'ore', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
-    name: 'Carrasco da Forja Negra', icon: 'icons/weapon_axe_mythic.png?v=2.56',
+    name: 'Carrasco da Forja Negra', icon: 'icons/legendary/parashu.png', family: 'axe',
     flavor: 'Ferro das cinco rotas, temperado no sangue da caravana.',
     stats: { atk: 38, dmg: 20, def: 14, hp: 90, crit: 8 }
   },
   {
     key: 'forja_erva', material: 'herb', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
-    name: 'Presa da Última Primavera', icon: 'icons/weapon_dagger_mythic.png?v=2.56',
+    name: 'Presa da Última Primavera', icon: 'icons/legendary/carnwennan.png', family: 'dagger',
     flavor: 'A lâmina foi banhada em erva sombria até sonhar com a primavera.',
     stats: { atk: 26, dmg: 26, crit: 24, agi: 14, leech: 10 }
   },
   {
     key: 'forja_essencia', material: 'essence', qty: RELIC_MATERIAL_QTY, gold: RELIC_GOLD,
-    name: 'Arco da Estrela Morta', icon: 'icons/weapon_bow_mythic.png?v=2.56',
+    name: 'Arco da Estrela Morta', icon: 'icons/legendary/artemis-bow.png', family: 'bow',
     flavor: 'A corda é um fio de essência. A flecha, uma estrela que já morreu.',
     stats: { atk: 30, dmg: 28, crit: 16, cdr: 14, agi: 10 }
   }
@@ -223,7 +360,7 @@ const CRAFT_RECIPES = [
 function craftWeaponLevel() {
   const ativo = typeof RUN_ACTIVE !== 'undefined' && RUN_ACTIVE;
   const wave = typeof WAVE === 'number' ? WAVE : 1;
-  return Math.max(15, Math.round((ativo ? Math.max(1, wave) : 1) + 5));
+  return Math.min(GEAR_LEVEL_CAP.mythic, Math.max(15, Math.round((ativo ? Math.max(1, wave) : 1) + 5)));
 }
 function craftWeaponStats(recipe, level = craftWeaponLevel()) {
   const flat = 1 + Math.max(0, level - 15) * 0.05;
@@ -250,6 +387,9 @@ function makeCraftedWeapon(recipe) {
     rarity: 'mythic',
     ilvl: level,
     stats: craftWeaponStats(recipe, level),
+    xp: 0,
+    upgraded: false,
+    weaponFamily: recipe.family,
     flavor: recipe.flavor,
     value: Math.round(recipe.gold * 0.6),
     crafted: true,
@@ -330,6 +470,7 @@ let PENDING_AUTO_EQUIP = [];   // equipamentos que acabaram de cair e aguardam o
 let SAVE_DIRTY = false;
 let SAVE_EXISTED = false;
 let SAVE_STARTED = false;   // true depois que uma jornada de verdade começou (não só a equipe/bolsa padrão)
+let MILESTONES = { firstBossWeapon: false };
 let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada tentativa de coleta
 let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
@@ -340,7 +481,7 @@ const makePotion = (kind = 'health') => {
     health: { name: 'Poção de Vida', icon: 'icons/potion_health.png?v=2.55', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
     essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png?v=2.55', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
     elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png?v=2.55', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
-    revive: { name: 'Âmbar da Segunda Chama', icon: 'icons/potion_elixir.png?v=2.55', value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
+    revive: { name: 'Âmbar da Segunda Chama', icon: 'flame', value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
   };
   const d = defs[kind] || defs.health;
   const rarity = kind === 'revive' ? 'mythic' : kind === 'elixir' ? 'rare' : 'common';
@@ -356,14 +497,23 @@ const makeMaterial = (kind = 'bone') => {
     gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
     ore: { name: 'Minério de Ferro', icon: 'icons/material_ore.png?v=2.55', value: 14, flavor: 'Ferro escuro, denso e frio como a própria noite.' },
     herb: { name: 'Erva Sombria', icon: 'icons/material_herb.png?v=2.55', value: 12, flavor: 'Cresce apenas onde alguém foi enterrado sem nome.' },
-    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' }
+    essence: { name: 'Essência Arcana', icon: 'icons/material_essence.png?v=2.55', value: 40, flavor: 'Um fio de magia cristalizado em forma de gema.' },
+    // Itens especiais da Caravana para reforçar equipamento.
+    forge_core: { name: 'Núcleo de Forja', icon: 'icons/material_gem_blue.png?v=2.55', rarity: 'rare', value: 900, flavor: 'Um núcleo azul que guarda o calor da bigorna. Usado para reforçar armas.' },
+    upgrade_star: { name: 'Estrela de Aprimoramento', icon: 'star', rarity: 'magic', value: 1000, flavor: 'Uma estrela lapidada pela caravana. Concede XP a qualquer arma, armadura ou acessório.' }
   };
   const d = defs[kind] || defs.bone;
-  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
+  return { uid: 'mat_' + kind, key: 'mat_' + kind, name: d.name, type: 'material', icon: d.icon, rarity: d.rarity || 'common', stackable: true, maxStack: 999, value: d.value, flavor: d.flavor };
 };
 function foodDefinition(item) {
   if (!item) return null;
   return FOOD_DEFS.find((f) => f.key === item.food || 'food_' + f.key === item.key) || null;
+}
+function normalizePotionItems() {
+  for (const slot of BAG) {
+    const item = slot && slot.item;
+    if (item && ((item.type === 'potion' && item.potion === 'revive') || item.key === 'potion_revive')) item.icon = 'flame';
+  }
 }
 function normalizeFoodItems() {
   for (const slot of BAG) {
@@ -398,7 +548,7 @@ function itemName(item) {
 }
 function itemFlavor(item) {
   if (!item) return '';
-  const flavor = item.flavor || '';
+  const flavor = (window.GAME_LANG === 'en' && item.flavorEn) ? item.flavorEn : (item.flavor || '');
   return (window.GAME_LANG === 'en' && typeof window.tr === 'function') ? window.tr(flavor) : flavor;
 }
 function itemStatLabel(key, val) {
@@ -472,6 +622,8 @@ function rollCardItemRarity(wave = 1) {
 }
 
 function makeItem(base, rarity, level = 1, opts = {}) {
+  const cap = gearLevelCap({ rarity });
+  const ilvl = Math.min(cap, Math.max(1, Math.round(level)));
   const item = {
     uid: uidItem('item'),
     key: base.key,
@@ -483,12 +635,17 @@ function makeItem(base, rarity, level = 1, opts = {}) {
     type: 'equipment',
     icon: base.icon,
     rarity,
-    ilvl: Math.max(1, Math.round(level)),
+    ilvl,
+    weaponFamily: base.weaponFamily || null,
+    packKey: base.packKey || null,
     stats: {},
+    xp: 0,
+    upgraded: false,
     flavor: base.flavor || '',
-    value: 8 + level * 3 + RARITY_ORDER[rarity] * 25
+    flavorEn: base.flavorEn || '',
+    value: 8 + ilvl * 3 + RARITY_ORDER[rarity] * 25
   };
-  const mult = (RARITY_MULT[rarity] || 1) * (1 + (level - 1) * 0.12);
+  const mult = (RARITY_MULT[rarity] || 1) * (1 + (ilvl - 1) * 0.12);
   for (const [k, v] of Object.entries(base.stats || {})) item.stats[k] = Math.max(1, Math.round(v * mult));
   const affixRange = RARITY_AFFIXES[rarity] || [0, 0];
   const affixCount = Array.isArray(affixRange) ? randomInt(affixRange[0], affixRange[1]) : 0;
@@ -498,12 +655,13 @@ function makeItem(base, rarity, level = 1, opts = {}) {
     if (!pool.length) break;
     const a = pick(pool);
     used.add(a.key);
-    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (level - 1) * 0.1)));
+    item.stats[a.key] = (item.stats[a.key] || 0) + Math.max(1, Math.round(randomInt(a.min, a.max) * (1 + (ilvl - 1) * 0.1)));
   }
-  if (rarity === 'common') item.name = base.name;
-  else if (rarity === 'magic') item.name = base.name + ' ' + pick(AFFIXES).suffix;
-  else if (rarity === 'rare') item.name = base.name + ' ' + pick(SUFFIXES);
-  else if (rarity === 'legendary') item.name = base.legendary || ('Lendário: ' + base.name);
+  const baseLabel = base.commonName || base.name;
+  if (rarity === 'common') item.name = baseLabel;
+  else if (rarity === 'magic') item.name = baseLabel + ' ' + pick(AFFIXES).suffix;
+  else if (rarity === 'rare') item.name = baseLabel + ' ' + pick(SUFFIXES);
+  else if (rarity === 'legendary') item.name = base.legendary || ('Lendário: ' + baseLabel);
   else {
     let name = base.mythic || base.legendary || ('Mítico: ' + base.name);
     if (name === base.legendary) name += ' Eterno';
@@ -523,9 +681,112 @@ function bagStackKey(item) {
   if (!item) return '';
   if (item.type !== 'equipment') return 'item:' + item.key;
   // Relíquias forjadas em níveis diferentes não podem virar a mesma pilha:
-  // a versão mais forte seria perdida ao equipar.
+  // a versão mais forte seria perdida ao equipar. O mesmo vale para itens
+  // reforçados: nível e XP fazem parte da identidade da pilha.
   const forja = item.crafted ? ':forja:' + (item.ilvl || 1) : '';
-  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '') + forja;
+  const pack = item.packKey ? ':pack:' + item.packKey : '';
+  const up = item.upgraded ? ':up:' + (item.ilvl || 1) + ':' + (item.xp || 0) : '';
+  return 'eq:' + itemSignature(item) + ':' + (item.rarity || '') + ':' + (item.slot || '') + forja + pack + up;
+}
+function cloneGearItem(item) {
+  return Object.assign({}, item, { uid: uidItem('item'), stats: Object.assign({}, item.stats || {}) });
+}
+// Recalcula os atributos para o novo nível. Itens normais crescem pela mesma
+// curva usada na criação (12% por nível); relíquias forjadas usam a receita.
+function scaleGearStats(item, fromLevel, toLevel) {
+  if (!item || !item.stats) return;
+  if (item.crafted) {
+    const recipe = CRAFT_RECIPES.find((r) => r.key === item.recipeKey);
+    if (recipe) { item.stats = craftWeaponStats(recipe, toLevel); return; }
+  }
+  const fromF = 1 + Math.max(0, fromLevel - 1) * 0.12;
+  const toF = 1 + Math.max(0, toLevel - 1) * 0.12;
+  const mult = toF / fromF;
+  const subindo = toLevel > fromLevel;
+  for (const key of Object.keys(item.stats)) {
+    const raw = (Number(item.stats[key]) || 0) * mult;
+    item.stats[key] = Math.max(1, subindo ? Math.ceil(raw) : Math.round(raw));
+  }
+}
+function upgradeGearLevel(item, levels = 1) {
+  if (!item || item.type !== 'equipment') return 0;
+  const cap = gearLevelCap(item);
+  const from = Math.max(1, Math.floor(Number(item.ilvl) || 1));
+  const to = Math.min(cap, from + Math.max(0, Math.floor(Number(levels) || 0)));
+  if (to <= from) return 0;
+  scaleGearStats(item, from, to);
+  item.ilvl = to;
+  item.upgraded = true;
+  const xp = Math.max(0, Math.floor(Number(item.xp) || 0));
+  item.xp = to >= cap ? 0 : Math.min(xp, Math.max(0, gearXpNeed(to) - 1));
+  item.value = Math.round((Number(item.value) || 0) * (1 + (to - from) * 0.12));
+  return to - from;
+}
+// XP de equipamento: sobe de nível enquanto houver XP suficiente, respeitando
+// o teto da raridade. Retorna quantos níveis ganhou.
+function addGearXp(item, amount) {
+  if (!item || item.type !== 'equipment') return 0;
+  const cap = gearLevelCap(item);
+  item.xp = Math.max(0, Math.floor(Number(item.xp) || 0)) + Math.max(0, Math.floor(Number(amount) || 0));
+  let gained = 0;
+  while (Math.max(1, Math.floor(Number(item.ilvl) || 1)) < cap) {
+    const need = gearXpNeed(item.ilvl || 1);
+    if (item.xp < need) break;
+    item.xp -= need;
+    const up = upgradeGearLevel(item, 1);
+    if (!up) break;
+    gained += up;
+  }
+  if (Math.max(1, Math.floor(Number(item.ilvl) || 1)) >= cap) item.xp = 0;
+  item.upgraded = true;
+  return gained;
+}
+// Alvos do serviço de reforço: equipamento da equipe ativa + equipamento na bolsa.
+function resolveGearTarget(target) {
+  if (typeof target !== 'string') return null;
+  if (target.startsWith('eq:')) {
+    const rest = target.slice(3);
+    const sep = rest.indexOf(':');
+    if (sep < 0) return null;
+    const charId = rest.slice(0, sep);
+    const slot = rest.slice(sep + 1);
+    const item = EQUIP[charId] && EQUIP[charId][slot];
+    if (!item || item.type !== 'equipment') return null;
+    return { item, charId, slot, ci: CHARS.findIndex((c) => c.id === charId), equipped: true };
+  }
+  if (target.startsWith('bag:')) {
+    const uid = target.slice(4);
+    const bagIdx = BAG.findIndex((s) => s && s.item && s.item.uid === uid && s.item.type === 'equipment');
+    if (bagIdx < 0) return null;
+    return { item: BAG[bagIdx].item, bagIdx, equipped: false };
+  }
+  return null;
+}
+// Tira uma unidade da bolsa para reforçar. Pilhas com mais de uma unidade são
+// clonadas para que o reforço não altere as outras cópias.
+function takeGearForUpgrade(found) {
+  if (!found) return null;
+  if (found.equipped) return found;
+  const slot = BAG[found.bagIdx];
+  if (!slot || !slot.item) return null;
+  let item = slot.item;
+  const qty = Math.max(1, Math.floor(Number(slot.qty) || 1));
+  if (qty > 1) {
+    slot.qty = qty - 1;
+    item = cloneGearItem(item);
+  } else {
+    BAG[found.bagIdx] = null;
+  }
+  return Object.assign({}, found, { item, equipped: false });
+}
+function returnGearAfterUpgrade(found) {
+  if (!found) return null;
+  if (found.equipped) {
+    if (found.ci >= 0) refreshStats(found.ci);
+    return 'eq:' + found.charId + ':' + found.slot;
+  }
+  const placed = addToBag(found.item, 1);
+  return 'bag:' + ((placed && placed.uid) || found.item.uid);
 }
 function pickBaseForBias(bias) {
   const list = Array.isArray(bias) && bias.length ? bias : null;
@@ -548,15 +809,88 @@ function makeLootItem(ci, level, bias, opts = {}) {
   return null;
 }
 
+const CHAR_STARTER_WEAPON_FAMILIES = {
+  crimson: 'dagger', huntress: 'sword', cyber: 'dagger', santuario: 'staff',
+  orc: 'axe', inquisidor: 'mace', magister: 'staff', hierofante: 'staff',
+  guardiao: 'mace', necromante: 'staff', samurai: 'sword', relampago: 'sword',
+  sombrio: 'sword', walker: 'axe', drone: 'staff', glacierbreaker: 'axe',
+  silverstorm: 'spear', chieftain: 'axe', elvenbow: 'bow'
+};
+// Arma-assinatura usada no primeiro chefe e no visual da arma inicial.
+const CHAR_SIGNATURE_WEAPON_KEYS = {
+  crimson: 'carnwennan', huntress: 'arondight', cyber: 'carnwennan',
+  santuario: 'caduceus', orc: 'hel-axe', inquisidor: 'mjolnir',
+  magister: 'laevateinn', hierofante: 'thyrsus', guardiao: 'kaumodaki',
+  necromante: 'yama-danda', samurai: 'kusanagi', relampago: 'ame-no-ohabari',
+  sombrio: 'muramasa', walker: 'hephaestus-hammer', drone: 'demon-subduing-staff',
+  glacierbreaker: 'parashu', silverstorm: 'gungnir', chieftain: 'rimmugygr',
+  elvenbow: 'artemis-bow'
+};
+function packBaseByKey(key) {
+  return PACK_BASES.find((b) => b.packKey === key) || null;
+}
+function starterWeaponBaseFor(ci) {
+  const ch = CHARS[ci];
+  if (!ch) return PACK_BASES.find((b) => b.slot === 'weapon') || BASES[0];
+  const sig = packBaseByKey(CHAR_SIGNATURE_WEAPON_KEYS[ch.id]);
+  if (sig && sig.slot === 'weapon' && classCanUseFamily(ch.classe, sig.weaponFamily)) return sig;
+  const family = CHAR_STARTER_WEAPON_FAMILIES[ch.id] || 'sword';
+  return PACK_BASES.find((b) => b.slot === 'weapon' && b.weaponFamily === family)
+    || PACK_BASES.find((b) => b.slot === 'weapon' && classCanUseFamily(ch.classe, b.weaponFamily))
+    || BASES[0];
+}
 function makeStarterWeapon(ci) {
-  const id = CHARS[ci].id;
-  const keys = { crimson: 'adaga', huntress: 'espada', cyber: 'adaga', santuario: 'cajado', orc: 'machado', inquisidor: 'maca', magister: 'cajado', hierofante: 'cajado', guardiao: 'maca', necromante: 'cajado', samurai: 'espada', relampago: 'espada', sombrio: 'espada', walker: 'machado', drone: 'cajado', glacierbreaker: 'machado', silverstorm: 'lanca', chieftain: 'machado', elvenbow: 'arco' };
-  const base = BASES.find((b) => b.key === keys[id]) || BASES[0];
+  const base = starterWeaponBaseFor(ci);
   const it = makeItem(base, 'common', 1);
-  it.name = base.name + ' de Treino';
+  it.name = (base.commonName || base.name) + ' de Treino';
   it.stats = { atk: 1 };
   it.value = 6;
   return it;
+}
+// Recompensa única ao chegar no primeiro Boss (estágio 5): uma arma lendária
+// para um dos personagens de ataque da equipe atual.
+function maybeGrantFirstBossWeapon(wave = WAVE) {
+  if (MILESTONES.firstBossWeapon) return false;
+  // Para saves antigos que já passaram do estágio 5, concede no próximo estágio
+  // jogado a partir do 5, em vez de deixar a recompensa perdida.
+  if (Math.floor(Number(wave) || 1) < 5) return false;
+  const team = (Array.isArray(TEAM) ? TEAM : [])
+    .map((ci) => ({ ci, c: CHARS[ci] }))
+    .filter((entry) => entry.c);
+  const preferred = team.filter((entry) => entry.c.id === 'crimson' || entry.c.id === 'huntress');
+  const pool = preferred.length ? preferred : team;
+  const chosen = pool[0] || (CHARS.find((c) => c.id === 'crimson') ? { ci: CHARS.findIndex((c) => c.id === 'crimson'), c: CHARS.find((c) => c.id === 'crimson') } : null);
+  if (!chosen) return false;
+  const base = starterWeaponBaseFor(chosen.ci);
+  if (!base) return false;
+  MILESTONES.firstBossWeapon = true;
+  const level = Math.min(5, Math.max(1, Math.floor(Number(wave) || 1)));
+  const item = makeItem(base, 'legendary', level);
+  if (!EQUIP[chosen.c.id]) EQUIP[chosen.c.id] = defaultEquip()[chosen.c.id];
+  const target = EQUIP[chosen.c.id];
+  let equipped = false;
+  if (target) {
+    const current = target.weapon;
+    if (!current || !canCharacterUseItem(chosen.ci, current) || autoEquipScore(item, chosen.ci) > autoEquipScore(current, chosen.ci)) {
+      target.weapon = item;
+      if (current && !/ de Treino$/.test(current.name)) addToBag(current, 1);
+      refreshStats(chosen.ci);
+      equipped = true;
+    }
+  }
+  if (!equipped) {
+    if (!addToBag(item, 1) && target) {
+      if (target.weapon && !/ de Treino$/.test(target.weapon.name)) addToBag(target.weapon, 1);
+      target.weapon = item;
+      refreshStats(chosen.ci);
+      equipped = true;
+    }
+  }
+  addLootLog({ kind: 'item', item, name: item.name, icon: item.icon, rarity: item.rarity, qty: 1, status: equipped ? 'equipped' : 'bag' });
+  if (typeof showToast === 'function') showToast('Arma lendária', `${itemName(item)} · ${chosen.c.name}`, item.icon, 'legendary');
+  markSave();
+  saveGame();
+  return true;
 }
 
 function defaultEquip() {
@@ -591,6 +925,24 @@ function applyEquipmentDefaults(giveStarter = false) {
   }
 }
 
+function normalizeEquipmentClasses() {
+  // Saves antigos podem ter armas fora da classe. Elas voltam para a bolsa em
+  // vez de continuarem equipadas, para a regra valer também na continuidade.
+  for (const c of CHARS) {
+    if (!charOwned(c.id)) continue;
+    const eq = EQUIP[c.id];
+    if (!eq) continue;
+    const ci = CHARS.indexOf(c);
+    for (const slot of ['weapon', 'offhand']) {
+      const item = eq[slot];
+      if (!item || item.type !== 'equipment') continue;
+      if (canCharacterUseItem(ci, item)) continue;
+      eq[slot] = null;
+      addToBag(item, 1);
+    }
+    if (!eq.weapon) eq.weapon = makeStarterWeapon(ci);
+  }
+}
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -609,6 +961,7 @@ function loadSave() {
     GOLD = Number(data.gold) || 0;
     BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
     compactBag();
+    normalizePotionItems();
     normalizeFoodItems();
     EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
     const CHAR_ALIASES = { assassino: 'crimson', espadachim: 'orc' };
@@ -664,6 +1017,10 @@ function loadSave() {
       delete OPTIONS.skin;
       if (OPTIONS.music === undefined) OPTIONS.music = true;
     }
+    MILESTONES = Object.assign(
+      { firstBossWeapon: false },
+      data.milestones && typeof data.milestones === 'object' ? data.milestones : {}
+    );
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
       if (!EQUIP[c.id]) {
@@ -672,6 +1029,7 @@ function loadSave() {
       }
       if (!SKILL_RANKS[c.id]) SKILL_RANKS[c.id] = defaultSkills()[c.id];
     }
+    normalizeEquipmentClasses();
     return true;
   } catch (e) {
     console.warn('Falha ao carregar o save:', e);
@@ -697,6 +1055,7 @@ function saveGame() {
       selected: SELECTED, selectedId: CHARS[SELECTED] && CHARS[SELECTED].id,
       wave: WAVE, waveMax: WAVE_MAX,
       ownedChars: OWNED_CHARS.slice(),
+      milestones: MILESTONES,
       options: OPTIONS
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -736,6 +1095,7 @@ function resetProgress() {
   LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
   SKILL_POINTS = CHARS.map(() => 1);
   SKILL_RANKS = defaultSkills();
+  MILESTONES = { firstBossWeapon: false };
   OWNED_CHARS = keepOwned.length ? keepOwned : INITIAL_CHAR_IDS.slice();
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
@@ -753,6 +1113,7 @@ function initItems() {
     WAVE = 1; WAVE_MAX = 1; waveTimeLeft = 0; waveFailed = false;
     GOLD = 75;
     BAG = defaultBag();
+    normalizePotionItems();
     normalizeFoodItems();
     EQUIP = defaultEquip();
     LEVELS = CHARS.map(() => ({ lvl: 0, xp: 0 }));
@@ -782,12 +1143,12 @@ function addToBag(item, qty = 1) {
     if (bagStackKey(slot.item) === key) {
       slot.qty = Math.max(1, Math.floor(Number(slot.qty) || 1)) + amount;
       markSave();
-      return true;
+      return slot.item;
     }
   }
   BAG.push({ item, qty: amount });
   markSave();
-  return true;
+  return item;
 }
 // Consolida pilhas antigas do save sem perder quantidades e sem limite de espaço.
 function compactBag() {
@@ -914,6 +1275,10 @@ function equipFromBag(bagIdx, slotKey) {
   const item = slot.item;
   const target = EQUIP[CHARS[SELECTED].id];
   if (!target) return false;
+  if (!canCharacterUseItem(SELECTED, item)) {
+    if (typeof showToast === 'function') showToast('Classe incompatível', `${CHARS[SELECTED].name} não pode usar ${itemName(item)}.`, item.icon, item.rarity);
+    return false;
+  }
   let key = slotKey;
   if (!key) {
     if (item.slot === 'ring') key = !target.ring1 ? 'ring1' : !target.ring2 ? 'ring2' : 'ring1';
@@ -939,6 +1304,7 @@ function equipBagItemFor(ci, bagIdx, slotKey) {
   const target = EQUIP[CHARS[ci].id];
   const slot = BAG[bagIdx];
   if (!target || !slot || !slot.item) return false;
+  if (!canCharacterUseItem(ci, slot.item)) return false;
   const old = target[slotKey];
   if (slot.qty > 1) {
     if (old && !addToBag(old, 1)) return false;
@@ -991,10 +1357,12 @@ function autoEquipHasSignature(target, sig, ignoreKey) {
 }
 function autoEquipSlot(ci, target, slotKey, slotType) {
   const current = target[slotKey];
+  const usableCurrent = current && canCharacterUseItem(ci, current);
   let best = null;
-  let bestScore = current ? autoEquipScore(current, ci) : 0;
+  let bestScore = usableCurrent ? autoEquipScore(current, ci) : 0;
   BAG.forEach((slot, idx) => {
     if (!slot || !slot.item || slot.item.type !== 'equipment' || slot.item.slot !== slotType) return;
+    if (!canCharacterUseItem(ci, slot.item)) return;
     if (autoEquipHasSignature(target, itemSignature(slot.item), slotKey)) return;
     const score = autoEquipScore(slot.item, ci);
     if (score > bestScore + 0.001) { best = { idx, item: slot.item }; bestScore = score; }
@@ -1315,14 +1683,14 @@ function addLootLog(data) {
     last.qty = (last.qty || 1) + 1;
     last.at = now;
     if (typeof noteLootChatEntry === 'function') noteLootChatEntry(last.id);
-    if (typeof renderLootChat === 'function') renderLootChat();
+    if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(last, true);
     return last;
   }
   const entry = Object.assign({ id: LOOT_LOG_ID++, at: now }, data);
   LOOT_LOG.unshift(entry);
   if (LOOT_LOG.length > 60) LOOT_LOG.length = 60;
   if (typeof noteLootChatEntry === 'function') noteLootChatEntry(entry.id);
-  if (typeof renderLootChat === 'function') renderLootChat();
+  if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(entry, false);
   return entry;
 }
 function logGold(amount) {
@@ -1335,7 +1703,7 @@ function logGold(amount) {
     last.gold += amount;
     last.at = now;
     if (typeof noteLootChatEntry === 'function') noteLootChatEntry(last.id);
-    if (typeof renderLootChat === 'function') renderLootChat();
+    if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(last, true);
   } else {
     addLootLog({ kind: 'gold', name: 'Ouro', icon: 'coin', rarity: 'common', gold: amount, status: 'gold' });
   }
@@ -1381,6 +1749,9 @@ function randomConsumableItem(boss = false) {
 }
 // Equipamento é recompensa rara: a chance começa muito baixa e sobe devagar
 // com o estágio. O nível do item acompanha a onda, então ele é básico para o momento.
+// DROP_RATE_MULT dobra a generosidade dos drops normais (itens, materiais,
+// consumíveis e ouro) em relação à tabela anterior.
+const DROP_RATE_MULT = 2;
 function normalItemChance(baseInfo, wave = WAVE) {
   const tierChance = (baseInfo && baseInfo.itemChance) || 0.14;
   return Math.min(0.02, 0.004 + wave * 0.0005 + tierChance * 0.015);
@@ -1415,13 +1786,13 @@ function dropLootFor(m) {
     return;
   }
 
-  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1)));
+  logGold(Math.round((randomInt(3, 8) + WAVE * 2) * (baseInfo.goldMul || 1) * DROP_RATE_MULT));
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
-  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 3%.
+  // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 6%.
   const dropMul = typeof cardDropMul === 'function' ? cardDropMul() : 1;
-  const itemChance = Math.min(0.03, normalItemChance(baseInfo, WAVE) * dropMul);
-  const materialChance = 0.018;
-  const consumableChance = Math.min(0.11, (baseInfo.consumable || 0.3) * 0.32);
+  const itemChance = Math.min(0.06, normalItemChance(baseInfo, WAVE) * DROP_RATE_MULT * dropMul);
+  const materialChance = 0.018 * DROP_RATE_MULT;
+  const consumableChance = Math.min(0.22, (baseInfo.consumable || 0.3) * 0.32 * DROP_RATE_MULT);
   const roll = Math.random();
   if (roll < itemChance) {
     const item = makeLootItem(ci, level, baseInfo.bias, { tier: baseInfo.tier, boss: false, exclude });

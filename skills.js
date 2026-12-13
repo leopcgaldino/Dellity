@@ -4,8 +4,9 @@
      o ícone e o nome; depois, causa dano em quem estiver no raio e aplica o efeito.
    - Os eventos de campo (pé, punhos, espinhos, lâmina, raio, olho e dragão)
      também aplicam um efeito negativo em quem for atingido.
-   - O painel STATUS, acima do registro de drops, lista as cartas ativas
-     (positivas e negativas) e os efeitos negativos que estão nos heróis.
+   - O painel STATUS, acima do registro de drops, lista as cartas ativas,
+     os buffs das habilidades, os avisos de conjuração e os efeitos negativos
+     que estão nos heróis. Nada disso vira texto flutuante no campo de batalha.
    ===================================================================== */
 
 // Efeitos negativos. dot = dano por intervalo; agi/def = multiplicadores temporários.
@@ -94,8 +95,24 @@ const SKILL_FIRST_T = 240;   // primeira habilidade do chefe, 4 s após aparecer
 const SKILL_EVERY_T = 540;   // depois, uma a cada 9 s
 
 let SKILL_CASTS = [];
+let STATUS_NOTICES = [];
 let SKILL_UI_T = 0;
 const SKILL_IMGS = {};
+
+// Registro temporário de habilidades/efeitos no painel STATUS. Serve para
+// habilidades instantâneas (cura, essência, recarga) e para o nome da habilidade
+// do chefe, que antes aparecia como texto flutuando no campo de batalha.
+function noteStatusAbility(name, label, icon, cls = 'pos', ttl = 180, skill = null) {
+  const key = skill || (name + '|' + label);
+  const atual = STATUS_NOTICES.find((n) => n.key === key);
+  if (atual) {
+    atual.t = 0;
+    atual.ttl = ttl;
+    return;
+  }
+  STATUS_NOTICES.push({ key, name, label, icon, cls, ttl, t: 0, skill });
+  if (STATUS_NOTICES.length > 18) STATUS_NOTICES.shift();
+}
 
 function skillImg(id) {
   if (!SKILL_IMGS[id]) {
@@ -118,7 +135,6 @@ function applyNegStatus(f, skillId) {
   const atual = f.negs.find((e) => e.skill === skillId);
   if (atual) { atual.t = Math.max(atual.t, eff.ticks); atual.tick = 0; }
   else f.negs.push({ skill: skillId, t: eff.ticks, tick: 0 });
-  DMG_POPS.push({ x: f.x, t: 0, text: eff.label, dice: '', col: eff.color });
 }
 
 // Multiplicador vindo dos status negativos ativos ('agi' = velocidade, 'def' = dano recebido)
@@ -135,11 +151,15 @@ function negMul(f, kind) {
 // Evento de campo: pé, punhos, espinhos, lâmina, raio, olho e dragão
 function applyFieldSkill(f, kind) {
   const id = FIELD_SKILLS[kind];
-  if (id) applyNegStatus(f, id);
+  if (!id) return;
+  const sk = SKILL_DEFS[id];
+  if (sk) noteStatusAbility(sk.name, SKILL_EFFECTS[sk.eff].label, 'skills/' + id + '.png', 'neg', 180, id);
+  applyNegStatus(f, id);
 }
 
 function resetSkills() {
   SKILL_CASTS = [];
+  STATUS_NOTICES = [];
   for (const f of allFighters()) if (f) f.negs = [];
 }
 
@@ -160,7 +180,7 @@ function startSkillCast(m, id) {
   const alvo = vivos.length ? vivos[Math.floor(Math.random() * vivos.length)] : null;
   const x = alvo ? alvo.x : OBELISK.x;
   SKILL_CASTS.push({ id, x, t: 0, done: false, boss: m });
-  DMG_POPS.push({ x, t: 0, text: SKILL_DEFS[id].name, dice: '', col: '#ffd75e' });
+  noteStatusAbility(SKILL_DEFS[id].name, SKILL_EFFECTS[SKILL_DEFS[id].eff].label, 'skills/' + id + '.png', 'neg', 240, id);
   if (typeof showToast === 'function') {
     const en = window.GAME_LANG === 'en';
     const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
@@ -221,6 +241,8 @@ function updateSkillSystem() {
     if (!c.done && c.t >= SKILL_WARN_T) { c.done = true; resolveSkill(c); }
   }
   SKILL_CASTS = SKILL_CASTS.filter((c) => c.t < SKILL_WARN_T + SKILL_FX_LIFE);
+  for (const n of STATUS_NOTICES) n.t++;
+  STATUS_NOTICES = STATUS_NOTICES.filter((n) => n.t < n.ttl);
 
   if (++SKILL_UI_T % 6 === 0) renderStatusPanel();
 }
@@ -246,29 +268,56 @@ function drawSkillFx() {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, c.x - 14, GROUND - 60 - (aviso ? 6 * k : 0), 28, 28);
     }
-    ctx.font = 'bold 7px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff';
-    ctx.fillText(sk.name, c.x, GROUND - 68);
-    ctx.font = 'bold 6px monospace';
-    ctx.fillStyle = cor;
-    ctx.fillText(SKILL_EFFECTS[sk.eff].label.toUpperCase() + ' · ' + sk.radius + 'u', c.x, GROUND - 60 + 0);
     ctx.restore();
   }
 }
 
-// Painel STATUS: cartas ativas (positivas e negativas) e efeitos negativos nos heróis
+// Painel STATUS: cartas ativas, buffs das habilidades, avisos de conjuração e
+// efeitos negativos dos chefes. Tudo que altera a luta aparece aqui, não como
+// texto flutuando no campo de batalha.
 function renderStatusPanel() {
   const lista = document.getElementById('status-chat-list');
   const contador = document.getElementById('status-chat-count');
   if (!lista || !contador) return;
   const en = window.GAME_LANG === 'en';
   const tr = (t) => (typeof window.tr === 'function' ? window.tr(t) : t);
+  const quem = (n) => n + (en ? (n > 1 ? ' heroes' : ' hero') : (n > 1 ? ' heróis' : ' herói'));
+  const seg = (t) => Math.max(1, Math.ceil(t / 60)) + 's';
   const linhas = [];
   for (const e of CARD_FX) {
     const sub = e.waves + ' ' + (en ? (e.waves > 1 ? 'stages' : 'stage') : (e.waves > 1 ? 'estágios' : 'estágio'));
     linhas.push({ cls: e.cat === 'neg' ? 'neg' : 'pos', img: e.img, nome: tr(e.name), sub });
   }
+
+  // Buffs persistentes das habilidades (dano, agilidade, defesa e regeneração).
+  // O valor vem do multiplicador real do efeito: assim defesa e regeneração da
+  // mesma habilidade não viram um chip duplicado nem somam heróis a mais.
+  const buffs = new Map();
+  const buffNome = { dmg: 'DANO', agi: 'AGI', def: 'DEFESA', regen: 'REGEN' };
+  for (const f of allFighters()) {
+    if (!f || f.dead || !f.fx) continue;
+    for (const kind in buffNome) {
+      const e = f.fx[kind];
+      if (!e || e.t <= 0) continue;
+      const valor = kind === 'regen' ? '' : ' +' + Math.round((kind === 'def' ? 1 - e.mul : e.mul - 1) * 100) + '%';
+      const rotulo = tr(buffNome[kind] + valor);
+      const chave = kind + '|' + (e.name || '') + '|' + valor;
+      const g = buffs.get(chave) || { kind, e, rotulo, n: 0, t: 0 };
+      g.n++;
+      g.t = Math.max(g.t, e.t);
+      buffs.set(chave, g);
+    }
+  }
+  for (const g of buffs.values()) {
+    const nome = g.e.name ? tr(g.e.name) : tr(buffNome[g.kind]);
+    linhas.push({ cls: 'pos', img: g.e.icon, nome, sub: g.rotulo + ' · ' + seg(g.t) + (g.n > 1 ? ' · ' + quem(g.n) : '') });
+  }
+  if (typeof TAUNT !== 'undefined' && TAUNT.f && !TAUNT.f.dead && TAUNT.ticks > 0) {
+    const sub = (TAUNT.name ? tr(TAUNT.name) + ' · ' : '') + seg(TAUNT.ticks);
+    linhas.push({ cls: 'pos', img: TAUNT.icon, nome: tr('AGRO'), sub });
+  }
+
+  // Efeitos negativos ativos, agrupados por habilidade.
   const grupos = new Map();
   for (const f of allFighters()) {
     if (!f || f.dead || !f.negs) continue;
@@ -281,13 +330,25 @@ function renderStatusPanel() {
   for (const [id, g] of grupos) {
     const sk = SKILL_DEFS[id];
     const eff = SKILL_EFFECTS[sk.eff];
-    const seg = Math.ceil(g.t / 60);
-    const quem = g.n + (en ? (g.n > 1 ? ' heroes' : ' hero') : (g.n > 1 ? ' heróis' : ' herói'));
-    linhas.push({ cls: 'neg', skill: id, img: 'skills/' + id + '.png', nome: tr(sk.name) + ' · ' + tr(eff.label), sub: seg + 's · ' + quem, dica: skillDesc(id, en) });
+    linhas.push({ cls: 'neg', skill: id, img: 'skills/' + id + '.png', nome: tr(sk.name), sub: tr(eff.label) + ' · ' + seg(g.t) + ' · ' + quem(g.n), dica: skillDesc(id, en) });
+  }
+
+  // Avisos de habilidades recém-conjuradas (cura, essência, recarga, chefes).
+  // Quando a habilidade já aplicou um efeito negativo, o chip ativo acima basta.
+  for (const n of STATUS_NOTICES) {
+    if (n.skill && grupos.has(n.skill)) continue;
+    linhas.push({
+      cls: n.cls,
+      img: n.icon,
+      nome: tr(n.name),
+      sub: (n.label ? tr(n.label) + ' · ' : '') + seg(n.ttl - n.t),
+      dica: n.skill ? skillDesc(n.skill, en) : '',
+      skill: n.skill
+    });
   }
   contador.textContent = String(linhas.length);
   lista.innerHTML = linhas.length
-    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon"><img src="${l.img}" alt=""></span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
+    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon">${l.img ? `<img src="${l.img}" alt="">` : ''}</span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
     : `<div class="status-chat-empty">${en ? 'No active effects' : 'Sem efeitos ativos'}</div>`;
 }
 
