@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.75 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.76 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -3726,6 +3726,7 @@ function spawnBoss(i) {
     scale: d.scale, hover: d.hover || 0, color: d.color,
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0, turnT: 0
   });
+  enforceBossObeliskGap(MONSTERS[MONSTERS.length - 1]);
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
   const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'A Sentinela de Obsidiana ergue os punhos de cristal!'];
   npcSay(frases[i] || frases[0]);
@@ -3740,6 +3741,17 @@ const BOSS_LUNGE = Math.round(24 / BOSS_ATK_SPEED);      // avanço
 const BOSS_RECOVER = Math.round(40 / BOSS_ATK_SPEED);    // volta ao normal
 const BOSS_IMPACT_X = 26;                                // distância do impacto à frente do corpo
 const BOSS_IMPACT_R = 78;                                // raio que o impacto alcança
+const BOSS_OBELISK_GAP = 90;                             // distância mínima do centro do obelisco
+
+// Mantém o chefe de um lado do obelisco, com o corpo longe o bastante para não
+// esconder o pilar. O lado atual é preservado para ele não atravessar o centro.
+function enforceBossObeliskGap(m) {
+  if (!m || !m.boss || m.dead) return;
+  const dx = m.x - OBELISK.x;
+  if (Math.abs(dx) >= BOSS_OBELISK_GAP) return;
+  const side = Math.sign(dx) || Math.sign(m.facing || 1) || 1;
+  m.x = clamp(OBELISK.x + side * BOSS_OBELISK_GAP, 12, W - 12);
+}
 
 // Bloqueio (X): um golpe frontal tem o dano reduzido; pelas costas, não adianta.
 function guardMul(srcX) {
@@ -4585,18 +4597,20 @@ function updateSentinel(m, alvo) {
   const c = BOSS_SHEETS[m.sheet];
   const mw = c.bwL * m.scale;
   const lo = mw, hi = W - mw;
+  const alcance = Math.max(60, BOSS_OBELISK_GAP + 2);
   m.st++;
   m.animT++;
   m.moving = false;
   if (m.state === 'idle') {
-    // Anda até ficar a uma distância de combate (60 unidades) e só então escolhe um golpe
-    if (Math.abs(dist) > 60) { m.facing = dir; m.x = clamp(m.x + dir * 0.9, lo, hi); m.moving = true; m.turnT = 0; }
+    // Anda até ficar a uma distância de combate e só então escolhe um golpe.
+    // A distância do obelisco também impede o chefe de cobrir o pilar.
+    if (Math.abs(dist) > alcance) { m.facing = dir; m.x = clamp(m.x + dir * 0.9, lo, hi); m.moving = true; m.turnT = 0; }
     else {
       // Parada, só gira depois que o alvo fica do outro lado por ~0,7 s (sem virar a cada golpe)
       if (Math.sign(dist) === m.facing) m.turnT = 0;
       else if (++m.turnT >= 40) { m.facing = dir; m.turnT = 0; }
     }
-    if (Math.abs(dist) <= 60 && m.st > BOSS_IDLE && Math.sign(dist) === m.facing) {
+    if (Math.abs(dist) <= alcance && m.st > BOSS_IDLE && Math.sign(dist) === m.facing) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
       // Soco é o golpe mais comum: metade da sequência
@@ -5047,9 +5061,12 @@ function updateBoss(m, alvo) {
   m.st++;
   m.animT++;
   m.moving = false;
+  // O corpo enorme não pode parar por cima do obelisco: mantém a distância mínima
+  // e ataca daí. O impacto frontal ainda alcança o pilar.
+  const alcance = Math.max(c.bwL * m.scale * 0.5 + 8, BOSS_OBELISK_GAP + 2);
   if (m.state === 'idle') {
     // para de andar quando o corpo grande já está quase encostado no alvo
-    if (Math.abs(dist) > c.bwL * m.scale * 0.5 + 8) { m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
+    if (Math.abs(dist) > alcance) { m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
@@ -7201,7 +7218,9 @@ function updateMonsters() {
       m.st = 0;
     } else if (m.boss) {
       // General e Bebê caçam o lutador mais próximo; os demais chefes atacam o pilar.
-      updateBoss(m, bossFocus());   // todo chefe foca o obelisco, ou o tanque enquanto o AGRO estiver ativo
+      const foco = bossFocus();
+      updateBoss(m, foco);   // todo chefe foca o obelisco, ou o tanque enquanto o AGRO estiver ativo
+      if (!foco || foco.obelisk) enforceBossObeliskGap(m);
     } else {
       updateMonster(m);
     }
@@ -8039,7 +8058,7 @@ function warmGameImages() {
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=6"></script>
 <script src="sfx.js?v=4"></script>
-<script src="i18n.js?v=46"></script>
+<script src="i18n.js?v=47"></script>
 <script src="ui.js?v=3.56"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
