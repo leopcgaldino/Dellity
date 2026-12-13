@@ -1,4 +1,4 @@
-﻿Raven Fantasy Icons (free pack) by Clockwork Raven Studios / Caio.
+Raven Fantasy Icons (free pack) by Clockwork Raven Studios / Caio.
 https://www.patreon.com/clockworkravenstudios
 
 Legendary Weapons Mania (192 armas)
@@ -8,3 +8,11 @@ Uso comercial e não comercial em jogos permitido; proibido revender
 ou redistribuir os PNGs como pack de assets standalone.
 Os ícones usados pelo jogo ficam em icons/legendary/.
 Texto completo em licenses/legendary-weapons.txt.
+
+20 Classic Fantasy Potions Vol.01
+--------------------------------------
+Pacote de 20 ícones de poções clássicas de fantasia por M-Xing Studio.
+Quatro ícones do pacote são usados nas poções de vida, essência, elixir do Rei Caído e Âmbar da Segunda Chama.
+Uso comercial e não comercial em jogos permitido. Proibido revender ou
+redistribuir os arquivos brutos como pack de assets standalone.
+Texto completo em licenses/potions-mxing.txt.

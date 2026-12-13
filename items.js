@@ -126,7 +126,10 @@ function normalizeIconUrl(name) {
 function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe?g)(\?|$)/i.test(name); }
 function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
-  if (isImageIcon(src)) return `<img class="icon-img ${cls}" src="${src}" alt="" draggable="false">`;
+  if (isImageIcon(src)) {
+    const smooth = /^icons\/potions\//.test(src) ? ' icon-smooth' : '';
+    return `<img class="icon-img${smooth} ${cls}" src="${src}" alt="" draggable="false">`;
+  }
   return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
 }
 function iconImage(name) {
@@ -476,12 +479,18 @@ let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfi
 let LOOT_UID = 1;
 let ITEM_UID = 1;
 
+const POTION_ICONS = {
+  health: 'icons/potions/ruby_red_healing_potion.png',
+  essence: 'icons/potions/sapphire_blue_mana_potion.png',
+  elixir: 'icons/potions/golden_elixir_of_vitality.png',
+  revive: 'icons/potions/eternal_potion.png'
+};
 const makePotion = (kind = 'health') => {
   const defs = {
-    health: { name: 'Poção de Vida', icon: 'icons/potion_health.png?v=2.55', value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
-    essence: { name: 'Elixir de Essência', icon: 'icons/potion_essence.png?v=2.55', value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
-    elixir: { name: 'Elixir do Rei Caído', icon: 'icons/potion_elixir.png?v=2.55', value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
-    revive: { name: 'Âmbar da Segunda Chama', icon: 'flame', value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
+    health: { name: 'Poção de Vida', icon: POTION_ICONS.health, value: 20, flavor: 'Sangue engarrafado. Não pergunte de quem.' },
+    essence: { name: 'Elixir de Essência', icon: POTION_ICONS.essence, value: 30, flavor: 'Um fio de essência pura, ainda quente.' },
+    elixir: { name: 'Elixir do Rei Caído', icon: POTION_ICONS.elixir, value: 90, flavor: 'Uma única dose. O gosto dura mais que a vida.' },
+    revive: { name: 'Âmbar da Segunda Chama', icon: POTION_ICONS.revive, value: 1500, flavor: 'Uma relíquia caríssima. Quando a chama apaga, ela ainda pode arder uma última vez.' }
   };
   const d = defs[kind] || defs.health;
   const rarity = kind === 'revive' ? 'mythic' : kind === 'elixir' ? 'rare' : 'common';
@@ -512,7 +521,9 @@ function foodDefinition(item) {
 function normalizePotionItems() {
   for (const slot of BAG) {
     const item = slot && slot.item;
-    if (item && ((item.type === 'potion' && item.potion === 'revive') || item.key === 'potion_revive')) item.icon = 'flame';
+    if (!item || item.type !== 'potion') continue;
+    const kind = item.potion || (item.key && item.key.startsWith('potion_') ? item.key.slice(7) : null);
+    if (kind && POTION_ICONS[kind]) item.icon = POTION_ICONS[kind];
   }
 }
 function normalizeFoodItems() {
@@ -1840,8 +1851,13 @@ function drawLoot() {
     R(ctx, x - 6, baseY, 12, 1, 'rgba(0,0,0,0.4)');
     const icon = l.kind === 'gold' ? iconImage('coin') : (item ? iconImage(item.icon) : iconImage('rune'));
     const iy = baseY - 18 + bob;
-    if (icon.complete && icon.naturalWidth) ctx.drawImage(icon, x - 10, iy, 20, 20);
-    else R(ctx, x - 6, iy + 3, 12, 12, col);
+    if (icon.complete && icon.naturalWidth) {
+      const smoothIcon = item && /icons\/potions\//.test(item.icon);
+      const smoothBefore = ctx.imageSmoothingEnabled;
+      if (smoothIcon) ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(icon, x - 10, iy, 20, 20);
+      if (smoothIcon) ctx.imageSmoothingEnabled = smoothBefore;
+    } else R(ctx, x - 6, iy + 3, 12, 12, col);
     ctx.restore();
   }
 }

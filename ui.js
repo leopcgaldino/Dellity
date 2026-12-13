@@ -1655,7 +1655,7 @@ function buyPotion(kind, cost) {
   markSave();
   renderBag();
   updateHUD(performance.now(), true);
-  showToast('Compra concluída', makePotion(kind).name + ' adicionada à bolsa', kind === 'health' ? 'potionRed' : 'potionBlue', 'magic');
+  showToast('Compra concluída', makePotion(kind).name + ' adicionada à bolsa', makePotion(kind).icon, 'magic');
 }
 
 /* ---------- habilidades ---------- */
@@ -2140,11 +2140,11 @@ function renderActionBar() {
   }
   const potions = countPotion('health');
   html += `<button class="action-slot" data-kind="potion" title="${window.tr ? window.tr('Poção de vida (Q)') : 'Poção de vida (Q)'}">
-    <span class="action-key">Q</span><span class="action-icon">${iconMarkup('icons/potion_health.png?v=2.55')}</span>
+    <span class="action-key">Q</span><span class="action-icon">${iconMarkup(makePotion('health').icon)}</span>
     <span class="action-cost" data-potion-count>${potions}</span><span class="action-cd hidden"></span>
   </button>`;
   html += `<button class="action-slot" data-kind="essence" title="${window.tr ? window.tr('Elixir de Essência (C)') : 'Elixir de Essência (C)'}">
-    <span class="action-key">C</span><span class="action-icon">${iconMarkup('icons/potion_essence.png?v=2.55')}</span>
+    <span class="action-key">C</span><span class="action-icon">${iconMarkup(makePotion('essence').icon)}</span>
     <span class="action-cost" data-essence-count>${countPotion('essence')}</span><span class="action-cd hidden"></span>
   </button>`;
   els.actionBar.innerHTML = html;
@@ -2397,9 +2397,9 @@ function essenceWarn() {
 function useHealthPotion() {
   if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
   if (P.dead) return;
-  if (TEAM_HP >= TEAM_HP_MAX) { showToast('Vida cheia', 'Você não precisa de poção agora.', 'icons/potion_health.png'); return; }
+  if (TEAM_HP >= TEAM_HP_MAX) { showToast('Vida cheia', 'Você não precisa de poção agora.', makePotion('health').icon); return; }
   const idx = BAG.findIndex((s) => s && s.item.key === 'potion_health');
-  if (idx < 0) { showToast('Sem poções de vida', 'Compre na bolsa ou derrote monstros.', 'icons/potion_health.png'); return; }
+  if (idx < 0) { showToast('Sem poções de vida', 'Compre na bolsa ou derrote monstros.', makePotion('health').icon); return; }
   useItemFromBag(idx);
   renderActionBar();
   updateHUD(performance.now(), true);
@@ -2408,9 +2408,9 @@ function useHealthPotion() {
 function useEssencePotion() {
   if (!RUN_ACTIVE || UI_PANEL || mode !== 'game') return;
   if (P.dead) return;
-  if (TEAM_ESS >= TEAM_ESS_MAX) { showToast('Essência cheia', 'Você não precisa de elixir agora.', 'icons/potion_essence.png'); return; }
+  if (TEAM_ESS >= TEAM_ESS_MAX) { showToast('Essência cheia', 'Você não precisa de elixir agora.', makePotion('essence').icon); return; }
   const idx = BAG.findIndex((s) => s && s.item.key === 'potion_essence');
-  if (idx < 0) { showToast('Sem elixires de essência', 'Compre na bolsa ou derrote monstros.', 'icons/potion_essence.png'); return; }
+  if (idx < 0) { showToast('Sem elixires de essência', 'Compre na bolsa ou derrote monstros.', makePotion('essence').icon); return; }
   useItemFromBag(idx);
   renderActionBar();
   updateHUD(performance.now(), true);
@@ -2441,7 +2441,7 @@ function retryStage() {
 // O Âmbar da Segunda Chama volta no mesmo combate, com no máximo 30% da vida.
 function useReviveItem() {
   if (!P.dead && !TEAM_DOWN) {
-    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', 'flame', 'mythic');
+    showToast('Segunda Chama', 'Use apenas quando a equipe cair.', makePotion('revive').icon, 'mythic');
     return false;
   }
   const idx = BAG.findIndex((s) => s && s.item && s.item.type === 'potion' && s.item.potion === 'revive');
@@ -2461,7 +2461,7 @@ function useReviveItem() {
   for (const f of TEAM_AI) { f.ab = null; f.atk.t = 0; f.walking = false; f.hitT = 0; }
   if (typeof TAUNT !== 'undefined') { TAUNT.f = null; TAUNT.ticks = 0; }
   markSave();
-  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', 'flame', 'mythic');
+  showToast('Segunda Chama', 'A equipe voltou com 30% de vida.', makePotion('revive').icon, 'mythic');
   updateHUD(performance.now(), true);
   return true;
 }

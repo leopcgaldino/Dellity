@@ -105,7 +105,17 @@ A IA de combate também respeita a classe: tanques abrem com AGRO, curandeiros p
 - O painel da Caravana lista equipamentos da **equipe ativa** e da **bolsa**. Armas e itens reforçados guardam nível e XP na pilha, sem se misturar com versões não reforçadas.
 - Os stats sobem junto com o nível. Relíquias forjadas usam a curva da própria receita e também param no nível 50.
 - Itens de saves antigos que já estavam acima do teto da raridade continuam válidos, aparecem como nível máximo e não sobem mais.
-- O **Âmbar da Segunda Chama** agora usa o ícone de chama, distinto das poções de vida e essência.
+- O **Âmbar da Segunda Chama** agora usa a arte de poção eterna do pacote de poções.
+
+## Poções
+- As quatro poções do jogo usam o pacote **20 Classic Fantasy Potions Vol.01** (M-Xing Studio):
+  - **Poção de Vida** — frasco vermelho de cura.
+  - **Elixir de Essência** — frasco azul de mana.
+  - **Elixir do Rei Caído** — elixir dourado de vitalidade.
+  - **Âmbar da Segunda Chama** — poção eterna, exclusiva da ressurreição.
+- Os efeitos, preços, recargas e a regra do Âmbar continuam os mesmos.
+- Saves antigos trocam automaticamente os ícones antigos pelos novos.
+- Créditos e licença em `licenses/potions-mxing.txt` e `ASSET-CREDITS.txt`.
 
 ## Estágios e farm
 - Cada estágio tem um **tempo limite** e uma **meta de abates**. Exemplo: 40 abates em 1 minuto no primeiro estágio; depois a meta e o tempo crescem.
