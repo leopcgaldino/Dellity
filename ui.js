@@ -109,7 +109,8 @@ function desiredMusic() {
   if (escolha === 'combat' || escolha === 'forest' || escolha === 'boss') return escolha;
   // Automática: chefes têm tema próprio e as ondas alternam batalha/caçada.
   if (MONSTERS.some((m) => m.boss && !m.dead)) return 'boss';
-  if (SCENE === 'eyes' || SCENE === 'ghost' || SCENE === 'village') return 'forest';
+  // Pântano e vila puxam caçada; o castelo alterna batalha/caçada por onda.
+  if (SCENE === 'ghost' || SCENE === 'village') return 'forest';
   return WAVE % 2 === 0 ? 'forest' : 'combat';
 }
 const Music = {
@@ -167,6 +168,13 @@ const Music = {
     next.volume = 0;
     const p = next.play();
     if (p && p.catch) p.catch(() => { /* autoplay bloqueado; tenta no próximo gesto */ });
+    // Se já havia um fade em andamento, encerra o player antigo: sem isso ele
+    // continuava tocando para sempre quando a faixa mudava duas vezes rápido.
+    if (this.fade && this.fade.from && this.fade.from !== prev) {
+      this.fade.from.pause();
+      try { this.fade.from.currentTime = 0; } catch (e) { /* sem mídia */ }
+      this.fade.from.volume = 0;
+    }
     this.fade = { from: prev, fromVol: prev.volume, to: next, t: 0 };
     this.active = idx;
     this.currentKey = key;
@@ -561,7 +569,7 @@ const MARKET_NPCS = [
     ]
   }
 ].map((npc, i) => ({ ...npc, phase: i * 1.7 }));
-const MARKET = { raf: 0, startedAt: 0, hover: null, selected: null, upgradeSel: null, returnTo: 'menu', npcs: MARKET_NPCS };
+const MARKET = { raf: 0, startedAt: 0, lastDraw: 0, hover: null, selected: null, upgradeSel: null, returnTo: 'menu', npcs: MARKET_NPCS };
 
 function marketPickLine(npc, key, fallback) {
   const arr = (npc && npc[key]) || [];
@@ -808,15 +816,16 @@ function marketUpgradeLevel(target) {
     return;
   }
   if (GOLD < goldCost) { marketSay(marketReaction('poor')); return; }
-  removeBagQty(core.key, coreCost);
-  GOLD -= goldCost;
+  // Retira o item antes de gastar: se ele sumiu, nada é cobrado.
   const taken = takeGearForUpgrade(resolveGearTarget(target));
   if (!taken) { marketSay('Este item não está mais disponível.'); return; }
+  removeBagQty(core.key, coreCost);
+  GOLD -= goldCost;
   upgradeGearLevel(taken.item, 1);
   MARKET.upgradeSel = returnGearAfterUpgrade(taken);
   markSave();
   updateMarketGold();
-  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderBag === 'function' && UI_PANEL === 'bag') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
@@ -836,14 +845,14 @@ function marketUpgradeXp(target) {
     return;
   }
   const gained = gearXpForStar(item);
-  removeBagQty(star.key, 1);
   const taken = takeGearForUpgrade(resolveGearTarget(target));
   if (!taken) { marketSay('Este item não está mais disponível.'); return; }
+  removeBagQty(star.key, 1);
   addGearXp(taken.item, gained);
   MARKET.upgradeSel = returnGearAfterUpgrade(taken);
   markSave();
   updateMarketGold();
-  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderBag === 'function' && UI_PANEL === 'bag') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
@@ -912,7 +921,7 @@ function marketBuyPotion(kind, cost) {
   if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
   if (!addToBag(potion, 1)) { marketSay(marketReaction('full')); return; }
   GOLD -= cost; markSave(); updateMarketGold();
-  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderBag === 'function' && UI_PANEL === 'bag') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
@@ -933,7 +942,7 @@ function marketBuyMaterial(key, cost) {
   if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
   if (!addToBag(mat, 1)) { marketSay(marketReaction('full')); return; }
   GOLD -= cost; markSave(); updateMarketGold();
-  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderBag === 'function' && UI_PANEL === 'bag') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
@@ -959,7 +968,7 @@ function marketCraft(key) {
   GOLD -= recipe.gold;
   markSave();
   updateMarketGold();
-  if (typeof renderBag === 'function') renderBag();
+  if (typeof renderBag === 'function' && UI_PANEL === 'bag') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
   if (typeof updateHUD === 'function') updateHUD(performance.now(), true);
   refreshMarketShop();
@@ -994,7 +1003,11 @@ function marketRest(cost) {
 }
 function marketLoop(now) {
   if (UI_SCREEN !== 'market') { MARKET.raf = 0; return; }
-  drawMarket(now);
+  // A cena do mercado é estática (fundo com fade lento) — 30 fps bastam.
+  if (now - MARKET.lastDraw >= 33) {
+    MARKET.lastDraw = now;
+    drawMarket(now);
+  }
   MARKET.raf = requestAnimationFrame(marketLoop);
 }
 function drawMarket(now) {
@@ -1165,7 +1178,8 @@ function startRun() {
   startStage(WAVE, { ageCards: false });
   LOOT = []; LOOT_LOG = []; LOOT_LOG_ID = 1; LOOT_CHAT_SELECTED = null; LOOT_CHAT_SCROLL = 0; LOOT_CHAT_FRESH = 0; DMG_POPS = []; SHOCKS = []; SHAKE = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
-  OPTIONS.auto = true;
+  // Só define o padrão; não sobrescreve a escolha salva do jogador.
+  if (OPTIONS.auto === undefined) OPTIONS.auto = true;
   applyOptions();
   RUN_ACTIVE = true;
   SAVE_STARTED = true;
@@ -1229,6 +1243,14 @@ function resetRuntime() {
   SELECTED = first;
   SELECTED_SLOT = 0;
   BAG_SELECTED = -1; BAG_NEW = false;
+  BAG_FILTER = 'all';
+  SKILL_SELECTED = null;
+  DRAG = null;
+  hideTooltip();
+  lastBossHtml = ''; lastNoticeHtml = '';
+  partySig = ''; quickSig = '';
+  lastPartyAt = 0; lastQuickAt = 0; lastBossAt = 0; lastNoticeAt = 0;
+  ESSENCE_WARN_AT = 0;
   hidePanels();
 }
 /* ---------- seleção ---------- */
@@ -1312,6 +1334,7 @@ function selectedTeamSlot() {
   return TEAM.indexOf(SELECTED);
 }
 function renderCharacter() {
+  hideTooltip();
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
   const c = selectedChar();
   const L = LEVELS[SELECTED];
@@ -1577,6 +1600,9 @@ function renderBagDetail() {
   els.bagDestroy.disabled = false;
 }
 function renderBag() {
+  // A grade é recriada; sem esconder o tooltip ele pode ficar apontando para
+  // um item que não existe mais naquele nó.
+  hideTooltip();
   const total = bagItemCount();
   els.bagCap.textContent = `${total} ${total === 1 ? 'item' : 'itens'}`;
   els.bagGold.textContent = GOLD;
@@ -1781,6 +1807,7 @@ function renderSkillDetail() {
     <button class="btn small ${can ? 'primary' : ''}" data-spend="${p.key}" ${can ? '' : 'disabled'}>${buttonText}</button>`;
 }
 function renderSkills() {
+  hideTooltip();
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
   renderSkillRoster();
   renderSkillTree();
@@ -2249,12 +2276,17 @@ let quickSig = '';
 function renderQuickBag() {
   const slice = BAG.slice(0, 8);
   const sig = slice.map((s) => s ? (s.item.key + ':' + (s.qty || 1)) : '-').join('|');
+  // A grade é sempre 4x2. Antes o guard exigia 8 filhos, mas com menos de 8
+  // itens só eram emitidas `slice.length` células e o innerHTML era refeito
+  // a cada 500 ms para sempre.
   if (quickSig === sig && els.quickBag.children.length === 8) return;
   quickSig = sig;
-  els.quickBag.innerHTML = slice.map((slot) => {
+  const cells = slice.map((slot) => {
     if (!slot) return `<div class="quick-slot"></div>`;
     return `<div class="quick-slot" data-quick-idx="${BAG.indexOf(slot)}" title="${esc(itemName(slot.item))}">${iconMarkup(slot.item.icon)}${slot.qty > 1 ? `<span class="qty">${slot.qty}x</span>` : ''}</div>`;
-  }).join('');
+  });
+  while (cells.length < 8) cells.push('<div class="quick-slot"></div>');
+  els.quickBag.innerHTML = cells.join('');
 }
 function lootChatSub(entry) {
   const en = window.GAME_LANG === 'en';
@@ -2316,6 +2348,7 @@ function renderLootChat() {
   if (!els.lootChatList) return;
   const list = els.lootChatList;
   const wasHidden = list.classList.contains('hidden');
+  const prevScroll = list.scrollTop;
   if (LOOT_CHAT_SELECTED != null && !LOOT_LOG.some((e) => e.id === LOOT_CHAT_SELECTED)) LOOT_CHAT_SELECTED = null;
   if (els.lootChatCount) els.lootChatCount.textContent = LOOT_LOG.length;
   if (LOOT_CHAT_SELECTED != null) {
@@ -2333,7 +2366,9 @@ function renderLootChat() {
     ? LOOT_LOG.slice(0, LOOT_CHAT_VISIBLE).map(lootChatRowHtml).join('')
     : '<div class="loot-chat-empty">Nada além de cinzas…</div>';
   LOOT_CHAT_FRESH = 0;
-  list.scrollTop = wasHidden && LOOT_CHAT_SCROLL > 0 ? LOOT_CHAT_SCROLL : 0;
+  // Preserva a posição de quem está lendo o log; antes cada drop de equipamento
+  // (auto-equip chama renderLootChat) jogava o scroll para o topo.
+  list.scrollTop = wasHidden && LOOT_CHAT_SCROLL > 0 ? LOOT_CHAT_SCROLL : prevScroll;
 }
 // Caminho quente: 1 linha nova no topo, sem innerHTML do log inteiro e sem leitura de layout.
 function updateLootChatIncremental(entry, stacked) {
@@ -2386,7 +2421,7 @@ function showToast(title, sub, icon, rarity) {
   const node = document.createElement('div');
   node.className = 'toast compact';
   if (rarity) node.classList.add('rarity-' + rarity);
-  node.innerHTML = `${icon ? `<span class="toast-icon">${iconMarkup(icon)}</span>` : ''}<span class="toast-text"><span class="toast-title">${esc(title)}</span></span>`;
+  node.innerHTML = `${icon ? `<span class="toast-icon">${iconMarkup(icon)}</span>` : ''}<span class="toast-text"><span class="toast-title">${esc(title)}</span>${sub ? `<span class="toast-sub">${esc(sub)}</span>` : ''}</span>`;
   els.toasts.appendChild(node);
   setTimeout(() => {
     node.classList.add('leaving');
@@ -2475,21 +2510,33 @@ function buyReviveItem() {
   const npc = MARKET.npcs.find((n) => /Ugor/i.test(n.name)) || MARKET.npcs.find((n) => /Vaskra/i.test(n.name));
   if (npc) openMarketShop(npc);
 }
+// Escrever o mesmo texto a cada 90 ms cria nós novos e faz o i18n
+// re-traduzir o HUD à toa. Só toca no DOM quando o valor mudou.
+function setText(el, value) {
+  if (!el) return;
+  const txt = String(value);
+  if (el.textContent !== txt) el.textContent = txt;
+}
+function setWidth(el, pct) {
+  if (!el) return;
+  const v = pct + '%';
+  if (el.style.width !== v) el.style.width = v;
+}
 function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
   if (!force && now - lastHudAt < 90) return;
   lastHudAt = now;
   const hpP = TEAM_HP_MAX > 0 ? Math.max(0, Math.min(100, TEAM_HP / TEAM_HP_MAX * 100)) : 0;
   const esP = TEAM_ESS_MAX > 0 ? Math.max(0, Math.min(100, TEAM_ESS / TEAM_ESS_MAX * 100)) : 0;
-  els.lifeLiquid.style.height = hpP + '%';
-  els.essenceLiquid.style.height = esP + '%';
-  els.lifeText.textContent = `${Math.ceil(TEAM_HP)} / ${TEAM_HP_MAX}`;
-  els.essenceText.textContent = `${Math.floor(TEAM_ESS)} / ${TEAM_ESS_MAX}`;
+  setWidth(els.lifeLiquid, hpP);
+  setWidth(els.essenceLiquid, esP);
+  setText(els.lifeText, `${Math.ceil(TEAM_HP)} / ${TEAM_HP_MAX}`);
+  setText(els.essenceText, `${Math.floor(TEAM_ESS)} / ${TEAM_ESS_MAX}`);
   const L = LEVELS[P.ci] || { lvl: 0, xp: 0 };
   const need = xpNeed(L.lvl);
   const xp = Math.min(1, L.xp / need);
-  els.xpFill.style.width = (xp * 100) + '%';
-  els.xpText.textContent = `Nv ${L.lvl} · ${Math.floor(xp * 100)}%`;
+  setWidth(els.xpFill, xp * 100);
+  setText(els.xpText, `Nv ${L.lvl} · ${Math.floor(xp * 100)}%`);
   const quota = waveQuota(WAVE);
   const remaining = Math.max(0, quota - waveKilled);
   const leftSec = Math.max(0, Math.ceil(waveTimeLeft / 60));
@@ -2498,26 +2545,26 @@ function updateHUD(now = performance.now(), force = false) {
   const urgente = !bossStage && leftSec <= 10 && !waveEnding;
   const en = window.GAME_LANG === 'en';
   const boss = bossStage ? MONSTERS.find((m) => m.boss && !m.dead) : null;
-  els.hudWave.textContent = WAVE;
+  setText(els.hudWave, WAVE);
   if (bossStage) {
-    els.hudWaveSub.textContent = en ? 'BOSS · NO TIME LIMIT' : 'CHEFE · SEM TEMPO';
-    els.rightRemaining.textContent = '—';
-    if (els.rightRemainingLabel) els.rightRemainingLabel.textContent = en ? 'defeat the boss' : 'derrote o chefe';
-    els.rightTime.textContent = en ? 'NO LIMIT' : 'SEM LIMITE';
-    els.waveProgress.style.width = boss ? Math.max(0, Math.min(100, (1 - boss.hp / boss.maxHp) * 100)) + '%' : '100%';
+    setText(els.hudWaveSub, en ? 'BOSS · NO TIME LIMIT' : 'CHEFE · SEM TEMPO');
+    setText(els.rightRemaining, '—');
+    setText(els.rightRemainingLabel, en ? 'defeat the boss' : 'derrote o chefe');
+    setText(els.rightTime, en ? 'NO LIMIT' : 'SEM LIMITE');
+    setWidth(els.waveProgress, boss ? Math.max(0, Math.min(100, (1 - boss.hp / boss.maxHp) * 100)) : 100);
   } else {
-    els.hudWaveSub.textContent = `${waveKilled} / ${quota} · ${clock}`;
-    els.rightRemaining.textContent = remaining;
-    if (els.rightRemainingLabel) els.rightRemainingLabel.textContent = en ? 'kills remaining' : 'abates restantes';
-    els.rightTime.textContent = clock;
-    els.waveProgress.style.width = Math.min(100, waveKilled / quota * 100) + '%';
+    setText(els.hudWaveSub, `${waveKilled} / ${quota} · ${clock}`);
+    setText(els.rightRemaining, remaining);
+    setText(els.rightRemainingLabel, en ? 'kills remaining' : 'abates restantes');
+    setText(els.rightTime, clock);
+    setWidth(els.waveProgress, Math.min(100, waveKilled / quota * 100));
   }
   els.hudWaveSub.classList.toggle('danger', urgente);
-  els.sideGold.textContent = GOLD;
-  els.sideWave.textContent = WAVE;
-  els.sideEnemies.textContent = MONSTERS.filter((m) => !m.dead).length;
-  els.hudGold.textContent = GOLD;
-  els.rightWave.textContent = WAVE;
+  setText(els.sideGold, GOLD);
+  setText(els.sideWave, WAVE);
+  setText(els.sideEnemies, MONSTERS.filter((m) => !m.dead).length);
+  setText(els.hudGold, GOLD);
+  setText(els.rightWave, WAVE);
   if (els.rightTime) els.rightTime.classList.toggle('danger', urgente);
   els.bagBadge.classList.toggle('hidden', !BAG_NEW);
   if (actionBarChar !== CUR.id) renderActionBar(); else updateActionBar();
@@ -2824,8 +2871,14 @@ function bindEvents() {
   els.bagGrid.addEventListener('click', (e) => {
     const slot = e.target.closest('.bag-slot[data-idx]');
     if (!slot) return;
+    // Só troca o destaque; reconstruir a grade inteira a cada clique perdia o
+    // hover/tooltip e recriava dezenas de nós.
+    const prev = els.bagGrid.querySelector('.bag-slot.selected');
+    if (prev && prev !== slot) prev.classList.remove('selected');
+    slot.classList.add('selected');
     BAG_SELECTED = +slot.dataset.idx;
-    renderBag();
+    hideTooltip();
+    renderBagDetail();
     revealBagDetail();
   });
   els.bagGrid.addEventListener('dblclick', (e) => {
@@ -2962,6 +3015,10 @@ function bindEvents() {
 
   // atalhos
   window.addEventListener('keydown', (e) => {
+    // Não intercepta atalhos do navegador nem digitação em campos.
+    const alvo = e.target;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (e.repeat) return;
     if (k === 'Escape') {
@@ -3020,6 +3077,9 @@ function bindEvents() {
     if (e.target.closest('.equip-slot') || e.target.closest('.bag-grid')) e.preventDefault();
   });
   document.addEventListener('drop', (e) => {
+    // Soltar um arquivo externo no jogo não pode navegar para fora da página.
+    e.preventDefault();
+    if (!DRAG) return;
     const eq = e.target.closest('.equip-slot[data-slot]');
     if (eq && DRAG && DRAG.type === 'bag') {
       e.preventDefault();
@@ -3134,7 +3194,8 @@ function loop(now) {
         if (cardPickOpen()) break;
         updateTeam();
         updateLock();
-        updateFx();
+        // updateFx() já roda dentro de updateMonsters(); chamar aqui de novo
+        // dobrava a duração dos buffs e a regeneração.
         updateStomp();
         updateLoot();
         autoUseTick();   // poções e comidas: cura crítica, essência e buffs
@@ -3156,8 +3217,10 @@ function loop(now) {
   }
   PERF.updateMs = performance.now() - u0;
   // Em telas de 90/120 Hz, nao redesena a mesma logica de 60 Hz em todo rAF.
+  // No mercado a tela é opaca e o próprio mercado tem loop de canvas: desenhar
+  // a cena do jogo atrás dela é trabalho jogado fora.
   renderAcc = Math.min(renderAcc + dt, 100);
-  if (renderAcc >= STEP - 0.75) {
+  if (UI_SCREEN !== 'market' && renderAcc >= STEP - 0.75) {
     renderAcc = renderAcc % STEP;
     const r0 = performance.now();
     render(now);
@@ -3172,7 +3235,8 @@ function loop(now) {
 
 /* ---------- início ---------- */
 function initUI() {
-  OPTIONS.auto = true;
+  // Só define o padrão; não sobrescreve a escolha salva do jogador.
+  if (OPTIONS.auto === undefined) OPTIONS.auto = true;
   applyOptions();
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
   CUR = CHARS[SELECTED];
@@ -3193,8 +3257,7 @@ function initUI() {
     if (PERF.debug) perfInstrument();
   });
   Music.init();
-  renderMenu();
-  setScreen('menu');
+  setScreen('menu');   // já chama renderMenu()
   updateHUD(performance.now(), true);
   requestAnimationFrame(loop);
 }

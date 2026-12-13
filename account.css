@@ -168,3 +168,6 @@
   .account-title { font-size: 22px; }
   .account-backup .btn { flex: 1 1 100%; }
 }
+
+/* Trava o scroll do fundo enquanto o diálogo de conta está aberto. */
+body.account-open { overflow: hidden; }

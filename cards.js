@@ -123,14 +123,10 @@ function rememberOfferedCards(defs) {
 }
 
 function weightedCardPick(pool) {
-  let total = 0;
-  for (const def of pool) total += cardWeight(def);
-  let roll = Math.random() * total;
-  for (const def of pool) {
-    roll -= cardWeight(def);
-    if (roll <= 0) return def;
-  }
-  return pool[pool.length - 1];
+  if (!pool || !pool.length) return null;
+  // O peso já controla a entrada da carta no deck (shuffleCardDeck). Sortear
+  // de novo pelo mesmo peso aplicava a raridade duas vezes (~w²).
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function pickCards(n) {
@@ -198,7 +194,12 @@ const CARD_FRAME = {
 
 function applyCardFrame(el, def) {
   const f = CARD_FRAME[def && def.img];
-  if (!f) return;
+  if (!f) {
+    // Cartas sem recorte medido (as negras) usam cover em vez de esticar.
+    el.style.backgroundSize = 'cover';
+    el.style.backgroundPosition = 'center';
+    return;
+  }
   const [x, y, w, h, W, H] = f;
   const sizeX = (W / w) * 100;
   const sizeY = (H / h) * 100;

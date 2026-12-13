@@ -4,15 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09060b">
+<meta name="description" content="Castelo Sombrio: ARPG gótico de navegador com heróis, chefes, loot e progressão por estágios.">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Castelo Sombrio">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.34">
+<link rel="stylesheet" href="ui.css?v=3.35">
 <link rel="stylesheet" href="cards.css?v=3">
-<link rel="stylesheet" href="account.css?v=2">
+<link rel="stylesheet" href="account.css?v=3">
 <title>Castelo Sombrio — ARPG Gótico</title>
 </head>
 <body>
@@ -45,10 +50,10 @@
     </div>
     <div class="top-actions">
       <div class="gold-chip"><span class="coin"></span><span id="hud-gold">0</span></div>
-      <button class="icon-btn" id="btn-market" title="Mercado" aria-label="Mercado"><svg><use href="#i-market"/></svg></button>
-      <button class="icon-btn" id="btn-menu" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
-      <button class="icon-btn" id="btn-character" title="Personagem (P)" aria-label="Personagem"><svg><use href="#i-user"/></svg></button>
-      <button class="icon-btn" id="btn-bag" title="Bolsa (I)" aria-label="Bolsa"><svg><use href="#i-bag"/></svg><span class="badge hidden" id="bag-badge">!</span></button>
+      <button type="button" class="icon-btn" id="btn-market" title="Mercado" aria-label="Mercado"><svg><use href="#i-market"/></svg></button>
+      <button type="button" class="icon-btn" id="btn-menu" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+      <button type="button" class="icon-btn" id="btn-character" title="Personagem (P)" aria-label="Personagem"><svg><use href="#i-user"/></svg></button>
+      <button type="button" class="icon-btn" id="btn-bag" title="Bolsa (I)" aria-label="Bolsa"><svg><use href="#i-bag"/></svg><span class="badge hidden" id="bag-badge">!</span></button>
     </div>
   </header>
 
@@ -128,26 +133,26 @@
         <div class="muted" id="right-remaining-label">abates restantes</div>
         <div class="wave-progress"><i id="wave-progress-fill"></i></div>
         <div class="wave-time"><span>TEMPO</span><b id="right-time">1:00</b></div>
-        <button class="btn small ghost" id="btn-stages-side">ESCOLHER ESTÁGIO</button>
+        <button type="button" class="btn small ghost" id="btn-stages-side">ESCOLHER ESTÁGIO</button>
       </div>
       <div class="side-box quick-bag-box">
         <div class="box-title">Bolsa Rápida</div>
         <div id="quick-bag" class="quick-bag"></div>
-        <button class="btn small" id="btn-open-bag">ABRIR BOLSA</button>
+        <button type="button" class="btn small" id="btn-open-bag">ABRIR BOLSA</button>
       </div>
     </aside>
   </main>
 
   <div class="touch-controls" id="touch-controls">
     <div class="touch-move">
-      <button class="touch-btn" data-key="ArrowLeft" aria-label="Esquerda">◀</button>
-      <button class="touch-btn" data-key="ArrowRight" aria-label="Direita">▶</button>
+      <button type="button" class="touch-btn" data-key="ArrowLeft" aria-label="Esquerda">◀</button>
+      <button type="button" class="touch-btn" data-key="ArrowRight" aria-label="Direita">▶</button>
     </div>
     <div class="touch-actions">
-      <button class="touch-btn" data-key="x" aria-label="Bloquear">DEF</button>
-      <button class="touch-btn" data-key=" " aria-label="Pular">PULO</button>
-      <button class="touch-btn big" data-key="z" aria-label="Atacar">ATK</button>
-      <button class="touch-btn" data-key="c" aria-label="Elixir de Essência">ESS</button>
+      <button type="button" class="touch-btn" data-key="x" aria-label="Bloquear">DEF</button>
+      <button type="button" class="touch-btn" data-key=" " aria-label="Pular">PULO</button>
+      <button type="button" class="touch-btn big" data-key="z" aria-label="Atacar">ATK</button>
+      <button type="button" class="touch-btn" data-key="c" aria-label="Elixir de Essência">ESS</button>
     </div>
   </div>
 
@@ -167,14 +172,14 @@
         <div class="menu-subtitle">A NOITE DEVORA OS FRACOS</div>
       </div>
       <div class="menu-buttons">
-        <button class="btn primary big" id="menu-continue">CONTINUAR</button>
-        <button class="btn primary big" id="menu-play">NOVO JOGO</button>
-        <button class="btn big" id="menu-bosses">TESTAR BOSSES</button>
-        <button class="btn big" id="menu-events">TESTAR EVENTOS</button>
-        <button class="btn big" id="menu-options">OPÇÕES</button>
-        <button class="btn big" id="menu-credits">CRÉDITOS</button>
+        <button type="button" class="btn primary big" id="menu-continue">CONTINUAR</button>
+        <button type="button" class="btn primary big" id="menu-play">NOVO JOGO</button>
+        <button type="button" class="btn big" id="menu-bosses">TESTAR BOSSES</button>
+        <button type="button" class="btn big" id="menu-events">TESTAR EVENTOS</button>
+        <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
+        <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.62 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.63 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -189,7 +194,7 @@
         </div>
         <div class="market-top-right">
           <div class="gold-chip market-gold"><span class="coin"></span><span id="market-gold">0</span></div>
-          <button class="close-btn market-back" id="market-back" aria-label="Voltar" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+          <button type="button" class="close-btn market-back" id="market-back" aria-label="Voltar" title="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
         </div>
       </div>
       <div class="market-hint" id="market-hint">Clique em um mercador para ver a loja</div>
@@ -201,13 +206,13 @@
             <div class="market-shop-role" id="market-shop-role">—</div>
           </div>
           <div class="gold-chip market-shop-gold"><span class="coin"></span><span id="market-shop-gold">0</span></div>
-          <button class="market-shop-close" id="market-shop-close" aria-label="Fechar loja" title="Fechar">×</button>
+          <button type="button" class="market-shop-close" id="market-shop-close" aria-label="Fechar loja" title="Fechar">×</button>
         </div>
         <p class="market-shop-line" id="market-shop-line"></p>
         <div class="market-shop-list" id="market-shop-list"></div>
         <div class="market-shop-foot">
           <span class="market-shop-hint">O ouro é descontado na hora. A bolsa é compartilhada pela companhia.</span>
-          <button class="btn small ghost" data-market-action="close">FECHAR</button>
+          <button type="button" class="btn small ghost" data-market-action="close">FECHAR</button>
         </div>
       </div>
     </div>
@@ -224,8 +229,8 @@
         <div class="preview-canvas-wrap"><canvas id="select-canvas" width="300" height="400"></canvas></div>
         <div class="preview-name" id="select-name">—</div>
         <div class="preview-class" id="select-class">—</div>
-        <button class="btn small" id="select-sheet">VER FICHA COMPLETA</button>
-        <button class="btn primary" id="select-add">ADICIONAR À EQUIPE</button>
+        <button type="button" class="btn small" id="select-sheet">VER FICHA COMPLETA</button>
+        <button type="button" class="btn primary" id="select-add">ADICIONAR À EQUIPE</button>
       </div>
       <div class="select-roster">
         <h2>Campeões</h2>
@@ -235,8 +240,8 @@
       <div class="select-team">
         <h2>Sua Equipe <span id="team-count">0/4</span></h2>
         <div id="team-slots" class="team-slots"></div>
-        <button class="btn primary big" id="select-start">INICIAR JORNADA</button>
-        <button class="btn" id="select-back">VOLTAR</button>
+        <button type="button" class="btn primary big" id="select-start">INICIAR JORNADA</button>
+        <button type="button" class="btn" id="select-back">VOLTAR</button>
       </div>
     </div>
   </section>
@@ -247,8 +252,8 @@
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <div class="panel-bar">
         <div><div class="panel-title">Personagem</div><div class="panel-sub" id="char-panel-sub">Ficha completa</div></div>
-        <div class="panel-tabs"><button class="panel-tab active" data-char-tab="equipment">EQUIPAMENTO</button><button class="panel-tab" data-char-tab="skills">HABILIDADES</button><button class="panel-tab" data-char-tab="bag">BOLSA</button></div>
-        <button class="close-btn" data-close="character" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+        <div class="panel-tabs"><button type="button" class="panel-tab active" data-char-tab="equipment">EQUIPAMENTO</button><button type="button" class="panel-tab" data-char-tab="skills">HABILIDADES</button><button type="button" class="panel-tab" data-char-tab="bag">BOLSA</button></div>
+        <button type="button" class="close-btn" data-close="character" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
       <div class="char-panel-body">
         <div class="char-roster" id="char-roster"></div>
@@ -274,16 +279,16 @@
           <div class="char-abilities" id="char-abilities"></div>
           <div class="char-lore" id="char-lore"></div>
           <div class="bag-actions">
-            <button class="btn small primary" id="char-control">CONTROLAR</button>
-            <button class="btn small ghost" id="char-team">EQUIPE</button>
+            <button type="button" class="btn small primary" id="char-control">CONTROLAR</button>
+            <button type="button" class="btn small ghost" id="char-team">EQUIPE</button>
           </div>
         </div>
         <div class="char-right">
           <div class="char-bag-mini">
             <div class="box-title">Bolsa Compartilhada</div>
             <div class="bag-actions char-bag-actions">
-              <button class="btn small primary" id="char-auto-equip" title="Equipa automaticamente os melhores itens da bolsa neste personagem">AUTO-EQUIPAR</button>
-              <button class="btn small" id="char-auto-equip-all" title="Equipa os melhores itens da bolsa nos personagens da equipe">AUTO-EQUIPAR TODOS</button>
+              <button type="button" class="btn small primary" id="char-auto-equip" title="Equipa automaticamente os melhores itens da bolsa neste personagem">AUTO-EQUIPAR</button>
+              <button type="button" class="btn small" id="char-auto-equip-all" title="Equipa os melhores itens da bolsa nos personagens da equipe">AUTO-EQUIPAR TODOS</button>
             </div>
             <div id="char-bag-grid" class="bag-grid mini"></div>
           </div>
@@ -299,22 +304,22 @@
       <div class="panel-bar bag-bar">
         <div><div class="panel-title">Bolsa Compartilhada</div><div class="panel-sub">Todos os campeões usam o mesmo baú</div></div>
         <div class="panel-tabs" id="bag-tabs">
-          <button class="panel-tab" data-bag-tab="equipment">EQUIPAMENTO</button>
-          <button class="panel-tab" data-bag-tab="skills">HABILIDADES</button>
-          <button class="panel-tab active" data-bag-tab="bag">BOLSA</button>
+          <button type="button" class="panel-tab" data-bag-tab="equipment">EQUIPAMENTO</button>
+          <button type="button" class="panel-tab" data-bag-tab="skills">HABILIDADES</button>
+          <button type="button" class="panel-tab active" data-bag-tab="bag">BOLSA</button>
         </div>
         <div class="bag-capacity" id="bag-cap">0 itens</div>
-        <button class="close-btn" data-close="bag" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+        <button type="button" class="close-btn" data-close="bag" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
       <div class="bag-toolbar">
         <div class="filter-group" id="bag-filters">
-          <button class="filter-btn active" data-filter="all">TODOS</button>
-          <button class="filter-btn" data-filter="equipment">EQUIPAMENTOS</button>
-          <button class="filter-btn" data-filter="consumable">CONSUMÍVEIS</button>
-          <button class="filter-btn" data-filter="material">MATERIAIS</button>
+          <button type="button" class="filter-btn active" data-filter="all">TODOS</button>
+          <button type="button" class="filter-btn" data-filter="equipment">EQUIPAMENTOS</button>
+          <button type="button" class="filter-btn" data-filter="consumable">CONSUMÍVEIS</button>
+          <button type="button" class="filter-btn" data-filter="material">MATERIAIS</button>
         </div>
         <div class="bag-capacity">OURO <b id="bag-gold">0</b></div>
-        <button class="btn small ghost" id="bag-sort">ORDENAR</button>
+        <button type="button" class="btn small ghost" id="bag-sort">ORDENAR</button>
       </div>
       <div class="bag-body">
         <div><div id="bag-grid" class="bag-grid big"></div></div>
@@ -323,9 +328,9 @@
       <div class="bag-footer">
         <div class="bag-scroll-hint hidden" id="bag-scroll-hint" aria-hidden="true">↕ ROLE PARA VER MAIS</div>
         <div class="shop-actions">
-          <button class="btn small" id="buy-health">POÇÃO DE VIDA · 40</button>
-          <button class="btn small" id="buy-essence">ELIXIR DE ESSÊNCIA · 60</button>
-          <button class="btn small ghost" id="bag-destroy" disabled>DESCARTAR</button>
+          <button type="button" class="btn small" id="buy-health">POÇÃO DE VIDA · 40</button>
+          <button type="button" class="btn small" id="buy-essence">ELIXIR DE ESSÊNCIA · 60</button>
+          <button type="button" class="btn small ghost" id="bag-destroy" disabled>DESCARTAR</button>
         </div>
         <div class="bag-capacity">OURO <b id="bag-gold-2">0</b></div>
       </div>
@@ -339,12 +344,12 @@
       <div class="panel-bar skills-bar">
         <div><div class="panel-title">Habilidades</div><div class="panel-sub">O caminho da perdição é feito de escolhas</div></div>
         <div class="panel-tabs" id="skills-tabs">
-          <button class="panel-tab" data-skills-tab="equipment">EQUIPAMENTO</button>
-          <button class="panel-tab active" data-skills-tab="skills">HABILIDADES</button>
-          <button class="panel-tab" data-skills-tab="bag">BOLSA</button>
+          <button type="button" class="panel-tab" data-skills-tab="equipment">EQUIPAMENTO</button>
+          <button type="button" class="panel-tab active" data-skills-tab="skills">HABILIDADES</button>
+          <button type="button" class="panel-tab" data-skills-tab="bag">BOLSA</button>
         </div>
         <div class="skill-points" id="skill-points">PONTOS <b>0</b></div>
-        <button class="close-btn" data-close="skills" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+        <button type="button" class="close-btn" data-close="skills" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
       <div class="skills-body">
         <aside class="skill-roster" id="skill-roster"></aside>
@@ -360,7 +365,7 @@
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
       <div class="panel-bar stages-bar">
         <div><div class="panel-title">Estágios</div><div class="panel-sub">Volte até 3 estágios anteriores</div></div>
-        <button class="close-btn" data-close="stages" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+        <button type="button" class="close-btn" data-close="stages" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
       <div class="stage-panel-body">
         <div class="stage-panel-hero">
@@ -379,7 +384,7 @@
       <h2>OPÇÕES</h2>
       <p>Ajuste a experiência. O progresso é salvo automaticamente no navegador.</p>
       <div id="options-list"></div>
-      <div class="modal-actions"><button class="btn" data-close="options">FECHAR</button></div>
+      <div class="modal-actions"><button type="button" class="btn" data-close="options">FECHAR</button></div>
     </div>
   </section>
 
@@ -430,7 +435,7 @@
       <div class="credits-line"><span>Poções e materiais</span><b>PixelPotions · Paint Pixel Icons · Craftpix</b></div>
       <div class="credits-line"><span>Fontes</span><b>Cinzel &amp; Cormorant Garamond</b></div>
       <div class="credits-note">Esta interface é uma homenagem original ao estilo dark fantasy de ARPGs. Nenhum asset de Diablo foi utilizado.</div>
-      <div class="modal-actions"><button class="btn" data-close="credits">FECHAR</button></div>
+      <div class="modal-actions"><button type="button" class="btn" data-close="credits">FECHAR</button></div>
     </div>
   </section>
 
@@ -441,8 +446,8 @@
       <p>Escolha um chefe para invocar. A arena é limpa e ele entra sozinho para você ver as animações.</p>
       <div class="boss-picker" id="boss-picker"></div>
       <div class="modal-actions">
-        <button class="btn small ghost" id="boss-clear">LIMPAR ARENA</button>
-        <button class="btn" data-close="bosses">FECHAR</button>
+        <button type="button" class="btn small ghost" id="boss-clear">LIMPAR ARENA</button>
+        <button type="button" class="btn" data-close="bosses">FECHAR</button>
       </div>
     </div>
   </section>
@@ -453,20 +458,23 @@
       <p>Escolha o evento que acontece a cada 30 segundos. Em “CICLO NORMAL”, os eventos ativos se alternam.</p>
       <div id="event-test-list" class="event-test-list"></div>
       <div class="modal-actions">
-        <button class="btn" data-close="events">FECHAR</button>
+        <button type="button" class="btn" data-close="events">FECHAR</button>
       </div>
     </div>
   </section>
 
   <div id="tooltip" class="tooltip hidden"></div>
-  <div id="toasts" class="toasts"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
   <div id="perf-hud" class="perf-hud hidden"></div>
 </div>
 
 
-<script src="sprite-bounds.js?v=3.00"></script>
+<script src="sprite-bounds.js?v=3.01"></script>
 <script>
 'use strict';
+
+// Atalhos de teste e hooks de debug só ficam ativos com ?debug=1.
+const DEV_MODE = /[?&](debug|dev)=1\b/.test(location.search);
 
 // ===== Constantes =====
 const W = 320, H = 180, GROUND = 150;
@@ -484,7 +492,9 @@ function keyFromSrc(src) {
   const p = String(src).split('?')[0].replace(/\\/g, '/');
   for (let i = 0; i < BOUND_KEYS.length; i++) {
     const k = BOUND_KEYS[i];
-    if (p === k || p.endsWith('/' + k) || p.endsWith(k)) return k;
+    // Sempre exige a barra: sem ela, "vfx_magister.png" casaria com
+    // "magister.png" (bounds da ficha do herói) por ser sufixo.
+    if (p === k || p.endsWith('/' + k)) return k;
   }
   return '';
 }
@@ -565,7 +575,7 @@ const PERF = {
   loadedBytes() { let n = 0; for (const v of LOADED_ASSETS.values()) n += v; return n; },
   loadedCount() { return LOADED_ASSETS.size; }
 };
-window.__perfAssets = () => ({ count: PERF.loadedCount(), bytes: PERF.loadedBytes(), keys: Array.from(LOADED_ASSETS.keys()).sort() });
+if (DEV_MODE) window.__perfAssets = () => ({ count: PERF.loadedCount(), bytes: PERF.loadedBytes(), keys: Array.from(LOADED_ASSETS.keys()).sort() });
 const DASH_T = 28;
 const DASH_SPEED = 3.2;
 const GRAV = 0.33;
@@ -583,7 +593,8 @@ function compactArray(arr, keep) {
 // Pool de objetos para VFX/pops: reusa a instancia em vez de alocar por evento.
 function poolTake(pool, props) {
   const o = pool.pop() || {};
-  for (const k in o) delete o[k];
+  // Zera em vez de deletar: `delete` destrói a hidden class e anula o pooling.
+  for (const k in o) o[k] = undefined;
   Object.assign(o, props);
   return o;
 }
@@ -969,8 +980,13 @@ function prefetchBoss(idx) {
   queueIdle(() => {
     const arts = Object.values(FROST_ART);
     for (const a of arts) ensureFrostArt(a);
+    let tentativas = 0;
     const build = () => {
-      if (arts.some((a) => !a.img.complete || !a.img.naturalWidth)) { setTimeout(build, 300); return; }
+      if (arts.some((a) => !a.img.complete || !a.img.naturalWidth)) {
+        // Uma arte quebrada não pode gerar um timer eterno.
+        if (++tentativas <= 10) setTimeout(build, 300);
+        return;
+      }
       for (const a of arts) getFrostCache(a);
     };
     setTimeout(build, 800);
@@ -1151,7 +1167,8 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (!keys[k]) pressed[k] = true;
   keys[k] = true;
-  if (mode !== 'game') return;
+  if (mode !== 'game' || !DEV_MODE) return;
+  // Atalhos de teste: só existem com ?debug=1 na URL.
   if (/^[1-9]$/.test(k) && MON_DEFS[+k - 1]) spawnMonster(+k - 1);   // 1–9: cria um monstro
   if (k === '0') MONSTERS = [];                                      // 0: remove todos
   if (k === ',' || k === '!') spawnBoss(0);                          // , ou Shift+1: invoca o BOSS I
@@ -1647,9 +1664,18 @@ function artScene(id) {
 }
 // Cenas animadas (ex.: olhos piscando) montam um canvas por imagem e misturam no tempo.
 const ART_FRAME_CACHE = {};
+// Cada quadro é um canvas de 640x652 (~1,7 MB). Guardar as três cenas inteiras
+// passava de 50 MB; mantemos uma cena atual + alguns quadros vizinhos.
+const ART_FRAME_ORDER = [];
+const ART_FRAME_LIMIT = 14;
 function artFrameCanvas(src, opts) {
   if (!ART_FRAME_CACHE[src]) {
     ART_FRAME_CACHE[src] = buildArtScene(src, opts.over, { smooth: opts.smooth !== false, ground: opts.ground, floor: opts.floor });
+    ART_FRAME_ORDER.push(src);
+    while (ART_FRAME_ORDER.length > ART_FRAME_LIMIT) {
+      const velho = ART_FRAME_ORDER.shift();
+      delete ART_FRAME_CACHE[velho];
+    }
   }
   return ART_FRAME_CACHE[src];
 }
@@ -2002,7 +2028,9 @@ const NPC = {
   rosto: 73,                    // altura do rosto dentro do quadro (0..145)
   fala: '', falaT: 0, espera: 150, ultima: -1
 };
-NPC.img.src = 'serafim.png'; noteAsset('serafim.png');
+// Lazy: a camada de decor/NPC não é usada por nenhuma cena hoje, então o PNG
+// de 1,18 MB não deve ser baixado no boot.
+NPC.img.__asset = 'serafim.png';
 NPC.topo = NPC.faceY - NPC.rosto * NPC.esc;   // posição do topo do quadro (y do céu)
 // Frases ditas durante as batalhas: ele é só um observador
 const NPC_FALAS = [
@@ -2101,7 +2129,8 @@ function drawNpcSerafim(cg = ctx) {
 }
 // Balão de fala do NPC foi removido (o balão cobria a cena durante a batalha).
 
-const activeTorches = () => (SCENES[SCENE] && SCENES[SCENE].torches ? TORCHES : []);
+const NO_TORCHES = [];
+const activeTorches = () => (SCENES[SCENE] && SCENES[SCENE].torches ? TORCHES : NO_TORCHES);
 
 const VIG_CANVAS = buildVignette();
 
@@ -2749,12 +2778,11 @@ function startAttack(type, combo) {
 
 // Alcance visível de cada frame de ataque (unidades lógicas, a partir dos pés), por personagem.
 // Usado para o golpe corpo a corpo acertar só o que aparece perto do corpo.
-const REACH = {"cavaleiro":{"29":18,"30":19,"31":18,"32":17,"33":10,"34":16,"35":10,"36":55,"37":59,"38":63,"39":65,"40":68,"41":68,"42":26,"43":17,"44":20,"45":14,"46":18,"47":18,"48":22,"49":26,"50":64,"51":65,"52":66,"53":66,"54":67,"55":26,"56":21,"57":18,"58":13,"59":22,"60":28,"61":58,"62":61,"63":64,"64":65,"65":22,"66":22,"67":18,"68":18,"69":20,"70":20,"71":18,"72":18,"73":20,"74":20,"75":20,"76":18,"77":18,"78":18,"79":12,"80":8,"81":18,"82":42,"83":56,"84":57,"85":57,"86":58,"87":59,"88":48,"89":49,"90":20,"91":8,"92":19,"93":20,"128":18,"129":19,"130":19,"131":19,"132":19,"133":19,"134":19,"135":19,"136":19,"137":19,"138":19,"139":22,"140":28,"141":34,"142":51,"143":59,"144":59,"145":62,"146":60,"147":59,"148":59,"149":59,"150":59,"151":59,"152":59,"153":59,"154":59,"155":60,"156":61,"157":57,"158":40,"159":-18,"160":-5,"161":-5,"162":1,"163":47,"164":47,"165":49,"166":52,"167":54,"168":56,"169":-5,"170":-9,"171":-12,"172":-13,"173":-13,"174":-13,"175":-13,"176":-13,"177":-9,"178":-9,"179":47,"180":50,"181":39,"182":40,"183":36,"184":34,"185":32,"186":31,"187":-11,"188":-13,"189":-13,"190":-12,"191":-12,"192":-8,"193":9,"194":22,"195":20,"196":19,"197":19},"igq":{"12":16,"13":16,"14":23,"15":24,"16":24,"17":24,"18":22,"19":21,"20":16,"21":16,"22":20,"23":20,"24":31,"25":31,"26":31,"27":22,"28":20,"29":20,"30":22,"31":22,"32":15,"33":14,"34":17,"35":16,"36":8,"37":16,"38":38,"39":40,"40":40,"41":41,"42":88,"43":87,"44":27,"45":27,"46":24,"47":22,"48":22,"49":22,"50":23,"51":24,"52":20,"53":20,"54":26,"55":30,"56":33,"57":36,"58":27,"59":24},"assassino":{"33":11,"34":17,"35":22,"36":18,"37":13,"38":15,"39":15,"40":14,"41":18,"75":23,"76":23,"77":16,"78":18,"79":18,"80":18,"81":18,"82":18,"83":18,"84":8,"85":9,"86":8,"87":8,"88":8,"89":16,"90":20,"91":24,"92":22,"93":22,"94":22,"95":16,"96":16,"97":16,"98":14,"99":11,"100":8,"101":8,"102":8,"103":10,"104":9,"105":10,"106":10,"107":10,"108":14,"109":16,"110":15,"111":20,"112":19,"113":21,"114":22,"115":24,"116":24,"117":8,"118":22,"119":19,"120":11,"121":11,"122":11,"123":10,"124":9}};
 const MELEE_CAP = 24;   // alcance máximo de golpes corpo a corpo
 function meleeReach(localX2, frame) {
-  const table = REACH[CUR.id];
-  const r = table && table[frame] !== undefined ? table[frame] : localX2;
-  return Math.min(r, localX2, MELEE_CAP);
+  // O antigo REACH era indexado por ids que não existem mais (cavaleiro,
+  // assassino, igq), então nunca se aplicava. O limite único é o MELEE_CAP.
+  return Math.min(localX2, MELEE_CAP);
 }
 
 // Hitbox do golpe em coordenadas do mundo (só nos quadros ativos)
@@ -2940,7 +2968,8 @@ function cryptSheet(folder, cell, footX, footY, anims, files) {
   const imgs = {};
   for (const [img, file] of Object.entries(files)) {
     const im = new Image();
-    im.src = 'monsters/crypt/' + folder + '/' + file + '.png';
+    // Lazy como forestSheet: a arte só é baixada quando o monstro aparece.
+    im.__asset = 'monsters/crypt/' + folder + '/' + file + '.png';
     imgs[img] = im;
   }
   return { imgs, cw: cell, ch: cell, footX, footY, ss: 1, anims };
@@ -3307,7 +3336,8 @@ const EVENT_CYCLE_WAVE = 5;
 function eventDamageScale() {
   const wave = Math.max(1, Math.floor(WAVE || 1));
   if (wave <= 10) return 0.45 + 0.03 * (wave - 1);
-  return 0.95 + 0.08 * (wave - 10);
+  // Continua de onde o estágio 10 parou (0.72); antes havia um salto de +43%.
+  return 0.72 + 0.08 * (wave - 10);
 }
 const EVENT = { nextAt: 0, kind: 'stomp', stomp: 'foot', seq: 0, warned: false, lastSec: -1, lastKind: '', lastWarn: null };
 // Escolhe o próximo golpe de cenário a partir da onda atual
@@ -3381,15 +3411,7 @@ function updateCombatEvents() {
   if (typeof TEST_ARENA !== 'undefined' && TEST_ARENA) return;
   if (typeof RUN_ACTIVE === 'undefined' || !RUN_ACTIVE) return;
   const now = performance.now();
-  // Ondas 1–4 são livres: nenhum pé gigante nem dragão, e o aviso fica oculto.
-  if (WAVE < EVENT_MIN_WAVE) {
-    EVENT.nextAt = now + EVENT_INTERVAL_MS;
-    EVENT.kind = 'stomp'; EVENT.stomp = 'fist';
-    EVENT.warned = false;
-    EVENT.lastSec = -1; EVENT.lastKind = ''; EVENT.lastWarn = null;
-    updateEventAlert(now);
-    return;
-  }
+  // Eventos de cenário valem desde a primeira onda (EVENT_MIN_WAVE = 1).
   if (typeof TEAM_DOWN !== 'undefined' && TEAM_DOWN) {
     EVENT.nextAt = now + EVENT_INTERVAL_MS;
     EVENT.warned = false;
@@ -3520,7 +3542,7 @@ function spawnBoss(i) {
     x: clamp(P.x + 96 * (P.facing || 1), lo, hi),
     hp: d.hp, maxHp: d.hp, flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
     scale: d.scale, hover: d.hover || 0, color: d.color,
-    state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0
+    state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0, turnT: 0
   });
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
   const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'A Sentinela de Obsidiana ergue os punhos de cristal!'];
@@ -4206,6 +4228,7 @@ function bossBabyFrame(m) {
 // Ácido: poça que queima quem estiver em cima a cada meio segundo.
 function acidHit(x) {
   for (const f of allFighters()) {
+    if (!f || f.dead) continue;   // mesmo filtro dos demais hazards
     if (Math.abs(f.x - x) > 14) continue;
     serafDamage(f, rollDice(1, 4) + Math.floor(WAVE / 2), '1d4', x);
   }
@@ -5513,6 +5536,9 @@ function killMonster(m, killerCi) {
   if (!m.counted) {
     m.counted = true;
     if (m.fromWave) waveKilled++;
+    // O XP de abate tem que ser pago aqui: updateFight() só olha monstros
+    // ainda não contados, e esta função já marca counted.
+    if (Number.isInteger(killerCi)) addXP(killerCi, KILL_XP);
   }
   dropLootFor(m);
   return true;
@@ -7118,7 +7144,7 @@ function drawBoss(m) {
   const sac = m.state === 'wind' ? 1 - 0.05 * Math.min(1, m.st / windT) : 1;   // encolhe ao pegar impulso
   const dx = m.flash > 0 ? (monTick % 2 ? 1 : -1) : 0;                      // treme ao ser atingido
   const bob = c.glacial ? Math.sin(monTick * 0.055) * 3 : c.still ? stillBob(m) : 0;
-  const px = Math.round(m.x) + dx, py = GROUND + (m.hover || 0) - bob;
+  const px = Math.round(m.x) + dx, py = GROUND - (m.hover || 0) - bob;
   const sink = c.still && m.dead ? Math.min(36, m.deadT * 0.5) : 0;   // o serafim afunda ao morrer
   const fade = m.dead ? Math.max(0, 1 - Math.max(0, m.deadT - 56) / 22) : 1;
   ctx.save();
@@ -7134,7 +7160,7 @@ function drawBoss(m) {
   const sw = (c.bwL + c.bwR) * k * 0.45;
   ctx.fillStyle = 'rgba(0,0,0,0.42)';
   ctx.beginPath();
-  ctx.ellipse(px, GROUND + 1 + (m.hover ? 4 : 0), sw / 2, 2 + 1.5 * (sk - 1), 0, 0, Math.PI * 2);
+  ctx.ellipse(px, GROUND + 1, sw / 2, 2 + 1.5 * (sk - 1), 0, 0, Math.PI * 2);
   ctx.fill();
   // Sprite direto da folha, recortado no bbox do quadro. O espelhamento agora
   // e feito pela transformacao do canvas, sem copia offscreen por frame.
@@ -7621,7 +7647,7 @@ const ASSET_MANIFEST = {
   bosses: BOSS_SHEETS.map((b, i) => ({ index: i, img: b.src, imgAtk: b.srcAtk || null, glacial: !!b.glacial })),
   scenes: Object.keys(SCENES),
 };
-window.__assetManifest = ASSET_MANIFEST;
+if (DEV_MODE) window.__assetManifest = ASSET_MANIFEST;
 
 // Pre-aquecimento em idle: nunca constroi dezenas de canvases durante o primeiro cast.
 function warmNpcFrames(retry = 12) {
@@ -7666,13 +7692,19 @@ function warmTeamFrost() {
   if (!need) return;
   const arts = Object.values(FROST_ART);
   for (const a of arts) ensureFrostArt(a);
+  let tentativas = 0;
   const build = () => {
-    if (arts.some((a) => !a.img.complete || !a.img.naturalWidth)) { setTimeout(build, 400); return; }
+    if (arts.some((a) => !a.img.complete || !a.img.naturalWidth)) {
+      if (++tentativas <= 10) setTimeout(build, 400);
+      return;
+    }
     for (const a of arts) getFrostCache(a);
   };
   setTimeout(build, 1000);
 }
 function warmGameImages() {
+  // NPC/decor nunca são desenhados (nenhuma cena define `decor`).
+  if (!SCENES[SCENE] || !SCENES[SCENE].decor) return;
   setTimeout(warmNpcFrames, 500);
 }
 
@@ -7706,12 +7738,12 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.41"></script>
-<script src="cards.js?v=15"></script>
-<script src="skills.js?v=2"></script>
-<script src="i18n.js?v=33"></script>
-<script src="ui.js?v=3.46"></script>
+<script src="items.js?v=3.42"></script>
+<script src="cards.js?v=16"></script>
+<script src="skills.js?v=3"></script>
+<script src="i18n.js?v=34"></script>
+<script src="ui.js?v=3.47"></script>
 <script src="firebase-config.js?v=1"></script>
-<script src="auth.js?v=4"></script>
+<script src="auth.js?v=5"></script>
 </body>
 </html>

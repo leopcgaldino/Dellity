@@ -244,7 +244,8 @@ function updateSkillSystem() {
   for (const n of STATUS_NOTICES) n.t++;
   STATUS_NOTICES = STATUS_NOTICES.filter((n) => n.t < n.ttl);
 
-  if (++SKILL_UI_T % 6 === 0) renderStatusPanel();
+  // 6x/s já é mais que suficiente para contadores em segundos.
+  if (++SKILL_UI_T % 10 === 0) renderStatusPanel();
 }
 
 // Desenha o aviso no chão e o brilho da queda
@@ -346,11 +347,16 @@ function renderStatusPanel() {
       skill: n.skill
     });
   }
-  contador.textContent = String(linhas.length);
-  lista.innerHTML = linhas.length
+  const html = linhas.length
     ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon">${l.img ? `<img src="${l.img}" alt="">` : ''}</span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
     : `<div class="status-chat-empty">${en ? 'No active effects' : 'Sem efeitos ativos'}</div>`;
+  // Só toca no DOM quando algo realmente mudou.
+  if (html === STATUS_HTML_LAST && contador.textContent === String(linhas.length)) return;
+  STATUS_HTML_LAST = html;
+  contador.textContent = String(linhas.length);
+  lista.innerHTML = html;
 }
+let STATUS_HTML_LAST = '';
 
 // Toque (mobile) ou clique em um efeito do painel STATUS mostra a explicação no banner
 const STATUS_LIST_EL = document.getElementById('status-chat-list');
