@@ -4340,8 +4340,9 @@ function sentinelRoar(m) {
 function updateSentinel(m, alvo) {
   const dist = alvo.x - m.x;
   const dir = Math.sign(dist) || m.facing || 1;
-  // Sempre encara o alvo atual (inclusive quando o AGRO troca o foco no meio de um golpe)
-  if (Math.abs(dist) > 8) m.facing = dir;
+  // Encara o alvo durante golpes (inclusive quando o AGRO troca o foco no meio de um golpe).
+  // Parada, mantém a direção: não vira de frente para trás só porque o alvo cruzou para o outro lado.
+  if (m.state !== 'idle' && Math.abs(dist) > 8) m.facing = dir;
   const c = BOSS_SHEETS[m.sheet];
   const mw = c.bwL * m.scale;
   const lo = mw, hi = W - mw;
@@ -4350,11 +4351,15 @@ function updateSentinel(m, alvo) {
   m.moving = false;
   if (m.state === 'idle') {
     // Anda até ficar a uma distância de combate (60 unidades) e só então escolhe um golpe
-    if (Math.abs(dist) > 60) { m.facing = dir; m.x = clamp(m.x + dir * 0.9, lo, hi); m.moving = true; }
-    else if (m.st > BOSS_IDLE) {
+    if (Math.abs(dist) > 60) { m.facing = dir; m.x = clamp(m.x + dir * 0.9, lo, hi); m.moving = true; m.turnT = 0; }
+    else {
+      // Parada, só gira depois que o alvo fica do outro lado por ~0,7 s (sem virar a cada golpe)
+      if (Math.sign(dist) === m.facing) m.turnT = 0;
+      else if (++m.turnT >= 40) { m.facing = dir; m.turnT = 0; }
+    }
+    if (Math.abs(dist) <= 60 && m.st > BOSS_IDLE && Math.sign(dist) === m.facing) {
       m.st = 0;
       m.cycle = (m.cycle || 0) + 1;
-      m.facing = dir;
       // Soco é o golpe mais comum: metade da sequência
       const SENT_SEQ = ['punch', 'sweep', 'punch', 'erupt', 'punch', 'roar'];
       m.state = SENT_SEQ[m.cycle % SENT_SEQ.length];
