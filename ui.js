@@ -667,12 +667,14 @@ function marketCraftRow(a) {
     .map(([key, value]) => itemStatLabel(key, value))
     .join(' · ');
   const tr = window.tr || ((s) => s);
+  const classUse = classesForWeaponFamily(r.family).map((name) => tr(name)).join(' · ');
   return `<div class="shop-item shop-craft ${ok ? 'ready' : ''}">
     <span class="shop-item-icon">${iconMarkup(r.icon)}</span>
     <div class="shop-item-info">
       <div class="shop-item-name rarity-mythic">${esc(itemName(r))}</div>
       <div class="shop-item-sub">${esc(tr('Mítico'))} · ${esc(tr('Arma forjada'))} · ${esc(tr('Nível'))} ${level}/${GEAR_LEVEL_CAP.mythic}</div>
       <div class="shop-craft-stats">${statLine}</div>
+      ${classUse ? `<div class="shop-item-effect">${esc(tr('USO'))}: ${esc(classUse)}</div>` : ''}
       <div class="shop-craft-req">
         <span class="mat ${matOk ? 'ok' : 'lack'}">${iconMarkup(mat.icon)} ${esc(itemName(mat))} ${have}/${r.qty}</span>
         <span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${r.gold} ${esc(tr('ouro'))}</span>
@@ -1490,8 +1492,15 @@ function itemEffectText(item) {
   }
   return '';
 }
+function itemClassUseLabel(item) {
+  const text = typeof itemClassUseText === 'function' ? itemClassUseText(item) : '';
+  if (!text) return '';
+  const tr = window.tr || ((s) => s);
+  return text.split(' · ').map((name) => tr(name)).join(' · ');
+}
 function itemTooltipHtml(item) {
   const level = window.tr ? window.tr('Nível') : 'Nível';
+  const classUse = itemClassUseLabel(item);
   const capLevel = item.type === 'equipment' ? gearLevelCap(item) : 0;
   const levelText = item.type === 'equipment' ? ` · ${level} ${item.ilvl || 1} / ${capLevel}` : '';
   const xp = item.type === 'equipment'
@@ -1500,6 +1509,7 @@ function itemTooltipHtml(item) {
   return `<div class="tt-icon">${iconMarkup(item.icon)}</div><div class="tt-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}</div>
     <div class="tt-sub">${RARITY_LABEL[item.rarity] || 'Comum'} · ${esc(slotLabel(item.slot || item.type))}${levelText}</div>
     ${xp}
+    ${classUse ? `<div class="tt-sub">${window.tr ? window.tr('USO') : 'USO'}: ${esc(classUse)}</div>` : ''}
     <div class="tt-rule"></div>
     <div class="tt-stats">${itemStatsRows(item)}</div>
     ${itemEffectText(item) ? `<div class="tt-effect">${esc(itemEffectText(item))}</div>` : ''}
@@ -1540,6 +1550,8 @@ function renderBagDetail() {
   const item = BAG[BAG_SELECTED].item;
   els.bagDetail.className = 'bag-detail';
   const canEquip = item.type === 'equipment';
+  const classOk = canEquip ? canCharacterUseItem(SELECTED, item) : true;
+  const classUse = canEquip ? itemClassUseLabel(item) : '';
   const canUse = (item.type === 'potion' || item.type === 'food') && RUN_ACTIVE && !P.dead;
   els.bagDetail.innerHTML = `<div class="detail-head">
       <div class="detail-icon">${iconMarkup(item.icon)}</div>
@@ -1550,12 +1562,13 @@ function renderBagDetail() {
     </div>
     <div class="detail-stats">${itemStatsRows(item)}</div>
     ${item.type === 'equipment' ? `<div class="detail-sub">${(item.ilvl || 1) >= gearLevelCap(item) ? (window.tr ? window.tr('NÍVEL MÁXIMO') : 'NÍVEL MÁXIMO') : `XP ${item.xp || 0} / ${gearXpNeed(item.ilvl || 1)}`}</div>` : ''}
+    ${classUse ? `<div class="detail-sub">${window.tr ? window.tr('USO') : 'USO'}: ${esc(classUse)}</div>` : ''}
     ${itemEffectText(item) ? `<div class="detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     <div class="detail-sub">COMPARAÇÃO</div>
     <div class="detail-stats">${canEquip ? statDiffHtml(item) : `<div class="item-stat-line"><span>${esc(slotLabel(item.type))}</span><b>—</b></div>`}</div>
     <div class="detail-flavor">${esc(itemFlavor(item))}</div>
     <div class="bag-actions">
-      ${canEquip ? `<button class="btn small primary" data-bag-action="equip">${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}</button>` : ''}
+      ${canEquip ? `<button class="btn small primary" data-bag-action="equip" ${classOk ? '' : 'disabled'}>${classOk ? `${window.tr ? window.tr('EQUIPAR EM') : 'EQUIPAR EM'} ${esc(CHARS[SELECTED].short || CHARS[SELECTED].name).toUpperCase()}` : (window.tr ? window.tr('CLASSE INCOMPATÍVEL') : 'CLASSE INCOMPATÍVEL')}</button>` : ''}
       ${canUse ? '<button class="btn small primary" data-bag-action="use">USAR</button>' : ''}
       <button class="btn small ghost" data-bag-action="destroy">DESCARTAR</button>
     </div>`;
@@ -2287,6 +2300,7 @@ function lootChatDetailHtml(entry) {
       <button type="button" class="loot-chat-back" data-loot-back aria-label="${en ? 'Back' : 'Voltar'}">←</button>
     </div>
     <div class="loot-chat-detail-stats">${itemStatsRows(item)}</div>
+    ${itemClassUseLabel(item) ? `<div class="loot-chat-detail-effect">${window.tr ? window.tr('USO') : 'USO'}: ${esc(itemClassUseLabel(item))}</div>` : ''}
     ${itemEffectText(item) ? `<div class="loot-chat-detail-effect">${esc(itemEffectText(item))}</div>` : ''}
     ${item.flavor ? `<div class="loot-chat-detail-flavor">${esc(itemFlavor(item))}</div>` : ''}
     ${status}

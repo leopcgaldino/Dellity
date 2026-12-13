@@ -65,6 +65,22 @@ O elenco é dividido em cinco classes clássicas:
 - **Mago** — dano massivo em área.
 - **Curandeiro** — cura, regeneração e suporte da equipe.
 
+### Armas e classes
+- As armas do jogo agora usam o pacote **Legendary Weapons Mania** (192 ícones). As antigas bases de arma foram substituídas; saves antigos continuam abrindo os itens que já possuem.
+- A classe limita a família da arma:
+  - **DANO** — adagas, espadas, arcos e aljavas.
+  - **TANQUE** — machados, maças, lanças e escudos.
+  - **GUERREIRO** — espadas, machados, maças, lanças e escudos.
+  - **MAGO** — cajados e relíquias.
+  - **CURANDEIRO** — cajados, maças, relíquias e escudos.
+- Escudos, aljavas e relíquias também são restritos por classe. Armaduras e acessórios continuam livres.
+- O auto-equipar ignora armas incompatíveis. Armas fora da classe em saves antigos voltam para a bolsa ao carregar.
+- O **Recon Drone** usa cajado e, para a regra de armas, conta como **MAGO**.
+- O primeiro chefe entrega uma arma lendária compatível com a classe do herói escolhido.
+- Nas raridades Comum/Mágica/Rara a arma usa o nome genérico da família (ex.: **Espada Antiga**); o nome lendário do pacote aparece nas raridades Lendária e Mítica.
+- As relíquias forjadas pelo Serafim também seguem a família da receita (cetro, espada, machado, adaga ou arco).
+- Créditos e licença do pacote em `licenses/legendary-weapons.txt` e `ASSET-CREDITS.txt`.
+
 O AGRO é aplicado por uma habilidade de cada tanque: **Santuário de Ferro** (Malachar), **Blindagem Reativa** (Walker) e **Cidadela de Gelo** (Sigrun). A duração é de 300 ticks (5 segundos) e a recarga impede mantê-lo permanentemente.
 
 O painel **STATUS** registra tudo que altera a luta: cartas ativas, buffs de dano/agilidade/defesa/regeneração, cura, essência, recarga, invocações, AGRO e os efeitos negativos dos chefes. Os efeitos e avisos de status das habilidades não sobem mais como texto flutuante no palco de combate.
