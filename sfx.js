@@ -584,15 +584,38 @@
       this.play(map[kind] || 'curse', { volume: 0.4, throttle: 200 });
     },
 
-    eventImpact(kind, x) {
+    eventImpact(kind, x, opts = {}) {
+      const step = Math.max(1, Number(opts.step) || 1);
+      const total = Math.max(step, Number(opts.total) || step);
+      const ratio = total > 1 ? step / total : 1;
+      const impact = opts.damage && opts.maxHp
+        ? clamp(0.55 + (Number(opts.damage) / Number(opts.maxHp)) * 1.6, 0.55, 1.15)
+        : 1;
       const map = {
         foot: 'stomp', fist: 'hitHeavy', spike: 'hitEarth', sword: 'hitBlade',
         lightning: 'hitLightning', eye: 'hitArcane', dragon: 'dragonBreath'
       };
-      this.play(map[kind] || 'hitHeavy', { x, volume: 0.7, rate: 0.94, throttle: 15, priority: 5 });
-      if (kind === 'fist') {
-        this.play('stomp', { x, volume: 0.22, rate: 0.95, throttle: 60 });
-        this.play('hitHeavy', { x, volume: 0.25, throttle: 60 });
+      const volume = Math.min(0.96, (total === 1 ? 0.8 : 0.55 + ratio * 0.24) * impact);
+      const rate = total === 1 ? 0.92 : 1.02 - ratio * 0.12;
+      this.play(map[kind] || 'hitHeavy', { x, volume, rate, throttle: 15, priority: 5 });
+      if (kind === 'foot' || kind === 'fist') {
+        this.play('stomp', {
+          x,
+          volume: Math.min(0.5, (total === 1 ? 0.36 : 0.18 + ratio * 0.15) * impact),
+          rate: 0.9,
+          throttle: 30,
+          priority: 5
+        });
+      }
+      if (kind === 'eye' || kind === 'lightning') {
+        this.play('explSmall', { x, volume: Math.min(0.25, (total === 1 ? 0.1 : 0.05 + ratio * 0.1) * impact), throttle: 40 });
+      }
+      if (kind === 'spike' || kind === 'sword') {
+        this.play('hitHeavy', { x, volume: 0.12 + ratio * 0.08, throttle: 40 });
+      }
+      if (step >= total && total > 1) {
+        this.play('explMedium', { x, volume: Math.min(0.32, 0.24 * impact), rate: 0.9, throttle: 80, priority: 4 });
+        if (kind === 'dragon') this.play('explLarge', { x, volume: Math.min(0.24, 0.16 * impact), rate: 0.85, throttle: 100 });
       }
     },
 

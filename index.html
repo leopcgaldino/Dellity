@@ -179,7 +179,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.66 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.68 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2552,13 +2552,20 @@ LIGHTNING_IMG.__asset = 'raio_carmesim.webp';
 const EYE_IMG = new Image();
 EYE_IMG.__asset = 'olho_arcano.webp';
 const STOMP_CELL = { w: 336, h: 378, cols: 4, frames: 8 };
-const STOMP_COUNT = 3;         // três pisadas por evento
+const STOMP_COUNT = 3;         // máximo de instâncias; eventHitCount decide 1/2/3 por estágio
 const STOMP_FRAME_T = 14;      // ticks por quadro; três ciclos cabem na janela do evento
 const STOMP_IMPACT = 2;        // quadro em que a sola encosta no chão
 const STOMP_RADIUS = 115;      // metade da largura do pisão, em unidades da arena
 const STOMP_SCALE = 0.85;      // escala base do quadro na arena
 const STOMP_CONTACT = { x: 168, y: 348 };   // ponto de contato da sola dentro do quadro
 const STOMP_POWER = [0, 0.7, 0.9, 1.15];    // dano de cada pisada: 70%, 90% e 115% da base
+// Quantidade de golpes de evento conforme o estágio: 1 até o 19, 2 do 20 ao 29
+// e 3 a partir do 30. O objetivo é evitar uma chuva de 3 impactos em toda onda.
+function eventHitCount(wave) {
+  const w = Number(wave === undefined ? (typeof WAVE !== 'undefined' ? WAVE : 1) : wave) || 1;
+  return w >= 30 ? 3 : w >= 20 ? 2 : 1;
+}
+const stompCount = () => eventHitCount(WAVE);
 // Dois golpes de cenário com a mesma rotina de dano, tremor e área: pé (padrão) e punhos.
 // Punhos: 20 quadros, impacto no quadro 7, sprite com contato em (154, 355); tamanho próximo ao do pé.
 const STOMP_KINDS = {
@@ -2576,13 +2583,18 @@ let STOMP = newStomp();
 const stompCfg = () => STOMP_KINDS[STOMP.kind] || STOMP_KINDS.foot;
 function resetStomp() { STOMP = newStomp(); }
 function pisadaGigante(step = 1) {
-  const n = clamp(step, 1, STOMP_COUNT);
-  const mult = STOMP_POWER[n] || 1;
+  const total = stompCount();
+  const n = clamp(step, 1, total);
   const cfg = stompCfg();
-  if (typeof SFX !== 'undefined') SFX.eventImpact(STOMP.kind, STOMP.x);
-  const radius = cfg.radius * (1 + (n / STOMP_COUNT) * 0.12);
+  // Uma única instância usa 100% da base; com 2/3 golpes, os multiplicadores
+  // crescem para o impacto final ser mais forte.
+  const mult = total === 1 ? 1 : (STOMP_POWER[n] || 1);
+  const radius = cfg.radius * (1 + (n / total) * 0.12);
   const base = Math.max(40, Math.round(TEAM_HP_MAX * 0.20) + rollDice(4, 10) + WAVE * 2);
   const dmg = Math.round(base * mult * eventDamageScale());
+  if (typeof SFX !== 'undefined') {
+    SFX.eventImpact(STOMP.kind, STOMP.x, { step: n, total, damage: dmg, maxHp: TEAM_HP_MAX });
+  }
   for (const f of allFighters()) {
     if (!f || f.dead || Math.abs(f.x - STOMP.x) > radius) continue;
     serafDamage(f, dmg, cfg.label + ' ' + n, STOMP.x);
@@ -2590,10 +2602,11 @@ function pisadaGigante(step = 1) {
   }
   STOMP.flash = 1;
   SHAKE = Math.max(SHAKE, 26 + n * 7);
-  SHOCKS.push({ x: STOMP.x, t: 0, color: n === STOMP_COUNT ? '#ffd08a' : '#ff6a3c' });
-  if (n === STOMP_COUNT && typeof showToast === 'function') {
+  SHOCKS.push({ x: STOMP.x, t: 0, color: n === total ? '#ffd08a' : '#ff6a3c' });
+  if (n === total && total > 1 && typeof showToast === 'function') {
     const fc = stompCfg();
-    showToast(fc.title, fc.final, 'skull');
+    const finalText = total === 2 ? 'Segundo golpe: impacto devastador!' : fc.final;
+    showToast(fc.title, finalText, 'skull');
   }
 }
 function updateStomp() {
@@ -2610,7 +2623,7 @@ function updateStomp() {
     pisadaGigante(STOMP.stomps);
   }
   if (STOMP.f >= stompCfg().cell.frames) {
-    if (STOMP.stomps < STOMP_COUNT) {
+    if (STOMP.stomps < stompCount()) {
       STOMP.f = 0;
       STOMP.hit = false;
     } else {
@@ -2621,19 +2634,20 @@ function updateStomp() {
 function drawStomp() {
   if (!STOMP.active) return;
   const cfg = stompCfg();
+  const totalHits = stompCount();
   const { w, h, cols } = cfg.cell;
-  const power = Math.min(1, (STOMP.stomps + 1) / STOMP_COUNT);
+  const power = Math.min(1, (STOMP.stomps + 1) / totalHits);
   const radius = cfg.radius * (1 + power * 0.12);
-  // A área de dano fica marcada durante as três pisadas; só desaparece no fim da última.
+  // A área de dano fica marcada durante as instâncias; só desaparece no fim da última.
   const k = Math.min(1, (STOMP.f * cfg.frameT + STOMP.t) / (cfg.impact * cfg.frameT));
-  const fade = (STOMP.stomps >= STOMP_COUNT && STOMP.f >= cfg.impact)
+  const fade = (STOMP.stomps >= totalHits && STOMP.f >= cfg.impact)
     ? Math.max(0, 1 - (STOMP.f - cfg.impact) / 4)
     : 1;
   ctx.save();
   if (STOMP.flash > 0) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = STOMP.flash * 0.34;
-    ctx.fillStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff7a2a';
+    ctx.fillStyle = STOMP.stomps >= totalHits ? '#ffd08a' : '#ff7a2a';
     ctx.beginPath();
     ctx.ellipse(STOMP.x, GROUND + 1, radius * 1.3, 20 + 12 * STOMP.flash, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -2645,7 +2659,7 @@ function drawStomp() {
   ctx.ellipse(STOMP.x, GROUND + 2, radius, 8, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = (0.6 + 0.25 * power + 0.15 * k) * fade;
-  ctx.strokeStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff5a3c';
+  ctx.strokeStyle = STOMP.stomps >= totalHits ? '#ffd08a' : '#ff5a3c';
   ctx.lineWidth = 1.5 + power * 0.7;
   ctx.setLineDash([5, 4]);
   ctx.stroke();
@@ -2667,7 +2681,7 @@ function drawStomp() {
   if (cfg !== STOMP_KINDS.foot) {
     ctx.save();
     ctx.globalAlpha = (0.6 + 0.25 * power + 0.15 * k) * fade;
-    ctx.strokeStyle = STOMP.stomps >= STOMP_COUNT ? '#ffd08a' : '#ff5a3c';
+    ctx.strokeStyle = STOMP.stomps >= totalHits ? '#ffd08a' : '#ff5a3c';
     ctx.lineWidth = 1.5 + power * 0.7;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
@@ -3192,7 +3206,7 @@ function spawnRandom() {
 const DRAGON_ART = { img: new Image(), fw: 504, fh: 284, cols: 4, frames: 16 };
 DRAGON_ART.img.__asset = 'dragon_portal.png';
 const DRAGON = {
-  active: false, side: 1, t: 0, frame: 0, dmgT: 0, fireStarted: false,
+  active: false, side: 1, t: 0, frame: 0, dmgT: 0, fireStarted: false, hits: 0,
   next: 25 * 60, frameTicks: 12, fireFrom: 3, fireEvery: 12
 };
 let PORTAL_GLOW = null;
@@ -3211,6 +3225,7 @@ function resetDragonEvent() {
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
   DRAGON.fireStarted = false;
+  DRAGON.hits = 0;
   DRAGON.next = 25 * 60;
 }
 function startDragonEvent() {
@@ -3223,6 +3238,7 @@ function startDragonEvent() {
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
   DRAGON.fireStarted = false;
+  DRAGON.hits = 0;
   // Fecha os rifts de surgimento que ainda estavam abertos para não haver dois portais do mesmo lado.
   for (const m of MONSTERS) if (m.spawnFxT !== undefined) m.spawnFxT = SPAWN_FX_TICKS;
   npcSay(DRAGON.side > 0 ? 'Um portal flamejante se abriu à direita. O dragão despertou!' : 'Um portal flamejante se abriu à esquerda. O dragão despertou!');
@@ -3235,13 +3251,19 @@ function endDragonEvent() {
   DRAGON.frame = 0;
   DRAGON.dmgT = 0;
   DRAGON.fireStarted = false;
+  DRAGON.hits = 0;
   DRAGON.next = 30 * 60 + randomInt(0, 20 * 60);   // 30 a 50 segundos
 }
 function dragonFireDamage() {
   if (TEAM_DOWN) return;
-  if (typeof SFX !== 'undefined') SFX.eventImpact('dragon', DRAGON.side * W * 0.5);
+  const total = eventHitCount(WAVE);
+  if (DRAGON.hits >= total) return;
+  DRAGON.hits++;
   const base = Math.max(15, Math.round(TEAM_HP_MAX * 0.03) + WAVE * 2);
   const dmg = Math.max(1, Math.round(base * eventDamageScale()));
+  if (typeof SFX !== 'undefined') {
+    SFX.eventImpact('dragon', DRAGON.side * W * 0.5, { step: DRAGON.hits, total, damage: dmg, maxHp: TEAM_HP_MAX });
+  }
   for (const f of allFighters()) {
     if (!f || f.dead) continue;
     if (f === P && (P.dead || P.immuneT > 0)) continue;
@@ -3261,7 +3283,10 @@ function updateDragonEvent() {
       DRAGON.fireStarted = true;
       DRAGON.dmgT = 0;
       dragonFireDamage();
-      if (typeof showToast === 'function') showToast('Sopro do dragão', 'O chão inteiro está em chamas! Dano elevado.', 'skull');
+      if (typeof showToast === 'function') {
+        const total = eventHitCount(WAVE);
+        showToast('Sopro do dragão', total === 1 ? 'Um sopro: dano elevado!' : `${total} sopros de dano!`, 'skull');
+      }
       npcSay('O chão inteiro arde sob o sopro do dragão!');
     } else {
       DRAGON.dmgT++;
@@ -3405,14 +3430,20 @@ function updateEventAlert(now) {
   EVENT.lastSec = sec; EVENT.lastKind = kind; EVENT.lastWarn = warning;
   const isDragon = kind === 'dragon';
   const lowWave = WAVE <= 10;
+  const total = eventHitCount(WAVE);
   const sc = STOMP_KINDS[EVENT.stomp] || STOMP_KINDS.foot;
+  const hitLabel = total === 1 ? sc.hits.replace(/S$/, '') : sc.hits;
+  const countLabel = isDragon
+    ? `${total} SOPRO${total === 1 ? '' : 'S'} · CHÃO INTEIRO`
+    : `${total} ${hitLabel}`;
+  const damageLabel = isDragon
+    ? (lowWave ? 'DANO MODERADO' : 'DANO MUITO ELEVADO')
+    : (lowWave ? 'DANO MODERADO' : 'DANO ELEVADO');
   a.name.textContent = isDragon ? 'DRAGÃO' : sc.alert;
   a.time.textContent = sec + 's';
   a.sub.textContent = warning
-    ? (isDragon ? (lowWave ? 'PREPARE-SE · DANO MODERADO' : 'PREPARE-SE · DANO MUITO ELEVADO') : ('PREPARE-SE · 3 ' + sc.hits))
-    : (isDragon
-      ? (lowWave ? 'DANO MODERADO · CHÃO INTEIRO' : 'DANO MUITO ELEVADO · CHÃO INTEIRO')
-      : ((lowWave ? 'DANO MODERADO · 3 ' : 'DANO ELEVADO · 3 ') + sc.hits));
+    ? `PREPARE-SE · ${countLabel}`
+    : `${damageLabel} · ${countLabel}`;
   a.root.classList.toggle('warning', warning);
   a.root.classList.toggle('dragon', isDragon);
 }
@@ -3446,16 +3477,27 @@ function updateCombatEvents() {
   if (EVENT.kind !== 'none' && remain <= EVENT_WARNING_MS && !EVENT.warned) {
     EVENT.warned = true;
     const isDragon = EVENT.kind === 'dragon';
+    const total = eventHitCount(WAVE);
+    const sc = STOMP_KINDS[EVENT.stomp] || STOMP_KINDS.foot;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     if (typeof SFX !== 'undefined') SFX.eventWarn(isDragon ? 'dragon' : EVENT.stomp);
     if (typeof showToast === 'function') {
-      showToast(isDragon ? 'Dragão do portal' : STOMP_KINDS[EVENT.stomp].title,
-        isDragon
-          ? (WAVE <= 10 ? 'O chão inteiro vai queimar. Dano moderado!' : 'O chão inteiro vai queimar. Dano muito elevado!')
-          : STOMP_KINDS[EVENT.stomp].warn,
-        'skull');
+      const warnText = isDragon
+        ? `O chão inteiro vai queimar. ${plural(total, 'sopro', 'sopros')} de dano!`
+        : total === 1
+          ? 'Um golpe de cenário vai cair. Saia da área!'
+          : total === 2
+            ? 'Dois golpes de cenário vão cair. Saia da área!'
+            : sc.warn;
+      showToast(isDragon ? 'Dragão do portal' : sc.title, warnText, 'skull');
     }
-    npcSay(isDragon ? 'O dragão do portal está vindo. O chão inteiro vai queimar!'
-      : STOMP_KINDS[EVENT.stomp].npc);
+    npcSay(isDragon
+      ? (total === 1 ? 'O dragão do portal está vindo. Um sopro vai queimar o chão!' : 'O dragão do portal está vindo. O chão inteiro vai queimar!')
+      : total === 1
+        ? 'Um golpe de cenário está vindo. Saiam da área!'
+        : total === 2
+          ? 'Dois golpes de cenário estão vindo. Saiam da área!'
+          : sc.npc);
   }
   if (remain <= 0) {
     if (EVENT.kind === 'dragon' && !startDragonEvent()) {
@@ -7842,8 +7884,8 @@ function warmGameImages() {
 <script src="items.js?v=3.43"></script>
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=5"></script>
-<script src="sfx.js?v=2"></script>
-<script src="i18n.js?v=38"></script>
+<script src="sfx.js?v=4"></script>
+<script src="i18n.js?v=39"></script>
 <script src="ui.js?v=3.51"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
