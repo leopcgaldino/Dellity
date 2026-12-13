@@ -367,3 +367,11 @@ Quatro ícones do pacote são usados nas poções de vida, essência, elixir do 
 Uso comercial e não comercial em jogos permitido. Proibido revender ou
 redistribuir os arquivos brutos como pack de assets standalone.
 Texto completo em licenses/potions-mxing.txt.
+
+Vol33 Cloaks, Pauldrons, Utility Belts + Vol34 Rings, Amulets, Trinkets
+--------------------------------------------------------------------
+40 acessórios de fantasia por M-Xing Studio: capas, ombreiras, cintos,
+braçadeiras, anéis, amuletos, berloques, brincos e uma tornozeleira.
+Uso comercial e não comercial em jogos permitido. Proibido revender ou
+redistribuir os arquivos brutos como pack de assets standalone.
+Textos completos em licenses/accessories-vol33.txt e licenses/accessories-vol34.txt.

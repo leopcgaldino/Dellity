@@ -59,7 +59,7 @@ const els = {
   panelCharacter: $('#panel-character'), panelBag: $('#panel-bag'), panelSkills: $('#panel-skills'), panelStages: $('#panel-stages'),
   stageList: $('#stage-list'), stageRecord: $('#stage-record'), stageNote: $('#stage-note'),
   modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'), modalEvents: $('#modal-events'), eventTestList: $('#event-test-list'),
-  charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'),
+  charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'), charAccessories: $('#char-accessories'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
   charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'), charTeam: $('#char-team'),
   charBagGrid: $('#char-bag-grid'),
@@ -279,8 +279,8 @@ function characterPriorityOrder() {
 function currentCi() { return Math.max(0, CHARS.indexOf(CUR)); }
 function slotLabel(slot) {
   const map = window.GAME_LANG === 'en'
-    ? { weapon: 'Weapon', offhand: 'Offhand', helm: 'Helmet', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet', earring: 'Earring', bracelet: 'Bracelet', potion: 'Consumable', food: 'Food', material: 'Material' }
-    : { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', potion: 'Consumível', food: 'Comida', material: 'Material' };
+    ? { weapon: 'Weapon', offhand: 'Offhand', helm: 'Helmet', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', ring: 'Ring', amulet: 'Amulet', earring: 'Earring', bracelet: 'Bracelet', cloak: 'Cloak', pauldron: 'Pauldron', belt: 'Belt', trinket: 'Trinket', potion: 'Consumable', food: 'Food', material: 'Material' }
+    : { weapon: 'Arma', offhand: 'Mão secundária', helm: 'Elmo', chest: 'Peitoral', gloves: 'Luvas', boots: 'Botas', ring: 'Anel', amulet: 'Amuleto', earring: 'Brinco', bracelet: 'Bracelete', cloak: 'Capa', pauldron: 'Ombreira', belt: 'Cinto', trinket: 'Adorno', potion: 'Consumível', food: 'Comida', material: 'Material' };
   return map[slot] || slot;
 }
 function statName(key) {
@@ -1325,8 +1325,10 @@ function renderCharacter() {
   renderCharRoster();
   const left = EQUIP_SLOTS.filter((s) => s.side === 'left').map(equipSlotHtml).join('');
   const right = EQUIP_SLOTS.filter((s) => s.side === 'right').map(equipSlotHtml).join('');
+  const extra = EQUIP_SLOTS.filter((s) => s.side === 'extra').map(equipSlotHtml).join('');
   els.dollLeft.innerHTML = left;
   els.dollRight.innerHTML = right;
+  if (els.charAccessories) els.charAccessories.innerHTML = extra;
   els.charStats.innerHTML = `
     <div class="stat-row"><span class="stat-label">Vida máxima</span><span class="stat-value">${mhpOf(SELECTED)}</span></div>
     <div class="stat-row"><span class="stat-label">Dano</span><span class="stat-value">+${forBonus(SELECTED) + t.atk} <small>${t.dmg ? '+' + t.dmg + '%' : ''}</small></span></div>
@@ -2784,6 +2786,16 @@ function bindEvents() {
     }
   });
   els.dollRight.addEventListener('click', (e) => {
+    const slot = e.target.closest('[data-slot]');
+    if (!slot) return;
+    if (equipmentItem(slot.dataset.slot)) {
+      unequip(slot.dataset.slot);
+      renderCharacter(); updateHUD(performance.now(), true);
+    } else {
+      BAG_FILTER = 'equipment'; openBag();
+    }
+  });
+  if (els.charAccessories) els.charAccessories.addEventListener('click', (e) => {
     const slot = e.target.closest('[data-slot]');
     if (!slot) return;
     if (equipmentItem(slot.dataset.slot)) {

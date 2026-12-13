@@ -127,7 +127,7 @@ function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe
 function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
   if (isImageIcon(src)) {
-    const smooth = /^icons\/potions\//.test(src) ? ' icon-smooth' : '';
+    const smooth = /^icons\/(potions|accessories)\//.test(src) ? ' icon-smooth' : '';
     return `<img class="icon-img${smooth} ${cls}" src="${src}" alt="" draggable="false">`;
   }
   return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
@@ -160,24 +160,7 @@ const BASES = [
   { key: 'bracadeiras', name: 'Braçadeiras Rúnicas', slot: 'gloves', icon: 'icons/gloves_rune.png', stats: { def: 2, cdr: 2 }, legendary: 'Punhos do Titã', mythic: 'Punhos do Titã', flavor: 'Quem as usa não solta a arma nem depois de morto.' },
   // botas
   { key: 'botas', name: 'Botas do Abismo', slot: 'boots', icon: 'icons/boots.png', stats: { agi: 4, def: 1 }, legendary: 'Passos do Vazio', mythic: 'Passos do Vazio', flavor: 'Elas não fazem som algum no chão de pedra.' },
-  { key: 'grevas', name: 'Grevas do Vazio', slot: 'boots', icon: 'icons/boots_rune.png', stats: { def: 3, agi: 2 }, legendary: 'Grevas do Colosso', mythic: 'Grevas do Colosso', flavor: 'Cada passo deixa uma marca que não deveria existir.' },
-  // anéis
-  { key: 'anel_sangue', name: 'Anel do Sangue Eterno', slot: 'ring', icon: 'icons/ring_blood.png', stats: { leech: 3, atk: 1 }, legendary: 'Aliança da Fome', mythic: 'Aliança da Fome', flavor: 'O rubi pulsa como um coração roubado.' },
-  { key: 'anel_alma', name: 'Selo da Alma', slot: 'ring', icon: 'icons/ring_soul.png', stats: { cdr: 4, hp: 5 }, legendary: 'Anel do Estrangulador', mythic: 'Anel do Estrangulador', flavor: 'Uma alma por cada promessa quebrada.' },
-  { key: 'anel_ferro', name: 'Anel de Ferro', slot: 'ring', icon: 'icons/ring_iron.png', stats: { def: 2, hp: 8 }, legendary: 'Selo do Muro', mythic: 'Selo do Muro Eterno', flavor: 'Simples, pesado e impossível de quebrar.' },
-  { key: 'anel_runa', name: 'Anel Rúnico', slot: 'ring', icon: 'icons/ring_rune.png', stats: { crit: 3, dmg: 2 }, legendary: 'Círculo do Eclipse', mythic: 'Círculo do Eclipse', flavor: 'A pedra gira sozinha quando você não olha.' },
-  { key: 'anel_vazio', name: 'Anel do Vazio', slot: 'ring', icon: 'icons/ring_mythic.png', stats: { dmg: 4, crit: 3, cdr: 3 }, legendary: 'Anel do Fim', mythic: 'Anel do Fim', flavor: 'O centro do anel não reflete nada. Nem a luz.' },
-  // amuletos
-  { key: 'amuleto_olho', name: 'Amuleto do Olho Vermelho', slot: 'amulet', icon: 'icons/amulet_eye.png', stats: { dmg: 4, crit: 2 }, legendary: 'Olho que Nunca Dorme', mythic: 'Olho que Nunca Dorme', flavor: 'Ele pisca quando você não está olhando.' },
-  { key: 'amuleto_ossos', name: 'Amuleto de Ossos', slot: 'amulet', icon: 'icons/amulet_bone.png', stats: { hp: 15, def: 2 }, legendary: 'Colar do Ossuário', mythic: 'Colar do Ossuário', flavor: 'Os dentes ainda sussurram nomes antigos.' },
-  { key: 'amuleto_estrela', name: 'Amuleto da Estrela Caída', slot: 'amulet', icon: 'icons/amulet_star.png', stats: { dmg: 3, cdr: 3, agi: 3 }, legendary: 'Estrela Morta', mythic: 'Estrela Morta', flavor: 'A pedra ainda está morna. Ninguém sabe de onde veio.' },
-  { key: 'amuleto_vazio', name: 'Colar do Vazio', slot: 'amulet', icon: 'icons/amulet_mythic.png', stats: { crit: 4, leech: 3 }, legendary: 'Colar do Vazio', mythic: 'Colar do Vazio', flavor: 'O pingente parece olhar de volta.' },
-  // brincos
-  { key: 'brinco_sombra', name: 'Brinco da Sombra', slot: 'earring', icon: 'icons/earring_shadow.png', stats: { crit: 2, agi: 2 }, legendary: 'Brinco da Eterna Vigília', mythic: 'Brinco da Eterna Vigília', flavor: 'Um pequeno olho de metal que nunca fecha.' },
-  { key: 'brinco_runa', name: 'Brinco Rúnico', slot: 'earring', icon: 'icons/earring_rune.png', stats: { cdr: 3, dmg: 2 }, legendary: 'Brinco do Eclipse', mythic: 'Brinco do Eclipse', flavor: 'A pedra sussurra segredos para quem sabe ouvir.' },
-  // braceletes
-  { key: 'bracelete_ferro', name: 'Bracelete de Ferro', slot: 'bracelet', icon: 'icons/bracelet_iron.png', stats: { def: 2, hp: 6 }, legendary: 'Bracelete do Carrasco', mythic: 'Bracelete do Carrasco', flavor: 'Marcas de dedos ficaram gravadas no metal.' },
-  { key: 'bracelete_ouro', name: 'Bracelete Dourado', slot: 'bracelet', icon: 'icons/bracelet_gold.png', stats: { def: 3, cdr: 2 }, legendary: 'Bracelete do Rei', mythic: 'Bracelete do Rei', flavor: 'O ouro escureceu com o sangue dos juramentos.' }
+  { key: 'grevas', name: 'Grevas do Vazio', slot: 'boots', icon: 'icons/boots_rune.png', stats: { def: 3, agi: 2 }, legendary: 'Grevas do Colosso', mythic: 'Grevas do Colosso', flavor: 'Cada passo deixa uma marca que não deveria existir.' }
 ];
 
 /* ---------- armas do pacote Legendary Weapons ---------- */
@@ -263,6 +246,64 @@ if (!PACK_BASES.length) {
   });
 }
 BASES.push(...PACK_BASES);
+
+/* ---------- acessórios dos pacotes Vol33/Vol34 ---------- */
+const ACCESSORY_SLOT_DEFS = {
+  ring: {
+    flavor: 'Um anel que guarda uma promessa antiga.',
+    stats: [{ crit: 3, atk: 1 }, { dmg: 3, agi: 2 }, { hp: 8, def: 2 }, { cdr: 3, crit: 2 }, { atk: 2, leech: 2 }]
+  },
+  amulet: {
+    flavor: 'Um pingente que parece respirar quando a noite cai.',
+    stats: [{ dmg: 3, crit: 2 }, { hp: 12, def: 2 }, { cdr: 3, agi: 2 }, { dmg: 2, hp: 8 }, { crit: 3, leech: 2 }]
+  },
+  earring: {
+    flavor: 'Um pequeno talismã preso à orelha.',
+    stats: [{ crit: 2, agi: 2 }, { cdr: 2, dmg: 2 }]
+  },
+  bracelet: {
+    flavor: 'Proteção para o braço, forjada para durar.',
+    stats: [{ def: 2, hp: 6 }, { atk: 1, crit: 2 }, { agi: 3, cdr: 2 }, { def: 3, leech: 1 }, { hp: 8, cdr: 1 }, { atk: 2, agi: 1 }]
+  },
+  cloak: {
+    flavor: 'O tecido ainda lembra o frio de onde veio.',
+    stats: [{ def: 1, hp: 5 }, { agi: 2, hp: 3 }, { dmg: 1, def: 1 }, { cdr: 1, hp: 4 }, { crit: 1, agi: 1 }]
+  },
+  pauldron: {
+    flavor: 'Peso e proteção no mesmo ombro.',
+    stats: [{ def: 2, hp: 5 }, { atk: 1, def: 1 }, { hp: 6, crit: 1 }, { def: 1, agi: 1 }, { atk: 1, def: 2 }]
+  },
+  belt: {
+    flavor: 'Tudo o que você precisa, ao alcance da mão.',
+    stats: [{ hp: 5, cdr: 1 }, { def: 1, agi: 1 }, { atk: 1, crit: 1 }, { hp: 4, leech: 1 }, { cdr: 1, crit: 1 }]
+  },
+  trinket: {
+    flavor: 'Uma pequena relíquia que muda a sorte.',
+    stats: [{ dmg: 1, crit: 1 }, { cdr: 1, agi: 1 }, { hp: 4, def: 1 }, { leech: 1, atk: 1 }, { crit: 1, cdr: 1 }, { hp: 3, agi: 1 }, { dmg: 2, cdr: 1 }]
+  }
+};
+const ACCESSORY_PACK_BASES = [];
+const ACCESSORY_SLOT_COUNTS = {};
+for (const asset of (window.ACCESSORY_PACK || [])) {
+  if (!asset) continue;
+  const def = ACCESSORY_SLOT_DEFS[asset.slot];
+  if (!def || !asset.icon) continue;
+  const n = ACCESSORY_SLOT_COUNTS[asset.slot] || 0;
+  ACCESSORY_SLOT_COUNTS[asset.slot] = n + 1;
+  ACCESSORY_PACK_BASES.push({
+    key: 'acc_' + asset.key,
+    name: asset.name,
+    nameEn: asset.nameEn || asset.name,
+    slot: asset.slot,
+    icon: asset.icon,
+    stats: Object.assign({}, def.stats[n % def.stats.length]),
+    legendary: asset.name,
+    mythic: asset.name,
+    flavor: def.flavor,
+    packKey: 'acc_' + asset.key
+  });
+}
+BASES.push(...ACCESSORY_PACK_BASES);
 
 // Restrições de classe por família de arma. O `classKey` do herói precisa
 // estar nesta lista para equipar a arma ou o item de mão secundária.
@@ -401,7 +442,7 @@ function makeCraftedWeapon(recipe) {
 }
 
 function baseGroup(base) {
-  if (['ring', 'amulet', 'earring', 'bracelet'].includes(base.slot)) return 'accessory';
+  if (['ring', 'amulet', 'earring', 'bracelet', 'cloak', 'pauldron', 'belt', 'trinket'].includes(base.slot)) return 'accessory';
   if (base.slot === 'offhand') return 'offhand';
   if (base.slot === 'weapon') return 'weapon';
   return 'armor';
@@ -455,7 +496,11 @@ const EQUIP_SLOTS = [
   { key: 'ring2', label: 'Anel II', type: 'ring', icon: 'ring', side: 'right' },
   { key: 'amulet', label: 'Amuleto', type: 'amulet', icon: 'amulet', side: 'right' },
   { key: 'earring', label: 'Brinco', type: 'earring', icon: 'earring', side: 'right' },
-  { key: 'boots', label: 'Botas', type: 'boots', icon: 'boots', side: 'right' }
+  { key: 'boots', label: 'Botas', type: 'boots', icon: 'boots', side: 'right' },
+  { key: 'cloak', label: 'Capa', type: 'cloak', icon: 'wing', side: 'extra' },
+  { key: 'pauldron', label: 'Ombreira', type: 'pauldron', icon: 'shield', side: 'extra' },
+  { key: 'belt', label: 'Cinto', type: 'belt', icon: 'bracelet', side: 'extra' },
+  { key: 'trinket', label: 'Adorno', type: 'trinket', icon: 'rune', side: 'extra' }
 ];
 
 /* ---------- estado ---------- */
@@ -906,7 +951,7 @@ function maybeGrantFirstBossWeapon(wave = WAVE) {
 
 function defaultEquip() {
   const e = {};
-  for (const c of CHARS) e[c.id] = { helm: null, weapon: null, ring1: null, chest: null, bracelet: null, offhand: null, gloves: null, ring2: null, amulet: null, earring: null, boots: null };
+  for (const c of CHARS) e[c.id] = { helm: null, weapon: null, ring1: null, chest: null, bracelet: null, offhand: null, gloves: null, ring2: null, amulet: null, earring: null, boots: null, cloak: null, pauldron: null, belt: null, trinket: null };
   return e;
 }
 function defaultSkills() {
@@ -923,7 +968,7 @@ function defaultBag() {
     { item: makeFood('carne'), qty: 1 },
     { item: makeMaterial('bone'), qty: 2 },
     { item: makeMaterial('gem'), qty: 1 },
-    { item: makeItem(BASES.find((b) => b.key === 'anel_sangue'), 'magic', 1), qty: 1 }
+    { item: makeItem(ACCESSORY_PACK_BASES.find((b) => b.slot === 'ring') || BASES.find((b) => b.slot === 'ring'), 'magic', 1), qty: 1 }
   ];
 }
 
@@ -1852,7 +1897,7 @@ function drawLoot() {
     const icon = l.kind === 'gold' ? iconImage('coin') : (item ? iconImage(item.icon) : iconImage('rune'));
     const iy = baseY - 18 + bob;
     if (icon.complete && icon.naturalWidth) {
-      const smoothIcon = item && /icons\/potions\//.test(item.icon);
+      const smoothIcon = item && /icons\/(potions|accessories)\//.test(item.icon);
       const smoothBefore = ctx.imageSmoothingEnabled;
       if (smoothIcon) ctx.imageSmoothingEnabled = true;
       ctx.drawImage(icon, x - 10, iy, 20, 20);

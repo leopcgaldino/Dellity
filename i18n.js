@@ -83,7 +83,7 @@
     'Progresso salvo apenas neste dispositivo.': 'Progress saved only on this device.',
     'Entre com Google para salvar a jornada na nuvem e continuar em outro aparelho.': 'Sign in with Google to save your journey to the cloud and continue on another device.',
     'Login Google ainda não configurado. Preencha firebase-config.js para ativar.': 'Google login is not configured. Fill in firebase-config.js to enable it.',
-    'v3.57 · arte original · inspire-se na escuridão': 'v3.57 · original art · embrace the darkness',
+    'v3.59 · arte original · inspire-se na escuridão': 'v3.59 · original art · embrace the darkness',
     'Sua jornada': 'Your journey',
     'Fechar conta': 'Close account',
     'O login é opcional. Jogar como convidado mantém o progresso neste dispositivo.': 'Login is optional. Playing as a guest keeps progress on this device.',
@@ -1177,6 +1177,60 @@
     'Olhos na Névoa': 'Eyes in the Mist',
     'Pântano dos Espíritos': 'Spirit Swamp',
     'Vila do Corvo': 'Raven Village',
+
+    'Capuz Sombrio Esfarrapado': 'Tattered Shadow Cowl',
+    'Manto do Lobo Invernal': 'Winter Wolf Mantle',
+    'Meia-capa Dourada': 'Gilded Half-Cape',
+    'Sudário de Penas de Corvo': 'Crow Feather Shroud',
+    'Capa de Escamas de Salamandra': 'Salamander Scale Cape',
+    'Ombreiras de Chifre Abissal': 'Abyssal Horn Pauldrons',
+    'Ombreiras do Leão Dourado': 'Golden Lion Spaulders',
+    'Ombreiras de Casca de Ferro Negro': 'Ironwood Bark Epaulets',
+    'Guarda de Vanguarda': 'Vanguard Guard',
+    'Manto de Pedra Rúnica': 'Runestone Mantle',
+    'Cinto de Utilidades do Alquimista': 'Alchemist Utility Belt',
+    'Cinturão de Corrente de Ferro': 'Iron Chain Girdle',
+    'Faixa do Selo Inquisitorial': 'Inquisitor Seal Sash',
+    'Tahalí do Assassino': 'Assassin Baldric',
+    'Cordão de Crânio Xamânico': 'Shamanic Skull Cord',
+    'Avambraços de Osso Serrilhado': 'Serrated Bone Vambraces',
+    'Braçadeiras de Cristal Etéreo': 'Aether Crystal Bracers',
+    'Guarda-braço do Arqueiro de Couro': 'Leather Archer Armguard',
+    'Manoplas Apanha-lâminas': 'Bladecatcher Gauntlets',
+    'Algemas da Penitência': 'Penance Manacles',
+    'Anel de Sinete Imperial com Cabochão': 'Imperial Cabochon Signet',
+    'Anel de Caveira Mordente': 'Jaw-Clenching Skull Band',
+    'Anel de Veneno do Alquimista': 'Alchemist Poison Ring',
+    'Anel de Nó de Garra': 'Clawed Gauntlet Knuckle',
+    'Anel de Tensão de Obsidiana': 'Obsidian Tension Ring',
+    'Amuleto de Serpentes Gêmeas': 'Twin Serpent Amulet',
+    'Torque de Pedra da Lua Crescente': 'Crescent Moonstone Torc',
+    'Medalhão de Vaga-lume Engaiolado': 'Caged Firefly Locket',
+    'Colar de Presa de Manticora': 'Manticore Fang Necklace',
+    'Medalhão do Querubim Chorando': 'Weeping Cherub Medallion',
+    'Tríptico de Ossos de Dedo': 'Finger Bone Triptych',
+    'Relógio de Bolso da Perdição': 'Doom Pocketwatch',
+    'Efígie de Palha Protetora': 'Warding Straw Effigy',
+    'Pé de Lebre Dourado da Sorte': 'Lucky Gilded Hare Foot',
+    'Fíbula de Capa do Grifo': 'Griffin Cloak Fibula',
+    'Rosário de Ferro Espinhoso': 'Spiked Iron Rosary',
+    'Pomander de Incenso Prateado': 'Silver Incense Pomander',
+    'Brinco de Rubi Sangrento': 'Blood Ruby Earring',
+    'Brinco de Áspide Enrolada': 'Coiled Asp Ear Cuff',
+    'Tornozeleira de Pedra-ímã': 'Lodestone Anklet',
+    'ACESSÓRIOS': 'ACCESSORIES',
+    'Capa': 'Cloak',
+    'Ombreira': 'Pauldron',
+    'Cinto': 'Belt',
+    'Adorno': 'Trinket',
+    'Um anel que guarda uma promessa antiga.': 'A ring that keeps an old promise.',
+    'Um pingente que parece respirar quando a noite cai.': 'A pendant that seems to breathe when night falls.',
+    'Um pequeno talismã preso à orelha.': 'A small talisman fastened to the ear.',
+    'Proteção para o braço, forjada para durar.': 'Protection for the arm, forged to last.',
+    'O tecido ainda lembra o frio de onde veio.': 'The fabric still remembers the cold it came from.',
+    'Peso e proteção no mesmo ombro.': 'Weight and protection on the same shoulder.',
+    'Tudo o que você precisa, ao alcance da mão.': 'Everything you need, within reach.',
+    'Uma pequena relíquia que muda a sorte.': 'A small relic that changes luck.'
   };
 
   const ITEM_SUFFIXES = {
@@ -1300,6 +1354,9 @@
   function translateItemName(value) {
     if (typeof value !== 'string' || !value) return value;
     if (EN[value]) return EN[value];
+    if (value.endsWith(' Eterno')) {
+      return translateItemName(value.slice(0, -7).trim()) + ' Eternal';
+    }
     const suffixes = Object.keys(ITEM_SUFFIXES).sort((a, b) => b.length - a.length);
     for (const suffix of suffixes) {
       const tail = ' ' + suffix;
