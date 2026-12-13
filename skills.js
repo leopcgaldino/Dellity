@@ -163,16 +163,7 @@ function resetSkills() {
   for (const f of allFighters()) if (f) f.negs = [];
 }
 
-// Banner no palco: nome da habilidade, ícone e o que ela faz, por 6 segundos
-let SKILL_BANNER_T = null;
-function mostraBannerHabilidade(id, nome, desc) {
-  const el = document.getElementById('skill-banner');
-  if (!el) return;
-  el.innerHTML = `<span class="skill-banner-icon"><img src="skills/${id}.png" alt=""></span><span><span class="skill-banner-name">${nome}</span><span class="skill-banner-desc" style="display:block">${desc}</span></span>`;
-  el.classList.remove('hidden');
-  clearTimeout(SKILL_BANNER_T);
-  SKILL_BANNER_T = setTimeout(() => el.classList.add('hidden'), 6000);
-}
+// Habilidades ficam só no painel STATUS: o campo de batalha não mostra banner nem ícone.
 
 // Chefe escolhe um personagem vivo para mirar; sem alvo, mira o obelisco
 function startSkillCast(m, id) {
@@ -181,11 +172,6 @@ function startSkillCast(m, id) {
   const x = alvo ? alvo.x : OBELISK.x;
   SKILL_CASTS.push({ id, x, t: 0, done: false, boss: m });
   noteStatusAbility(SKILL_DEFS[id].name, SKILL_EFFECTS[SKILL_DEFS[id].eff].label, 'skills/' + id + '.png', 'neg', 240, id);
-  if (typeof showToast === 'function') {
-    const en = window.GAME_LANG === 'en';
-    const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
-    mostraBannerHabilidade(id, nome, skillDesc(id, en));
-  }
 }
 
 function resolveSkill(c) {
@@ -249,26 +235,24 @@ function updateSkillSystem() {
 }
 
 // Desenha o aviso no chão e o brilho da queda
+// Só a área de dano no chão (sem ícone). Não desenha durante a pausa de falha
+// ou entre estágios: antes o ícone ficava congelado na tela.
 function drawSkillFx() {
   if (!SKILL_CASTS.length) return;
+  if (typeof waveEnding !== 'undefined' && waveEnding) return;
   for (const c of SKILL_CASTS) {
     const sk = SKILL_DEFS[c.id];
     const cor = SKILL_EFFECTS[sk.eff].color;
     const aviso = c.t < SKILL_WARN_T;
     const k = aviso ? c.t / SKILL_WARN_T : 1;
     const fade = aviso ? 1 : Math.max(0, 1 - (c.t - SKILL_WARN_T) / SKILL_FX_LIFE);
+    if (fade <= 0) continue;
     ctx.save();
     ctx.globalAlpha = (aviso ? 0.2 + 0.4 * k : 0.6) * fade;
     ctx.fillStyle = cor;
     ctx.beginPath();
     ctx.ellipse(c.x, GROUND, sk.radius * (aviso ? 0.5 + 0.5 * k : 1 + 0.3 * (1 - fade)), 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = fade;
-    const img = skillImg(c.id);
-    if (img.complete && img.naturalWidth) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, c.x - 14, GROUND - 60 - (aviso ? 6 * k : 0), 28, 28);
-    }
     ctx.restore();
   }
 }
@@ -348,7 +332,11 @@ function renderStatusPanel() {
     });
   }
   const html = linhas.length
-    ? linhas.map((l) => `<div class="status-chip ${l.cls}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon">${l.img ? `<img src="${l.img}" alt="">` : ''}</span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span></span></div>`).join('')
+    ? linhas.map((l) => {
+        const aberto = l.skill && STATUS_OPEN.has(l.skill);
+        const desc = aberto && l.dica ? `<span class="status-chip-desc">${l.dica}</span>` : '';
+        return `<div class="status-chip ${l.cls}${aberto ? ' open' : ''}" title="${l.dica || ''}"${l.skill ? ` data-skill="${l.skill}"` : ''}><span class="status-chip-icon">${l.img ? `<img src="${l.img}" alt="">` : ''}</span><span class="status-chip-main"><span class="status-chip-name">${l.nome}</span><span class="status-chip-sub">${l.sub}</span>${desc}</span></div>`;
+      }).join('')
     : `<div class="status-chat-empty">${en ? 'No active effects' : 'Sem efeitos ativos'}</div>`;
   // Só toca no DOM quando algo realmente mudou.
   if (html === STATUS_HTML_LAST && contador.textContent === String(linhas.length)) return;
@@ -358,7 +346,9 @@ function renderStatusPanel() {
 }
 let STATUS_HTML_LAST = '';
 
-// Toque (mobile) ou clique em um efeito do painel STATUS mostra a explicação no banner
+// Toque (mobile) ou clique em um efeito do painel STATUS abre ou fecha a explicação
+// dentro do próprio chip. Guardamos quais estão abertos para sobreviver às renderizações.
+const STATUS_OPEN = new Set();
 const STATUS_LIST_EL = document.getElementById('status-chat-list');
 if (STATUS_LIST_EL) {
   STATUS_LIST_EL.addEventListener('click', (e) => {
@@ -366,8 +356,8 @@ if (STATUS_LIST_EL) {
     if (!chip) return;
     const id = chip.dataset.skill;
     if (!SKILL_DEFS[id]) return;
-    const en = window.GAME_LANG === 'en';
-    const nome = typeof window.tr === 'function' ? window.tr(SKILL_DEFS[id].name) : SKILL_DEFS[id].name;
-    mostraBannerHabilidade(id, nome, skillDesc(id, en));
+    if (STATUS_OPEN.has(id)) STATUS_OPEN.delete(id); else STATUS_OPEN.add(id);
+    STATUS_HTML_LAST = '';
+    renderStatusPanel();
   });
 }
