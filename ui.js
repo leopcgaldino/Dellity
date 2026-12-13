@@ -64,7 +64,7 @@ const els = {
   modalOptions: $('#modal-options'), modalCredits: $('#modal-credits'), modalBosses: $('#modal-bosses'), modalEvents: $('#modal-events'), eventTestList: $('#event-test-list'),
   charPanelSub: $('#char-panel-sub'), charRoster: $('#char-roster'), dollLeft: $('#doll-left'), dollRight: $('#doll-right'), charAccessories: $('#char-accessories'),
   charPreview: $('#char-preview'), charName: $('#char-name'), charClass: $('#char-class'), charLevel: $('#char-level'),
-  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'), charControl: $('#char-control'), charTeam: $('#char-team'),
+  charXp: $('#char-xp'), charStats: $('#char-stats'), charAbilities: $('#char-abilities'), charLore: $('#char-lore'),
   charBagGrid: $('#char-bag-grid'),
   charAutoEquip: $('#char-auto-equip'), charAutoEquipAll: $('#char-auto-equip-all'),
   bagCap: $('#bag-cap'), bagGold: $('#bag-gold'), bagGold2: $('#bag-gold-2'), bagGrid: $('#bag-grid'), bagDetail: $('#bag-detail'),
@@ -1381,10 +1381,6 @@ function equipSlotHtml(slot) {
     <span class="slot-label">${esc(slot.label)}</span>
   </div>`;
 }
-function selectedTeamSlot() {
-  if (SELECTED_SLOT >= 0 && TEAM[SELECTED_SLOT] === SELECTED) return SELECTED_SLOT;
-  return TEAM.indexOf(SELECTED);
-}
 function renderCharacter() {
   hideTooltip();
   SELECTED = clamp(SELECTED, 0, CHARS.length - 1);
@@ -1416,23 +1412,6 @@ function renderCharacter() {
   els.charAbilities.innerHTML = abilityList(c).map((ab) => `<div class="ability-row"><span class="ability-icon">${iconMarkup(abilityIcon(ab))}</span><span class="ability-info"><span class="ability-name">${esc(ab.nome)}</span><span class="ability-meta">${esc(ab.key.toUpperCase())} · ${abilityCost(ab)} essência · ${(cooldownOf(SELECTED, ab.tag) / 60).toFixed(1)}s</span><span class="ability-desc">${esc(abilityDescription(ab))}</span></span></div>`).join('');
   const role = window.GAME_LANG === 'en' && window.tr ? window.tr(c.classRole || '') : (c.classRole || '');
   els.charLore.innerHTML = `<b>${esc(c.classe)}</b> · ${esc(role)}<br>${esc(charDescription(c))}<br><span style="font-size:12px">Bolsa compartilhada · o equipamento pertence a ${esc(c.name)}.</span>`;
-  const slot = selectedTeamSlot();
-  if (!RUN_ACTIVE) {
-    els.charControl.textContent = 'FORA DE JOGO';
-    els.charControl.disabled = true;
-  } else if (UI_SCREEN !== 'game') {
-    els.charControl.textContent = 'CONTROLE NA BATALHA';
-    els.charControl.disabled = true;
-  } else if (slot < 0) {
-    els.charControl.textContent = 'FORA DA EQUIPE';
-    els.charControl.disabled = true;
-  } else if (slot === PLAYER_SLOT) {
-    els.charControl.textContent = 'CONTROLANDO';
-    els.charControl.disabled = true;
-  } else {
-    els.charControl.textContent = 'CONTROLAR';
-    els.charControl.disabled = false;
-  }
   els.charBagGrid.innerHTML = bagGridHtml(16, true);
   els.charAutoEquip.textContent = 'AUTO-EQUIPAR ' + (c.short || c.name).toUpperCase();
   els.charAutoEquip.title = window.GAME_LANG === 'en'
@@ -1472,20 +1451,6 @@ function autoEquipAllUi() {
     showToast('Auto-equipar', 'Nenhum item melhor na bolsa', 'bag');
   }
 }
-function controlSelected() {
-  if (!RUN_ACTIVE) return;
-  const slot = selectedTeamSlot();
-  if (slot < 0 || slot === PLAYER_SLOT) return;
-  switchTo(slot);
-  SELECTED = currentCi();
-  SELECTED_SLOT = PLAYER_SLOT;
-  actionBarChar = '';
-  renderActionBar();
-  closePanel();
-  updateHUD(performance.now(), true);
-  showToast('Controle alterado', CHARS[SELECTED].name, 'user');
-}
-
 /* ---------- bolsa ---------- */
 function bagMatches(item) {
   if (!item) return false;
@@ -3090,8 +3055,6 @@ function bindEvents() {
     markSave();
     renderCharacter();
   });
-  els.charControl.addEventListener('click', controlSelected);
-  els.charTeam.addEventListener('click', () => openSelect());
   els.charAutoEquip.addEventListener('click', autoEquipCurrentUi);
   els.charAutoEquipAll.addEventListener('click', autoEquipAllUi);
   els.charBagGrid.addEventListener('click', (e) => { if (e.target.closest('.bag-slot[data-idx]')) openBag(); });
