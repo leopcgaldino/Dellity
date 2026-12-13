@@ -130,6 +130,7 @@ function skillPower() {
 // Aplica (ou renova) um efeito negativo em um personagem
 function applyNegStatus(f, skillId) {
   if (!f || f.dead || !SKILL_DEFS[skillId]) return;
+  if (f === P && P.immuneT > 0) return;
   const eff = SKILL_EFFECTS[SKILL_DEFS[skillId].eff];
   f.negs = f.negs || [];
   const atual = f.negs.find((e) => e.skill === skillId);
@@ -152,6 +153,7 @@ function negMul(f, kind) {
 function applyFieldSkill(f, kind) {
   const id = FIELD_SKILLS[kind];
   if (!id) return;
+  if (!f || f.dead || (f === P && P.immuneT > 0)) return;
   const sk = SKILL_DEFS[id];
   if (sk) noteStatusAbility(sk.name, SKILL_EFFECTS[sk.eff].label, 'skills/' + id + '.png', 'neg', 180, id);
   applyNegStatus(f, id);
@@ -298,6 +300,28 @@ function renderStatusPanel() {
   for (const g of buffs.values()) {
     const nome = g.e.name ? tr(g.e.name) : tr(buffNome[g.kind]);
     linhas.push({ cls: 'pos', img: g.e.icon, nome, sub: g.rotulo + ' · ' + seg(g.t) + (g.n > 1 ? ' · ' + quem(g.n) : '') });
+  }
+  // Buffs de comida valem só na onda atual; o painel mostra a fonte e a onda,
+  // não um relógio que não existe para eles.
+  const comidas = new Map();
+  for (const f of allFighters()) {
+    if (!f || f.dead || !f.foodFx || f.foodFx.wave !== WAVE) continue;
+    for (const kind of ['dmg', 'agi', 'def']) {
+      const value = f.foodFx[kind];
+      if (!(kind === 'def' ? value < 1 : value > 1)) continue;
+      const meta = (f.foodFx.meta && f.foodFx.meta[kind]) || {};
+      const valor = ' +' + Math.round((kind === 'def' ? 1 - value : value - 1) * 100) + '%';
+      const rotulo = tr(buffNome[kind] + valor);
+      const chave = 'food|' + kind + '|' + (meta.name || '') + '|' + valor;
+      const g = comidas.get(chave) || { meta, rotulo, n: 0 };
+      g.n++;
+      comidas.set(chave, g);
+    }
+  }
+  for (const g of comidas.values()) {
+    const nome = g.meta.name ? tr(g.meta.name) : tr('Comida');
+    const sub = g.rotulo + ' · ' + tr('esta onda') + (g.n > 1 ? ' · ' + quem(g.n) : '');
+    linhas.push({ cls: 'pos', img: g.meta.icon || '', nome, sub });
   }
   if (typeof TAUNT !== 'undefined' && TAUNT.f && !TAUNT.f.dead && TAUNT.ticks > 0) {
     const sub = (TAUNT.name ? tr(TAUNT.name) + ' · ' : '') + seg(TAUNT.ticks);

@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.70 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.71 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -2514,17 +2514,32 @@ for (const [id, map] of Object.entries(ABILITY_VFX)) {
 const abilityList = (c) => ABIL[(c || CUR).id] || [];
 
 // ===== Efeitos (buffs) das habilidades =====
-// Cada lutador guarda os efeitos ativos em f.fx: t = passos restantes, mul = multiplicador, per = vida por segundo.
-function newFx() { return { dmg: { t: 0, mul: 1 }, agi: { t: 0, mul: 1 }, def: { t: 0, mul: 1 }, regen: { t: 0, per: 0 } }; }
-function newFoodFx() { return { wave: 0, dmg: 1, agi: 1, def: 1 }; }
+// Cada lutador guarda um efeito ativo por tipo em f.fx. Efeitos mais fracos que
+// chegam durante um efeito mais forte ficam na fila (`pending`) com o próprio
+// tempo correndo; quando o forte acaba, o próximo entra com o tempo que restou.
+// Assim dois buffs do mesmo tipo nunca esticam a duração um do outro.
+function newFx() {
+  return {
+    dmg: { t: 0, mul: 1, pending: [] },
+    agi: { t: 0, mul: 1, pending: [] },
+    def: { t: 0, mul: 1, pending: [] },
+    regen: { t: 0, per: 0, pending: [] }
+  };
+}
+function newFoodFx() { return { wave: 0, dmg: 1, agi: 1, def: 1, meta: {} }; }
 const allFighters = () => [P].concat(TEAM_AI);
 // Comida não entra no fx comum: assim o buff expira sozinho quando a onda vira.
-function giveFoodFx(f, kind, mul) {
+function giveFoodFx(f, kind, mul, meta = {}) {
   if (!f || !(mul > 0) || !['dmg', 'agi', 'def'].includes(kind)) return;
   if (!f.foodFx) f.foodFx = newFoodFx();
   if (f.foodFx.wave !== WAVE) { f.foodFx = newFoodFx(); f.foodFx.wave = WAVE; }
-  if (kind === 'def') f.foodFx.def = Math.min(f.foodFx.def, mul);
-  else f.foodFx[kind] = Math.max(f.foodFx[kind], mul);
+  const atual = Number(f.foodFx[kind]) || 1;
+  const melhor = kind === 'def' ? mul <= atual : mul >= atual;
+  if (melhor) {
+    f.foodFx[kind] = mul;
+    if (!f.foodFx.meta) f.foodFx.meta = {};
+    f.foodFx.meta[kind] = { name: meta.name || '', icon: meta.icon || '', label: meta.label || '' };
+  }
 }
 function clearFoodFx() { for (const f of allFighters()) f.foodFx = newFoodFx(); }
 function fxMul(f, kind) {
@@ -2546,31 +2561,91 @@ function fxMul(f, kind) {
   if (f && typeof negMul === 'function') m *= negMul(f, kind);   // status negativos dos chefes (skills.js)
   return m;
 }
-function giveFx(f, kind, val, ticks, meta = {}) {
-  const e = f.fx[kind];
-  const ativo = e.t > 0;
-  let manda = false;   // este lançamento define o valor exibido no painel STATUS
-  if (kind === 'regen') {
-    if (!ativo || val >= e.per) { e.per = val; manda = true; }
-  } else if (!ativo) {
-    e.mul = val; manda = true;
-  } else if (kind === 'def' ? val <= e.mul : val >= e.mul) {
-    e.mul = val; manda = true;
+function fxStrength(kind, e) { return kind === 'regen' ? e.per : e.mul; }
+function fxIsStronger(kind, a, b) { return kind === 'def' ? a < b : a > b; }
+function fxMetaFrom(e, kind, meta) {
+  if (kind === 'regen') e.per = Math.max(1, Math.round(Number(meta.value) || 0));
+  else e.mul = Number(meta.value) || 1;
+  e.t = Math.max(1, Math.round(Number(meta.ticks) || 1));
+  e.name = meta.name || '';
+  e.icon = meta.icon || '';
+  e.label = meta.label || '';
+}
+function fxQueue(e, kind, snap) {
+  if (!(snap.t > 0)) return;
+  if (!e.pending) e.pending = [];
+  const value = kind === 'regen' ? snap.per : snap.mul;
+  const same = e.pending.find((p) => (kind === 'regen' ? p.per : p.mul) === value && p.name === snap.name);
+  if (same) {
+    same.t = Math.max(same.t, snap.t);
+    if (snap.icon) same.icon = snap.icon;
+    if (snap.label) same.label = snap.label;
+  } else {
+    e.pending.push(snap);
   }
-  e.t = Math.max(e.t, ticks);
-  if (manda) {
+  // Segurança: a fila nunca precisa de mais que algumas entradas.
+  if (e.pending.length > 8) e.pending.splice(0, e.pending.length - 8);
+}
+function fxClearKind(e) {
+  e.t = 0; e.mul = 1; e.per = 0; e.name = ''; e.icon = ''; e.label = '';
+}
+function fxPromote(e, kind) {
+  if (!e.pending || !e.pending.length) { fxClearKind(e); return; }
+  let best = -1;
+  for (let i = 0; i < e.pending.length; i++) {
+    const p = e.pending[i];
+    if (!(p.t > 0)) continue;
+    if (best < 0 || fxIsStronger(kind, fxStrength(kind, p), fxStrength(kind, e.pending[best]))) best = i;
+  }
+  if (best < 0) { fxClearKind(e); return; }
+  const next = e.pending.splice(best, 1)[0];
+  e.t = next.t;
+  e.mul = next.mul;
+  e.per = next.per;
+  e.name = next.name || '';
+  e.icon = next.icon || '';
+  e.label = next.label || '';
+}
+function giveFx(f, kind, val, ticks, meta = {}) {
+  const e = f.fx && f.fx[kind];
+  if (!e) return;
+  if (!e.pending) e.pending = [];
+  const duration = Math.max(1, Math.round(Number(ticks) || 1));
+  const value = kind === 'regen' ? Math.max(1, Math.round(Number(val) || 0)) : (Number(val) || 1);
+  if (e.t <= 0) {
+    fxMetaFrom(e, kind, { value, ticks: duration, name: meta.name, icon: meta.icon, label: meta.label });
+    return;
+  }
+  const current = fxStrength(kind, e);
+  if (value === current) {
+    // Mesmo valor: renova a duração em vez de criar outro chip.
+    e.t = Math.max(e.t, duration);
     if (meta.name) e.name = meta.name;
     if (meta.icon) e.icon = meta.icon;
     if (meta.label) e.label = meta.label;
+    return;
+  }
+  if (fxIsStronger(kind, value, current)) {
+    fxQueue(e, kind, { t: e.t, mul: e.mul, per: e.per, name: e.name, icon: e.icon, label: e.label });
+    fxMetaFrom(e, kind, { value, ticks: duration, name: meta.name, icon: meta.icon, label: meta.label });
+  } else {
+    fxQueue(e, kind, { t: duration, mul: value, per: value, name: meta.name, icon: meta.icon, label: meta.label });
   }
 }
 function tickFx(f) {
   for (const kind in f.fx) {
     const e = f.fx[kind];
+    // Efeitos na fila envelhecem mesmo enquanto o mais forte está ativo.
+    if (e.pending && e.pending.length) {
+      for (let i = e.pending.length - 1; i >= 0; i--) {
+        e.pending[i].t--;
+        if (e.pending[i].t <= 0) e.pending.splice(i, 1);
+      }
+    }
     if (e.t <= 0) continue;
     e.t--;
     if (kind === 'regen' && e.per > 0 && e.t % 60 === 0) healFighter(f, e.per);
-    if (e.t === 0) { e.mul = 1; e.per = 0; }
+    if (e.t === 0) fxPromote(e, kind);
   }
 }
 function updateFx() { for (const f of allFighters()) tickFx(f); }
@@ -7925,11 +8000,11 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.44"></script>
+<script src="items.js?v=3.45"></script>
 <script src="cards.js?v=21"></script>
-<script src="skills.js?v=5"></script>
+<script src="skills.js?v=6"></script>
 <script src="sfx.js?v=4"></script>
-<script src="i18n.js?v=41"></script>
+<script src="i18n.js?v=42"></script>
 <script src="ui.js?v=3.52"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>

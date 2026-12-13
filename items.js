@@ -1858,7 +1858,7 @@ function consumableEffect(item) {
     if (item.potion === 'revive') return null;
     if (item.potion === 'health') return { heal: 0.35 };
     if (item.potion === 'essence') return { essence: 55 };
-    return { heal: 0.5, essence: 60, buff: { kind: 'dmg', mul: 1.2, ticks: 900 } };
+    return { heal: 0.5, essence: 60, buff: { kind: 'dmg', mul: 1.2, ticks: 900, label: 'DANO +20%' } };
   }
   if (item.type === 'food') {
     const def = foodDefinition(item);
@@ -1873,8 +1873,14 @@ function applyConsumable(item) {
   if (!ef) return false;
   if (ef.heal) healFighter(P, Math.round(TEAM_HP_MAX * ef.heal));
   if (ef.essence) gainEssence(ef.essence);
-  if (ef.buff) for (const f of allFighters()) giveFx(f, ef.buff.kind, ef.buff.mul, ef.buff.ticks);
-  if (ef.foodFx) for (const f of allFighters()) giveFoodFx(f, ef.foodFx.kind, ef.foodFx.mul);
+  if (ef.buff) {
+    const buffMeta = { name: itemName(item), icon: item.icon, label: ef.buff.label || '' };
+    for (const f of allFighters()) giveFx(f, ef.buff.kind, ef.buff.mul, ef.buff.ticks, buffMeta);
+  }
+  if (ef.foodFx) {
+    const foodMeta = { name: itemName(item), icon: item.icon, label: ef.foodFx.label || '' };
+    for (const f of allFighters()) giveFoodFx(f, ef.foodFx.kind, ef.foodFx.mul, foodMeta);
+  }
   if (typeof SFX !== 'undefined') SFX.potion();
   return true;
 }
