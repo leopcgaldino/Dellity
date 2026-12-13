@@ -252,7 +252,8 @@ function openCardPick(wave) {
       <button type="button" class="btn small primary cp-continue" disabled>CONTINUAR</button>
     </div>`;
   document.body.appendChild(el);
-  CARD_PICK = { wave, options, chosen: -1, el, busy: false };
+  CARD_PICK = { wave, options, chosen: -1, el, busy: false, revealed: false, auto: false, closeAt: 0 };
+  startCardPickTimer(CARD_PICK);
   el.querySelectorAll('.cp-card').forEach((btn) => btn.addEventListener('click', () => chooseCard(+btn.dataset.idx)));
   el.querySelector('.cp-continue').addEventListener('click', closeCardPick);
   // Foco inicial em um frame separado: focar durante a criação do painel
@@ -290,6 +291,7 @@ function chooseCard(i) {
     // O timeout do flip pode disparar depois de outra escolha/estágio: só
     // atualiza se esta ainda for a escolha aberta.
     if (CARD_PICK !== pick) return;
+    pick.revealed = true;
     btn.querySelector('.cp-label').innerHTML = cardLabelHtml(def);
     btn.classList.add('is-revealed');
     CARD_PICK.el.querySelector('.cp-result').textContent = applyCardEffect(def, CARD_PICK.wave);
@@ -545,9 +547,40 @@ function cardDropMul() {
 
 function closeCardPick() {
   if (!CARD_PICK || CARD_PICK.chosen < 0) return;
+  stopCardPickTimer(CARD_PICK);
   CARD_PICK.el.remove();
   CARD_PICK = null;
   renderCardHud();
+}
+
+// Tempo para escolher: 20 s. Sem escolha, o jogo sorteia uma carta sozinho.
+const CARD_PICK_TIME_MS = 20000;
+const CARD_PICK_AUTO_CLOSE_MS = 1500;   // depois de revelada, a janela fecha sozinha
+function startCardPickTimer(pick) {
+  pick.endsAt = Date.now() + CARD_PICK_TIME_MS;
+  const resultEl = pick.el.querySelector('.cp-result');
+  const tick = () => {
+    if (CARD_PICK !== pick) return;
+    if (pick.chosen < 0) {
+      const s = Math.max(0, Math.ceil((pick.endsAt - Date.now()) / 1000));
+      if (resultEl) resultEl.textContent = `Toque em uma carta. Escolha automática em ${s} s.`;
+      if (s <= 0) escolhaAutomaticaCarta(pick);
+      return;
+    }
+    // Escolhida pelo tempo: fecha assim que a carta estiver revelada e o efeito aplicado.
+    if (pick.auto && pick.revealed && Date.now() >= pick.closeAt) closeCardPick();
+  };
+  pick.tick = setInterval(tick, 250);
+  tick();
+}
+function stopCardPickTimer(pick) {
+  if (pick && pick.tick) { clearInterval(pick.tick); pick.tick = null; }
+}
+function escolhaAutomaticaCarta(pick) {
+  if (CARD_PICK !== pick || pick.chosen >= 0 || !pick.options.length) return;
+  pick.auto = true;
+  pick.closeAt = Date.now() + CARD_FLIP_MS + CARD_PICK_AUTO_CLOSE_MS;
+  chooseCard(Math.floor(Math.random() * pick.options.length));
 }
 
 // Chamado no início de cada onda: regenera, encurta os efeitos e tira os que acabaram
@@ -573,7 +606,7 @@ function resetCardRun() {
   CARD_RECENT = [];
   CARD_RECENT_KEYS = [];
   CARD_PENDING_WAVE = 0;
-  if (CARD_PICK) { CARD_PICK.el.remove(); CARD_PICK = null; }
+  if (CARD_PICK) { stopCardPickTimer(CARD_PICK); CARD_PICK.el.remove(); CARD_PICK = null; }
   renderCardHud();
 }
 
