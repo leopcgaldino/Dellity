@@ -475,7 +475,7 @@
         this.play('barrier', { volume: 0.38, throttle: 120 });
         return;
       }
-      if (!damaging && (eff.dmg || eff.def || eff.agi || eff.essence || eff.cdCut)) {
+      if (!damaging && (eff.dmg || eff.def || eff.agi || eff.essence || eff.cdCut || ab.taunt)) {
         this.play('buff', { volume: 0.4, throttle: 120 });
         this.play((ELEMENTS[el] || ELEMENTS.physical).cast, { volume: 0.15, throttle: 120 });
         return;
