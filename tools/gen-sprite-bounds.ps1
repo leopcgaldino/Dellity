@@ -68,6 +68,11 @@ AddEntry 'vfx_magister.png' 256 256 24
 AddEntry 'vfx_drone.png' 256 256 16
 AddEntry 'vfx_crimson.png' 256 256 30
 AddEntry 'vfx_hierofante.png' 256 256 35
+AddEntry 'vfx_silverveil.png' 256 256 24
+AddEntry 'vfx_orc.png' 256 256 24
+AddEntry 'vfx_guardian.png' 256 256 24
+AddEntry 'vfx_guardian_bolt.png' 96 96 16
+AddEntry 'vfx_sanctum_beam.png' 256 96 16
 AddEntry 'vfx_void.png' 256 256 6
 AddEntry 'dragon_portal.png' 504 284 4
 AddEntry 'pe_gigante.png' 336 378 4

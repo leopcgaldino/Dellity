@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.82 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.83 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -440,6 +440,7 @@
       <div class="credits-line"><span>Coração Glacial (BOSS IX) e VFX de gelo</span><b>elie automata</b></div>
       <div class="credits-line"><span>Dragão do portal (evento de fogo)</span><b>arte fornecida pelo usuário</b></div>
       <div class="credits-line"><span>Elven Bow Scout — Lirael, a Arqueira Élfica</span><b>elie automata · Verdant Wilds Pack</b></div>
+      <div class="credits-line"><span>Silverveil Frostbow Huntress — Silverveil (pacote completo + VFX)</span><b>elie automata</b></div>
       <div class="credits-line"><span>Efeitos de cenário (PVFX Foundry)</span><b>VFX from PVFX Foundry by Studio Deimos · CC0</b></div>
       <div class="credits-line"><span>VFX extras — Huntress, Magister, Drone, Crimson e Hierofante</span><b>Elie Studio · Free VFX Gift Collection</b></div>
       <div class="credits-line"><span>Serafim Sangrento (BOSS IV)</span><b>arte fornecida pelo usuário · PixelLab</b></div>
@@ -501,7 +502,7 @@
 </div>
 
 
-<script src="sprite-bounds.js?v=3.01"></script>
+<script src="sprite-bounds.js?v=3.02"></script>
 <script>
 'use strict';
 
@@ -661,7 +662,7 @@ const HERO_FIT = {
   orc: 1.155, inquisidor: 0.741, magister: 1.139, hierofante: 1.155,
   guardiao: 1.506, necromante: 0.983, samurai: 0.988, relampago: 0.971,
   sombrio: 1.111, walker: 1.143, drone: 1.176, glacierbreaker: 0.776,
-  silverstorm: 0.801, chieftain: 0.795, elvenbow: 0.784
+  silverstorm: 0.801, chieftain: 0.795, elvenbow: 0.784, silverveil: 1.13
 };
 function heroScaleOf(c) { return HERO_SCALE * (HERO_FIT[c.id] || 1); }
 // tags: nome -> [primeiro frame, último frame] dentro da spritesheet (ordem linha a linha)
@@ -725,7 +726,7 @@ const CHARS = [
   {
     // Orc Warmaster (FREE, de elie automata). Atlas de 14 animações em 256px, direção leste espelhada.
     id: 'orc', name: 'Orc Warmaster', short: 'Warmaster', src: 'orc_sheet.png', sul: 'sul_orc.png',
-    classe: 'GUERREIRO', cor: '#a8c060', papel: 'Comandante orc: golpes pesados, grito de guerra e segundo fôlego',
+    classe: 'GUERREIRO', cor: '#a8c060', papel: 'Comandante orc: golpes pesados, grito de guerra, presas da conquista e pele de ferro',
     fw: 160, fh: 160, cols: 16, footX: 74.4, footY: 118.75, stepsPerFrame: 4, ss: 1, prev: 0.85,
     tags: {
       idle: [0, 9], walk: [10, 19], run: [20, 28], dash: [20, 28], jump: [29, 45],
@@ -782,13 +783,14 @@ const CHARS = [
     }
   },
   {
-    // Sanctuary Guardian (FREE, de elie automata). Sentinela de cristal, cura e barreiras.
+    // Sanctuary Guardian (FREE, de elie automata). Sentinela de cristal com as 12 ações do pacote.
     id: 'guardiao', name: 'Thalia', src: 'guardiao.png', sul: 'sul_guardiao.png',
-    classe: 'GUARDIÃO', cor: '#8fe6ff', papel: 'Sentinela de cristal: cura, barreiras e feixes sagrados',
+    classe: 'GUARDIÃO', cor: '#8fe6ff', papel: 'Sentinela de cristal: cura, barreiras, raio azure e feixe do santuário',
     fw: 128, fh: 128, cols: 17, footX: 59, footY: 95, stepsPerFrame: 3, ss: 1, prev: 0.88,
     tags: {
       idle: [0, 10], walk: [17, 25], run: [34, 49], dash: [34, 49], jump: [51, 66], death: [68, 84], hit: [85, 100],
       atk1: [102, 117], atk2: [119, 134], atk3: [136, 150], atk4: [102, 117],
+      gd_bolt: [102, 117], gd_beam: [119, 134],
       gd_mend: [153, 169], gd_nova: [136, 150], gd_ward: [170, 183], gd_bless: [187, 203]
     }
   },
@@ -930,6 +932,22 @@ const CHARS = [
       atk1: [119, 124], atk2: [125, 129], atk3: [130, 132], atk4: [119, 132],
       eb_keen: [102, 117], eb_shot: [119, 132], eb_vortex: [136, 152], eb_dash: [153, 168]
     }
+  },
+  {
+    // Silverveil Frostbow Huntress (COMPLETE FREE, elie automata).
+    // 13 ações: idle, idle-fighting, walk, sprint, jump, hit, death e as seis artes
+    // (range-skill-1/2, aoe, buff, defense, heal). Leste espelhado para o oeste.
+    id: 'silverveil', name: 'Silverveil', short: 'Silverveil', src: 'silverveil.png', sul: 'sul_silverveil.png',
+    classe: 'ARQUEIRA GÉLIDA', cor: '#9fe8ff',
+    papel: 'Flecheira glacial: flechas gélidas, rajadas e proteção do inverno',
+    fw: 160, fh: 160, cols: 16, footX: 78, footY: 116, stepsPerFrame: 3, ss: 1, prev: 0.86,
+    tags: {
+      idle: [0, 10], idle2: [11, 27], walk: [28, 38], run: [39, 48], dash: [39, 48], sprint: [39, 48],
+      jump: [49, 65], hit: [66, 82], death: [83, 99],
+      atk1: [100, 115], atk2: [116, 131], atk3: [100, 115], atk4: [116, 131],
+      sv_shot: [100, 115], sv_sky: [116, 131], sv_aoe: [132, 148], sv_buff: [149, 165],
+      sv_ward: [166, 182], sv_heal: [183, 199]
+    }
   }
 ];
 CHARS.forEach((c) => { c.img = new Image(); c.img.__asset = c.src; });
@@ -969,7 +987,8 @@ const CHAR_CLASS_BY_ID = {
   glacierbreaker: 'guerreiro',
   silverstorm: 'tanque',
   chieftain: 'guerreiro',
-  elvenbow: 'dano'
+  elvenbow: 'dano',
+  silverveil: 'dano'
 };
 const TANK_ROLE_TEXT = {
   inquisidor: 'Tanque: AGRO por 5s, proteção da equipe e punição em área',
@@ -1122,6 +1141,24 @@ defVfxGrid('vfx_hierofante.png', 35, 2.2, 128, [
   ['hiero_shroud', 2, 29, 140],
   ['hiero_rift', 3, 30, 150]
 ]);
+// VFX dos pacotes Silverveil, Orc Warmaster e Sanctuary Guardian.
+defVfxGrid('vfx_silverveil.png', 24, 2.2, 128, [
+  ['sv_wreath', 0, 21, 140],
+  ['sv_eye', 1, 23, 128],
+  ['sv_crescent', 2, 18, 128]
+]);
+defVfxGrid('vfx_orc.png', 24, 2.2, 128, [
+  ['orc_jaws', 0, 23, 128],
+  ['orc_rage', 1, 21, 140]
+]);
+defVfxGrid('vfx_guardian.png', 24, 2.2, 128, [
+  ['gd_rain', 0, 22, 128],
+  ['gd_spear', 1, 21, 128],
+  ['gd_seal', 2, 24, 140]
+]);
+defVfx('vfx_guardian_bolt.png', [96, 96], [48, 48], { gd_bolt: [0, 5], gd_bolt_impact: [16, 25] });
+defVfx('vfx_sanctum_beam.png', [256, 96], [0, 60], { gd_beam: [0, 5] });
+if (VFX.gd_beam) VFX.gd_beam.ss = 1.5;   // o feixe cobre o alcance da habilidade
 
 let CUR = CHARS[0];
 const tagOf = (name) => CUR.tags[name] || CUR.tags.idle;
@@ -2344,12 +2381,14 @@ const ABIL = {
     { key: 'd', tag: 'hal', nome: 'Halo Inquebrável', sub: 'halo', info: '2d10 · -35% dano', dur: 77, cd: 190, box: [-24, -52, 70, -2], from: 0.4, to: 0.85, dice: [2, 10], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.65, ticks: 480, label: 'EQUIPE DEFESA +35%' } },
     { key: 'f', tag: 'fea', nome: 'Juramento de Plumas', sub: 'plumas', info: '2d8 · regen 2%', dur: 64, cd: 130, box: [4, -40, 46, -10], from: 0.25, to: 0.75, dice: [2, 8], icon: 'icons/abilities3/cleric_8.png', melee: true, eff: { who: 'team', regen: 0.02, ticks: 360, label: 'EQUIPE REGEN' } }
   ],
-  // Orc Warmaster: golpe pesado, grito de guerra, investida e segundo fôlego
+  // Orc Warmaster: golpe, grito, investida, segundo fôlego, presas da conquista e pele de ferro.
   orc: [
     { key: 'a', tag: 'melee1', nome: 'Golpe do Machado', sub: 'machado', info: '1d10 · +30% dano', dur: 54, cd: 100, box: [6, -42, 50, -6], from: 0.25, to: 0.8, dice: [1, 10], icon: 'icons/abilities/warrior_9.png', melee: true, eff: { who: 'self', dmg: 1.3, ticks: 360, label: 'DANO +30%' } },
     { key: 's', tag: 'buff', nome: 'Grito de Guerra', sub: 'grito', info: '1d4 · equipe +20% dano', dur: 64, cd: 180, box: [-20, -50, 54, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities3/warrior_7.png', eff: { who: 'team', dmg: 1.2, ticks: 480, label: 'EQUIPE DANO +20%' } },
     { key: 'd', tag: 'melee2', nome: 'Investida Brutal', sub: 'investida', info: '2d8 · atordoa 0,5s', dur: 58, cd: 150, box: [8, -40, 58, -4], from: 0.3, to: 0.8, dice: [2, 8], stun: 30, icon: 'icons/abilities/warrior_3.png', melee: true, eff: { who: 'self', dmg: 1.4, ticks: 300, label: 'DANO +40%' } },
-    { key: 'f', tag: 'heal', nome: 'Segundo Fôlego', sub: 'fôlego', info: '1d4 · cura 20% e -20% dano', dur: 64, cd: 200, box: [-14, -48, 46, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities3/warrior_5.png', eff: { who: 'team', heal: 0.2, def: 0.8, ticks: 360, label: 'CURA + DEFESA' } }
+    { key: 'f', tag: 'heal', nome: 'Segundo Fôlego', sub: 'fôlego', info: '1d4 · cura 20% e -20% dano', dur: 64, cd: 200, box: [-14, -48, 46, -2], from: 0.3, to: 0.8, dice: [1, 4], icon: 'icons/abilities3/warrior_5.png', eff: { who: 'team', heal: 0.2, def: 0.8, ticks: 360, label: 'CURA + DEFESA' } },
+    { key: 'g', tag: 'aoe', nome: 'Presas da Conquista', sub: 'presas', info: '3d10 em área · atordoa 0,7s', dur: 56, cd: 240, cost: 40, box: [-50, -64, 120, -2], from: 0.3, to: 0.82, dice: [3, 10], stun: 42, icon: 'icons/abilities/warrior_5.png', eff: { who: 'self', dmg: 1.35, ticks: 360, label: 'DANO +35%' } },
+    { key: 'h', tag: 'defense', nome: 'Pele de Ferro', sub: 'pele', info: '1d6 · equipe -35% dano', dur: 58, cd: 260, cost: 38, box: [-20, -52, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], icon: 'icons/abilities/warrior_6.png', eff: { who: 'team', def: 0.65, ticks: 480, label: 'EQUIPE DEFESA +35%' } }
   ],
   // Inquisidor: tanque sagrado. Controle em área, defesa coletiva e bênção ofensiva.
   inquisidor: [
@@ -2372,12 +2411,14 @@ const ABIL = {
     { key: 'd', tag: 'hie_gate', nome: 'Portal do Vazio', sub: 'portal', info: 'equipe +35 essência · +30% agi', dur: 52, cd: 210, cost: 30, box: [-22, -50, 58, -2], from: 0.35, to: 0.75, dice: [1, 8], icon: 'icons/abilities/necromancer_7.png', eff: { who: 'team', agi: 1.3, ticks: 360, essence: 35, label: 'EQUIPE ESSÊNCIA +35' } },
     { key: 'f', tag: 'hie_rev', nome: 'Revelação Proibida', sub: 'revelação', info: '4d10 em área · atordoa 1,2s · equipe +30% dano', dur: 78, cd: 320, cost: 55, box: [-46, -60, 112, -2], from: 0.4, to: 0.86, dice: [4, 10], stun: 72, icon: 'icons/abilities/necromancer_2.png', eff: { who: 'team', dmg: 1.3, ticks: 480, label: 'EQUIPE DANO +30%' } }
   ],
-  // Guardião: cura, barreira e bênção. O suporte mais direto do elenco.
+  // Guardião: cura, nova, barreira, bênção, raio azure e feixe do santuário.
   guardiao: [
     { key: 'a', tag: 'gd_mend', nome: 'Cura de Cristal', sub: 'cura', info: 'cura 30% · regen 1%/s', dur: 55, cd: 190, cost: 32, box: [-10, -46, 48, -4], from: 0.35, to: 0.75, dice: [1, 6], icon: 'icons/abilities/cleric_0.png', eff: { who: 'team', heal: 0.3, regen: 0.01, ticks: 360, label: 'EQUIPE CURA' } },
     { key: 's', tag: 'gd_nova', nome: 'Nova de Cristal', sub: 'nova', info: '2d8 · atordoa 0,7s', dur: 50, cd: 135, cost: 24, box: [-18, -50, 72, -2], from: 0.3, to: 0.8, dice: [2, 8], stun: 42, icon: 'icons/abilities3/cleric_0.png', eff: { who: 'self', def: 0.85, ticks: 240, label: 'DEFESA +15%' } },
     { key: 'd', tag: 'gd_ward', nome: 'Barreira Hexagonal', sub: 'barreira', info: 'equipe -45% dano · regen 0,8%/s', dur: 55, cd: 215, cost: 30, box: [-18, -50, 50, -2], from: 0.35, to: 0.75, dice: [1, 4], icon: 'icons/abilities/cleric_5.png', eff: { who: 'team', def: 0.55, regen: 0.008, ticks: 480, label: 'EQUIPE DEFESA +45%' } },
-    { key: 'f', tag: 'gd_bless', nome: 'Bênção do Santuário', sub: 'bênção', info: 'cura 15% · equipe +20% dano', dur: 62, cd: 280, cost: 46, box: [-18, -52, 66, -2], from: 0.35, to: 0.78, dice: [2, 6], icon: 'icons/abilities/cleric_9.png', eff: { who: 'team', heal: 0.15, dmg: 1.2, ticks: 420, essence: 20, label: 'EQUIPE RENASCIDA' } }
+    { key: 'f', tag: 'gd_bless', nome: 'Bênção do Santuário', sub: 'bênção', info: 'cura 15% · equipe +20% dano', dur: 62, cd: 280, cost: 46, box: [-18, -52, 66, -2], from: 0.35, to: 0.78, dice: [2, 6], icon: 'icons/abilities/cleric_9.png', eff: { who: 'team', heal: 0.15, dmg: 1.2, ticks: 420, essence: 20, label: 'EQUIPE RENASCIDA' } },
+    { key: 'g', tag: 'gd_bolt', nome: 'Raio Azure', sub: 'raio', info: '2d10 · atordoa 0,3s', dur: 54, cd: 120, cost: 24, box: [0, -52, 130, -8], from: 0.3, to: 0.8, dice: [2, 10], stun: 18, icon: 'icons/abilities/cleric_3.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 'h', tag: 'gd_beam', nome: 'Feixe do Santuário', sub: 'feixe', info: '3d10 em linha · equipe +15% dano', dur: 54, cd: 240, cost: 44, box: [0, -58, 170, -6], from: 0.3, to: 0.82, dice: [3, 10], stun: 24, icon: 'icons/abilities/cleric_6.png', eff: { who: 'team', dmg: 1.15, ticks: 360, label: 'EQUIPE DANO +15%' } }
   ],
   // Necromante do Vazio: dano em linha, explosão em área, invocação de até três
   // demônios e um eclipse que reforça a equipe inteira. As quatro magias usam
@@ -2461,6 +2502,15 @@ const ABIL = {
     { key: 's', tag: 'eb_dash', nome: 'Passo do Vento', sub: 'vento', info: '2d8 · dash cortante · atordoa 0,3s', dur: 64, cd: 140, cost: 26, box: [-20, -60, 70, -2], from: 0.15, to: 0.75, dice: [2, 8], stun: 18, dash: 3.2, wind: true, fx: 'eb_dash', icon: 'icons/abilities_elven/wind_dash.png', eff: { who: 'self', agi: 1.35, ticks: 300, label: 'AGI +35%' } },
     { key: 'd', tag: 'eb_vortex', nome: 'Vórtice de Folhas', sub: 'vórtice', info: '2d10 · área · atordoa 0,5s', dur: 78, cd: 180, cost: 32, box: [-84, -72, 100, -2], from: 0.3, to: 0.82, dice: [2, 10], stun: 30, fx: 'eb_vortex', icon: 'icons/abilities_elven/leaf_vortex.png', eff: { who: 'team', agi: 1.2, ticks: 360, label: 'EQUIPE AGI +20%' } },
     { key: 'f', tag: 'eb_keen', nome: 'Visão Aguçada', sub: 'mira', info: '1d6 · equipe +30% dano · +20 essência', dur: 56, cd: 240, cost: 38, box: [-24, -58, 58, -2], from: 0.25, to: 0.75, dice: [1, 6], fx: 'eb_keen', icon: 'icons/abilities_elven/keen_sight.png', eff: { who: 'team', dmg: 1.3, essence: 20, ticks: 480, label: 'MIRA PERFEITA' } }
+  ],
+  // Silverveil: seis artes do pacote Frostbow Huntress, cada uma com sua animação própria.
+  silverveil: [
+    { key: 'a', tag: 'sv_shot', nome: 'Flecha Gélida', sub: 'flecha', info: '2d8 · atordoa 0,2s', dur: 52, cd: 90, cost: 18, box: [8, -54, 130, -8], from: 0.25, to: 0.8, dice: [2, 8], stun: 12, icon: 'icons/abilities/ranger_0.png', eff: { who: 'self', dmg: 1.15, ticks: 240, label: 'DANO +15%' } },
+    { key: 's', tag: 'sv_sky', nome: 'Flecha do Céu', sub: 'céu', info: '2d10 · atordoa 0,3s', dur: 54, cd: 140, cost: 26, box: [-20, -58, 150, -4], from: 0.3, to: 0.82, dice: [2, 10], stun: 18, icon: 'icons/abilities/ranger_1.png', eff: { who: 'self', dmg: 1.2, ticks: 300, label: 'DANO +20%' } },
+    { key: 'd', tag: 'sv_aoe', nome: 'Coração Glacial', sub: 'coração', info: '2d8 em área · atordoa 0,5s', dur: 58, cd: 180, cost: 32, box: [-50, -70, 120, -2], from: 0.3, to: 0.82, dice: [2, 8], stun: 30, icon: 'icons/abilities/ranger_2.png', eff: { who: 'team', agi: 1.15, ticks: 360, label: 'EQUIPE AGI +15%' } },
+    { key: 'f', tag: 'sv_buff', nome: 'Coroa de Folhas Gélidas', sub: 'coroa', info: '1d6 · equipe +20% dano', dur: 58, cd: 220, cost: 36, box: [-20, -54, 64, -2], from: 0.3, to: 0.78, dice: [1, 6], icon: 'icons/abilities/ranger_3.png', eff: { who: 'team', dmg: 1.2, ticks: 420, label: 'EQUIPE DANO +20%' } },
+    { key: 'g', tag: 'sv_ward', nome: 'Olho Glacial', sub: 'olho', info: '1d6 · equipe -30% dano', dur: 58, cd: 240, cost: 34, box: [-20, -54, 54, -2], from: 0.3, to: 0.78, dice: [1, 6], icon: 'icons/abilities/ranger_4.png', eff: { who: 'team', def: 0.7, ticks: 420, label: 'EQUIPE DEFESA +30%' } },
+    { key: 'h', tag: 'sv_heal', nome: 'Seiva de Gelo', sub: 'seiva', info: '1d6 · cura 18% e regen 0,8%/s', dur: 58, cd: 200, cost: 32, box: [-20, -54, 50, -2], from: 0.3, to: 0.78, dice: [1, 6], icon: 'icons/abilities/ranger_5.png', eff: { who: 'team', heal: 0.18, regen: 0.008, ticks: 360, label: 'EQUIPE CURA' } }
   ]
 };
 // VFX extras por personagem. O campo vfx evita que tags compartilhadas de
@@ -2496,6 +2546,26 @@ const ABILITY_VFX = {
     hie_triad: { vfx: 'hiero_singularity' },
     hie_gate: { vfx: 'hiero_rift' },
     hie_rev: { vfx: 'hiero_shroud' }
+  },
+  orc: {
+    aoe: { vfx: 'orc_jaws' },
+    defense: { vfx: 'orc_rage' }
+  },
+  guardiao: {
+    gd_mend: { vfx: 'gd_seal' },
+    gd_nova: { vfx: 'gd_spear' },
+    gd_ward: { vfx: 'gd_seal' },
+    gd_bless: { vfx: 'gd_rain' },
+    gd_bolt: { vfx: 'gd_bolt' },
+    gd_beam: { vfx: 'gd_beam' }
+  },
+  silverveil: {
+    sv_shot: { vfx: 'sv_crescent' },
+    sv_sky: { vfx: 'sv_crescent' },
+    sv_aoe: { vfx: 'sv_eye' },
+    sv_buff: { vfx: 'sv_wreath' },
+    sv_ward: { vfx: 'sv_eye' },
+    sv_heal: { vfx: 'sv_wreath' }
   }
 };
 for (const [id, map] of Object.entries(ABILITY_VFX)) {
@@ -5320,7 +5390,8 @@ const ATTR_BASE = {
   glacierbreaker: { for: 5, vit: 5, agi: 2 },
   silverstorm: { for: 3, vit: 5, agi: 3 },
   chieftain: { for: 5, vit: 4, agi: 3 },
-  elvenbow: { for: 3, vit: 3, agi: 6 }
+  elvenbow: { for: 3, vit: 3, agi: 6 },
+  silverveil: { for: 4, vit: 3, agi: 5 }
 };
 const ATTR_KEYS = [['for', 'FOR'], ['vit', 'VIT'], ['agi', 'AGI']];
 function attrOf(ci, key) {
@@ -8213,12 +8284,12 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.48"></script>
+<script src="items.js?v=3.49"></script>
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=7"></script>
-<script src="sfx.js?v=4"></script>
-<script src="i18n.js?v=48"></script>
-<script src="ui.js?v=3.60"></script>
+<script src="sfx.js?v=5"></script>
+<script src="i18n.js?v=49"></script>
+<script src="ui.js?v=3.61"></script>
 <script src="firebase-config.js?v=1"></script>
 <script src="auth.js?v=5"></script>
 </body>

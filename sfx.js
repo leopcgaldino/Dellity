@@ -125,6 +125,7 @@
     silverstorm: { whoosh: 'whooshHeavy', hit: 'hitAxe', element: 'ice' },
     chieftain: { whoosh: 'whooshHeavy', hit: 'hitAxe', element: 'ice' },
     elvenbow: { whoosh: 'bowRelease', hit: 'hitArrow', element: 'nature' },
+    silverveil: { whoosh: 'bowRelease', hit: 'hitArrow', element: 'ice' },
     __default: { whoosh: 'whooshLight', hit: 'hitLight', element: 'physical' }
   };
 

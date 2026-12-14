@@ -266,11 +266,11 @@ const DESC = {
   huntress: 'Duelista ciborgue com lâmina de plasma. Cortes rápidos de energia.',
   cyber: 'Assassino das ruas. Combo de adaga e quatro técnicas com VFX próprio.',
   santuario: 'Anjo do santuário. Cajado, batida de asas e halos de luz sagrada.',
-  orc: 'Comandante orc. Golpe de machado, grito de guerra e segundo fôlego para a equipe.',
+  orc: 'Comandante orc. Golpe de machado, grito de guerra, presas da conquista, pele de ferro e segundo fôlego.',
   inquisidor: 'Cruzado de armadura pesada. Julga em área, ergue um santuário de ferro e abençoa o zelo da equipe.',
   magister: 'Mago da Academia de Raios. Descargas elétricas, atordoamento e um relé que acelera a recarga de todos.',
   hierofante: 'Hierofante do vazio. Dardos abissais, tríades umbrais e portais que devolvem essência à equipe.',
-  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais e feixes de luz que sustentam a linha de frente.',
+  guardiao: 'Sentinela de cristal. Cura, barreiras hexagonais, raio azure e feixe do santuário.',
   necromante: 'Arconte necromante do vazio. Lance perfurante, nova umbral, portal que invoca demônios e um eclipse que fortalece a equipe.',
   samurai: 'Anjo samurai caído. Cortes de katana em dash, chuva de sangue, selo vital e uma execução escarlate.',
   walker: 'Máquina de guerra quadrúpede. Pisão hidráulico, impacto sísmico e blindagem reativa.',
@@ -278,18 +278,19 @@ const DESC = {
   glacierbreaker: 'Cavaleiro glacial. Ciclone de lâminas, martelo do inverno, bastião de rime e permafrost.',
   silverstorm: 'Defensora da tempestade. Lança de gelo, nevasca, tempestade glacial, cidadela e égide cristalina.',
   chieftain: 'Chefe de guerra boreal. Machado de cristal, decreto do inverno, guarda de ferro, lobo de gelo e a coroa eterna.',
-  elvenbow: 'Batedora élfica. Flecha perfurante, passo do vento, vórtice de folhas e visão aguçada.'
+  elvenbow: 'Batedora élfica. Flecha perfurante, passo do vento, vórtice de folhas e visão aguçada.',
+  silverveil: 'Flecheira glacial. Flechas gélidas, rajadas, proteção e seiva do inverno.'
 };
 const DESC_EN = {
   crimson: 'Hooded assassin. Quick cuts, a dance of blades and a mantle of blood.',
   huntress: 'Cyborg duelist with a plasma blade. Fast energy slashes.',
   cyber: 'Street assassin. Dagger combo and four techniques with their own VFX.',
   santuario: 'Sanctuary angel. Staff, wing beat and halos of sacred light.',
-  orc: 'Orc commander. Axe strike, war cry and a second wind for the team.',
+  orc: 'Orc commander. Axe strike, war cry, jaws of conquest, ironhide and a second wind for the team.',
   inquisidor: 'Heavily armored crusader. Judges an area, raises an iron sanctuary and blesses the team\'s zeal.',
   magister: 'Mage of the Academy of Lightning. Electric discharges, stuns and a relay that speeds up everyone\'s cooldowns.',
   hierofante: 'Void hierophant. Abyssal darts, umbral triads and portals that return essence to the team.',
-  guardiao: 'Crystal sentinel. Healing, hexagonal barriers and beams of light that hold the front line.',
+  guardiao: 'Crystal sentinel. Healing, hexagonal barriers, azure bolt and sanctuary beam.',
   necromante: 'Void necromancer archon. Piercing lance, umbral nova, a portal that summons demons and an eclipse that empowers the team.',
   samurai: 'Fallen samurai angel. Katana dash cuts, blood rain, a vital seal and a scarlet execution.',
   walker: 'Quadruped war machine. Hydraulic stomp, seismic impact and reactive armor.',
@@ -297,7 +298,8 @@ const DESC_EN = {
   glacierbreaker: 'Glacial knight. Blade cyclone, winter hammer, rime bastion and permafrost.',
   silverstorm: 'Storm defender. Ice spear, blizzard, glacial storm, citadel and crystal aegis.',
   chieftain: 'Boreal war chief. Crystal axe, winter decree, iron guard, ice wolf and the eternal crown.',
-  elvenbow: 'Elven ranger. Piercing arrow, wind step, leaf vortex and keen sight.'
+  elvenbow: 'Elven ranger. Piercing arrow, wind step, leaf vortex and keen sight.',
+  silverveil: 'Frostbow huntress. Frost arrows, volleys, protection and winter sap.'
 };
 function charDescription(c) {
   return (window.GAME_LANG === 'en' ? DESC_EN[c.id] : DESC[c.id]) || c.papel;
@@ -1747,7 +1749,7 @@ function renderSkillRoster() {
   }).join('');
 }
 // Ícones de passiva por classe (prancha 2). A ordem segue a lista PASSIVES.
-const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior', elvenbow: 'rogue' };
+const PASSIVE_CLASS_ROW = { crimson: 'rogue', huntress: 'warrior', cyber: 'rogue', santuario: 'cleric', orc: 'warrior', inquisidor: 'cleric', magister: 'mage', hierofante: 'necromancer', guardiao: 'cleric', necromante: 'necromancer', samurai: 'warrior', relampago: 'warrior', sombrio: 'warrior', walker: 'warrior', drone: 'rogue', glacierbreaker: 'warrior', silverstorm: 'cleric', chieftain: 'warrior', elvenbow: 'rogue', silverveil: 'rogue' };
 const PASSIVE_ICON_ORDER = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
 const PASSIVE_ICONS = {
   warrior: ['icons/abilities3/warrior_0.png', 'icons/abilities3/warrior_4.png', 'icons/abilities3/warrior_6.png', 'icons/abilities3/warrior_9.png', 'icons/abilities2/warrior_6.png', 'icons/abilities3/warrior_7.png'],

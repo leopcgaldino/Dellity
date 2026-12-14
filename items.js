@@ -29,7 +29,8 @@ const CHAR_SHOP_PRICES = {
   silverstorm: HERO_PRICE,
   chieftain: HERO_PRICE,
   necromante: HERO_PRICE,
-  elvenbow: HERO_PRICE
+  elvenbow: HERO_PRICE,
+  silverveil: HERO_PRICE
 };
 let OWNED_CHARS = INITIAL_CHAR_IDS.slice();
 function charOwned(id) { return OWNED_CHARS.includes(id); }
@@ -1206,7 +1207,7 @@ const CHAR_STARTER_WEAPON_FAMILIES = {
   orc: 'axe', inquisidor: 'mace', magister: 'staff', hierofante: 'staff',
   guardiao: 'mace', necromante: 'staff', samurai: 'sword', relampago: 'sword',
   sombrio: 'sword', walker: 'axe', drone: 'staff', glacierbreaker: 'axe',
-  silverstorm: 'spear', chieftain: 'axe', elvenbow: 'bow'
+  silverstorm: 'spear', chieftain: 'axe', elvenbow: 'bow', silverveil: 'bow'
 };
 // Arma-assinatura usada no primeiro chefe e no visual da arma inicial.
 const CHAR_SIGNATURE_WEAPON_KEYS = {
@@ -1216,7 +1217,7 @@ const CHAR_SIGNATURE_WEAPON_KEYS = {
   necromante: 'yama-danda', samurai: 'kusanagi', relampago: 'ame-no-ohabari',
   sombrio: 'muramasa', walker: 'hephaestus-hammer', drone: 'demon-subduing-staff',
   glacierbreaker: 'parashu', silverstorm: 'gungnir', chieftain: 'rimmugygr',
-  elvenbow: 'artemis-bow'
+  elvenbow: 'artemis-bow', silverveil: 'sharanga'
 };
 function packBaseByKey(key) {
   return PACK_BASES.find((b) => b.packKey === key) || null;
