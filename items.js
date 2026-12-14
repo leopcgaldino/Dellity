@@ -546,6 +546,181 @@ const PASSIVES = [
   { key: 'bloodthirst', name: 'Sede', icon: 'drop', max: 10, desc: 'Recupera vida ao causar dano.', effect: (v) => `+${v * 2}% de roubo de vida`, apply: (v) => ({ leech: v * 2 }) }
 ];
 
+// ===== Passivas por personagem =====
+// Crimson mantém a árvore original (PASSIVES). Os demais heróis têm seis nós
+// próprios, com nomes, ícones e efeitos escolhidos pela classe e pelos
+// atributos principais. As chaves continuam as mesmas para os saves antigos
+// aproveitarem os ranks já investidos. Cada nó pode combinar dois atributos.
+const PASSIVE_SLOT_KEYS = ['fury', 'vigor', 'swift', 'precision', 'focus', 'bloodthirst'];
+const PASSIVE_STAT_INFO = {
+  dmg: { icon: 'icons/abilities3/warrior_7.png', label: 'dano', labelEn: 'damage', desc: 'Aumenta o dano causado.', descEn: 'Increases damage dealt.' },
+  atk: { icon: 'icons/abilities3/warrior_9.png', label: 'ataque', labelEn: 'attack', desc: 'Aumenta o ataque dos golpes.', descEn: 'Increases attack damage.' },
+  hp: { icon: 'icons/abilities3/cleric_9.png', label: 'vida', labelEn: 'health', desc: 'Aumenta a vida máxima.', descEn: 'Increases maximum health.' },
+  agi: { icon: 'icons/abilities2/rogue_6.png', label: 'agilidade', labelEn: 'agility', desc: 'Aumenta a velocidade de movimento.', descEn: 'Increases movement speed.' },
+  crit: { icon: 'icons/abilities2/rogue_9.png', label: 'crítico', labelEn: 'critical', desc: 'Chance de acerto crítico.', descEn: 'Critical hit chance.' },
+  cdr: { icon: 'icons/abilities2/mage_4.png', label: 'recarga', labelEn: 'cooldown', desc: 'Reduz a recarga das habilidades.', descEn: 'Reduces ability cooldowns.' },
+  leech: { icon: 'icons/abilities3/necromancer_7.png', label: 'roubo de vida', labelEn: 'life steal', desc: 'Recupera vida ao causar dano.', descEn: 'Restores health when dealing damage.' },
+  def: { icon: 'icons/abilities/cleric_5.png', label: 'defesa', labelEn: 'defense', desc: 'Reduz o dano recebido.', descEn: 'Reduces damage taken.' }
+};
+const PASSIVE_THEMES = {
+  huntress: {
+    names: ['Dança das Lâminas', 'Fôlego de Aço', 'Passo Fantasma', 'Olho de Águia', 'Ritmo de Combate', 'Sede de Vitória'],
+    namesEn: ["Dance of Blades", 'Steel Breath', 'Phantom Step', 'Eagle Eye', 'Combat Rhythm', 'Thirst for Victory'],
+    stats: [[['dmg', 4]], [['hp', 12]], [['agi', 4], ['crit', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 4]], [['leech', 2]]]
+  },
+  cyber: {
+    names: ['Lâmina Silenciosa', 'Pulso Frágil', 'Reflexo Neural', 'Ponto Cego', 'Overclock', 'Coração de Ferro'],
+    namesEn: ['Silent Blade', 'Fragile Pulse', 'Neural Reflex', 'Blind Spot', 'Overclock', 'Iron Heart'],
+    stats: [[['dmg', 4]], [['hp', 8]], [['agi', 5]], [['crit', 3], ['dmg', 1]], [['cdr', 4], ['crit', 1]], [['def', 1], ['hp', 2]]]
+  },
+  santuario: {
+    names: ['Luz Interior', 'Coração Sagrado', 'Asas de Luz', 'Olhar Sereno', 'Prece Constante', 'Aura Curativa'],
+    namesEn: ['Inner Light', 'Sacred Heart', 'Light Wings', 'Serene Gaze', 'Steady Prayer', 'Healing Aura'],
+    stats: [[['dmg', 3]], [['hp', 16]], [['agi', 3], ['cdr', 1]], [['crit', 2]], [['cdr', 4]], [['leech', 2]]]
+  },
+  orc: {
+    names: ['Força Brutal', 'Couro Grosso', 'Fúria de Guerra', 'Golpe Certeiro', 'Grito de Guerra', 'Sede de Batalha'],
+    namesEn: ['Brute Force', 'Thick Hide', 'War Fury', 'True Strike', 'War Cry', 'Battle Thirst'],
+    stats: [[['atk', 1]], [['hp', 14], ['def', 1]], [['dmg', 4]], [['crit', 2], ['dmg', 1]], [['cdr', 3]], [['leech', 2]]]
+  },
+  inquisidor: {
+    names: ['Punição Sagrada', 'Couraça Sagrada', 'Peso da Cruz', 'Julgamento Firme', 'Cântico de Guerra', 'Retaliação'],
+    namesEn: ['Sacred Punishment', 'Sacred Plate', 'Weight of the Cross', 'Steady Judgment', 'War Chant', 'Retaliation'],
+    stats: [[['dmg', 3]], [['hp', 18], ['def', 1]], [['def', 2]], [['crit', 2]], [['cdr', 3], ['hp', 2]], [['leech', 2]]]
+  },
+  magister: {
+    names: ['Mente Afiada', 'Éter Frágil', 'Passo Estático', 'Faísca Precisa', 'Ciclo Rápido', 'Condutor'],
+    namesEn: ['Sharp Mind', 'Fragile Ether', 'Static Step', 'Precise Spark', 'Quick Cycle', 'Conductor'],
+    stats: [[['dmg', 5]], [['hp', 8]], [['agi', 4], ['cdr', 1]], [['crit', 3], ['dmg', 1]], [['cdr', 4]], [['leech', 1]]]
+  },
+  hierofante: {
+    names: ['Dívida Abissal', 'Sombra Vital', 'Passo Umbral', 'Olho do Vazio', 'Pacto de Essência', 'Dreno'],
+    namesEn: ['Abyssal Debt', 'Vital Shadow', 'Umbral Step', 'Void Eye', 'Essence Pact', 'Drain'],
+    stats: [[['dmg', 4]], [['hp', 11], ['leech', 1]], [['agi', 3], ['crit', 1]], [['crit', 1], ['dmg', 1]], [['cdr', 5]], [['leech', 3]]]
+  },
+  guardiao: {
+    names: ['Cristal Cortante', 'Coração de Quartzo', 'Peso do Escudo', 'Faceta Afiada', 'Ressonância', 'Prisma Curativo'],
+    namesEn: ['Cutting Crystal', 'Quartz Heart', 'Shield Weight', 'Sharp Facet', 'Resonance', 'Healing Prism'],
+    stats: [[['dmg', 3]], [['hp', 18], ['def', 1]], [['def', 2]], [['crit', 2]], [['cdr', 4]], [['leech', 1], ['hp', 2]]]
+  },
+  necromante: {
+    names: ['Ceifa Sombria', 'Casco Vazio', 'Passo Fantasma', 'Marca da Morte', 'Círculo Rápido', 'Fome do Vazio'],
+    namesEn: ['Grim Reap', 'Hollow Shell', 'Phantom Step', 'Death Mark', 'Quick Circle', 'Void Hunger'],
+    stats: [[['dmg', 5]], [['hp', 9]], [['agi', 3], ['crit', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 4]], [['leech', 3]]]
+  },
+  samurai: {
+    names: ['Corte Certeiro', 'Vida de Aço', 'Fio da Katana', 'Lâmina Afiada', 'Respiração', 'Sede Escarlate'],
+    namesEn: ['True Cut', 'Steel Life', 'Katana Edge', 'Keen Edge', 'Breathing', 'Scarlet Thirst'],
+    stats: [[['dmg', 4]], [['hp', 14]], [['atk', 1], ['crit', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 3]], [['leech', 2]]]
+  },
+  relampago: {
+    names: ['Trovão Interior', 'Faísca Vital', 'Passo Relâmpago', 'Mira Elétrica', 'Ciclo Rápido', 'Choque'],
+    namesEn: ['Inner Thunder', 'Vital Spark', 'Lightning Step', 'Electric Aim', 'Quick Cycle', 'Shock'],
+    stats: [[['dmg', 4]], [['hp', 11]], [['agi', 5], ['crit', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 5]], [['leech', 1], ['crit', 1]]]
+  },
+  sombrio: {
+    names: ['Golpe Umbral', 'Véu de Névoa', 'Passo Sombrio', 'Olho na Escuridão', 'Selo Rápido', 'Fome Sombria'],
+    namesEn: ['Umbral Strike', 'Mist Veil', 'Shadow Step', 'Night Eye', 'Quick Seal', 'Dark Hunger'],
+    stats: [[['dmg', 5]], [['hp', 12]], [['agi', 4], ['crit', 1]], [['crit', 1], ['dmg', 1]], [['cdr', 3]], [['leech', 4]]]
+  },
+  walker: {
+    names: ['Núcleo de Ferro', 'Chassi Reforçado', 'Blindagem Hidráulica', 'Mira Estável', 'Reator Eficiente', 'Placas Regenerativas'],
+    namesEn: ['Iron Core', 'Reinforced Frame', 'Hydraulic Armor', 'Steady Aim', 'Efficient Reactor', 'Regenerative Plating'],
+    stats: [[['atk', 1]], [['hp', 20]], [['def', 3]], [['crit', 1], ['dmg', 1]], [['cdr', 3]], [['leech', 1], ['hp', 2]]]
+  },
+  drone: {
+    names: ['Pulso Óptico', 'Casco Leve', 'Propulsor', 'Mira de Precisão', 'Processamento', 'Blindagem de Campo'],
+    namesEn: ['Optic Pulse', 'Light Shell', 'Thruster', 'Precision Sight', 'Processing', 'Field Armor'],
+    stats: [[['dmg', 3], ['crit', 1]], [['hp', 10]], [['agi', 6], ['cdr', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 5]], [['def', 1], ['hp', 2]]]
+  },
+  glacierbreaker: {
+    names: ['Força Glacial', 'Armadura de Gelo', 'Bastião de Rime', 'Impacto Frio', 'Ritmo do Inverno', 'Frio Vital'],
+    namesEn: ['Glacial Strength', 'Ice Armor', 'Rime Bastion', 'Cold Impact', 'Winter Rhythm', 'Vital Cold'],
+    stats: [[['dmg', 3], ['crit', 1]], [['hp', 18], ['def', 1]], [['def', 1], ['hp', 2]], [['crit', 1], ['dmg', 1]], [['cdr', 3]], [['leech', 2]]]
+  },
+  silverstorm: {
+    names: ['Lança de Gelo', 'Coração de Gelo', 'Passo da Nevasca', 'Olhar Cortante', 'Sopro Glacial', 'Égide de Cristal'],
+    namesEn: ['Ice Lance', 'Frozen Heart', 'Blizzard Step', 'Cutting Gaze', 'Glacial Breath', 'Crystal Aegis'],
+    stats: [[['dmg', 2]], [['hp', 20], ['def', 1]], [['agi', 2], ['cdr', 1]], [['crit', 1], ['dmg', 1]], [['cdr', 2], ['def', 1]], [['def', 1], ['hp', 2]]]
+  },
+  chieftain: {
+    names: ['Vontade do Chefe', 'Pele do Norte', 'Investida Boreal', 'Olho do Lobo', 'Grito de Guerra', 'Sangue do Lobo'],
+    namesEn: ["Chief's Will", 'Northern Hide', 'Boreal Charge', 'Wolf Eye', 'War Cry', 'Wolf Blood'],
+    stats: [[['atk', 1], ['crit', 1]], [['hp', 14], ['def', 1]], [['agi', 2], ['dmg', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 3], ['dmg', 1]], [['leech', 2]]]
+  },
+  elvenbow: {
+    names: ['Instinto Élfico', 'Vigor da Floresta', 'Passo do Vento', 'Olho de Falcão', 'Respiração Leve', 'Seiva'],
+    namesEn: ['Elven Instinct', 'Forest Vigor', 'Wind Step', 'Falcon Eye', 'Light Breath', 'Sap'],
+    stats: [[['dmg', 4], ['crit', 1]], [['hp', 10]], [['agi', 5], ['cdr', 1]], [['crit', 3], ['dmg', 1]], [['cdr', 2], ['agi', 1]], [['leech', 1], ['hp', 2]]]
+  },
+  silverveil: {
+    names: ['Instinto Gélido', 'Coração de Neve', 'Passo da Nevasca', 'Mira de Gelo', 'Ciclo do Inverno', 'Seiva Gélida'],
+    namesEn: ['Frost Instinct', 'Snow Heart', 'Blizzard Step', 'Frost Sight', 'Winter Cycle', 'Frost Sap'],
+    stats: [[['dmg', 4], ['crit', 1]], [['hp', 12], ['def', 1]], [['agi', 4], ['cdr', 1]], [['crit', 2], ['dmg', 1]], [['cdr', 4]], [['leech', 2]]]
+  }
+};
+const PASSIVES_BY_CHAR = {};
+function passiveStatText(stat, value, en) {
+  const info = PASSIVE_STAT_INFO[stat];
+  if (!info) return '';
+  if (stat === 'hp') return en ? `+${value} health` : `+${value} de vida`;
+  if (stat === 'atk') return en ? `+${value} attack` : `+${value} de ataque`;
+  if (stat === 'cdr') return en ? `-${value}% cooldown` : `-${value}% de recarga`;
+  return en ? `+${value}% ${info.labelEn}` : `+${value}% de ${info.label}`;
+}
+function buildPassive(slotKey, specs, name, nameEn) {
+  const stats = specs.map(([stat, per]) => [stat, per]);
+  const apply = (v) => {
+    const out = {};
+    for (const [stat, per] of stats) out[stat] = (out[stat] || 0) + per * v;
+    return out;
+  };
+  const effect = (v) => {
+    const en = typeof window !== 'undefined' && window.GAME_LANG === 'en';
+    return stats.map(([stat, per]) => passiveStatText(stat, per * v, en)).join(' · ');
+  };
+  const descFor = (en) => Array.from(new Set(stats.map(([stat]) => stat)))
+    .map((stat) => {
+      const info = PASSIVE_STAT_INFO[stat];
+      return en ? info.descEn : info.desc;
+    }).join(' ');
+  return {
+    key: slotKey, name, nameEn, icon: PASSIVE_STAT_INFO[stats[0][0]].icon, max: 10,
+    desc: descFor(false), descEn: descFor(true), effect, apply
+  };
+}
+function passivesFor(c) {
+  const id = typeof c === 'string' ? c : (c && c.id);
+  if (!id || id === 'crimson' || !PASSIVE_THEMES[id]) return PASSIVES;
+  if (!PASSIVES_BY_CHAR[id]) {
+    const theme = PASSIVE_THEMES[id];
+    PASSIVES_BY_CHAR[id] = PASSIVE_SLOT_KEYS.map((key, i) => buildPassive(key, theme.stats[i], theme.names[i], theme.namesEn[i]));
+  }
+  return PASSIVES_BY_CHAR[id];
+}
+function passiveName(p) {
+  if (!p) return '';
+  if (typeof window !== 'undefined' && window.GAME_LANG === 'en') {
+    if (p.nameEn) return p.nameEn;
+    if (typeof window.tr === 'function') return window.tr(p.name);
+  }
+  return p.name;
+}
+function passiveDesc(p) {
+  if (!p) return '';
+  if (typeof window !== 'undefined' && window.GAME_LANG === 'en') {
+    if (p.descEn) return p.descEn;
+    if (typeof window.tr === 'function') return window.tr(p.desc);
+  }
+  return p.desc;
+}
+function passiveEffect(p, v) {
+  if (!p) return '';
+  const text = p.effect(v);
+  if (typeof window !== 'undefined' && window.GAME_LANG === 'en' && typeof window.tr === 'function') return window.tr(text);
+  return text;
+}
+
 const EQUIP_SLOTS = [
   { key: 'helm', label: 'Elmo', type: 'helm', icon: 'helm', side: 'left' },
   { key: 'weapon', label: 'Arma', type: 'weapon', icon: 'sword', side: 'left' },
@@ -1294,7 +1469,7 @@ function defaultEquip() {
 }
 function defaultSkills() {
   const s = {};
-  for (const c of CHARS) { s[c.id] = {}; for (const p of PASSIVES) s[c.id][p.key] = 0; }
+  for (const c of CHARS) { s[c.id] = {}; for (const p of passivesFor(c)) s[c.id][p.key] = 0; }
   return s;
 }
 
@@ -1653,7 +1828,7 @@ function skillStats(ci) {
   const out = { atk: 0, dmg: 0, def: 0, hp: 0, agi: 0, crit: 0, cdr: 0, leech: 0 };
   const ranks = SKILL_RANKS[CHARS[ci].id];
   if (!ranks) return out;
-  for (const p of PASSIVES) {
+  for (const p of passivesFor(CHARS[ci])) {
     const v = ranks[p.key] || 0;
     if (!v) continue;
     const add = p.apply(v);

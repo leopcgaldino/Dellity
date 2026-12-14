@@ -1760,6 +1760,7 @@ const PASSIVE_ICONS = {
 };
 const CLASS_CENTER_ICON = { warrior: 'warrior_2', mage: 'mage_8', rogue: 'rogue_2', cleric: 'cleric_9', necromancer: 'necromancer_3' };
 function passiveIconPath(c, p) {
+  if (p && typeof p.icon === 'string' && isImageIcon(p.icon)) return p.icon;
   const row = PASSIVE_CLASS_ROW[c.id] || 'warrior';
   const i = Math.max(0, PASSIVE_ICON_ORDER.indexOf(p.key));
   const list = PASSIVE_ICONS[row] || PASSIVE_ICONS.warrior;
@@ -1772,11 +1773,12 @@ function classCenterIconPath(c) {
 function renderSkillTree() {
   const c = selectedChar();
   const abilities = abilityList(c);
+  const passives = passivesFor(c);
   const valid = SKILL_SELECTED && (
     (SKILL_SELECTED.startsWith('active:') && abilities.some((a) => 'active:' + a.tag === SKILL_SELECTED)) ||
-    (SKILL_SELECTED.startsWith('passive:') && PASSIVES.some((p) => 'passive:' + p.key === SKILL_SELECTED))
+    (SKILL_SELECTED.startsWith('passive:') && passives.some((p) => 'passive:' + p.key === SKILL_SELECTED))
   );
-  if (!valid) SKILL_SELECTED = abilities.length ? 'active:' + abilities[0].tag : 'passive:' + PASSIVES[0].key;
+  if (!valid) SKILL_SELECTED = abilities.length ? 'active:' + abilities[0].tag : 'passive:' + passives[0].key;
   const activePos = { a: [150, 110], s: [350, 62], d: [550, 110], f: [350, 178], g: [80, 190], h: [620, 190] };
   const passivePos = { fury: [110, 380], vigor: [235, 452], precision: [465, 452], focus: [590, 380], swift: [215, 250], bloodthirst: [485, 250] };
   // Posições da teia em retrato: porcentagens dentro da área da árvore.
@@ -1792,7 +1794,7 @@ function renderSkillTree() {
     const m = activeMobile[ab.key];
     if (m) mobileLines += mobileLine(m[0], m[1], true);
   });
-  for (const p of PASSIVES) {
+  for (const p of passives) {
     const pos = passivePos[p.key];
     if (pos) lines += line(pos[0], pos[1], false);
     const m = passiveMobile[p.key];
@@ -1811,7 +1813,7 @@ function renderSkillTree() {
     </button>`;
   });
   const ranks = SKILL_RANKS[c.id] || {};
-  for (const p of PASSIVES) {
+  for (const p of passives) {
     const pos = passivePos[p.key] || [350, 400];
     const m = passiveMobile[p.key] || [50, 60];
     const rank = ranks[p.key] || 0;
@@ -1819,7 +1821,7 @@ function renderSkillTree() {
     const sel = SKILL_SELECTED === 'passive:' + p.key ? ' selected' : '';
     const pips = Array.from({ length: p.max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('');
     nodes += `<button class="skill-node ${cls}${sel}" data-skill="passive:${p.key}" style="${posStyle(pos, m)}">
-      <span class="node-frame">${iconMarkup(passiveIconPath(c, p))}</span><span class="node-name">${esc(p.name)}</span><span class="rank-pips">${pips}</span>
+      <span class="node-frame">${iconMarkup(passiveIconPath(c, p))}</span><span class="node-name">${esc(passiveName(p))}</span><span class="rank-pips">${pips}</span>
     </button>`;
   }
   els.skillTree.innerHTML = `<svg class="tree-lines desktop-lines" viewBox="0 0 700 540" aria-hidden="true"><defs><linearGradient id="emberLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${lines}</svg><svg class="tree-lines mobile-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="emberLineMobile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#a3391e"/><stop offset="1" stop-color="#4a1a12"/></linearGradient></defs>${mobileLines}</svg>${nodes}`;
@@ -1837,7 +1839,7 @@ function renderSkillDetail() {
       <div class="skill-points">HABILIDADE DESBLOQUEADA</div>`;
     return;
   }
-  const p = PASSIVES.find((x) => x.key === key);
+  const p = passivesFor(c).find((x) => x.key === key);
   if (!p) { els.skillDetail.innerHTML = 'Nó não encontrado.'; return; }
   const rank = (SKILL_RANKS[c.id] || {})[p.key] || 0;
   const points = SKILL_POINTS[SELECTED] || 0;
@@ -1848,9 +1850,9 @@ function renderSkillDetail() {
   const buttonText = rank >= p.max
     ? 'RANK MÁXIMO'
     : can ? `APRIMORAR · ${cost} PONTO${cost > 1 ? 'S' : ''}` : `FALTAM ${cost - points} PONTO${cost - points > 1 ? 'S' : ''}`;
-  els.skillDetail.innerHTML = `<div class="sd-title">${esc(p.name)}</div><div class="sd-sub">passiva · rank ${rank}/${p.max}</div>
-    <div class="sd-desc">${esc(p.desc)}</div>
-    <div class="sd-effect">Atual: <b>${rank ? esc(p.effect(rank)) : '—'}</b><br>Próximo: <b>${rank < p.max ? esc(p.effect(rank + 1)) : 'máximo'}</b>${costLine}<br>Total investido: <b>${invested} ponto${invested === 1 ? '' : 's'}</b></div>
+  els.skillDetail.innerHTML = `<div class="sd-title">${esc(passiveName(p))}</div><div class="sd-sub">passiva · rank ${rank}/${p.max}</div>
+    <div class="sd-desc">${esc(passiveDesc(p))}</div>
+    <div class="sd-effect">Atual: <b>${rank ? esc(passiveEffect(p, rank)) : '—'}</b><br>Próximo: <b>${rank < p.max ? esc(passiveEffect(p, rank + 1)) : 'máximo'}</b>${costLine}<br>Total investido: <b>${invested} ponto${invested === 1 ? '' : 's'}</b></div>
     <button class="btn small ${can ? 'primary' : ''}" data-spend="${p.key}" ${can ? '' : 'disabled'}>${buttonText}</button>`;
 }
 function renderSkills() {
@@ -1863,7 +1865,7 @@ function renderSkills() {
 }
 function spendSkillPoint(key) {
   const c = selectedChar();
-  const p = PASSIVES.find((x) => x.key === key);
+  const p = passivesFor(c).find((x) => x.key === key);
   if (!p) return;
   const ranks = SKILL_RANKS[c.id] || (SKILL_RANKS[c.id] = {});
   const rank = ranks[key] || 0;
@@ -1880,7 +1882,9 @@ function spendSkillPoint(key) {
   markSave();
   renderSkills();
   updateHUD(performance.now(), true);
-  showToast(p.name, `${p.effect(rank + 1)} · -${cost} ponto${cost > 1 ? 's' : ''}`, p.icon, 'rare');
+  const en = window.GAME_LANG === 'en';
+  const costLabel = en ? (cost > 1 ? 'points' : 'point') : (cost > 1 ? 'pontos' : 'ponto');
+  showToast(passiveName(p), `${passiveEffect(p, rank + 1)} · -${cost} ${costLabel}`, p.icon, 'rare');
 }
 
 /* ---------- opções ---------- */
