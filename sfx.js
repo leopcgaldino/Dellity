@@ -182,12 +182,13 @@
 
   function familyOf(m) {
     const key = String((m && (m.key || (m.def && m.def.key))) || '').toLowerCase();
+    // Horror e treant vêm antes de "fungal": fungal_horror é árvore, não cogumelo.
+    if (/treant|horror/.test(key)) return 'treant';
     if (/fungal|mawcap|bloodstalker|deathcap|lanterncap|ironcap|spore/.test(key)) return 'slime';
-    if (/skeleton|bones/.test(key)) return 'skeleton';
+    if (/skeleton|bones|crypt_guard|crypt_sentinel/.test(key)) return 'skeleton';
     if (/demon|void/.test(key)) return 'demon';
     if (/boar/.test(key)) return 'wolf';
     if (/bear|ogre|stonehide/.test(key)) return 'ogre';
-    if (/treant|horror/.test(key)) return 'treant';
     if (/wolf/.test(key)) return 'wolf';
     if (/sacred|corrupted/.test(key)) return 'wolf';
     if (/zombie|corpse|crypt/.test(key)) return 'zombie';
@@ -201,17 +202,19 @@
   function detectElement(text, fallback = 'physical') {
     const s = String(text || '').toLowerCase();
     if (/flecha|arrow|perfurante|disparo|tiro/.test(s)) return 'arrow';
-    if (/veneno|poison|acid|acido|ácido|ácida|acida|toxin|corrosiv|névoa|nevoa/.test(s)) return 'poison';
-    if (/gelo|geada|geleira|glacial|frost|ice|cryo|zero|nevasca|blizzard|inverno/.test(s)) return 'ice';
+    if (/veneno|poison|acid|acido|ácido|ácida|acida|toxin|tóxic|toxic|corrosiv|névoa|nevoa|esporo|escorpi|gosma/.test(s)) return 'poison';
+    // \bice\b evita casar "foice" e "vórtice" com gelo.
+    if (/gelo|geada|geleira|glacial|frost|\bice\b|cryo|zero|nevasca|blizzard|inverno/.test(s)) return 'ice';
+    // Sangue antes de tempestade/lightning: "Tempestade de Sangue" toca sangue.
+    if (/sangue|blood|sanguin|sangr|hemo|bleed|gore|sacrific|sacrifício|gotej|mordida|bite/.test(s)) return 'blood';
     if (/raio|relampago|relâmpago|trovao|trovão|lightning|thunder|storm|tempestade|eletric|elétric|volt|descarga/.test(s)) return 'lightning';
     if (/fogo|fire|chama|flame|igne|magma|meteoro|meteor|inferno|burn|pyro|ember/.test(s)) return 'fire';
-    if (/sangue|blood|sanguin|hemo|bleed|gore|sacrific|sacrifício/.test(s)) return 'blood';
-    if (/natureza|nature|folha|leaf|vinha|vine|espinho|thorn|raiz|lobo|wolf|juramento|oath|fera|beast/.test(s)) return 'nature';
+    if (/natureza|nature|folha|leaf|vinha|vine|espinho|thorn|raiz|lobo|wolf|juramento|oath|fera|beast|casulo|pegajos/.test(s)) return 'nature';
     if (/vento|wind|vortice|vórtice|redemoinho|whirl|passo|dash/.test(s)) return 'wind';
     if (/sagrado|holy|santo|santa|cura|heal|regen|bencao|bênção|divino|barreira|barrier|guarda|egide|égide|halo|zelo|santuario|santuário/.test(s)) return 'holy';
-    if (/terra|earth|pedra|stone|cristal|crystal|estaca|rocha|quake|terremoto|pilar/.test(s)) return 'earth';
-    if (/vazio|void|abismo|abyss|arcano|arcane|sombra|shadow|trevas|dark|necro|alma|soul|maldicao|maldição|curse|portal|invoca|summon|rift|fenda|hierofante|necromante/.test(s)) return 'void';
-    if (/corte|slash|lamina|lâmina|espada|sword|katana|machado|axe|martelo|hammer|mace|lanca|lança|spear|cajado|staff|punho|punch|chute|kick/.test(s)) return 'physical';
+    if (/terra|earth|pedra|stone|cristal|crystal|estaca|rocha|quake|terremoto|pilar|sismic|sísmica|sismica|martel|pisao|pisão|pisada/.test(s)) return 'earth';
+    if (/vazio|void|abismo|abyss|arcano|arcane|sombra|shadow|trevas|dark|necro|alma|soul|maldicao|maldição|maldit|curse|portal|invoca|summon|rift|fenda|hierofante|necromante/.test(s)) return 'void';
+    if (/corte|slash|lamina|lâmina|espada|sword|katana|machado|axe|martelo|hammer|mace|lanca|lança|spear|cajado|staff|punho|punhada|punch|chute|kick/.test(s)) return 'physical';
     return fallback;
   }
 
@@ -219,6 +222,22 @@
     if (!ab) return '';
     const eff = ab.eff || {};
     return [ab.nome, ab.name, ab.sub, ab.info, ab.tag, ab.fx, eff.label].filter(Boolean).join(' ');
+  }
+
+  // Elemento das habilidades de chefe. Usa o nome e, se o texto não bastar,
+  // o efeito da habilidade (sangramento, queimadura, veneno etc.).
+  function skillElement(id) {
+    const sk = typeof SKILL_DEFS !== 'undefined' ? SKILL_DEFS[id] : null;
+    // O efeito (ex.: bleed, burn) fica só como fallback para não sobrepor o nome.
+    const el = detectElement(`${id} ${sk ? sk.name : ''}`, '');
+    if (el) return el;
+    const eff = sk && sk.eff;
+    if (eff === 'bleed') return 'blood';
+    if (eff === 'burn') return 'fire';
+    if (eff === 'poison') return 'poison';
+    if (eff === 'slow') return 'ice';
+    if (eff === 'weak') return 'void';
+    return 'void';
   }
 
   const SFX = {
@@ -503,6 +522,20 @@
       this.play(key, { x, volume: 0.16, rate: 1.03, throttle: 120, priority: 2, maxVoices: 12 });
     },
 
+    enemyCharge(m) {
+      const fam = familyOf(m);
+      const heavy = fam === 'wolf' || fam === 'ogre' || fam === 'slime';
+      this.play(heavy ? 'whooshHeavy' : 'whooshLight', {
+        x: m ? m.x : undefined, volume: 0.34, rate: heavy ? 1.1 : 1.2, throttle: 60, priority: 3
+      });
+    },
+
+    enemyExplode(m) {
+      this.play('explMedium', {
+        x: m ? m.x : undefined, volume: 0.36, rate: 1.04, throttle: 90, priority: 4
+      });
+    },
+
     monsterDeath(m) {
       if (!m) return;
       if (m.boss) {
@@ -540,7 +573,7 @@
     },
 
     bossSkillCast(m, id) {
-      const el = detectElement(this.skillText(id), 'void');
+      const el = skillElement(id);
       this.play((ELEMENTS[el] || ELEMENTS.void).cast, {
         x: m ? m.x : undefined, volume: 0.42, rate: 0.96, throttle: 80, priority: 4
       });
@@ -550,7 +583,7 @@
     },
 
     bossSkillImpact(id, x) {
-      const el = detectElement(this.skillText(id), 'void');
+      const el = skillElement(id);
       this.play((ELEMENTS[el] || ELEMENTS.void).hit, {
         x, volume: 0.64, rate: 0.96, priority: 5
       });

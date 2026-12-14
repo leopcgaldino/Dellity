@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.85 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.86 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -3060,7 +3060,7 @@ const MON_DEFS = [
   { name: 'Mawcap', hp: 10, walk: 9, attack: 9, death: 9 },
   { name: 'Bloodstalker', hp: 12, walk: 9, attack: 9, death: 9 },
   { name: 'Deathcap', hp: 14, walk: 8, attack: 9, death: 9 },
-  { name: 'Lanterncap', hp: 8, walk: 0, attack: 9, death: 9, hitAt: 12 },   // ataque = Explode
+  { name: 'Lanterncap', hp: 8, walk: 0, attack: 9, death: 9, hitAt: 12, explode: true },   // ataque = Explode
   { name: 'Ironcap', hp: 20, walk: 9, attack: 9, death: 9, special: 8, charge: true },
   { name: 'Blightbloat', hp: 9, walk: 9, attack: 9, death: 9 },
   { name: 'Thorncap', hp: 16, walk: 9, attack: 9, death: 9 },
@@ -4746,7 +4746,12 @@ function updateSamurai(m, alvo) {
       if (k === 4 || (raivoso && k === 1)) {
         m.state = 'shout'; m.rage = raivoso;
         if (typeof SFX !== 'undefined') SFX.bossRoar(m);
-      } else m.state = k === 0 ? 'attack' : k === 1 ? 'wings' : k === 2 ? 'dive' : 'dodge';
+      } else {
+        m.state = k === 0 ? 'attack' : k === 1 ? 'wings' : k === 2 ? 'dive' : 'dodge';
+        if (m.state === 'dodge' && typeof SFX !== 'undefined') {
+          SFX.play('whooshLight', { x: m.x, volume: 0.26, rate: 1.15, throttle: 100, priority: 3 });
+        }
+      }
     }
   } else if (m.state === 'attack') {
     if (m.st === 22) { addShock(m.x + m.facing * BOSS_IMPACT_X, m.color); spawnBloodArc(m.x, m.facing); bossSmash(m); }
@@ -6292,6 +6297,7 @@ function updateMonster(m) {
     m.st++;
     if (!m.hitDone && m.st >= (def.hitAt || 10)) {
       m.hitDone = true;
+      if (def.explode && typeof SFX !== 'undefined') SFX.enemyExplode(m);
       if (def.ranged) fireProjectile(m, m.target);
       else monsterStrike(m, m.target);
     }
@@ -6325,6 +6331,7 @@ function updateMonster(m) {
     if (def.charge && abs > 45 && m.chargeCd <= 0 && !foge) {
       m.state = 'charge'; m.st = 0; m.facing = Math.sign(dist);
       m.target = alvoM; m.hitDone = false;
+      if (typeof SFX !== 'undefined') SFX.enemyCharge(m);
     }
   } else {
     m.state = 'idle';
@@ -8287,7 +8294,7 @@ function warmGameImages() {
 <script src="items.js?v=3.50"></script>
 <script src="cards.js?v=21"></script>
 <script src="skills.js?v=7"></script>
-<script src="sfx.js?v=5"></script>
+<script src="sfx.js?v=6"></script>
 <script src="i18n.js?v=50"></script>
 <script src="ui.js?v=3.63"></script>
 <script src="firebase-config.js?v=1"></script>
