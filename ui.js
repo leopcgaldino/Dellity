@@ -2796,9 +2796,10 @@ function useReviveItem() {
   updateHUD(performance.now(), true);
   return true;
 }
-function buyReviveItem() {
+// Abre o Mercado Noturno direto no Mestre da Caravana para reforçar os itens.
+function openDeathMerchant() {
   openMarket();
-  const npc = MARKET.npcs.find((n) => /Ugor/i.test(n.name)) || MARKET.npcs.find((n) => /Vaskra/i.test(n.name));
+  const npc = MARKET.npcs.find((n) => n.short === 'Caravana') || MARKET.npcs.find((n) => /Caravana/i.test(n.name));
   if (npc) openMarketShop(npc);
 }
 // Escrever o mesmo texto a cada 90 ms cria nós novos e faz o i18n
@@ -2894,9 +2895,9 @@ function updateHUD(now = performance.now(), force = false) {
     if (P.dead) {
       const reviveCount = countPotion('revive');
       const actions = reviveCount > 0
-        ? `<button class="btn small primary" data-use-revive>USAR ÂMBAR (${reviveCount})</button><button class="btn small ghost" data-retry>TENTAR NOVAMENTE</button>`
-        : `<button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>COMPRAR ÂMBAR</button>`;
-      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">${reviveCount > 0 ? 'Use o Âmbar da Segunda Chama para voltar com 30% de vida.' : 'Sem Âmbar. Tente novamente ou compre com Ugor ou Vaskra.'}</div><div class="notice-actions">${actions}</div></div>`;
+        ? `<button class="btn small primary" data-use-revive>USAR ÂMBAR (${reviveCount})</button><button class="btn small ghost" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`
+        : `<button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`;
+      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">${reviveCount > 0 ? 'Use o Âmbar da Segunda Chama para voltar com 30% de vida, tente novamente ou vá ao mercador para fortalecer seus itens.' : 'Sem Âmbar. Tente novamente ou vá ao mercador para fortalecer seus itens.'}</div><div class="notice-actions">${actions}</div></div>`;
     } else if (waveEnding) {
       const total = breakLen();
       const left = Math.max(0, (total - waveWait) / (60 * SPEED));
@@ -3290,8 +3291,8 @@ function bindEvents() {
     if (retry) { retryStage(); return; }
     const rev = e.target.closest('[data-use-revive]');
     if (rev) { useReviveItem(); return; }
-    const buy = e.target.closest('[data-death-market]');
-    if (buy) { buyReviveItem(); return; }
+    const merchant = e.target.closest('[data-death-market]');
+    if (merchant) { openDeathMerchant(); return; }
     const st = e.target.closest('[data-stage-panel]');
     if (st) openPanel('stages');
   });
