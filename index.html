@@ -182,7 +182,7 @@
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.86 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.87 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -654,8 +654,9 @@ function pushSamuraiFx(o) { if (SAMURAI_FX.length < 40) SAMURAI_FX.push(poolTake
 
 // ===== Personagens selecionáveis =====
 // Escala visual dos campeões em batalha. Os monstros usam a própria escala;
-// este fator mantém os heróis menores que os inimigos comuns.
-const HERO_SCALE = 0.72;
+// este fator mantém os heróis um pouco menores que os inimigos comuns, mas
+// com presença suficiente para serem lidos melhor durante o combate.
+const HERO_SCALE = 0.78;
 // Ajuste por personagem para igualar a altura visível de todos os campeões.
 const HERO_FIT = {
   crimson: 1.098, huntress: 1.509, cyber: 1.185, santuario: 1.252,
@@ -6187,10 +6188,79 @@ function getHeroFrame(c, fr) {
   g.imageSmoothingQuality = 'low';
   const col = fr % c.cols, row = Math.floor(fr / c.cols);
   g.drawImage(c.img, col * c.fw + sx, row * c.fh + sy, sw, sh, 0, 0, cw, ch);
+  // Leve realce quente aplicado só uma vez no cache: separa o herói do fundo
+  // escuro sem custo por quadro e sem alterar a arte original.
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(255,240,214,0.085)';
+  g.fillRect(0, 0, cw, ch);
+  g.globalCompositeOperation = 'source-over';
   cv._offX = sx / ss * hs; cv._offY = sy / ss * hs;
   c._frameW = cw; c._frameH = ch; c._heroScale = hs;
   c._frames[fr] = cv;
   return cv;
+}
+
+// Aura e marca de chão dos heróis: ajudam a localizar o grupo em meio aos
+// monstros e efeitos. Os sprites de aura são pré-renderizados por cor.
+const HERO_AURAS = new Map();
+function heroAuraSprite(color) {
+  const key = color || '#ffd27a';
+  const cached = HERO_AURAS.get(key);
+  if (cached) return cached;
+  const raw = String(key).replace('#', '');
+  const hex = raw.length === 3 ? raw.split('').map((ch) => ch + ch).join('') : raw;
+  const num = /^[0-9a-f]{6}$/i.test(hex) ? parseInt(hex, 16) : 0xffd27a;
+  const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+  const cv = radialGlowSprite(64, [
+    [0, `rgba(${r},${g},${b},0.28)`],
+    [0.55, `rgba(${r},${g},${b},0.11)`],
+    [1, `rgba(${r},${g},${b},0)`]
+  ]);
+  HERO_AURAS.set(key, cv);
+  return cv;
+}
+function drawHeroAura(f, controlled) {
+  const c = CHARS[f.ci];
+  if (!c) return;
+  const baseY = controlled ? (f.y || GROUND) : GROUND;
+  const cx = Math.round(f.x), cy = Math.round(baseY - 30);
+  ctx.globalAlpha = 0.7;
+  ctx.drawImage(heroAuraSprite(c.cor), cx - 31, cy - 31, 62, 62);
+}
+function drawHeroMarker(f, controlled) {
+  const c = CHARS[f.ci];
+  if (!c) return;
+  const rx = controlled ? 13.5 : 11.5, ry = controlled ? 3.6 : 3.1;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.46)';
+  ctx.beginPath();
+  ctx.ellipse(f.x, GROUND + 1.5, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = c.cor || '#ffd27a';
+  ctx.lineWidth = controlled ? 1.25 : 1;
+  ctx.globalAlpha = controlled ? 0.62 : 0.46;
+  ctx.beginPath();
+  ctx.ellipse(f.x, GROUND + 1.5, rx + 0.5, ry + 0.3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#fff2d4';
+  ctx.lineWidth = 0.65;
+  ctx.globalAlpha = controlled ? 0.3 : 0.2;
+  ctx.beginPath();
+  ctx.ellipse(f.x, GROUND + 1.5, rx + 2.1, ry + 1.1, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawHeroHighlights() {
+  // 1) Auras suaves atrás dos corpos, preparando o contraste contra monstros/fundo.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of TEAM_AI) if (f) drawHeroAura(f, false);
+  if (P) drawHeroAura(P, true);
+  ctx.restore();
+  // 2) Sombra de contato + anel discreto na cor do personagem.
+  for (const f of TEAM_AI) if (f) drawHeroMarker(f, false);
+  if (P) drawHeroMarker(P, true);
 }
 
 function drawFighter(A) {
@@ -8149,8 +8219,6 @@ function render(t) {
   drawPeekSkull();   // caveira espreitando nas bordas
   drawDemon();       // aparição demoníaca (lado esquerdo, só na Vila do Corvo)
 
-  R(ctx, Math.round(P.x) - 4, GROUND + 1, 9, 1, 'rgba(0,0,0,0.4)');
-
   ctx.save();
   if (SHAKE > 0) ctx.translate((monTick % 2 ? 1 : -1) * SHAKE * 0.3, (monTick % 2 ? -1 : 1) * SHAKE * 0.18);
   drawVoidRifts();     // fendas do portal atrás dos corpos
@@ -8159,6 +8227,8 @@ function render(t) {
   drawDragonEvent();   // dragão do portal queimando o chão
   drawMonsters();
   drawVoidMinions();   // demônios invocados pelo Necromante
+  if (mode === 'game') drawHeroHighlights(); // aura, sombra e anel dos heróis no combate
+  else R(ctx, Math.round(P.x) - 4, GROUND + 1, 9, 1, 'rgba(0,0,0,0.4)');
   for (const f of TEAM_AI) drawFighter(f);
   drawPlayer();
   if (mode === 'game') {
