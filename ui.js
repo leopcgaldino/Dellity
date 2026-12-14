@@ -829,18 +829,28 @@ function marketUpgradeRow() {
   const where = current.equipped
     ? `${tr('EQUIPADO')} · ${current.char.name} · ${slotLabel(current.slot)}`
     : `${tr('BOLSA')}${current.qty > 1 ? ' x' + current.qty : ''}`;
-  const optionFor = (t) => {
-    const owner = t.equipped ? `${t.char.name} · ${slotLabel(t.slot)}` : `${tr('BOLSA')}${t.qty > 1 ? ' x' + t.qty : ''}`;
-    const xpTag = (t.item.xp || 0) > 0 ? ` · XP ${t.item.xp}/${gearXpNeed(t.item.ilvl || 1)}` : '';
-    const text = `${owner} — ${itemName(t.item)} · ${lvTag} ${t.item.ilvl || 1}/${gearLevelCap(t.item)}${xpTag}`;
-    return `<option value="${esc(t.target)}"${t.target === current.target ? ' selected' : ''}>${esc(text)}</option>`;
-  };
   const eqTargets = targets.filter((t) => t.equipped);
   const bagTargets = targets.filter((t) => !t.equipped);
-  const options = [
-    eqTargets.length ? `<optgroup label="${escTr('EQUIPADOS')}">${eqTargets.map(optionFor).join('')}</optgroup>` : '',
-    bagTargets.length ? `<optgroup label="${escTr('BOLSA')}">${bagTargets.map(optionFor).join('')}</optgroup>` : ''
-  ].join('');
+  const choiceFor = (t) => {
+    const tLevel = Math.max(1, Math.floor(Number(t.item.ilvl) || 1));
+    const tCap = gearLevelCap(t.item);
+    const qty = !t.equipped && t.qty > 1 ? ` x${t.qty}` : '';
+    const owner = t.equipped
+      ? `${t.char.short || t.char.name} · ${slotLabel(t.slot)}`
+      : `${tr('BOLSA')} · ${slotLabel(t.item.slot)}${qty}`;
+    const selected = t.target === current.target;
+    const title = `${owner} — ${itemName(t.item)} · ${lvTag} ${tLevel}/${tCap}`;
+    return `<button type="button" class="shop-upgrade-choice${selected ? ' selected' : ''}" data-market-action="upgrade-select" data-market-target="${esc(t.target)}" data-rarity="${esc(t.item.rarity || 'common')}" role="option" aria-selected="${selected ? 'true' : 'false'}" title="${esc(title)}">
+      <span class="shop-upgrade-choice-icon">${iconMarkup(t.item.icon)}</span>
+      <span class="shop-upgrade-choice-name rarity-${esc(t.item.rarity || 'common')}">${esc(itemName(t.item))}</span>
+      <span class="shop-upgrade-choice-meta">${esc(lvTag)} ${tLevel}/${tCap}</span>
+      <span class="shop-upgrade-choice-owner">${esc(owner)}</span>
+    </button>`;
+  };
+  const group = (title, list) => list.length
+    ? `<div class="shop-upgrade-group-title">${escTr(title)} · ${list.length}</div>${list.map(choiceFor).join('')}`
+    : '';
+  const picker = `<div class="shop-upgrade-picker" id="market-upgrade-picker" role="listbox" aria-label="${escTr('ESCOLHER ITEM')}">${group('EQUIPADOS', eqTargets)}${group('BOLSA', bagTargets)}</div>`;
   const coreReq = `<span class="mat ${coreOk ? 'ok' : 'lack'}">${iconMarkup(core.icon)} ${escTr('NÚCLEO')} ${coreHave}/${coreCost}</span>`;
   const goldReq = `<span class="${goldOk ? 'ok' : 'lack'}"><span class="coin"></span> ${goldCost}</span>`;
   const starReq = `<span class="mat ${starHave > 0 ? 'ok' : 'lack'}">${iconMarkup(star.icon)} ${starHave}</span>`;
@@ -858,8 +868,8 @@ function marketUpgradeRow() {
         <div class="shop-upgrade-where">${esc(where)}</div>
       </div>
     </div>
-    <label class="shop-upgrade-label" for="market-upgrade-select">${escTr('ESCOLHER ITEM')}</label>
-    <select class="shop-upgrade-select" id="market-upgrade-select">${options}</select>
+    <div class="shop-upgrade-label">${escTr('ESCOLHER ITEM')}</div>
+    ${picker}
     <div class="shop-upgrade-card">
       <div class="shop-upgrade-name rarity-${item.rarity || 'common'}">${esc(itemName(item))}<span>${lvTag} ${level}/${cap}</span></div>
       <div class="shop-upgrade-stats">${stats}</div>
@@ -962,8 +972,12 @@ function refreshMarketShop() {
   const npc = MARKET.selected;
   if (!npc || !els.marketShopList || !els.marketShop || els.marketShop.classList.contains('hidden')) return;
   const scroll = els.marketShopList.scrollTop;
+  const picker = document.getElementById('market-upgrade-picker');
+  const pickerScroll = picker ? picker.scrollTop : 0;
   els.marketShopList.innerHTML = (npc.actions || []).map(marketShopRow).join('');
   els.marketShopList.scrollTop = scroll;
+  const nextPicker = document.getElementById('market-upgrade-picker');
+  if (nextPicker) nextPicker.scrollTop = pickerScroll;
 }
 function openMarketShop(npc) {
   if (!npc) return;
@@ -2998,13 +3012,9 @@ function bindEvents() {
     if (act === 'craft') { marketCraft(btn.dataset.marketKey); return; }
     if (act === 'character') { marketBuyCharacter(btn.dataset.marketKey, Number(btn.dataset.marketCost) || 0); return; }
     if (act === 'rest') { marketRest(Number(btn.dataset.marketCost) || 0); return; }
+    if (act === 'upgrade-select') { MARKET.upgradeSel = btn.dataset.marketTarget; refreshMarketShop(); return; }
     if (act === 'upgrade-level') { marketUpgradeLevel(btn.dataset.marketTarget); return; }
     if (act === 'upgrade-xp') { marketUpgradeXp(btn.dataset.marketTarget); return; }
-  });
-  els.marketShop.addEventListener('change', (e) => {
-    if (!e.target || e.target.id !== 'market-upgrade-select') return;
-    MARKET.upgradeSel = e.target.value;
-    refreshMarketShop();
   });
   const mcv = els.marketCanvas;
   const marketPoint = (e) => {
