@@ -508,25 +508,51 @@ function openSelect() {
 }
 
 /* ---------- mercado noturno (hub sem combate) ---------- */
-const MARKET_BG = [];
+const MARKET_BG_COUNT = 14;
+const MARKET_BG = Array.from({ length: MARKET_BG_COUNT }, () => { const im = new Image(); im.decoding = 'async'; return im; });
+const MARKET_BG_SRCS = Array.from({ length: MARKET_BG_COUNT }, (_, i) => 'scenes/market_street_' + i + '.jpg');
 const CARAVAN_SHEET = new Image();
 const SERAPH_SHEET = new Image();
 const GOAT_SHEET = new Image();
 const ORC_ALCHEMIST_SHEET = new Image();
 const BLOODSTONE_TRADER_SHEET = new Image();
 const MARKET_SHEETS = { caravan: CARAVAN_SHEET, seraph: SERAPH_SHEET, goat: GOAT_SHEET, orc_alchemist: ORC_ALCHEMIST_SHEET, bloodstone_trader: BLOODSTONE_TRADER_SHEET };
-function loadMarketBg() {
-  if (MARKET_BG.length) return;
-  for (let i = 0; i < 14; i++) {
-    const im = new Image();
-    im.src = 'scenes/market_street_' + i + '.jpg';
-    MARKET_BG.push(im);
+const MARKET_SHEET_SRCS = { caravan: 'scenes/caravan_idle.png', seraph: 'scenes/seraph_idle.png', goat: 'scenes/goat_idle.png', orc_alchemist: 'scenes/orc_alchemist_idle.png', bloodstone_trader: 'scenes/bloodstone_trader_idle.png' };
+const MARKET_WARM = { core: false };
+function marketImgReady(im) { return !!(im && im.complete && im.naturalWidth > 0); }
+function marketBgImg(i, priority) {
+  const im = MARKET_BG[i];
+  if (!im) return null;
+  if (!im.src) {
+    try { if (priority) im.fetchPriority = priority; } catch (e) { /* opcional */ }
+    im.src = MARKET_BG_SRCS[i];
   }
-  CARAVAN_SHEET.src = 'scenes/caravan_idle.png';
-  SERAPH_SHEET.src = 'scenes/seraph_idle.png';
-  GOAT_SHEET.src = 'scenes/goat_idle.png';
-  ORC_ALCHEMIST_SHEET.src = 'scenes/orc_alchemist_idle.png';
-  BLOODSTONE_TRADER_SHEET.src = 'scenes/bloodstone_trader_idle.png';
+  return im;
+}
+function marketSheetImg(key) {
+  const im = MARKET_SHEETS[key];
+  if (im && !im.src) {
+    try { im.fetchPriority = 'low'; } catch (e) { /* opcional */ }
+    im.src = MARKET_SHEET_SRCS[key];
+  }
+  return im;
+}
+function warmDecodeImage(im) {
+  if (!im) return;
+  const dec = () => { if (im.decode) im.decode().catch(() => {}); };
+  if (im.complete && im.naturalWidth) queueIdle(dec);
+  else im.addEventListener('load', () => queueIdle(dec), { once: true });
+}
+// Carrega primeiro o que aparece na tela do Mercado (1 fundo + 5 mercadores).
+function warmMarketCore() {
+  if (MARKET_WARM.core) return;
+  MARKET_WARM.core = true;
+  warmDecodeImage(marketBgImg(0, 'low'));
+  for (const key in MARKET_SHEETS) warmDecodeImage(marketSheetImg(key));
+}
+function loadMarketBg() {
+  warmMarketCore();
+  for (let i = 1; i < MARKET_BG_COUNT; i++) marketBgImg(i, 'auto');
 }
 const MARKET_NPCS = [
   {
@@ -1136,11 +1162,23 @@ function drawMarket(now) {
   const next = (idx + 1) % MARKET_BG.length;
   const phase = t % period;
   const alpha = phase > period - fade ? (phase - (period - fade)) / fade : 0;
-  const im = MARKET_BG[idx];
-  if (im && im.complete && im.naturalWidth) g.drawImage(im, 0, 0, W, H);
-  else { g.fillStyle = '#0a0810'; g.fillRect(0, 0, W, H); }
-  if (alpha > 0 && MARKET_BG[next] && MARKET_BG[next].complete && MARKET_BG[next].naturalWidth) {
-    g.globalAlpha = alpha; g.drawImage(MARKET_BG[next], 0, 0, W, H); g.globalAlpha = 1;
+  let im = MARKET_BG[idx];
+  if (!marketImgReady(im)) {
+    // Enquanto um fundo carrega, mantém o último fundo pronto em vez de piscar preto.
+    for (let k = 1; k < MARKET_BG.length; k++) {
+      const prev = MARKET_BG[(idx - k + MARKET_BG.length) % MARKET_BG.length];
+      if (marketImgReady(prev)) { im = prev; break; }
+    }
+  }
+  if (marketImgReady(im)) g.drawImage(im, 0, 0, W, H);
+  else {
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#1e1628'); sky.addColorStop(0.55, '#120d19'); sky.addColorStop(1, '#07060c');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  }
+  const nextIm = MARKET_BG[next];
+  if (alpha > 0 && marketImgReady(nextIm) && nextIm !== im) {
+    g.globalAlpha = alpha; g.drawImage(nextIm, 0, 0, W, H); g.globalAlpha = 1;
   }
   const grd = g.createLinearGradient(0, H * 0.78, 0, H);
   grd.addColorStop(0, 'rgba(4,3,8,0)'); grd.addColorStop(1, 'rgba(4,3,8,.62)');
@@ -1151,7 +1189,7 @@ function drawMarket(now) {
     let ready = false;
     const bob = Math.sin(now / 900 + npc.phase) * 2;
     const sh = MARKET_SHEETS[npc.sheet];
-    if (sh && sh.complete && sh.naturalWidth) {
+    if (marketImgReady(sh)) {
       const s = npc.scale || 1;
       const fr = Math.floor(now / (1000 / (npc.fps || 10)) + npc.phase * 4) % npc.frames;
       const shW = Math.max(18, npc.fw * 0.12 * s);
@@ -2381,19 +2419,30 @@ function catalogFilteredEntries() {
     return haystack.includes(query);
   });
 }
+const CATALOG_CARD_CACHE = new Map();
+let CATALOG_RENDERED_SIG = '';
+function catalogRenderSig() {
+  return [CATALOG_FILTER, CATALOG_QUERY.trim(), CATALOG_FOUND_ONLY ? 1 : 0, CATALOG_SELECTED || '', typeof ITEM_DEX_REV !== 'undefined' ? ITEM_DEX_REV : 0].join('|');
+}
 function catalogCardHtml(entry) {
   const found = catalogEntryFound(entry);
   const foundRarities = catalogEntryRarities(entry);
   const best = catalogBestRarity(foundRarities);
+  const selected = CATALOG_SELECTED === entry.dexKey;
+  const cacheSig = (found ? '1' : '0') + '|' + Array.from(foundRarities).sort().join(',') + '|' + (selected ? '1' : '0');
+  const hit = CATALOG_CARD_CACHE.get(entry.dexKey);
+  if (hit && hit.sig === cacheSig) return hit.html;
   const name = catalogEntryDisplayName(entry);
   const pips = entry.possibleRarities.map((rarity) =>
     `<i class="${foundRarities.has(rarity) ? 'on rarity-' + rarity : ''}"></i>`).join('');
-  return `<button type="button" class="catalog-card ${found ? 'found' : 'locked'} ${best ? 'rarity-' + best : ''} ${CATALOG_SELECTED === entry.dexKey ? 'selected' : ''}" data-catalog="${esc(entry.dexKey)}" title="${esc(name)}">
+  const html = `<button type="button" class="catalog-card ${found ? 'found' : 'locked'} ${best ? 'rarity-' + best : ''} ${selected ? 'selected' : ''}" data-catalog="${esc(entry.dexKey)}" title="${esc(name)}">
     <span class="catalog-icon">${iconMarkup(entry.icon)}</span>
     <span class="catalog-name">${esc(name)}</span>
     <span class="catalog-meta">${esc(slotLabel(entry.slot))}</span>
     <span class="catalog-pips">${pips}</span>
   </button>`;
+  CATALOG_CARD_CACHE.set(entry.dexKey, { sig: cacheSig, html });
+  return html;
 }
 function catalogGroupsHtml(entries) {
   const order = ['weapon', 'armor', 'offhand', 'accessory', 'relic', 'consumable', 'material'];
@@ -2477,7 +2526,11 @@ function renderCatalog() {
     CATALOG_SELECTED = previewOnDesktop && filtered.length ? filtered[0].dexKey : null;
   }
   if (els.catalogEmpty) els.catalogEmpty.classList.toggle('hidden', filtered.length > 0);
-  els.catalogGrid.innerHTML = catalogGroupsHtml(filtered);
+  const sig = catalogRenderSig();
+  if (sig !== CATALOG_RENDERED_SIG || !els.catalogGrid.firstElementChild) {
+    els.catalogGrid.innerHTML = catalogGroupsHtml(filtered);
+    CATALOG_RENDERED_SIG = sig;
+  }
   renderCatalogDetail();
 }
 function selectCatalogEntry(key) {
@@ -2485,6 +2538,7 @@ function selectCatalogEntry(key) {
   CATALOG_SELECTED = key;
   if (els.catalogGrid) {
     $$('.catalog-card', els.catalogGrid).forEach((card) => card.classList.toggle('selected', card.dataset.catalog === key));
+    CATALOG_RENDERED_SIG = catalogRenderSig();
   }
   renderCatalogDetail();
   revealCatalogDetail();
@@ -2656,7 +2710,7 @@ function lootChatSub(entry) {
 }
 function lootChatRowHtml(entry) {
   const rarity = entry.rarity || 'common';
-  const icon = entry.kind === 'gold' ? 'coin' : (entry.icon || 'rune');
+  const icon = entry.kind === 'gold' ? 'icons/relics/03_golden_chalice.png' : (entry.icon || 'rune');
   const qty = entry.kind === 'gold' ? `+${entry.gold}` : (entry.qty > 1 ? `×${entry.qty}` : '');
   const fresh = LOOT_CHAT_FRESH === entry.id ? ' fresh' : '';
   return `<button type="button" class="loot-chat-row rarity-${rarity}${fresh}" data-loot-id="${entry.id}">
@@ -2672,7 +2726,7 @@ function lootChatDetailHtml(entry) {
   if (!entry) return '';
   if (entry.kind === 'gold') {
     return `<div class="loot-chat-detail-head">
-      <span class="loot-chat-detail-icon">${iconMarkup('coin')}</span>
+      <span class="loot-chat-detail-icon">${iconMarkup('icons/relics/03_golden_chalice.png')}</span>
       <span><span class="loot-chat-detail-name">${window.tr ? window.tr('Ouro') : 'Ouro'}</span><span class="loot-chat-detail-sub">${window.GAME_LANG === 'en' ? 'Loot collected' : 'Butim recolhido'}</span></span>
       <button type="button" class="loot-chat-back" data-loot-back aria-label="${window.GAME_LANG === 'en' ? 'Back' : 'Voltar'}">←</button>
     </div>
@@ -3714,17 +3768,88 @@ function loop(now) {
   // Com a escolha de carta aberta o jogo está pausado; redesenhar a cena
   // inteira atrás do painel só sobrecarrega a GPU do celular.
   const pickPaused = typeof cardPickOpen === 'function' && cardPickOpen();
+  const overlayOpen = !!UI_PANEL || (typeof document !== 'undefined' && document.body && document.body.classList.contains('panel-open'));
   if (UI_SCREEN !== 'market' && !pickPaused && !adPaused && renderAcc >= STEP - 0.75) {
     renderAcc = renderAcc % STEP;
-    const r0 = performance.now();
-    render(now);
-    PERF.renderMs = performance.now() - r0;
-    if (UI_SCREEN === 'select' || UI_PANEL === 'character') drawPreviews(now);
-    PERF.frames++;
+    if (overlayOpen) {
+      // Painéis e modais em tela cheia são opacos: não gastar GPU redesenhando a cena escondida.
+      if (UI_PANEL === 'character') drawPreviews(now);
+    } else {
+      const r0 = performance.now();
+      render(now);
+      PERF.renderMs = performance.now() - r0;
+      if (UI_SCREEN === 'select') drawPreviews(now);
+      PERF.frames++;
+    }
   }
   perfAuto(dt);
   updatePerfHud(now);
   requestAnimationFrame(loop);
+}
+
+/* ---------- pré-aquecimento dos ícones/painéis ---------- */
+function warmHeroPortraits() {
+  if (typeof CHARS === 'undefined') return;
+  for (const c of CHARS) {
+    if (!c || !c.sul) continue;
+    queueIdle(() => {
+      try {
+        if (!c.sulImg) c.sulImg = sulImg(c.sul);
+        const im = c.sulImg;
+        const dec = () => { if (im.decode) im.decode().catch(() => {}); };
+        if (im.complete && im.naturalWidth) queueIdle(dec);
+        else im.addEventListener('load', () => queueIdle(dec), { once: true });
+      } catch (e) { /* opcional */ }
+    });
+  }
+}
+const CATALOG_WARM_IMGS = [];
+function warmCatalogIcons(limit = 64) {
+  let entries;
+  try { entries = catalogEntries(); } catch (e) { return; }
+  const seen = new Set();
+  let n = 0;
+  for (const e of entries) {
+    if (!e || !e.icon || seen.has(e.icon)) continue;
+    seen.add(e.icon);
+    if (!/\.(png|webp|jpe?g)(\?|$)/i.test(e.icon)) continue;
+    if (++n > limit) break;
+    const name = e.icon;
+    queueIdle(() => {
+      try {
+        const im = new Image();
+        im.decoding = 'async';
+        try { im.fetchPriority = 'low'; } catch (err) { /* opcional */ }
+        im.src = name;
+        CATALOG_WARM_IMGS.push(im);
+        const dec = () => { if (im.decode) im.decode().catch(() => {}); };
+        if (im.complete && im.naturalWidth) queueIdle(dec);
+        else im.addEventListener('load', () => queueIdle(dec), { once: true });
+      } catch (err) { /* opcional */ }
+    });
+  }
+}
+let CATALOG_PANEL_WARMED = false;
+function warmCatalogData() {
+  queueIdle(() => {
+    try { catalogEntries(); } catch (e) { /* opcional */ }
+    try { warmCatalogIcons(64); } catch (e) { /* opcional */ }
+    setTimeout(warmCatalogPanel, 600);
+  });
+}
+function warmCatalogPanel() {
+  if (CATALOG_PANEL_WARMED) return;
+  if (UI_SCREEN !== 'menu' || UI_PANEL) return;
+  const panel = els.panelCatalog;
+  if (!panel || !panel.classList.contains('hidden')) return;
+  queueIdle(() => {
+    if (CATALOG_PANEL_WARMED || UI_SCREEN !== 'menu' || UI_PANEL) return;
+    if (!els.panelCatalog || !els.panelCatalog.classList.contains('hidden')) return;
+    try {
+      if (!CATALOG_RENDERED_SIG || !els.catalogGrid.firstElementChild) renderCatalog();
+      CATALOG_PANEL_WARMED = true;
+    } catch (e) { /* opcional */ }
+  });
 }
 
 /* ---------- início ---------- */
@@ -3754,5 +3879,9 @@ function initUI() {
   setScreen('menu');   // já chama renderMenu()
   updateHUD(performance.now(), true);
   requestAnimationFrame(loop);
+  // Pré-aquece em segundo plano o que os ícones abrem: primeiro quadro sem espera.
+  setTimeout(() => { try { warmMarketCore(); } catch (e) { /* opcional */ } }, 120);
+  setTimeout(() => { try { warmHeroPortraits(); } catch (e) { /* opcional */ } }, 180);
+  setTimeout(() => { try { warmCatalogData(); } catch (e) { /* opcional */ } }, 260);
 }
 initUI();

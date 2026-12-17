@@ -950,6 +950,7 @@ const makeMaterial = (kind = 'bone') => {
    ao obter qualquer item daquela base; as raridades encontradas ficam salvas.
    ========================================================================= */
 let ITEM_DEX = new Map();   // dexKey -> Set(raridades encontradas)
+let ITEM_DEX_REV = 0;       // incrementa quando uma descoberta muda (cache do catálogo)
 
 function dexKeyForItem(item) {
   if (!item) return null;
@@ -973,6 +974,7 @@ function markItemDiscovered(item, silent = false) {
   if (!found) { found = new Set(); ITEM_DEX.set(key, found); }
   if (found.has(rarity)) return false;
   found.add(rarity);
+  ITEM_DEX_REV++;
   if (!silent) markSave();
   return true;
 }
@@ -985,6 +987,7 @@ function serializeItemDex() {
 
 function restoreItemDex(data) {
   ITEM_DEX = new Map();
+  ITEM_DEX_REV++;
   if (!data || typeof data !== 'object') return;
   for (const [key, arr] of Object.entries(data)) {
     if (!Array.isArray(arr)) continue;
@@ -1148,10 +1151,12 @@ function catalogEntries() {
   }
 
   const categoryOrder = { weapon: 0, armor: 1, offhand: 2, accessory: 3, relic: 4, consumable: 5, material: 6 };
+  const nameCollator = typeof Intl !== 'undefined' && Intl.Collator ? new Intl.Collator('pt-BR') : null;
   CATALOG_CACHE = Array.from(entries.values()).sort((a, b) => {
     const ca = categoryOrder[a.category] ?? 9, cb = categoryOrder[b.category] ?? 9;
     if (ca !== cb) return ca - cb;
-    return String(a.name).localeCompare(String(b.name), 'pt-BR');
+    const an = String(a.name), bn = String(b.name);
+    return nameCollator ? nameCollator.compare(an, bn) : an.localeCompare(bn, 'pt-BR');
   });
   return CATALOG_CACHE;
 }

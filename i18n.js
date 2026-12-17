@@ -268,6 +268,7 @@
     'O ogro de guerra ergue os punhos!': 'The war ogre raises its fists!',
     'O Golem de Pedra desperta com o peso das montanhas!': 'The Stone Golem awakens with the weight of the mountains!',
     'O Bebê Abissal rasteja para fora das profundezas!': 'The Abyssal Baby crawls out from the depths!',
+    'Tesouros, bênçãos e relíquias do castelo': 'Treasures, blessings and relics of the castle',
     'O samurai caído desembainha a katana!': 'The fallen samurai draws his katana!',
     'O Coração Glacial pulsa sob a arena!': 'The Glacial Heart pulses beneath the arena!',
     '“O castelo nunca dorme. Cada estágio traz algo faminto.”': '“The castle never sleeps. Every stage brings something hungry.”',

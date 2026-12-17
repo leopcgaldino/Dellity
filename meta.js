@@ -62,6 +62,77 @@
     weekend: { id: 'weekend', label: 'Fim de Semana Dourado', desc: '2× ouro em todas as fontes', goldMul: 2 }
   };
 
+  // Arte do próprio jogo usada nos ícones de recompensas e da loja.
+  const META_ART = {
+    chest: 'cards/pos_02_bau_tesouro.png',
+    gold: 'icons/relics/03_golden_chalice.png',
+    star: 'star',
+    core: 'icons/material_gem_blue.png?v=2.55',
+    amber: 'icons/potions/eternal_potion.png',
+    elixir: 'icons/potions/golden_elixir_of_vitality.png',
+    sword: 'icons/legendary/excalibur.png',
+    shield: 'icons/legendary/aegis.png',
+    cape: 'icons/accessories/03_gilded_half_cape.png',
+    book: 'icons/relics/08_illuminated_gospel.png',
+    scroll: 'icons/relics/10_vow_scroll.png',
+    sun: 'icons/relics/13_sun_medallion.png',
+    bell: 'icons/relics/12_purification_bell.png'
+  };
+  const TAB_ART = { rewards: META_ART.chest, shop: META_ART.gold, cosmetics: META_ART.cape, quests: META_ART.scroll, pass: META_ART.sun };
+  const EVENT_ART = { gold: META_ART.gold, dmg: META_ART.sword, drop: META_ART.chest, weekend: META_ART.sun };
+  function loginRewardIcon(r) {
+    if (!r) return META_ART.sun;
+    if (r.gold) return META_ART.gold;
+    if (r.star) return META_ART.star;
+    if (r.core) return META_ART.core;
+    if (r.elixir) return META_ART.elixir;
+    if (r.amber) return META_ART.amber;
+    return META_ART.sun;
+  }
+  function questRewardIcon(reward) {
+    if (!reward) return META_ART.sun;
+    if (reward.gold) return META_ART.gold;
+    if (reward.star) return META_ART.star;
+    if (reward.core) return META_ART.core;
+    if (reward.elixir) return META_ART.elixir;
+    if (reward.amber) return META_ART.amber;
+    return META_ART.sun;
+  }
+  const META_PRELOAD_IMGS = [];
+  function warmMetaImages() {
+    const seen = new Set();
+    const sources = [];
+    const add = (src) => {
+      if (typeof src !== 'string' || !/\.(png|webp|jpe?g)(\?|$)/i.test(src) || seen.has(src)) return;
+      seen.add(src); sources.push(src);
+    };
+    for (const key in META_ART) add(META_ART[key]);
+    if (typeof STORE_CONFIG !== 'undefined' && STORE_CONFIG.products) {
+      for (const p of STORE_CONFIG.products) { add(p.icon); add(p.extraIcon); }
+    }
+    if (typeof CHARS !== 'undefined') {
+      for (const c of CHARS) {
+        if (!c.sul) continue;
+        if (typeof sulImg === 'function') add(sulImg(c.sul).src);
+        else add(c.sul);
+      }
+    }
+    for (const src of sources) {
+      queueIdle(() => {
+        try {
+          const im = new Image();
+          im.decoding = 'async';
+          try { im.fetchPriority = 'low'; } catch (e) { /* opcional */ }
+          im.src = src;
+          META_PRELOAD_IMGS.push(im);
+          const dec = () => { if (im.decode) im.decode().catch(() => {}); };
+          if (im.complete && im.naturalWidth) queueIdle(dec);
+          else im.addEventListener('load', () => queueIdle(dec), { once: true });
+        } catch (e) { /* opcional */ }
+      });
+    }
+  }
+
   let metaOpen = false;
   let metaTab = 'rewards';
   let metaReturnGame = false;
@@ -289,7 +360,7 @@
     const roll = Math.random();
     if (roll < 0.30) {
       const gold = 180 + wave * 22 + randInt(0, 120);
-      return { kind: 'gold', title: 'Ouro', text: '+' + gold + ' de ouro', icon: 'coin', rarity: 'common', apply: () => { grantGoldRaw(gold); return '+' + gold + ' de ouro'; } };
+      return { kind: 'gold', title: 'Ouro', text: '+' + gold + ' de ouro', icon: META_ART.gold, rarity: 'common', apply: () => { grantGoldRaw(gold); return '+' + gold + ' de ouro'; } };
     }
     if (roll < 0.52) {
       const pool = ['bone', 'gem', 'ore', 'herb', 'essence'];
@@ -764,8 +835,12 @@
   }
   function tabButton(id, label) {
     const active = metaTab === id ? ' active' : '';
-    return '<button type="button" class="meta-tab' + active + '" data-meta-tab="' + esc(id) + '">' + esc(label) + '</button>';
+    return '<button type="button" class="meta-tab' + active + '" data-meta-tab="' + esc(id) + '">' +
+      '<span class="meta-tab-icon">' + iconMarkup(TAB_ART[id] || 'star') + '</span>' +
+      '<span class="meta-tab-label">' + esc(label) + '</span>' +
+    '</button>';
   }
+
   function renderRewardsTab() {
     const lim = chestLimits();
     const adReady = hasRewarded();
@@ -774,18 +849,20 @@
     const pass = hasPass();
     const of = META.offline;
     const goldMul = goldMultiplier();
-    let html = '';
+    let html = '<div class="meta-grid meta-grid-rewards">';
 
-    // Evento + bênção
-    html += '<div class="meta-card meta-event">' +
-      '<div class="meta-card-title">EVENTO DO DIA: ' + esc(event.label) + '</div>' +
-      '<div class="meta-card-desc">' + esc(event.desc) + '</div>' +
-      '<div class="meta-card-desc">Multiplicador atual de ouro: <b>×' + (Math.round(goldMul * 100) / 100).toFixed(2) + '</b>' + (activeGoldLabels().length ? ' (' + esc(activeGoldLabels().join(' + ')) + ')' : '') + '</div>' +
+    // Evento do dia
+    html += '<div class="meta-card meta-event meta-span-all">' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(EVENT_ART[event.id] || META_ART.sun) + '</span><div>' +
+        '<div class="meta-card-title">EVENTO DO DIA: ' + esc(event.label) + '</div>' +
+        '<div class="meta-card-desc">' + esc(event.desc) + '</div>' +
+        '<div class="meta-card-desc">Multiplicador atual de ouro: <b>×' + (Math.round(goldMul * 100) / 100).toFixed(2) + '</b>' + (activeGoldLabels().length ? ' (' + esc(activeGoldLabels().join(' + ')) + ')' : '') + '</div>' +
+      '</div></div>' +
     '</div>';
 
     // Baú diário
     html += '<div class="meta-card" id="meta-chest-card">' +
-      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('star') + '</span><div><div class="meta-card-title">BAÚ DIÁRIO</div><div class="meta-card-desc">Abra um baú grátis por dia e até 3 baús extras assistindo a anúncios em tela cheia. Pode vir item de raridade aleatória, poções, ouro ou materiais.</div></div></div>' +
+      '<div class="meta-card-head"><span class="meta-card-icon meta-card-art">' + iconMarkup(META_ART.chest) + '</span><div><div class="meta-card-title">BAÚ DIÁRIO</div><div class="meta-card-desc">Abra um baú grátis por dia e até 3 baús extras assistindo a anúncios em tela cheia. Pode vir item de raridade aleatória, poções, ouro ou materiais.</div></div></div>' +
       '<div class="meta-pills"><span class="meta-pill">Grátis: ' + (lim.freeLeft > 0 ? lim.freeLeft + ' disponível' : 'resgatado') + '</span><span class="meta-pill">Baús por anúncio hoje: ' + lim.adClaims + '/' + lim.maxAds + '</span></div>' +
       '<div class="meta-btn-row">' +
         (lim.freeLeft > 0 ? btn('ABRIR BAÚ GRÁTIS', 'chest-free') : '<span class="meta-tag ok">Baú grátis de hoje já aberto</span>') +
@@ -800,10 +877,12 @@
     const daysHtml = LOGIN_REWARDS.map((r) => {
       const done = login.claimedToday ? r.day <= login.streak : r.day < login.nextDay;
       const cur = !login.claimedToday && r.day === login.nextDay;
-      return '<div class="meta-day' + (done ? ' done' : '') + (cur ? ' current' : '') + '"><b>Dia ' + r.day + '</b><span>' + esc(r.label) + '</span></div>';
+      return '<div class="meta-day' + (done ? ' done' : '') + (cur ? ' current' : '') + '">' +
+        '<span class="meta-day-icon">' + iconMarkup(loginRewardIcon(r)) + '</span>' +
+        '<b>Dia ' + r.day + '</b><span class="meta-day-label">' + esc(r.label) + '</span></div>';
     }).join('');
     html += '<div class="meta-card">' +
-      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('heart') + '</span><div><div class="meta-card-title">RECOMPENSA DIÁRIA</div><div class="meta-card-desc">Volte todos os dias para avançar na sequência de 7 dias. O passe ativo já entrega a recompensa em dobro.</div></div></div>' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.sun) + '</span><div><div class="meta-card-title">RECOMPENSA DIÁRIA</div><div class="meta-card-desc">Volte todos os dias para avançar na sequência de 7 dias. O passe ativo já entrega a recompensa em dobro.</div></div></div>' +
       '<div class="meta-days">' + daysHtml + '</div>' +
       '<div class="meta-btn-row">' +
         (!login.claimedToday
@@ -816,7 +895,7 @@
 
     // Baú de ausência
     html += '<div class="meta-card">' +
-      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('hourglass') + '</span><div><div class="meta-card-title">BAÚ DE AUSÊNCIA</div><div class="meta-card-desc">Fique 1 hora longe (até 8 horas acumuladas) e volte para receber ouro. Pode dobrar assistindo a um anúncio.</div></div></div>' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.gold) + '</span><div><div class="meta-card-title">BAÚ DE AUSÊNCIA</div><div class="meta-card-desc">Fique 1 hora longe (até 8 horas acumuladas) e volte para receber ouro. Pode dobrar assistindo a um anúncio.</div></div></div>' +
       ((Number(of.pendingGold) || 0) > 0
         ? '<div class="meta-pills"><span class="meta-pill">Disponível: +' + of.pendingGold + ' de ouro (' + of.pendingHours + 'h)</span></div><div class="meta-btn-row">' +
             btn('COLETAR +' + of.pendingGold + ' OURO', 'offline-claim', '', 'btn small primary') +
@@ -829,7 +908,7 @@
     const blessActive = blessingActive();
     const passBlessAvailable = pass && META.blessing.passDate !== todayKey() && !blessActive;
     html += '<div class="meta-card" id="meta-blessing-card">' +
-      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('flame') + '</span><div><div class="meta-card-title">BÊNÇÃO DO OURIVES</div><div class="meta-card-desc">+50% de ouro em todas as fontes por 10 minutos. Limite de ' + BLESSING_MAX_ADS_PER_DAY + ' anúncios por dia.</div></div></div>' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.elixir) + '</span><div><div class="meta-card-title">BÊNÇÃO DO OURIVES</div><div class="meta-card-desc">+50% de ouro em todas as fontes por 10 minutos. Limite de ' + BLESSING_MAX_ADS_PER_DAY + ' anúncios por dia.</div></div></div>' +
       '<div class="meta-pills"><span class="meta-pill">Status: <b data-meta-blessing-timer>' + (blessActive ? fmtTime(blessingRemainingSec()) : 'Inativa') + '</b></span><span class="meta-pill">Anúncios hoje: ' + (Number(META.blessing.adsToday) || 0) + '/' + BLESSING_MAX_ADS_PER_DAY + '</span></div>' +
       '<div class="meta-btn-row">' +
         (blessActive
@@ -850,11 +929,11 @@
       return '<div class="meta-milestone' + (claimed ? ' claimed' : reached ? ' ready' : '') + '"><span><b>' + m.count + ' descobertas</b> · ' + esc(m.label) + '</span>' +
         (claimed ? '<span class="meta-tag ok">RESGATADO</span>' : reached ? btn('RESGATAR', 'collection-claim', 'data-count="' + m.count + '"') : '<span class="meta-tag">' + found + '/' + m.count + '</span>') + '</div>';
     }).join('');
-    html += '<div class="meta-card">' +
-      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('tome') + '</span><div><div class="meta-card-title">COLEÇÃO — ' + found + ' DESCOBERTAS</div><div class="meta-card-desc">Receba prêmios ao descobrir novas entradas na Enciclopédia.</div></div></div>' +
+    html += '<div class="meta-card meta-span-all">' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.book) + '</span><div><div class="meta-card-title">COLEÇÃO — ' + found + ' DESCOBERTAS</div><div class="meta-card-desc">Receba prêmios ao descobrir novas entradas na Enciclopédia.</div></div></div>' +
       '<div class="meta-milestones">' + collHtml + '</div>' +
     '</div>';
-    return html;
+    return html + '</div>';
   }
 
   function renderShopTab() {
@@ -875,8 +954,10 @@
         const passActive = isPass && hasPass();
         const label = owned ? 'ADQUIRIDO' : isPass && passActive ? 'ADICIONAR +30 DIAS' : 'COMPRAR';
         const canBuy = storeReady && !owned && !busy;
-        html += '<div class="meta-product' + (owned ? ' owned' : '') + '">' +
-          '<span class="meta-product-icon">' + iconMarkup(p.icon || 'rune') + '</span>' +
+        html += '<div class="meta-product' + (owned ? ' owned' : '') + '" data-product="' + esc(p.id) + '">' +
+          '<span class="meta-product-icon' + (p.id === 'recruit_pack' ? ' meta-product-icon-hero' : '') + '">' + iconMarkup(p.icon || 'rune') +
+            (p.extraIcon ? '<span class="meta-icon-extra">' + iconMarkup(p.extraIcon) + '</span>' : '') +
+          '</span>' +
           '<div class="meta-product-info"><div class="meta-product-title">' + esc(p.title) + (owned ? ' <span class="meta-tag ok">ADQUIRIDO</span>' : '') + '</div><div class="meta-product-desc">' + esc(p.desc) + '</div>' +
           (isPass && passActive ? '<div class="meta-product-desc"><b>Passe ativo: ' + passDaysLeft() + ' dias restantes</b></div>' : '') +
           '</div>' +
@@ -886,16 +967,16 @@
       }
     }
     html += '</div>';
-    html += '<div class="meta-btn-row">' +
+    html += '<div class="meta-btn-row meta-shop-tools">' +
       '<button type="button" class="btn small ghost" data-meta-action="restore"' + (storeReady ? '' : ' disabled') + '>RESTAURAR COMPRAS</button>' +
     '</div>';
 
     // Recrutamento com cartas
     const locked = CHARS.filter((c) => !charOwned(c.id));
-    html += '<div class="meta-card">' +
-      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('scroll') + '</span><div><div class="meta-card-title">RECRUTAMENTO — ' + (Number(META.recruitTokens) || 0) + ' CARTA(S)</div><div class="meta-card-desc">Cada Carta de Recrutamento desbloqueia um herói bloqueado. Heróis também podem ser recrutados com ouro na Vaskra, no Mercado Noturno.</div></div></div>' +
+    html += '<div class="meta-card meta-recruit-card">' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.scroll) + '</span><div><div class="meta-card-title">RECRUTAMENTO — ' + (Number(META.recruitTokens) || 0) + ' CARTA(S)</div><div class="meta-card-desc">Cada Carta de Recrutamento desbloqueia um herói bloqueado. Heróis também podem ser recrutados com ouro na Vaskra, no Mercado Noturno.</div></div></div>' +
       (locked.length
-        ? '<div class="meta-hero-list">' + locked.map((c) => '<div class="meta-hero-row"><span>' + esc(c.name) + ' <small>' + esc(c.classe || '') + '</small></span>' +
+        ? '<div class="meta-hero-list">' + locked.map((c) => '<div class="meta-hero-row"><span class="meta-hero-id"><img class="meta-hero-pic" src="' + esc(typeof sulImg === 'function' ? sulImg(c.sul).src : c.sul) + '" alt="" loading="lazy" draggable="false"><span class="meta-hero-name">' + esc(c.name) + ' <small>' + esc(c.classe || '') + '</small></span></span>' +
             ((Number(META.recruitTokens) || 0) > 0 ? btn('USAR CARTA', 'unlock-hero', 'data-hero="' + esc(c.id) + '"') : '<span class="meta-tag">Sem cartas</span>') + '</div>').join('') + '</div>'
         : '<span class="meta-tag ok">Todos os heróis já foram recrutados!</span>') +
     '</div>';
@@ -905,7 +986,7 @@
   function renderCosmeticsTab() {
     const unlocked = !!(META.entitlements && META.entitlements.cosmeticsPack);
     const current = (META.cosmetics && META.cosmetics.theme) || 'default';
-    let html = '<div class="meta-card"><div class="meta-card-title">APARÊNCIAS</div><div class="meta-card-desc">Temas visuais não alteram o equilíbrio do jogo. O Pacote de Aparências desbloqueia Carmesim, Glacial e Dourado.</div></div>';
+    let html = '<div class="meta-card"><div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.cape) + '</span><div><div class="meta-card-title">APARÊNCIAS</div><div class="meta-card-desc">Temas visuais não alteram o equilíbrio do jogo. O Pacote de Aparências desbloqueia Carmesim, Glacial e Dourado.</div></div></div></div>';
     html += '<div class="meta-theme-grid">';
     for (const t of THEMES) {
       const canUse = themeUnlocked(t.id);
@@ -927,21 +1008,21 @@
   function renderQuestsTab() {
     const notifOn = !!(META.notifications && META.notifications.enabled);
     const notifSupported = typeof CasteloNotify !== 'undefined' && CasteloNotify.isSupported();
-    let html = '<div class="meta-card"><div class="meta-card-title">MISSÕES DIÁRIAS</div><div class="meta-card-desc">As missões são concluídas sozinhas enquanto você joga; a recompensa é entregue automaticamente. Reiniciam todo dia.</div></div>';
+    let html = '<div class="meta-card"><div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.scroll) + '</span><div><div class="meta-card-title">MISSÕES DIÁRIAS</div><div class="meta-card-desc">As missões são concluídas sozinhas enquanto você joga; a recompensa é entregue automaticamente. Reiniciam todo dia.</div></div></div></div>';
     html += '<div class="meta-quest-list">';
     for (const q of QUESTS) {
       const value = Math.min(q.target, Math.max(0, Number(META.quests[q.key]) || 0));
       const claimed = !!META.quests.claimed[q.key];
       const pct = Math.min(100, Math.round(value / q.target * 100));
       html += '<div class="meta-quest' + (claimed ? ' done' : '') + '">' +
-        '<div class="meta-quest-head"><b>' + esc(q.title) + '</b><span class="meta-tag' + (claimed ? ' ok' : '') + '">' + (claimed ? 'CONCLUÍDA' : esc(q.rewardLabel)) + '</span></div>' +
+        '<div class="meta-quest-head"><b>' + esc(q.title) + '</b><span class="meta-quest-reward"><span class="meta-quest-reward-icon">' + iconMarkup(questRewardIcon(q.reward)) + '</span><span class="meta-tag' + (claimed ? ' ok' : '') + '">' + (claimed ? 'CONCLUÍDA' : esc(q.rewardLabel)) + '</span></span></div>' +
         '<div class="meta-quest-desc">' + esc(q.desc) + '</div>' +
         '<div class="meta-progress"><i style="width:' + pct + '%"></i></div>' +
         '<div class="meta-quest-progress">' + value + ' / ' + q.target + '</div>' +
       '</div>';
     }
     html += '</div>';
-    html += '<div class="meta-card"><div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup('hourglass') + '</span><div><div class="meta-card-title">NOTIFICAÇÕES LOCAIS</div><div class="meta-card-desc">Receba um lembrete diário às 20h e um aviso quando o baú de ausência encher. ' + (notifSupported ? 'Permissão e agendamento ficam no aparelho.' : 'Disponível apenas no app Android (Play Store).') + '</div></div></div>' +
+    html += '<div class="meta-card"><div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.bell) + '</span><div><div class="meta-card-title">NOTIFICAÇÕES LOCAIS</div><div class="meta-card-desc">Receba um lembrete diário às 20h e um aviso quando o baú de ausência encher. ' + (notifSupported ? 'Permissão e agendamento ficam no aparelho.' : 'Disponível apenas no app Android (Play Store).') + '</div></div></div>' +
       '<div class="meta-btn-row">' +
         '<button type="button" class="btn small ' + (notifOn ? 'primary' : 'ghost') + '" data-meta-action="notif-toggle"' + (notifBusy ? ' disabled' : '') + '>' + (notifOn ? 'NOTIFICAÇÕES: LIGADAS' : 'NOTIFICAÇÕES: DESLIGADAS') + '</button>' +
       '</div>' +
@@ -953,12 +1034,25 @@
     const active = hasPass();
     const storeReady = typeof CasteloStore !== 'undefined' && CasteloStore.hasStoreSupport();
     const removeAds = !!(META.entitlements && META.entitlements.removeAds);
-    let html = '<div class="meta-card"><div class="meta-card-title">PASSE DO VIAJANTE (30 DIAS)</div><div class="meta-card-desc">Compra única de 30 dias (não renova sozinha). Pode ser comprado novamente para adicionar mais 30 dias.</div>' +
+    let html = '<div class="meta-card">' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.sun) + '</span><div>' +
+        '<div class="meta-card-title">PASSE DO VIAJANTE (30 DIAS)</div>' +
+        '<div class="meta-card-desc">Compra única de 30 dias (não renova sozinha). Pode ser comprado novamente para adicionar mais 30 dias.</div>' +
+      '</div></div>' +
       '<div class="meta-pills"><span class="meta-pill">' + (active ? 'Ativo · ' + passDaysLeft() + ' dias restantes' : 'Inativo') + '</span>' + (removeAds ? '<span class="meta-pill">Remover Anúncios: adquirido</span>' : '') + '</div>' +
-      '<ul class="meta-benefits"><li>Sem anúncios interstitial entre estágios</li><li>Recompensa diária de login dobrada automaticamente</li><li>+1 baú grátis por dia (2 grátis no total)</li><li>1 Bênção do Ourives grátis por dia</li></ul>' +
+      '<ul class="meta-benefits">' +
+        '<li><span class="meta-benefit-icon">' + iconMarkup(META_ART.shield) + '</span>Sem anúncios interstitial entre estágios</li>' +
+        '<li><span class="meta-benefit-icon">' + iconMarkup(META_ART.sun) + '</span>Recompensa diária de login dobrada automaticamente</li>' +
+        '<li><span class="meta-benefit-icon">' + iconMarkup(META_ART.chest) + '</span>+1 baú grátis por dia (2 grátis no total)</li>' +
+        '<li><span class="meta-benefit-icon">' + iconMarkup(META_ART.elixir) + '</span>1 Bênção do Ourives grátis por dia</li>' +
+      '</ul>' +
       '<div class="meta-btn-row"><button type="button" class="btn small primary" data-meta-action="pass-buy"' + (storeReady ? '' : ' disabled') + '>' + (active ? 'ADICIONAR +30 DIAS' : 'COMPRAR PASSE · 30 DIAS') + '</button></div>' +
     '</div>';
-    html += '<div class="meta-card"><div class="meta-card-title">REMOVER ANÚNCIOS</div><div class="meta-card-desc">Remove os anúncios interstitial entre estágios. Os anúncios recompensados (baús extras, dobrar ouro, bênção, tentativa grátis) continuam opcionais.</div>' +
+    html += '<div class="meta-card">' +
+      '<div class="meta-card-head"><span class="meta-card-icon">' + iconMarkup(META_ART.shield) + '</span><div>' +
+        '<div class="meta-card-title">REMOVER ANÚNCIOS</div>' +
+        '<div class="meta-card-desc">Remove os anúncios interstitial entre estágios. Os anúncios recompensados (baús extras, dobrar ouro, bênção, tentativa grátis) continuam opcionais.</div>' +
+      '</div></div>' +
       '<div class="meta-btn-row">' + (removeAds ? '<span class="meta-tag ok">Já adquirido</span>' : '<button type="button" class="btn small primary" data-meta-action="buy" data-product="remove_ads"' + (storeReady ? '' : ' disabled') + '>COMPRAR REMOVER ANÚNCIOS</button>') + '</div>' +
     '</div>';
     return html;
@@ -977,7 +1071,7 @@
     else if (metaTab === 'quests') html = renderQuestsTab();
     else if (metaTab === 'pass') html = renderPassTab();
     else html = renderRewardsTab();
-    body.innerHTML = html;
+    body.innerHTML = '<div class="meta-page meta-page-' + esc(metaTab) + '">' + html + '</div>';
   }
   function refreshMeta() {
     if (metaOpen) renderMeta();
@@ -1019,7 +1113,12 @@
     document.body.classList.add('panel-open');
     renderMeta();
     const closeBtn = document.getElementById('meta-close');
-    if (closeBtn) { try { closeBtn.focus(); } catch (e) { /* ignora */ } }
+    if (closeBtn) {
+      requestAnimationFrame(() => {
+        if (!metaOpen) return;
+        try { closeBtn.focus({ preventScroll: true }); } catch (e) { try { closeBtn.focus(); } catch (e2) { /* ignora */ } }
+      });
+    }
     if (typeof CasteloStore !== 'undefined' && CasteloStore.init) {
       CasteloStore.init().then(() => { if (metaOpen) renderMeta(); }).catch(() => {});
     }
@@ -1040,7 +1139,13 @@
 
   async function handleMetaClick(e) {
     const tabBtn = e.target.closest('[data-meta-tab]');
-    if (tabBtn) { metaTab = tabBtn.dataset.metaTab || 'rewards'; renderMeta(); return; }
+    if (tabBtn) {
+      metaTab = tabBtn.dataset.metaTab || 'rewards';
+      renderMeta();
+      const bodyEl = byId('meta-body');
+      if (bodyEl) bodyEl.scrollTop = 0;
+      return;
+    }
     const el = e.target.closest('[data-meta-action]');
     if (!el) return;
     const action = el.dataset.metaAction;
@@ -1163,6 +1268,7 @@
       setTimeout(() => { CasteloNotify.setEnabled(true).catch(() => {}); }, 1200);
     }
     setTimeout(preloadInterstitial, 1500);
+    setTimeout(warmMetaImages, 360);
     updateBadge();
     // Atualiza o HUD lateral imediatamente (evento/bênção).
     tick(performance.now() + 500);

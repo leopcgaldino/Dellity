@@ -205,6 +205,8 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 }
 .icon-btn:hover { color: var(--gold-2); border-color: var(--bronze); box-shadow: inset 0 0 12px #000, 0 0 12px rgba(255, 106, 42, .14); }
 .icon-btn svg { width: 20px; height: 20px; }
+.icon-btn img.topbar-store-icon { width: 25px; height: 31px; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .65)); }
+.menu-store-icon { flex: none; width: 19px; height: 26px; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
 .badge {
   position: absolute;
   top: -5px;
@@ -261,6 +263,7 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .gold-chip { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 11px; border: 1px solid #5a3e2e; background: rgba(14, 10, 12, .72); color: var(--gold-2); font: 700 13px/1 var(--font-title); letter-spacing: .06em; }
 .gold-chip .coin { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a6, #c9a35c 45%, #6d4b1e 75%); border: 1px solid #e7c47e; box-shadow: 0 0 6px rgba(255, 180, 80, .35); }
+.gold-chip .gold-icon { flex: none; width: 22px; height: 22px; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .65)); }
 
 /* ---------- layout ---------- */
 .game-layout {
@@ -308,6 +311,8 @@ h1, h2, h3, .font-title { font-family: var(--font-title); font-weight: 700; lett
 .mini-stat { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(214, 173, 102, .1); font-size: 14px; color: var(--bone-dim); }
 .mini-stat:last-child { border-bottom: 0; }
 .mini-stat b { color: var(--bone); font-family: var(--font-title); font-size: 12px; font-weight: 700; }
+.mini-stat .mini-gold { display: inline-flex; align-items: center; gap: 6px; }
+.mini-gold-icon { width: 19px; height: 19px; flex: none; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
 
 /* ---------- party ---------- */
 .party-list { display: flex; flex-direction: column; gap: 7px; }
@@ -662,7 +667,7 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
   width: min(1280px, 100vw, calc(100dvh * 4 / 3));
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #05040a;
+  background: radial-gradient(ellipse at 50% 70%, #1e1627 0%, #120d19 52%, #07060c 100%);
   border: 1px solid #5a3b26;
   box-shadow: 0 0 0 3px #0e0907, 0 0 0 4px #6d4b33, 0 24px 60px rgba(0, 0, 0, .8);
 }
@@ -848,8 +853,8 @@ body.mode-menu .touch-controls, body.panel-open .touch-controls { display: none 
 .team-slot .t-remove:hover { color: var(--ember-2); background: rgba(255, 106, 42, .14); }
 
 /* ---------- panels ---------- */
-.panel-screen { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px; background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 8, .42), rgba(5, 4, 8, .9) 70%, rgba(2, 2, 4, .97)); backdrop-filter: blur(2px); }
-.panel-window { position: relative; width: min(1320px, 97vw); height: min(850px, 93dvh); display: flex; flex-direction: column; background: linear-gradient(180deg, #1d1419 0%, #150f14 55%, #0d090c 100%); border: 1px solid #6b4931; box-shadow: 0 0 0 3px #0e0907, 0 0 0 4px #7b5539, 0 0 0 7px #1a110c, 0 28px 70px rgba(0, 0, 0, .8), inset 0 0 40px rgba(0, 0, 0, .45); overflow: hidden; animation: panel-in .22s ease both; }
+.panel-screen { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px; background: radial-gradient(ellipse at 50% 45%, rgba(5, 4, 8, .42), rgba(5, 4, 8, .9) 70%, rgba(2, 2, 4, .97)); }
+.panel-window { position: relative; width: min(1320px, 97vw); height: min(850px, 93dvh); display: flex; flex-direction: column; background: linear-gradient(180deg, #1d1419 0%, #150f14 55%, #0d090c 100%); border: 1px solid #6b4931; box-shadow: 0 0 0 3px #0e0907, 0 0 0 4px #7b5539, 0 0 0 7px #1a110c, 0 28px 70px rgba(0, 0, 0, .8), inset 0 0 40px rgba(0, 0, 0, .45); overflow: hidden; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: none; } }
 .panel-window .corner { position: absolute; z-index: 3; width: 46px; height: 46px; background: url("ui-skull.svg") center / contain no-repeat; opacity: .72; filter: drop-shadow(0 0 8px rgba(255, 106, 42, .22)); pointer-events: none; }
 .panel-window .corner.tl { top: -12px; left: -12px; transform: rotate(-16deg); }
@@ -1368,6 +1373,7 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .brand-emblem { width: 30px; height: 30px; }
   .top-actions { gap: 5px; }
   .gold-chip { min-height: 30px; padding: 0 6px; gap: 5px; }
+  .gold-chip .gold-icon { width: 18px; height: 18px; }
   .icon-btn { width: 44px; height: 44px; }
   /* Slots maiores e mais fÃ¡ceis de tocar no celular. */
   .bag-grid.big { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -1740,3 +1746,10 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
 .ad-test-sub { margin: 0 0 12px; font-size: 13px; line-height: 1.4; color: var(--bone-dim, #b9ab97); font-style: italic; }
 .ad-test-count { margin: 10px 0 14px; font: 700 12px/1.2 var(--font-title, Georgia, serif); letter-spacing: .12em; color: #ffcf7a; }
 .ad-test-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* Catálogo longo: o navegador pula layout/pintura das cartas fora da tela. */
+.catalog-group { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.catalog-card { content-visibility: auto; contain-intrinsic-size: 98px 106px; }
+
+.bag-capacity .bag-gold { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+.bag-capacity .gold-icon.bag-gold-icon { width: 17px; height: 17px; flex: none; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }
