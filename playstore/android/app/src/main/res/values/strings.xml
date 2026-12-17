@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Castelo Sombrio</string>
+    <string name="title_activity_main">Castelo Sombrio</string>
+    <string name="package_name">com.dellity.castelosombrio</string>
+    <string name="custom_url_scheme">com.dellity.castelosombrio</string>
+    <!-- ID de teste oficial do Google; troque junto com admob-config.js antes de publicar. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

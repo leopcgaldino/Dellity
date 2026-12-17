@@ -97,6 +97,7 @@ let LOOT_CHAT_FRESH = 0;
 let DRAG = null;
 let LAST_TOAST_TIME = 0;
 let ESSENCE_WARN_AT = 0;
+const AD_RETRY = { busy: false, lastPreloadAt: 0 };
 let actionBarChar = '';
 let lastPartyAt = 0, lastQuickAt = 0, lastBossAt = 0, lastHudAt = 0, lastNoticeAt = 0;
 let lastBossHtml = '', lastNoticeHtml = '';
@@ -608,7 +609,8 @@ const MARKET_NPCS = [
     reacts: {
       buy: ['{item} é seu. Não beba tudo de uma vez.', 'Boa escolha. O javali aprova.', 'Fresquinho. Direto do alambique.'],
       poor: ['Ouro insuficiente. Nem o javali trabalha de graça.', 'Volte com moedas. Alquimia não cresce em árvore.'],
-      full: ['Sua bolsa está cheia. Nem uma poção cabe aí.']
+      full: ['Sua bolsa está cheia. Nem uma poção cabe aí.'],
+      limit: ['O Âmbar da Segunda Chama é raro. Três por mês, nem um dedo a mais.', 'Já foram três âmbares este mês. Volte no próximo.']
     },
     actions: [
       { label: 'Âmbar da Segunda Chama · 3500', act: 'potion', key: 'revive', cost: 3500 },
@@ -633,7 +635,8 @@ const MARKET_NPCS = [
       buy: ['{item} é seu. O sangue reconhece o valor.', 'Fechado. Que o âmbar arda quando precisar.', 'Pagou o preço. Agora pertence a você.'],
       character: ['{item} agora luta por você. Que não se arrependa.', 'Recrutado. O sangue reconhece o novo dono.', 'Pagou o preço. O nome dele é seu.'],
       poor: ['Ouro insuficiente. Heróis e relíquias custam caro.', 'Volte quando puder comprar uma vida.'],
-      full: ['Sua bolsa está cheia. Nem uma alma cabe.']
+      full: ['Sua bolsa está cheia. Nem uma alma cabe.'],
+      limit: ['Três âmbares por mês. Nem o sangue compra mais que isso.', 'O limite do mês acabou. Volte quando a lua virar.']
     },
     actions: [
       { label: 'Âmbar da Segunda Chama · 4000', act: 'potion', key: 'revive', cost: 4000 },
@@ -659,7 +662,7 @@ function marketReaction(kind, item, vars) {
   const npc = MARKET.selected;
   const arr = (npc && npc.reacts && npc.reacts[kind]) || [];
   let line = arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
-  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : kind === 'missing' ? 'Faltam materiais para a forja.' : '{item} comprado.';
+  if (!line) line = kind === 'poor' ? 'Ouro insuficiente.' : kind === 'full' ? 'Sua bolsa está cheia.' : kind === 'limit' ? 'Limite mensal do Âmbar atingido. Volte no próximo mês.' : kind === 'missing' ? 'Faltam materiais para a forja.' : '{item} comprado.';
   if (typeof window.tr === 'function') line = window.tr(line);
   let out = line.replace('{item}', item || (typeof window.tr === 'function' ? window.tr('O item') : 'O item'));
   for (const [key, value] of Object.entries(vars || {})) out = out.split('{' + key + '}').join(String(value));
@@ -680,6 +683,9 @@ function updateMarketGold() {
   if (els.marketShopGold) els.marketShopGold.textContent = GOLD;
 }
 function openMarket() {
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.onMarketVisit === 'function') {
+    try { window.CasteloMeta.onMarketVisit(); } catch (e) { /* meta opcional */ }
+  }
   loadMarketBg();
   MARKET.returnTo = (UI_SCREEN === 'game' || (UI_SCREEN === 'menu' && RUN_ACTIVE)) ? 'game' : 'menu';
   MARKET.startedAt = performance.now();
@@ -956,17 +962,22 @@ function marketShopRow(a) {
   const effect = item ? itemEffectText(item) : '';
   const owned = item ? bagQtyOf(item.key) : 0;
   const sub = item ? `${RARITY_LABEL[item.rarity] || 'Comum'} · ${slotLabel(item.type)}` : '';
+  const isAmber = a.act === 'potion' && a.key === 'revive';
+  const amberUsed = isAmber ? amberPurchasesUsed() : 0;
+  const amberLeft = isAmber ? amberPurchasesLeft() : 0;
+  const limitSub = isAmber ? ` · <span class="shop-item-limit">${esc(tr('COMPRAS NO MÊS'))}: ${amberUsed}/${AMBER_MONTHLY_LIMIT}</span>` : '';
+  const buyLabel = isAmber && amberLeft <= 0 ? tr('LIMITE DO MÊS') : tr('COMPRAR');
   return `<div class="shop-item">
     <span class="shop-item-icon">${item ? iconMarkup(item.icon) : ''}</span>
     <div class="shop-item-info">
       <div class="shop-item-name rarity-${item ? (item.rarity || 'common') : 'common'}">${esc(name)}</div>
-      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">${esc(tr('NA BOLSA'))}: ${owned}</span>` : ''}</div>
+      <div class="shop-item-sub">${esc(sub)}${owned ? ` · <span class="shop-item-owned">${esc(tr('NA BOLSA'))}: ${owned}</span>` : ''}${limitSub}</div>
       ${effect ? `<div class="shop-item-effect">${esc(effect)}</div>` : ''}
       ${item && item.flavor ? `<div class="shop-item-flavor">${esc(itemFlavor(item))}</div>` : ''}
     </div>
     <div class="shop-item-buy">
       <div class="shop-item-price"><span class="coin"></span><b>${a.cost || 0}</b></div>
-      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}">${esc(tr('COMPRAR'))}</button>
+      <button class="btn small primary" data-market-action="${a.act}" data-market-key="${a.key || ''}" data-market-cost="${a.cost || 0}" ${isAmber && amberLeft <= 0 ? 'disabled' : ''}>${esc(buyLabel)}</button>
     </div>
   </div>`;
 }
@@ -1006,9 +1017,20 @@ function openMarketShop(npc) {
   if (els.marketShopList) els.marketShopList.scrollTop = 0;
 }
 function marketBuyPotion(kind, cost) {
+  // Limite mensal do Âmbar da Segunda Chama (3 compras por mês, somando Ugor e Vaskra).
+  if (kind === 'revive' && amberPurchasesLeft() <= 0) {
+    marketSay(marketReaction('limit'));
+    return;
+  }
   const potion = makePotion(kind);
   if (GOLD < cost) { marketSay(marketReaction('poor')); return; }
   if (!addToBag(potion, 1)) { marketSay(marketReaction('full')); return; }
+  if (kind === 'revive' && !recordAmberPurchase()) {
+    // Corrida/estado inconsistente: desfaz a compra em vez de passar do limite.
+    removeBagQty(potion.key, 1);
+    marketSay(marketReaction('limit'));
+    return;
+  }
   GOLD -= cost; markSave(); updateMarketGold();
   if (typeof renderBag === 'function' && UI_PANEL === 'bag') renderBag();
   if (typeof renderQuickBag === 'function') renderQuickBag();
@@ -1286,6 +1308,9 @@ function startRun() {
   markSave();
   const teamLabel = TEAM.length > 1 ? 'campeões' : 'campeão';
   showToast(WAVE > 1 ? 'A jornada continua' : 'A jornada começa', `Estágio ${WAVE} · ${TEAM.length} ${teamLabel}`, 'skull');
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.onRunStart === 'function') {
+    try { window.CasteloMeta.onRunStart(); } catch (e) { /* meta opcional */ }
+  }
 }
 function continueGame() {
   if (RUN_ACTIVE) resumeGame();
@@ -1888,25 +1913,46 @@ function spendSkillPoint(key) {
 }
 
 /* ---------- opções ---------- */
+// Velocidade de combate aceita 1x, 2x ou 3x; saves antigos/valores inválidos caem em 1x.
+function normalizeSpeedValue(value) {
+  const n = Number(value);
+  return n === 3 ? 3 : n === 2 ? 2 : 1;
+}
+function nextSpeedValue(value) {
+  const n = normalizeSpeedValue(value);
+  return n === 1 ? 2 : n === 2 ? 3 : 1;
+}
 function updateSpeedButton() {
   if (!els.btnSpeed) return;
-  const fast = SPEED === 2;
-  els.btnSpeed.textContent = fast ? '2x' : '1x';
-  els.btnSpeed.classList.toggle('active', fast);
-  els.btnSpeed.title = fast ? 'Velocidade 2x ativa — clique para 1x' : 'Ativar velocidade 2x';
-  els.btnSpeed.setAttribute('aria-label', fast ? 'Velocidade 2x ativa. Clique para voltar a 1x' : 'Ativar velocidade 2x');
+  const speed = normalizeSpeedValue(SPEED);
+  els.btnSpeed.textContent = speed + 'x';
+  els.btnSpeed.classList.toggle('active', speed > 1);
+  const title = speed === 1
+    ? 'Ativar velocidade 2x'
+    : speed === 2
+      ? 'Velocidade 2x ativa — clique para 3x'
+      : 'Velocidade 3x ativa — clique para 1x';
+  const aria = speed === 1
+    ? 'Ativar velocidade 2x'
+    : speed === 2
+      ? 'Velocidade 2x ativa. Clique para ativar 3x'
+      : 'Velocidade 3x ativa. Clique para voltar a 1x';
+  els.btnSpeed.title = title;
+  els.btnSpeed.setAttribute('aria-label', aria);
 }
 function toggleSpeed() {
-  OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  OPTIONS.speed = nextSpeedValue(OPTIONS.speed);
   applyOptions();
   markSave();
-  showToast('Velocidade da batalha', OPTIONS.speed === 2 ? 'Agora em 2x' : 'De volta a 1x', 'hourglass');
+  const label = OPTIONS.speed === 3 ? 'Agora em 3x' : OPTIONS.speed === 2 ? 'Agora em 2x' : 'De volta a 1x';
+  showToast('Velocidade da batalha', label, 'hourglass');
 }
 function applyOptions() {
   const nextFight = !!OPTIONS.auto;
   if (FIGHT !== nextFight && typeof clearManualAbilityBuffer === 'function') clearManualAbilityBuffer();
   FIGHT = nextFight;
-  SPEED = OPTIONS.speed === 2 ? 2 : 1;
+  OPTIONS.speed = normalizeSpeedValue(OPTIONS.speed);
+  SPEED = OPTIONS.speed;
   SCENE = SCENES[OPTIONS.scene] ? OPTIONS.scene : 'eyes';
   ANTI_LOCK = true;
   if (typeof SFX !== 'undefined') SFX.setEnabled(OPTIONS.sfx !== false);
@@ -1978,7 +2024,7 @@ function renderOptions() {
   els.optionsList.innerHTML = `<div class="opt-label" style="margin-bottom:6px">CENÁRIO</div>
     <div class="scene-picker">${principais}</div>${blocoPacote}` +
     row('Combate automático', OPTIONS.auto ? 'LIGADO' : 'DESLIGADO', 'auto', OPTIONS.auto) +
-    row('Velocidade da batalha', OPTIONS.speed === 2 ? 'x2' : 'x1', 'speed', OPTIONS.speed === 2) +
+    row('Velocidade da batalha', 'x' + normalizeSpeedValue(OPTIONS.speed), 'speed', normalizeSpeedValue(OPTIONS.speed) > 1) +
     row('Qualidade gráfica', renderLabel, 'renderScale', OPTIONS.renderScale !== 1) +
     row('Consumo automático', OPTIONS.autoUse ? 'LIGADO' : 'DESLIGADO', 'autoUse', !!OPTIONS.autoUse) +
     row('Perfil de consumo', perfil.toUpperCase(), 'autoUseProfile', perfil !== 'conservador') +
@@ -2032,7 +2078,7 @@ function toggleOption(key) {
     const i = Math.max(0, COMBAT_MUSIC_ORDER.indexOf(OPTIONS.combatMusic));
     OPTIONS.combatMusic = COMBAT_MUSIC_ORDER[(i + 1) % COMBAT_MUSIC_ORDER.length];
   }
-  else if (key === 'speed') OPTIONS.speed = OPTIONS.speed === 2 ? 1 : 2;
+  else if (key === 'speed') OPTIONS.speed = nextSpeedValue(OPTIONS.speed);
   else if (key === 'renderScale') {
     const ordem = [2, 1.5, 1];
     const i = Math.max(0, ordem.indexOf(OPTIONS.renderScale));
@@ -2061,23 +2107,40 @@ function bossPreviewFrame(c) {
   if (c.still || c.baby) return 0;
   return c.tags && c.tags.idle ? c.tags.idle[0] : 0;
 }
+let BOSS_PICKER_CHOICES = [];
+function bossPickerChoices() {
+  const out = [];
+  BOSS_DEFS.forEach((d, i) => {
+    const vars = (typeof BOSS_VARIANTS !== 'undefined' && BOSS_VARIANTS[i]) || [];
+    out.push({ base: i, variant: 0, def: d, vd: null, name: d.name, color: d.color });
+    vars.forEach((vd, k) => out.push({ base: i, variant: k + 1, def: d, vd, name: vd.name, color: vd.color }));
+  });
+  return out;
+}
 function renderBossPicker() {
   if (!els.bossPicker) return;
-  els.bossPicker.innerHTML = BOSS_DEFS.map((d, i) => {
-    const localized = typeof window.tr === 'function' ? window.tr(d.name) : d.name;
+  BOSS_PICKER_CHOICES = bossPickerChoices();
+  els.bossPicker.innerHTML = BOSS_PICKER_CHOICES.map((ch, idx) => {
+    const d = ch.def;
+    const vd = ch.vd;
+    const localized = typeof window.tr === 'function' ? window.tr(ch.name) : ch.name;
     const parts = localized.split(' · ');
-    const kicker = parts[0] || 'BOSS';
+    const kicker = (parts[0] || 'BOSS') + (vd ? ' · VAR ' + ch.variant : ' · BASE');
     const name = parts.slice(1).join(' · ') || localized;
-    return `<button class="boss-card" data-boss="${i}" style="--boss-color:${d.color}">
-      <canvas width="72" height="72" data-boss-preview="${i}"></canvas>
+    const info = vd
+      ? `PV ×${Number(vd.hpMul).toFixed(2)} · DANO ×${Number(vd.dmgMul).toFixed(2)}`
+      : `${d.hp} ${window.GAME_LANG === 'en' ? 'HP/bar' : 'PV/barra'}`;
+    return `<button class="boss-card" type="button" data-boss="${ch.base}" data-variant="${ch.variant}" style="--boss-color:${ch.color}">
+      <canvas width="72" height="72" data-boss-preview="${idx}"></canvas>
       <span class="boss-card-kicker">${esc(kicker)}</span>
       <span class="boss-card-name">${esc(name)}</span>
-      <span class="boss-card-hp">${d.hp} ${window.GAME_LANG === 'en' ? 'HP/bar' : 'PV/barra'}</span>
+      <span class="boss-card-hp">${esc(info)}</span>
     </button>`;
   }).join('');
   els.bossPicker.querySelectorAll('canvas[data-boss-preview]').forEach((cv) => {
-    const i = +cv.dataset.bossPreview;
-    const d = BOSS_DEFS[i];
+    const ch = BOSS_PICKER_CHOICES[+cv.dataset.bossPreview];
+    if (!ch) return;
+    const d = ch.def;
     const c = BOSS_SHEETS[d.sheet];
     const g = cv.getContext('2d');
     // Carrega a arte sob demanda: imagens vazias reportam complete=true e nunca
@@ -2092,6 +2155,13 @@ function renderBossPicker() {
       g.imageSmoothingEnabled = false;
       g.drawImage(c.img, sx, sy, c.cw, c.ch,
         (72 - c.cw * s) / 2, (72 - c.ch * s) / 2, c.cw * s, c.ch * s);
+      // Prévia das variações alternativas com a mesma tintura usada em batalha.
+      if (ch.vd && ch.vd.tint) {
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = ch.vd.tint;
+        g.fillRect(0, 0, 72, 72);
+        g.globalCompositeOperation = 'source-over';
+      }
     };
     if (c.img.complete && c.img.naturalWidth) draw(); else c.img.addEventListener('load', draw, { once: true });
   });
@@ -2101,17 +2171,19 @@ function clearBossArena() {
   clearCombatFx();
   showToast('Arena limpa', 'Invoque outro chefe para testar.', 'skull');
 }
-function summonBossForTest(i) {
+function summonBossForTest(i, variant = 0) {
   const d = BOSS_DEFS[i];
   if (!d) return;
+  const v = Math.max(0, Math.min(3, Math.floor(Number(variant) || 0)));
+  const vd = typeof bossVariantDef === 'function' ? bossVariantDef(i, v) : null;
   closePanel();
   if (!RUN_ACTIVE || TEAM_DOWN) startRun();
   else if (UI_SCREEN !== 'game') resumeGame();
   MONSTERS = [];
   clearCombatFx();
   TEST_ARENA = true;   // não conta abates, não fecha onda nem concede recompensa
-  spawnBoss(i);
-  showToast('Chefe invocado', d.name, 'skull');
+  spawnBoss(i, v);
+  showToast('Chefe invocado', vd ? vd.name : d.name, 'skull');
 }
 
 /* ---------- painéis ---------- */
@@ -2796,6 +2868,40 @@ function useReviveItem() {
   updateHUD(performance.now(), true);
   return true;
 }
+// Anúncio recompensado do AdMob: assistir até o fim libera um reinício grátis
+// quando o jogador morreu e não tem mais Âmbar da Segunda Chama.
+async function watchAdForFreeRetry() {
+  if (AD_RETRY.busy) return;
+  if (!P.dead) return;
+  if (countPotion('revive') > 0) return;
+  if (typeof CasteloAds === 'undefined' || !CasteloAds.hasRewardedSupport()) {
+    showToast('Anúncio indisponível', 'Tente novamente mais tarde ou vá ao mercador.', 'skull');
+    return;
+  }
+  AD_RETRY.busy = true;
+  updateHUD(performance.now(), true);
+  let result = null;
+  try {
+    result = await CasteloAds.showRewarded({ placement: 'death_retry' });
+  } catch (e) {
+    result = { rewarded: false, reason: 'error' };
+  } finally {
+    AD_RETRY.busy = false;
+  }
+  // A equipe não pode ter sido revivida por outro caminho durante o anúncio.
+  if (!P.dead) return;
+  if (result && result.rewarded) {
+    showToast('Tentativa grátis', 'Anúncio concluído. Boa sorte!', 'star', 'rare');
+    retryStage();
+    return;
+  }
+  if (result && result.reason === 'cancelled') {
+    showToast('Anúncio não concluído', 'Assista ao anúncio até o fim para ganhar a tentativa grátis.', 'hourglass', 'rare');
+  } else {
+    showToast('Anúncio indisponível', 'Não foi possível carregar o anúncio agora. Tente novamente.', 'skull');
+  }
+  updateHUD(performance.now(), true);
+}
 // Abre o Mercado Noturno direto no Mestre da Caravana para reforçar os itens.
 function openDeathMerchant() {
   openMarket();
@@ -2838,6 +2944,9 @@ function updateHUD(now = performance.now(), force = false) {
   if (!RUN_ACTIVE) return;
   if (!force && now - lastHudAt < 90) return;
   lastHudAt = now;
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.tick === 'function') {
+    try { window.CasteloMeta.tick(now); } catch (e) { /* meta opcional */ }
+  }
   const hpP = TEAM_HP_MAX > 0 ? Math.max(0, Math.min(100, TEAM_HP / TEAM_HP_MAX * 100)) : 0;
   const esP = TEAM_ESS_MAX > 0 ? Math.max(0, Math.min(100, TEAM_ESS / TEAM_ESS_MAX * 100)) : 0;
   setHeight(els.lifeLiquid, hpP);
@@ -2894,10 +3003,24 @@ function updateHUD(now = performance.now(), force = false) {
     let html = '';
     if (P.dead) {
       const reviveCount = countPotion('revive');
-      const actions = reviveCount > 0
-        ? `<button class="btn small primary" data-use-revive>USAR ÂMBAR (${reviveCount})</button><button class="btn small ghost" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`
-        : `<button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`;
-      html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">${reviveCount > 0 ? 'Use o Âmbar da Segunda Chama para voltar com 30% de vida, tente novamente ou vá ao mercador para fortalecer seus itens.' : 'Sem Âmbar. Tente novamente ou vá ao mercador para fortalecer seus itens.'}</div><div class="notice-actions">${actions}</div></div>`;
+      const adReady = typeof CasteloAds !== 'undefined' && CasteloAds.hasRewardedSupport();
+      if (reviveCount > 0) {
+        const actions = `<button class="btn small primary" data-use-revive>USAR ÂMBAR (${reviveCount})</button><button class="btn small ghost" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`;
+        html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">Use o Âmbar da Segunda Chama para voltar com 30% de vida, tente novamente ou vá ao mercador para fortalecer seus itens.</div><div class="notice-actions">${actions}</div></div>`;
+      } else if (adReady) {
+        // Sem Âmbar: a tentativa grátis exige assistir ao anúncio recompensado.
+        if (now - AD_RETRY.lastPreloadAt > 15000) {
+          AD_RETRY.lastPreloadAt = now;
+          try { CasteloAds.preloadRewarded(); } catch (e) { /* sem bloqueio */ }
+        }
+        const adLabel = AD_RETRY.busy ? 'CARREGANDO ANÚNCIO...' : 'ASSISTIR ANÚNCIO · TENTAR DE GRAÇA';
+        const actions = `<button class="btn small primary" data-watch-ad ${AD_RETRY.busy ? 'disabled' : ''}>${adLabel}</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`;
+        html = `<div class="notice-card notice-death"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">Sem Âmbar. Assista a um anúncio para tentar novamente de graça ou vá ao mercador para fortalecer seus itens.</div><div class="notice-actions">${actions}</div></div>`;
+      } else {
+        // Navegador sem AdMob (fora do app/Play Store): mantém a tentativa grátis.
+        const actions = `<button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-death-market>IR AO MERCADOR</button>`;
+        html = `<div class="notice-card"><div class="notice-kicker">A CHAMA SE APAGOU</div><div class="notice-title">VOCÊS CAÍRAM</div><div class="notice-sub">Sem Âmbar. Tente novamente ou vá ao mercador para fortalecer seus itens.</div><div class="notice-actions">${actions}</div></div>`;
+      }
     } else if (waveEnding) {
       const total = breakLen();
       const left = Math.max(0, (total - waveWait) / (60 * SPEED));
@@ -2909,7 +3032,21 @@ function updateHUD(now = performance.now(), force = false) {
         html = `<div class="notice-card"><div class="notice-kicker">TEMPO ESGOTADO</div><div class="notice-title">ESTÁGIO ${WAVE} NÃO CONCLUÍDO</div><div class="notice-sub">${motivo}</div><div class="notice-sub">O tempo acabou. Reinicie o estágio do zero ou escolha outro andar.</div><div class="notice-actions"><button class="btn small primary" data-retry>TENTAR NOVAMENTE</button><button class="btn small ghost" data-stage-panel>ESCOLHER ESTÁGIO</button></div></div>`;
       } else {
         const next = WAVE + 1;
-        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${esc(stageGoalText(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">Próximo estágio em ${Math.ceil(left)} s</div></div>`;
+        let offer = null;
+        try {
+          if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.stageOfferUi === 'function') offer = window.CasteloMeta.stageOfferUi();
+        } catch (e) { offer = null; }
+        let offerHtml = '';
+        let waitLine = `Próximo estágio em ${Math.ceil(left)} s`;
+        if (offer) {
+          waitLine = offer.doubled ? 'Ouro dobrado! Continuando...' : `Continuando em ${offer.left} s...`;
+          if (offer.doubled) {
+            offerHtml = `<div class="notice-sub" style="margin-top:6px;color:#ffd75e">Ouro dobrado! +${offer.gold} extra</div>`;
+          } else {
+            offerHtml = `<div class="notice-sub" style="margin-top:6px">Dobre o ouro do estágio (+${offer.gold}) assistindo a um anúncio em tela cheia.</div><div class="notice-actions"><button type="button" class="btn small primary" data-meta-stage-double ${offer.busy ? 'disabled' : ''}>ASSISTIR ANÚNCIO · 2× OURO</button><button type="button" class="btn small ghost" data-meta-stage-continue>CONTINUAR</button></div>`;
+          }
+        }
+        html = `<div class="notice-card"><div class="notice-kicker">ESTÁGIO ${WAVE} CONCLUÍDO</div><div class="notice-title">ESTÁGIO ${next}</div><div class="notice-sub">${esc(stageGoalText(next))}</div><div class="notice-progress"><i style="width:${pct * 100}%"></i></div><div class="notice-sub" style="margin-top:6px">${waitLine}</div>${offerHtml}</div>`;
       }
     }
     if (html !== lastNoticeHtml) { lastNoticeHtml = html; els.stageNotice.innerHTML = html; }
@@ -3003,7 +3140,7 @@ function bindEvents() {
   els.menuEvents.addEventListener('click', () => openPanel('events'));
   els.bossPicker.addEventListener('click', (e) => {
     const card = e.target.closest('[data-boss]');
-    if (card) summonBossForTest(+card.dataset.boss);
+    if (card) summonBossForTest(+card.dataset.boss, +(card.dataset.variant || 0));
   });
   els.bossClear.addEventListener('click', clearBossArena);
   els.marketBack.addEventListener('click', closeMarket);
@@ -3288,7 +3425,16 @@ function bindEvents() {
     const c = e.target.closest('[data-close]');
     if (c) closePanel();
     const retry = e.target.closest('[data-retry]');
-    if (retry) { retryStage(); return; }
+    if (retry) {
+      if (P.dead && countPotion('revive') === 0 && typeof CasteloAds !== 'undefined' && CasteloAds.hasRewardedSupport()) {
+        watchAdForFreeRetry();
+        return;
+      }
+      retryStage();
+      return;
+    }
+    const watchAd = e.target.closest('[data-watch-ad]');
+    if (watchAd) { watchAdForFreeRetry(); return; }
     const rev = e.target.closest('[data-use-revive]');
     if (rev) { useReviveItem(); return; }
     const merchant = e.target.closest('[data-death-market]');
@@ -3517,7 +3663,8 @@ function loop(now) {
   const stageFailurePause = mode === 'game'
     && typeof waveEnding !== 'undefined' && waveEnding
     && typeof waveFailed !== 'undefined' && waveFailed;
-  if (mode === 'game' && !stageFailurePause) {
+  const adPaused = AD_RETRY.busy || (typeof CasteloAds !== 'undefined' && CasteloAds.isShowing && CasteloAds.isShowing());
+  if (mode === 'game' && !stageFailurePause && !adPaused) {
     // Com a escolha de carta aberta o jogo fica parado (sem acumular tempo)
     gameAcc += cardPickOpen() ? 0 : dt;
     let steps = 0;
@@ -3567,7 +3714,7 @@ function loop(now) {
   // Com a escolha de carta aberta o jogo está pausado; redesenhar a cena
   // inteira atrás do painel só sobrecarrega a GPU do celular.
   const pickPaused = typeof cardPickOpen === 'function' && cardPickOpen();
-  if (UI_SCREEN !== 'market' && !pickPaused && renderAcc >= STEP - 0.75) {
+  if (UI_SCREEN !== 'market' && !pickPaused && !adPaused && renderAcc >= STEP - 0.75) {
     renderAcc = renderAcc % STEP;
     const r0 = performance.now();
     render(now);

@@ -249,11 +249,18 @@ function openCardPick(wave) {
           </button>`).join('')}
       </div>
       <div class="cp-result" aria-live="polite">Toque em uma carta. As demais continuam viradas.</div>
+      <button type="button" class="btn small ghost cp-reroll" data-cp-reroll hidden>ASSISTIR ANÚNCIO · TROCAR CARTAS</button>
       <button type="button" class="btn small primary cp-continue" disabled>CONTINUAR</button>
     </div>`;
   document.body.appendChild(el);
-  CARD_PICK = { wave, options, chosen: -1, el, busy: false, revealed: false, auto: false, closeAt: 0 };
+  CARD_PICK = { wave, options, chosen: -1, el, busy: false, revealed: false, auto: false, closeAt: 0, rerolled: false };
   startCardPickTimer(CARD_PICK);
+  const rerollBtn = el.querySelector('[data-cp-reroll]');
+  if (rerollBtn) {
+    const can = typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.canRerollCards === 'function' && window.CasteloMeta.canRerollCards();
+    rerollBtn.hidden = !can;
+    rerollBtn.addEventListener('click', rerollCardPick);
+  }
   el.querySelectorAll('.cp-card').forEach((btn) => btn.addEventListener('click', () => chooseCard(+btn.dataset.idx)));
   el.querySelector('.cp-continue').addEventListener('click', closeCardPick);
   // Foco inicial em um frame separado: focar durante a criação do painel
@@ -264,6 +271,50 @@ function openCardPick(wave) {
     if (!first) return;
     try { first.focus({ preventScroll: true }); }
     catch (err) { try { first.focus(); } catch (e) { /* sem foco */ } }
+  });
+}
+
+// Anúncio recompensado (tela cheia): troca as três cartas ofertadas uma vez por escolha.
+function rerollCardPick() {
+  const pick = CARD_PICK;
+  if (!pick || pick.chosen >= 0 || pick.busy || pick.rerolled) return;
+  if (typeof window.CasteloMeta !== 'object' || !window.CasteloMeta || typeof window.CasteloMeta.watchCardRerollAd !== 'function') return;
+  const btn = pick.el.querySelector('[data-cp-reroll]');
+  const resultEl = pick.el.querySelector('.cp-result');
+  pick.busy = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'CARREGANDO ANÚNCIO...'; }
+  Promise.resolve(window.CasteloMeta.watchCardRerollAd()).then((res) => {
+    pick.busy = false;
+    if (CARD_PICK !== pick) return;
+    if (!res || !res.rewarded) {
+      if (btn) { btn.disabled = false; btn.textContent = 'ASSISTIR ANÚNCIO · TROCAR CARTAS'; }
+      return;
+    }
+    const options = pickCards(3);
+    rememberOfferedCards(options);
+    pick.options = options;
+    pick.chosen = -1;
+    pick.revealed = false;
+    pick.auto = false;
+    pick.rerolled = true;
+    pick.endsAt = Date.now() + CARD_PICK_TIME_MS;
+    const row = pick.el.querySelector('.cp-row');
+    if (row) {
+      row.innerHTML = options.map((_, i) => `
+        <button type="button" class="cp-card" data-idx="${i}" aria-label="Carta ${i + 1}, virada para baixo">
+          <span class="cp-flip" style="background-image:url('${CARD_VERSO_IMG}')"></span>
+          <span class="cp-front"></span>
+          <span class="cp-label"></span>
+        </button>`).join('');
+      row.querySelectorAll('.cp-card').forEach((b) => b.addEventListener('click', () => chooseCard(+b.dataset.idx)));
+    }
+    const cont = pick.el.querySelector('.cp-continue');
+    if (cont) cont.disabled = true;
+    if (resultEl) resultEl.textContent = 'Cartas trocadas! Escolha uma.';
+    if (btn) { btn.disabled = true; btn.textContent = 'CARTAS TROCADAS ✓'; }
+  }).catch(() => {
+    pick.busy = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'ASSISTIR ANÚNCIO · TROCAR CARTAS'; }
   });
 }
 
@@ -552,6 +603,9 @@ function closeCardPick() {
   CARD_PICK.el.remove();
   CARD_PICK = null;
   renderCardHud();
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.onCardPickClosed === 'function') {
+    try { window.CasteloMeta.onCardPickClosed(); } catch (e) { /* meta opcional */ }
+  }
 }
 
 // Tempo para escolher: 20 s. Sem escolha, o jogo sorteia uma carta sozinho.
@@ -563,6 +617,8 @@ function startCardPickTimer(pick) {
   const tick = () => {
     if (CARD_PICK !== pick) return;
     if (pick.chosen < 0) {
+      // Enquanto o anúncio de trocar cartas está aberto, o tempo não escolhe sozinho.
+      if (pick.busy) return;
       const s = Math.max(0, Math.ceil((pick.endsAt - Date.now()) / 1000));
       if (resultEl) resultEl.textContent = `Toque em uma carta. Escolha automática em ${s} s.`;
       if (s <= 0 && !pick.auto) escolhaAutomaticaCarta(pick);

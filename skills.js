@@ -80,7 +80,9 @@ const BOSS_SKILL_SETS = [
   ['martelada', 'maca', 'pisao'],                                 // Ogro de Guerra
   ['foice_gotejante', 'mordida', 'estacas_cristal'],              // Samurai Caído
   ['pilar', 'meteoro', 'garras_magma'],                           // Coração Glacial
-  ['erupcao_sangrenta', 'mare_almas', 'espada_igne']              // Sentinela de Obsidiana
+  ['erupcao_sangrenta', 'mare_almas', 'espada_igne'],              // Sentinela de Obsidiana
+  ['martelada', 'estacas_cristal', 'pilar', 'maca'],               // Golem de Pedra (alternativo do Ogro)
+  ['nevoa_fantasmal', 'esporos_toxicos', 'gueiser_gosma', 'sopro_corrosivo'] // Bebê Abissal (alternativo do Bebê)
 ];
 
 // Eventos de campo que também aplicam um efeito negativo
@@ -215,15 +217,20 @@ function updateSkillSystem() {
     }
   }
 
-  // 2) Chefes agendam suas habilidades
+  // 2) Chefes agendam suas habilidades. Variações alternativas trazem o próprio
+  // conjunto (m.skills) e ritmo (m.skillFirst/m.skillEvery); o chefe base usa
+  // BOSS_SKILL_SETS[m.boss - 1] e os tempos padrão.
   for (const m of MONSTERS) {
     if (!m.boss || m.dead) continue;
-    const set = BOSS_SKILL_SETS[m.boss - 1];
-    if (!set) continue;
-    if (m.skillT === undefined) { m.skillT = SKILL_FIRST_T; m.skillN = 0; }
+    const set = (Array.isArray(m.skills) && m.skills.length) ? m.skills : BOSS_SKILL_SETS[m.boss - 1];
+    if (!set || !set.length) continue;
+    if (m.skillT === undefined) {
+      m.skillT = Number.isFinite(Number(m.skillFirst)) ? Math.max(30, Math.round(Number(m.skillFirst))) : SKILL_FIRST_T;
+      m.skillN = 0;
+    }
     m.skillT--;
     if (m.skillT <= 0) {
-      m.skillT = SKILL_EVERY_T;
+      m.skillT = Number.isFinite(Number(m.skillEvery)) ? Math.max(120, Math.round(Number(m.skillEvery))) : SKILL_EVERY_T;
       startSkillCast(m, set[m.skillN % set.length]);
       m.skillN++;
     }

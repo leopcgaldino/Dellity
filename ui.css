@@ -1720,3 +1720,23 @@ body.mode-menu .stage-frame .stage-vignette { box-shadow: inset 0 0 90px 24px rg
   .catalog-card .catalog-icon img, .catalog-card .catalog-icon svg { width: 36px; height: 36px; }
   .catalog-card .catalog-name { font-size: 8.5px; min-height: 19px; }
 }
+
+/* ---------- anúncio recompensado (AdMob / teste no navegador) ---------- */
+.shop-item-limit { color: #d9a85a; }
+.ad-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(4, 2, 6, .92);
+  backdrop-filter: blur(3px);
+}
+.ad-test-card {
+  width: min(420px, 100%); padding: 22px 20px 18px; text-align: center;
+  background: radial-gradient(ellipse at 50% 0, rgba(96, 30, 24, .55), rgba(8, 5, 9, .98));
+  border: 1px solid #6d4b33; box-shadow: 0 0 0 3px #100a08, 0 0 0 4px #3a2419, 0 24px 60px #000;
+  color: var(--bone, #eadfce);
+}
+.ad-test-kicker { font: 700 10px/1.2 var(--font-title, Georgia, serif); letter-spacing: .2em; color: var(--gold-2, #c9a35c); }
+.ad-test-title { margin: 8px 0 6px; font: 700 26px/1.1 var(--font-title, Georgia, serif); letter-spacing: .06em; }
+.ad-test-sub { margin: 0 0 12px; font-size: 13px; line-height: 1.4; color: var(--bone-dim, #b9ab97); font-style: italic; }
+.ad-test-count { margin: 10px 0 14px; font: 700 12px/1.2 var(--font-title, Georgia, serif); letter-spacing: .12em; color: #ffcf7a; }
+.ad-test-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

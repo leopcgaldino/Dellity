@@ -1,0 +1,155 @@
+/* =========================================================================
+   META — recompensas, loja, aparências, missões e passe
+   ========================================================================= */
+html[data-castelo-theme="crimson"] {
+  --ember: #ff3b5c;
+  --ember-2: #ff8a9a;
+  --gold-2: #ffd0a8;
+  --bronze: #7b3a44;
+}
+html[data-castelo-theme="glacial"] {
+  --ember: #58c9ff;
+  --ember-2: #a8e6ff;
+  --gold-2: #d6f1ff;
+  --bronze: #3f5f7a;
+}
+html[data-castelo-theme="golden"] {
+  --ember: #ffb347;
+  --ember-2: #ffe0a3;
+  --gold-2: #ffe6a6;
+  --bronze: #7a5c2e;
+}
+
+#modal-meta .meta-window {
+  width: min(780px, 95vw);
+  max-width: 780px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 12px;
+}
+.meta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+.meta-head h2 { margin: 0; }
+.meta-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 8px;
+  flex: none;
+}
+.meta-tab {
+  padding: 7px 11px;
+  border: 1px solid #3d2b22;
+  background: rgba(10, 7, 10, .7);
+  color: var(--bone-dim, #d2c3aa);
+  font: 700 9px/1 var(--font-title, Georgia, serif);
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+.meta-tab:hover { border-color: var(--bronze, #6d4b33); color: var(--gold-2, #f1d392); }
+.meta-tab.active { border-color: var(--ember, #ff6a2a); color: #fff3d6; background: rgba(80, 32, 20, .55); }
+.meta-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #5a3b26 #0b080a;
+}
+.meta-body::-webkit-scrollbar { width: 8px; }
+.meta-body::-webkit-scrollbar-thumb { background: #4a3326; border: 2px solid #0b080a; }
+.meta-card {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #3e2d24;
+  background: linear-gradient(180deg, rgba(31, 22, 25, .88), rgba(11, 8, 10, .92));
+}
+.meta-card.meta-event { border-color: #6d4b33; background: linear-gradient(180deg, rgba(54, 32, 27, .85), rgba(12, 8, 10, .92)); }
+.meta-card.meta-notice { border-color: #4a5c7a; }
+.meta-card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.meta-card-icon { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid #4a352a; background: rgba(8, 6, 8, .65); }
+.meta-card-icon svg, .meta-card-icon img { width: 24px; height: 24px; object-fit: contain; }
+.meta-card-title { font: 700 13px/1.25 var(--font-title, Georgia, serif); letter-spacing: .08em; color: var(--gold-2, #f1d392); }
+.meta-card-desc { margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--bone-dim, #d2c3aa); }
+.meta-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.meta-pill { padding: 4px 8px; border: 1px solid #3d2c23; background: rgba(6, 4, 7, .55); font-size: 11px; color: var(--bone, #f1e7d5); }
+.meta-btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; }
+.meta-tag { display: inline-block; padding: 4px 8px; border: 1px solid #3d2c23; font-size: 11px; color: var(--bone-dim, #d2c3aa); background: rgba(6, 4, 7, .45); }
+.meta-tag.ok { color: #9fd69a; border-color: #3f5c3a; }
+.meta-tag.warn { color: #ffb37a; border-color: #6b4228; }
+.meta-chest-result {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 10px;
+  border: 1px solid #4a352a; background: rgba(8, 5, 8, .7);
+}
+.meta-chest-result.rarity-magic { border-color: rgba(111, 155, 255, .55); }
+.meta-chest-result.rarity-rare { border-color: rgba(255, 215, 94, .6); }
+.meta-chest-result.rarity-legendary { border-color: rgba(255, 138, 60, .65); }
+.meta-chest-result.rarity-mythic { border-color: rgba(209, 140, 255, .7); }
+.meta-result-icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; flex: none; }
+.meta-result-icon svg, .meta-result-icon img { width: 32px; height: 32px; object-fit: contain; }
+.meta-result-title { font: 700 12px/1.2 var(--font-title, Georgia, serif); color: var(--gold-2, #f1d392); }
+.meta-result-sub { margin-top: 2px; font-size: 12px; color: var(--bone, #f1e7d5); }
+.meta-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 6px 0 4px; }
+.meta-day {
+  display: flex; flex-direction: column; gap: 3px; padding: 5px 4px; min-height: 50px;
+  border: 1px solid #33251e; background: rgba(7, 5, 8, .55); text-align: center;
+  font-size: 9px; line-height: 1.2; color: #bfb19d;
+}
+.meta-day b { font: 700 9px/1 var(--font-title, Georgia, serif); letter-spacing: .06em; color: var(--gold-2, #f1d392); }
+.meta-day.current { border-color: var(--ember, #ff6a2a); background: rgba(80, 32, 20, .4); color: #fff3d6; }
+.meta-day.done { border-color: #3f5c3a; opacity: .8; }
+.meta-day.done::after { content: '✓'; color: #9fd69a; font-weight: 700; }
+.meta-milestones { display: flex; flex-direction: column; gap: 5px; }
+.meta-milestone { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid #33251e; background: rgba(7, 5, 8, .55); font-size: 12px; }
+.meta-milestone.ready { border-color: #8a6432; }
+.meta-milestone.claimed { opacity: .72; }
+.meta-products { display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
+.meta-product { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #3e2d24; background: linear-gradient(180deg, rgba(31, 22, 25, .88), rgba(11, 8, 10, .92)); }
+.meta-product.owned { border-color: #3f5c3a; }
+.meta-product-icon { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid #4a352a; background: rgba(8, 6, 8, .65); }
+.meta-product-icon svg, .meta-product-icon img { width: 28px; height: 28px; object-fit: contain; }
+.meta-product-info { flex: 1; min-width: 0; }
+.meta-product-title { font: 700 12px/1.25 var(--font-title, Georgia, serif); letter-spacing: .05em; color: var(--gold-2, #f1d392); }
+.meta-product-desc { margin-top: 2px; font-size: 11px; line-height: 1.4; color: var(--bone-dim, #d2c3aa); }
+.meta-product-buy { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.meta-price { font: 700 12px/1 var(--font-title, Georgia, serif); color: #fff3d6; white-space: nowrap; }
+.meta-hero-list { display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; padding-right: 3px; }
+.meta-hero-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border: 1px solid #33251e; background: rgba(7, 5, 8, .5); font-size: 12px; }
+.meta-hero-row small { color: #a89a86; font-size: 10px; }
+.meta-theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.meta-theme-card { padding: 10px; border: 1px solid #3e2d24; background: rgba(10, 7, 10, .75); display: flex; flex-direction: column; gap: 5px; }
+.meta-theme-card.active { border-color: var(--ember, #ff6a2a); }
+.meta-theme-card.locked { opacity: .75; }
+.meta-theme-swatch { height: 34px; border: 1px solid #3e2d24; background: linear-gradient(120deg, #1a1016, #ff6a2a 70%, #f1d392); }
+.theme-preview-default .meta-theme-swatch { background: linear-gradient(120deg, #120b10, #ff6a2a 70%, #f1d392); }
+.theme-preview-crimson .meta-theme-swatch { background: linear-gradient(120deg, #18070b, #ff3b5c 70%, #ffd0a8); }
+.theme-preview-glacial .meta-theme-swatch { background: linear-gradient(120deg, #07121a, #58c9ff 70%, #d6f1ff); }
+.theme-preview-golden .meta-theme-swatch { background: linear-gradient(120deg, #171006, #ffb347 70%, #ffe6a6); }
+.meta-theme-name { font: 700 11px/1.2 var(--font-title, Georgia, serif); color: var(--gold-2, #f1d392); }
+.meta-theme-desc { font-size: 11px; color: var(--bone-dim, #d2c3aa); min-height: 30px; }
+.meta-quest-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 9px; }
+.meta-quest { padding: 9px 10px; border: 1px solid #3e2d24; background: rgba(10, 7, 10, .75); }
+.meta-quest.done { border-color: #3f5c3a; opacity: .85; }
+.meta-quest-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--gold-2, #f1d392); }
+.meta-quest-desc { margin: 3px 0 6px; font-size: 11px; color: var(--bone-dim, #d2c3aa); }
+.meta-progress { height: 6px; background: #190d0b; border: 1px solid #3a2018; }
+.meta-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #d34a26, #ffb15c); }
+.meta-quest-progress { margin-top: 3px; font-size: 10px; color: #a89a86; text-align: right; }
+.meta-benefits { margin: 7px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.6; color: var(--bone-dim, #d2c3aa); }
+.cp-reroll { margin-top: 6px; }
+.card-pick .cp-panel { gap: 6px; }
+@media (max-width: 560px) {
+  #modal-meta .meta-window { width: 96vw; max-height: 92vh; padding: 12px 10px 10px; }
+  .meta-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .meta-product { flex-wrap: wrap; }
+  .meta-product-buy { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
+  .meta-tab { padding: 6px 8px; font-size: 8px; }
+}

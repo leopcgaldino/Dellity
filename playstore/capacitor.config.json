@@ -1,0 +1,8 @@
+{
+  "appId": "com.dellity.castelosombrio",
+  "appName": "Castelo Sombrio",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

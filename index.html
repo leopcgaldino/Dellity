@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09060b">
 <meta name="description" content="Castelo Sombrio: ARPG gótico de navegador com heróis, chefes, loot e progressão por estágios.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.googleapis.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://*.googleapis.com https://www.gstatic.com; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://*.google.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +17,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="ui.css?v=3.44">
+<link rel="stylesheet" href="ui.css?v=3.45">
+<link rel="stylesheet" href="meta.css?v=1">
 <link rel="stylesheet" href="cards.css?v=6">
 <link rel="stylesheet" href="account.css?v=3">
 <link rel="preload" as="image" href="cards/flip/verso.webp">
@@ -34,6 +37,7 @@
   <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 9h6v2.5c0 2-1.3 3.5-3 3.5s-3-1.5-3-3.5V9Zm3 6v3" stroke="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-market" viewBox="0 0 24 24"><path d="M4 4h16l-1.5 5H5.5L4 4Zm1.5 5V20h13V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 10h16v10H4V10Zm-1-4h18v4H3V6Zm9 0v14M12 6c-2-3-6-2-5 .5S11 6 12 6Zm0 0c2-3 6-2 5 .5S13 6 12 6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
 <div id="app">
@@ -52,6 +56,7 @@
     </div>
     <div class="top-actions">
       <div class="gold-chip"><span class="coin"></span><span id="hud-gold">0</span></div>
+      <button type="button" class="icon-btn" id="btn-rewards" title="Recompensas e Loja" aria-label="Recompensas e Loja"><svg><use href="#i-gift"/></svg><span class="badge hidden" id="rewards-badge">!</span></button>
       <button type="button" class="icon-btn" id="btn-market" title="Mercado" aria-label="Mercado"><svg><use href="#i-market"/></svg></button>
       <button type="button" class="icon-btn catalog-top-btn" id="btn-catalog" title="Enciclopédia" aria-label="Enciclopédia"><svg><use href="#i-book"/></svg></button>
       <button type="button" class="icon-btn" id="btn-menu" title="Menu (Esc)" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
@@ -70,6 +75,8 @@
         <div class="mini-stat"><span>Ouro</span><b id="side-gold">0</b></div>
         <div class="mini-stat"><span>Estágio</span><b id="side-wave">1</b></div>
         <div class="mini-stat"><span>Inimigos</span><b id="side-enemies">0</b></div>
+        <div class="mini-stat"><span>Bênção</span><b id="side-blessing">—</b></div>
+        <div class="mini-stat"><span>Evento</span><b id="side-event">—</b></div>
       </div>
     </aside>
 
@@ -176,13 +183,14 @@
       <div class="menu-buttons">
         <button type="button" class="btn primary big" id="menu-continue">CONTINUAR</button>
         <button type="button" class="btn primary big" id="menu-play">NOVO JOGO</button>
+        <button type="button" class="btn primary big" id="menu-rewards">RECOMPENSAS &amp; LOJA</button>
         <button type="button" class="btn big" id="menu-catalog">ENCICLOPÉDIA</button>
         <button type="button" class="btn big" id="menu-bosses">TESTAR BOSSES</button>
         <button type="button" class="btn big" id="menu-events">TESTAR EVENTOS</button>
         <button type="button" class="btn big" id="menu-options">OPÇÕES</button>
         <button type="button" class="btn big" id="menu-credits">CRÉDITOS</button>
       </div>
-      <div class="menu-footer">v3.87 · arte original · inspire-se na escuridão</div>
+      <div class="menu-footer">v3.92 · arte original · inspire-se na escuridão</div>
     </div>
   </section>
 
@@ -476,7 +484,7 @@
   <section id="modal-bosses" class="modal-screen hidden">
     <div class="modal-window">
       <h2>TESTAR BOSSES</h2>
-      <p>Escolha um chefe para invocar. A arena é limpa e ele entra sozinho para você ver as animações.</p>
+      <p>Escolha um chefe (base ou uma das 3 variações alternativas de cor/dificuldade/golpes) para invocar. A arena é limpa e ele entra sozinho para você ver as animações.</p>
       <div class="boss-picker" id="boss-picker"></div>
       <div class="modal-actions">
         <button type="button" class="btn small ghost" id="boss-clear">LIMPAR ARENA</button>
@@ -502,7 +510,7 @@
 </div>
 
 
-<script src="sprite-bounds.js?v=3.02"></script>
+<script src="sprite-bounds.js?v=3.03"></script>
 <script>
 'use strict';
 
@@ -3087,12 +3095,16 @@ const MON_WAVE_HP = 0.35;    // vida cresce 35% por onda
 const MON_WAVE_DMG = 0.08;   // dano cresce 8% por onda
 
 /* ===== Dificuldade adaptativa invisível =====
-   O rating começa em 1 e anda devagar entre 0,75 e 1,40. Se o jogador termina
-   fases com muita vida/tempo sobrando, o jogo endurece um pouco; se ele cai
-   ou termina no limite, o jogo alivia. O ajuste é aplicado em HP/dano/spawn
-   sem aviso na interface. O estágio 5 e o teste de chefes ficam fora. */
-const DDA_MIN = 0.75;
-const DDA_MAX = 1.4;
+   O rating começa em 1 e varia entre 0,70 e 2,40. O jogo mede o desempenho do
+   jogador no estágio (vida da equipe + rapidez para concluir) e:
+   - sobe mais rápido quando o jogador vence com folga e rapidez (monstros
+     morrendo rápido demais), aumentando HP, dano, velocidade de spawn e
+     quantidade máxima de monstros vivos;
+   - desce quando o jogador apanha, falha por tempo ou morre no chefe.
+   O ajuste é aplicado sem aviso na interface. O estágio 5 e o teste de chefes
+   ficam fora para preservar o tutorial. */
+const DDA_MIN = 0.7;
+const DDA_MAX = 2.4;
 const DDA_NEUTRAL_LOW = 0.42;
 const DDA_NEUTRAL_HIGH = 0.72;
 function ddaEnabled() {
@@ -3105,22 +3117,22 @@ function ddaRating() {
   return Number.isFinite(r) ? Math.max(DDA_MIN, Math.min(DDA_MAX, r)) : 1;
 }
 function ddaEnemyHpMul() {
-  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.85 : 1;
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 1.05 : 1;
 }
 function ddaEnemyDmgMul() {
-  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.7 : 1;
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.85 : 1;
 }
 function ddaBossHpMul() {
-  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.55 : 1;
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.75 : 1;
 }
 function ddaBossDmgMul() {
-  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.55 : 1;
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.7 : 1;
 }
 function ddaSpawnMul() {
-  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.35 : 1;
+  return ddaEnabled() ? 1 + (ddaRating() - 1) * 0.45 : 1;
 }
 function ddaMaxAliveBonus() {
-  return ddaEnabled() ? Math.round((ddaRating() - 1) * 3) : 0;
+  return ddaEnabled() ? Math.round((ddaRating() - 1) * 3.5) : 0;
 }
 function ddaStagePerformance(bossStage = false) {
   const maxHp = Number(TEAM_HP_MAX) || 0;
@@ -3128,14 +3140,22 @@ function ddaStagePerformance(bossStage = false) {
   if (bossStage) return hpFrac;
   const maxTime = typeof waveTimeTicks === 'function' ? waveTimeTicks(WAVE) : 0;
   const timeFrac = maxTime > 0 ? Math.max(0, Math.min(1, waveTimeLeft / maxTime)) : 0;
-  return hpFrac * 0.65 + timeFrac * 0.35;
+  // Rapidez para fechar o estágio pesa 40%: quem mata rápido com vida cheia
+  // tem desempenho perto de 1 e sobe a dificuldade mais depressa.
+  return hpFrac * 0.6 + timeFrac * 0.4;
 }
 function ddaOnStageClear(bossStage = false) {
   if (!ddaEnabled()) return;
   const perf = ddaStagePerformance(bossStage);
   let delta = 0;
-  if (perf >= DDA_NEUTRAL_HIGH) delta = 0.02 + (perf - DDA_NEUTRAL_HIGH) * 0.12;
-  else if (perf <= DDA_NEUTRAL_LOW) delta = -(0.02 + (DDA_NEUTRAL_LOW - perf) * 0.12);
+  if (perf >= DDA_NEUTRAL_HIGH) {
+    delta = 0.025 + (perf - DDA_NEUTRAL_HIGH) * 0.24;
+    // Domínio total (vida cheia + estágio muito rápido): escalada extra.
+    if (perf >= 0.88) delta += (perf - 0.88) * 0.35;
+    delta = Math.min(0.15, delta);
+  } else if (perf <= DDA_NEUTRAL_LOW) {
+    delta = -(0.02 + (DDA_NEUTRAL_LOW - perf) * 0.16);
+  }
   // Depois de apanhar, uma vitória não devolve a dificuldade de uma vez.
   if (DDA.failStreak > 0) delta *= 0.5;
   DDA.rating = Math.max(DDA_MIN, Math.min(DDA_MAX, ddaRating() + delta));
@@ -3149,7 +3169,7 @@ function ddaOnFailure() {
   DDA.fails = Math.max(0, Math.floor(Number(DDA.fails) || 0)) + 1;
   DDA.failStreak = Math.max(0, Math.floor(Number(DDA.failStreak) || 0)) + 1;
   // Cada falha seguida alivia um pouco mais, até o piso.
-  const drop = 0.06 + Math.min(0.12, DDA.failStreak * 0.03);
+  const drop = 0.07 + Math.min(0.15, DDA.failStreak * 0.035);
   DDA.rating = Math.max(DDA_MIN, Math.min(DDA_MAX, ddaRating() - drop));
   DDA.lastWave = WAVE;
   if (typeof markSave === 'function') markSave();
@@ -3459,7 +3479,7 @@ function currentHit() {
 // ===== Luta automática =====
 let ANTI_LOCK = true; // anti-travamento: 3 s presos -> 2 s de imunidade
 let FIGHT = true;     // luta ligada: monstros aparecem, andam, atacam e o personagem luta sozinho
-let SPEED = 1;        // 1 = normal, 2 = dobro
+let SPEED = 1;        // 1 = normal, 2 = dobro, 3 = triplo
 const BREAK_TICKS = 120;   // 2 s de intervalo entre ondas (o aviso de conclusão ainda aparece)
 const breakLen = () => BREAK_TICKS * SPEED;
 let spawnT = 0;
@@ -3860,6 +3880,18 @@ const BOSS_SHEETS = [
     // Sentinela de Obsidiana (PixelLab): 7 linhas de 9 quadros, vista lateral virada para a direita.
     sentinel: true, src: 'sentinela_obsidiana.webp?v=2', legHalf: 20, cols: 9, cw: 153, ch: 165, footX: 62, footY: 159, bwL: 34, bwR: 34,
     tags: { idle: [0, 3], move: [9, 17], attack: [18, 26], atk2: [27, 35], atk3: [36, 44], atk4: [45, 53], death: [54, 62] }
+  },
+  {
+    // Golem de Pedra (chefe alternativo do gigante/Ogro de Guerra): mesma grade 9x8 e movimentos do Ogro,
+    // arte própria em pedra musgo/bronze gerada a partir da folha original (âncora dos pés em 100, 178).
+    ogre: true, src: 'golem_sheet.png', legHalf: 65, cols: 9, cw: 192, ch: 192, footX: 100, footY: 178, bwL: 87, bwR: 87,
+    tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [36, 44], shout: [45, 53], smash: [54, 62], stomp: [63, 71] }
+  },
+  {
+    // Bebê Abissal (chefe alternativo do Bebê Monstruoso): mesma grade 9x4 e movimentos do Bebê,
+    // arte própria em violeta/ciano gerada a partir da folha original (âncora dos pés em 98, 179).
+    baby: true, src: 'bebe_abissal_sheet.png', legHalf: 83, cols: 9, cw: 192, ch: 192, footX: 98, footY: 179, bwL: 84, bwR: 84,
+    tags: { idle: [0, 0], move: [0, 8], attack: [9, 17], death: [27, 35] }
   }
 ];
 for (const b of BOSS_SHEETS) {
@@ -3901,8 +3933,105 @@ const BOSS_DEFS = [
   { sheet: 6, name: 'BOSS VIII · SAMURAI CAÍDO', hp: 60000, baseHp: 20000, scale: 2.1, hover: 0, color: 'rgb(225,30,70)' },
   { sheet: 7, name: 'BOSS IX · CORAÇÃO GLACIAL', hp: 72000, baseHp: 24000, scale: 1.9, hover: 18, color: 'rgb(130,225,255)' },
   // Sentinela de Obsidiana: só no Teste de Chefes (tecla `), fora do rodízio das ondas.
-  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 72000, baseHp: 24000, scale: 1.5, hover: 0, color: 'rgb(90,220,255)' }
+  { sheet: 8, name: 'BOSS X · SENTINELA DE OBSIDIANA', hp: 72000, baseHp: 24000, scale: 1.5, hover: 0, color: 'rgb(90,220,255)' },
+  // Chefes alternativos com arte própria (Testar Bosses): mesmos movimentos das folhas base.
+  {
+    sheet: 9, name: 'BOSS XI · GOLEM DE PEDRA', hp: 72000, baseHp: 24000, scale: 1.45, hover: 0, color: 'rgb(132,186,132)',
+    skills: ['martelada', 'estacas_cristal', 'pilar', 'maca'], rotation: ['stomp', 'smash', 'slam', 'thunder', 'slam'],
+    skillFirst: 230, skillEvery: 460
+  },
+  {
+    sheet: 10, name: 'BOSS XII · BEBÊ ABISSAL', hp: 66000, baseHp: 22000, scale: 1.45, hover: 0, color: 'rgb(186,124,255)',
+    skills: ['nevoa_fantasmal', 'esporos_toxicos', 'gueiser_gosma', 'sopro_corrosivo'], rotation: ['vomit', 'vomit', 'attack'],
+    skillFirst: 230, skillEvery: 450
+  }
 ];
+// ===== Variações alternativas dos chefes (3 por chefe) =====
+// Cada variação reutiliza a mesma arte/folha do chefe base, mas muda o nome,
+// a cor (aura + tintura do sprite), a dificuldade (HP/dano), o conjunto de
+// habilidades de área e a rotação dos golpes próprios. Índice alinhado a
+// BOSS_DEFS; [0] = variação 1, [1] = variação 2, [2] = variação 3.
+const bossVariant = (name, color, tint, hpMul, dmgMul, skills, rotation) => ({ name, color, tint, hpMul, dmgMul, skills, rotation });
+const BOSS_VARIANTS = [
+  [ // 0 · MEDUSA ABISSAL (base: veneno; 4 golpes básicos -> maré)
+    bossVariant('BOSS I · MEDUSA CARMESIM', 'rgb(255,70,105)', 'rgba(200,25,60,0.42)', 1.30, 1.15,
+      ['espada_sangrenta', 'foice_gotejante', 'tempestade_sangue', 'garra_pegajosa'], ['basic', 'basic', 'aoe']),
+    bossVariant('BOSS I · MEDUSA GLACIAL', 'rgb(90,205,255)', 'rgba(30,120,220,0.42)', 1.65, 1.30,
+      ['pilar', 'estacas_cristal', 'martelada', 'casulo_pegajoso'], ['basic', 'aoe']),
+    bossVariant('BOSS I · MEDUSA ÁUREA', 'rgb(255,200,80)', 'rgba(205,145,20,0.40)', 2.05, 1.50,
+      ['meteoro', 'garras_magma', 'espada_igne', 'vortice_espinhos'], ['aoe', 'basic'])
+  ],
+  [ // 1 · OLHO DO VAZIO (base: sangramento/lentidão/vulnerável)
+    bossVariant('BOSS II · OLHO RUBRO', 'rgb(255,75,90)', 'rgba(205,25,35,0.42)', 1.30, 1.15,
+      ['vortice_espinhos', 'punhada', 'coracao_pulsante', 'mordida'], ['basic', 'aoe', 'basic', 'basic']),
+    bossVariant('BOSS II · OLHO ESMERALDA', 'rgb(70,235,140)', 'rgba(25,150,70,0.42)', 1.65, 1.30,
+      ['chuva_acida', 'nevoa_fantasmal', 'gueiser_gosma', 'garra_pegajosa'], ['basic', 'aoe']),
+    bossVariant('BOSS II · OLHO ÂMBAR', 'rgb(255,175,65)', 'rgba(205,115,15,0.42)', 2.05, 1.50,
+      ['arauto_alado', 'erupcao_sangrenta', 'altar_maldito', 'garras_magma'], ['aoe', 'basic'])
+  ],
+  [ // 2 · SERAFIM SANGRENTO (base: wind, rain, wind, wave)
+    bossVariant('BOSS IV · SERAFIM GLACIAL', 'rgb(95,215,255)', 'rgba(35,125,220,0.42)', 1.30, 1.15,
+      ['pilar', 'estacas_cristal', 'martelada', 'casulo_pegajoso'], ['rain', 'wind', 'wind', 'wave']),
+    bossVariant('BOSS IV · SERAFIM PÚTRIDO', 'rgb(115,235,105)', 'rgba(35,155,45,0.42)', 1.65, 1.30,
+      ['bote_venenoso', 'nevoa_fantasmal', 'esporos_toxicos', 'sopro_corrosivo'], ['wind', 'rain', 'rain', 'wind', 'wave']),
+    bossVariant('BOSS IV · SERAFIM DOURADO', 'rgb(255,215,110)', 'rgba(210,155,25,0.40)', 2.05, 1.50,
+      ['meteoro', 'espada_igne', 'garras_magma', 'mare_almas'], ['wave', 'wind', 'rain'])
+  ],
+  [ // 3 · GENERAL SANGRENTO (base: stomp, heal?, storm, slash)
+    bossVariant('BOSS V · GENERAL GÉLIDO', 'rgb(95,205,255)', 'rgba(30,115,215,0.42)', 1.30, 1.15,
+      ['martelada', 'estacas_cristal', 'pilar', 'casulo_pegajoso'], ['slash', 'storm', 'stomp', 'heal?', 'attack']),
+    bossVariant('BOSS V · GENERAL PÚTRIDO', 'rgb(120,235,105)', 'rgba(35,150,40,0.42)', 1.65, 1.30,
+      ['chuva_acida', 'ninho_escorpioes', 'gueiser_gosma', 'garra_pegajosa'], ['slash', 'attack', 'stomp', 'attack']),
+    bossVariant('BOSS V · GENERAL SOMBRIO', 'rgb(195,120,255)', 'rgba(110,40,190,0.42)', 2.05, 1.50,
+      ['altar_maldito', 'mao_do_abismo', 'mordida', 'tempestade_sangue'], ['storm', 'slash', 'storm', 'stomp', 'attack', 'heal'])
+  ],
+  [ // 4 · BEBÊ MONSTRUOSO (base: attack, vomit)
+    bossVariant('BOSS VI · BEBÊ CARMESIM', 'rgb(255,85,120)', 'rgba(205,25,55,0.42)', 1.30, 1.15,
+      ['espada_sangrenta', 'mordida', 'vortice_espinhos', 'garra_pegajosa'], ['vomit', 'attack', 'attack']),
+    bossVariant('BOSS VI · BEBÊ GLACIAL', 'rgb(100,215,255)', 'rgba(30,120,220,0.42)', 1.65, 1.30,
+      ['pilar', 'estacas_cristal', 'martelada', 'casulo_pegajoso'], ['attack', 'attack', 'vomit']),
+    bossVariant('BOSS VI · BEBÊ PÚRPURA', 'rgb(205,125,255)', 'rgba(115,40,190,0.42)', 2.05, 1.50,
+      ['nevoa_fantasmal', 'esporos_toxicos', 'sopro_corrosivo', 'vortice_espinhos'], ['vomit', 'vomit', 'attack'])
+  ],
+  [ // 5 · OGRO DE GUERRA (base: kick?, punch, smash, stomp, thunder, slam)
+    bossVariant('BOSS VII · OGRO ÍGNEO', 'rgb(255,130,55)', 'rgba(215,70,15,0.42)', 1.30, 1.15,
+      ['espada_igne', 'meteoro', 'garras_magma', 'erupcao_sangrenta'], ['stomp', 'slam', 'smash', 'thunder', 'slam']),
+    bossVariant('BOSS VII · OGRO GÉLIDO', 'rgb(95,210,255)', 'rgba(30,115,215,0.42)', 1.65, 1.30,
+      ['pilar', 'estacas_cristal', 'martelada', 'casulo_pegajoso'], ['kick', 'punch', 'kick', 'slam', 'thunder']),
+    bossVariant('BOSS VII · OGRO PÚRPURA', 'rgb(200,125,255)', 'rgba(110,40,190,0.42)', 2.05, 1.50,
+      ['turbilhao_sangrento', 'mare_almas', 'vortice_espinhos', 'altar_maldito'], ['thunder', 'smash', 'stomp', 'slam', 'punch', 'kick'])
+  ],
+  [ // 6 · SAMURAI CAÍDO (base: wings, dive, dodge, shout, attack)
+    bossVariant('BOSS VIII · SAMURAI GLACIAL', 'rgb(95,215,255)', 'rgba(30,120,220,0.42)', 1.30, 1.15,
+      ['pilar', 'estacas_cristal', 'martelada', 'casulo_pegajoso'], ['dive', 'attack', 'dive', 'shout', 'dodge']),
+    bossVariant('BOSS VIII · SAMURAI DOURADO', 'rgb(255,210,95)', 'rgba(210,150,20,0.40)', 1.65, 1.30,
+      ['meteoro', 'espada_igne', 'garras_magma', 'altar_maldito'], ['shout', 'attack', 'wings', 'attack', 'dodge']),
+    bossVariant('BOSS VIII · SAMURAI PÚTRIDO', 'rgb(115,235,105)', 'rgba(35,150,40,0.42)', 2.05, 1.50,
+      ['foice_gotejante', 'mordida', 'espada_sangrenta', 'sopro_corrosivo'], ['dodge', 'wings', 'dive', 'attack', 'wings'])
+  ],
+  [ // 7 · CORAÇÃO GLACIAL (base: barrier, bolt, zero, bolt)
+    bossVariant('BOSS IX · CORAÇÃO CARMESIM', 'rgb(255,80,100)', 'rgba(205,20,45,0.42)', 1.30, 1.15,
+      ['espada_sangrenta', 'tempestade_sangue', 'coracao_pulsante', 'mordida'], ['bolt', 'zero', 'bolt', 'barrier']),
+    bossVariant('BOSS IX · CORAÇÃO ÁUREO', 'rgb(255,205,90)', 'rgba(210,145,20,0.40)', 1.65, 1.30,
+      ['espada_igne', 'meteoro', 'garras_magma', 'erupcao_sangrenta'], ['zero', 'bolt', 'barrier', 'bolt']),
+    bossVariant('BOSS IX · CORAÇÃO PÚTRIDO', 'rgb(115,235,115)', 'rgba(35,150,45,0.42)', 2.05, 1.50,
+      ['chuva_acida', 'nevoa_fantasmal', 'gueiser_gosma', 'casulo_pegajoso'], ['barrier', 'zero', 'barrier', 'bolt', 'zero'])
+  ],
+  [ // 8 · SENTINELA DE OBSIDIANA (base: sweep, punch, erupt, punch, roar, punch)
+    bossVariant('BOSS X · SENTINELA RUBRA', 'rgb(255,80,100)', 'rgba(205,20,45,0.42)', 1.30, 1.15,
+      ['espada_sangrenta', 'vortice_espinhos', 'mordida', 'tempestade_sangue'], ['punch', 'roar', 'sweep', 'erupt', 'punch']),
+    bossVariant('BOSS X · SENTINELA ÁUREA', 'rgb(255,205,90)', 'rgba(210,145,20,0.40)', 1.65, 1.30,
+      ['meteoro', 'garras_magma', 'espada_igne', 'pilar'], ['sweep', 'erupt', 'sweep', 'punch', 'roar']),
+    bossVariant('BOSS X · SENTINELA ESMERALDA', 'rgb(110,235,135)', 'rgba(25,155,55,0.42)', 2.05, 1.50,
+      ['nevoa_fantasmal', 'esporos_toxicos', 'sopro_corrosivo', 'chuva_acida'], ['erupt', 'erupt', 'roar', 'punch', 'sweep'])
+  ]
+];
+function bossVariantDef(i, variant = 0) {
+  const list = BOSS_VARIANTS[i];
+  if (!list) return null;
+  const vi = Math.floor(Number(variant) || 0);
+  return vi >= 1 && list[vi - 1] ? list[vi - 1] : null;
+}
 // Rodizio dos chefes: onda 5 -> BOSS I, onda 10 -> BOSS II, onda 15 -> BOSS III,
 // ... onda 40 -> BOSS VIII, onda 45 -> BOSS IX (Coração Glacial), onda 50 -> BOSS I de novo.
 const WAVE_BOSS_COUNT = 8;   // só os oito chefes do rodízio; a Sentinela fica no teste de chefes
@@ -3911,34 +4040,65 @@ function bossForWave(wave) {
   return ((wave / 5 - 1) % WAVE_BOSS_COUNT + WAVE_BOSS_COUNT) % WAVE_BOSS_COUNT;
 }
 function isBossStage(wave = WAVE) { return bossForWave(wave) >= 0; }
+// Primeira volta (ondas 5..40): chefes base. Volta 1 (45..80): variação 1;
+// volta 2 (85..120): variação 2; volta 3 (125..160): variação 3; depois repete 1..3.
+function bossVariantForWave(wave = WAVE) {
+  const w = Number(wave);
+  if (!Number.isFinite(w) || w < 5 || w % 5 !== 0) return 0;
+  const cycle = Math.floor(Math.floor(w / 5 - 1) / WAVE_BOSS_COUNT);
+  if (cycle <= 0) return 0;
+  return ((cycle - 1) % 3) + 1;
+}
 let SHOCKS = [];   // ondas de choque dos golpes dos chefes
 let SHAKE = 0;     // tremor dos personagens enquanto o impacto dura
 function addShock(x, color) { SHOCKS.push({ x, t: 0, color }); }
 
-function spawnBoss(i) {
+function spawnBoss(i, variantIndex) {
   const d = BOSS_DEFS[i];
   if (!d) return;
   ensureBoss(d.sheet);
   const c = BOSS_SHEETS[d.sheet];
-  const tutorial = bossIsTutorial(WAVE, i);
+  // Sem variante explícita (ondas normais): escolhe base/variação pela volta do rodízio.
+  let vi = variantIndex;
+  if (vi === undefined || vi === null) vi = bossVariantForWave(WAVE);
+  vi = Math.max(0, Math.min(3, Math.floor(Number(vi) || 0)));
+  const variant = bossVariantDef(i, vi);
+  if (vi > 0 && !variant) vi = 0;
+  const tutorial = bossIsTutorial(WAVE, i) && !variant;
   const baseHp = tutorial ? (d.baseHp || d.hp) : d.hp;
-  const hp = Math.max(1, Math.round(baseHp * (tutorial ? 1 : ddaBossHpMul())));
-  const dmgMul = tutorial ? 1 : BOSS_DMG_MULT * ddaBossDmgMul();
+  const hp = Math.max(1, Math.round(baseHp * (tutorial ? 1 : ddaBossHpMul()) * (variant ? variant.hpMul : 1)));
+  const dmgMul = tutorial ? 1 : BOSS_DMG_MULT * ddaBossDmgMul() * (variant ? variant.dmgMul : 1);
   const bars = tutorial ? 1 : bossBarsForWave(WAVE);
   const mw = Math.max(c.bwL, c.bwR) * d.scale;              // margem simétrica: vale para qualquer lado
   const lo = mw, hi = W - mw;                               // mantém o corpo inteiro dentro da moldura
   MONSTERS = MONSTERS.filter((m) => m.boss !== i + 1);   // um de cada tipo por vez
-  MONSTERS.push({
-    sheet: d.sheet, boss: i + 1, name: d.name,
+  const bossMob = {
+    sheet: d.sheet, boss: i + 1, name: variant ? variant.name : d.name,
+    variant: vi, variantDef: variant || null,
     x: clamp(P.x + 96 * (P.facing || 1), lo, hi),
     hp, maxHp: hp, bars, barIndex: 0, totalMaxHp: hp * bars, dmgMul,
     flash: 0, kx: 0, stunT: 0, dead: false, deadT: 0, lastSerial: -1, cd: 0,
-    scale: d.scale, hover: d.hover || 0, color: d.color,
+    scale: d.scale, hover: d.hover || 0,
+    color: variant ? variant.color : d.color,
+    tint: variant ? variant.tint : null,
+    rotation: variant
+      ? (Array.isArray(variant.rotation) && variant.rotation.length ? variant.rotation.slice() : null)
+      : (Array.isArray(d.rotation) && d.rotation.length ? d.rotation.slice() : null),
+    skills: variant
+      ? (Array.isArray(variant.skills) && variant.skills.length ? variant.skills.slice() : null)
+      : (Array.isArray(d.skills) && d.skills.length ? d.skills.slice() : null),
+    skillFirst: variant
+      ? (230 - (vi - 1) * 20)
+      : (Number.isFinite(Number(d.skillFirst)) ? Number(d.skillFirst) : undefined),
+    skillEvery: variant
+      ? (480 - (vi - 1) * 40)
+      : (Number.isFinite(Number(d.skillEvery)) ? Number(d.skillEvery) : undefined),
     state: 'idle', st: 0, facing: -1, moving: false, animT: 0, cycle: 0, turnT: 0
-  });
-  enforceBossObeliskGap(MONSTERS[MONSTERS.length - 1]);
+  };
+  MONSTERS.push(bossMob);
+  enforceBossObeliskGap(bossMob);
   hazardGrace = Math.max(hazardGrace, 120);   // dois segundos de folga na entrada do chefe
-  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'A Sentinela de Obsidiana ergue os punhos de cristal!'];
+  const frases = ['O gigante abissal despertou!', 'O vazio olhou de volta…', 'O serafim sangrento desceu sobre a arena!', 'O general sangrento marcha sobre a fase!', 'Algo rastejou para fora do castelo…', 'O ogro de guerra ergue os punhos!', 'O samurai caído desembainha a katana!', 'O Coração Glacial pulsa sob a arena!', 'A Sentinela de Obsidiana ergue os punhos de cristal!', 'O Golem de Pedra desperta com o peso das montanhas!', 'O Bebê Abissal rasteja para fora das profundezas!'];
   npcSay(frases[i] || frases[0]);
 }
 
@@ -4126,13 +4286,16 @@ function updateGlacialBoss(m, alvo) {
   if (Math.abs(dist) > 120) m.x = clamp(m.x + Math.sign(dist) * 0.18, lo, hi);
   else if (Math.abs(dist) < 54) m.x = clamp(m.x - Math.sign(dist) * 0.12, lo, hi);
   if (m.cd <= 0) {
-    m.cycle = (m.cycle || 0) + 1;
-    const k = m.cycle % 4;
+    const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['barrier', 'bolt', 'zero', 'bolt'];
+    const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+    m.cycle = idx + 1;
+    let token = seq[idx];
+    if (!['barrier', 'bolt', 'zero'].includes(token)) token = 'bolt';
     m.st = 0; m.hitDone = false;
-    if (k === 3) {
+    if (token === 'zero') {
       m.state = 'zero';
       if (typeof SFX !== 'undefined') { SFX.play('castIce', { x: m.x, volume: 0.5, rate: 0.85 }); SFX.bossRoar(m); }
-    } else if (k === 1) {
+    } else if (token === 'barrier') {
       m.state = 'barrier';
       if (typeof SFX !== 'undefined') SFX.play('barrier', { x: m.x, volume: 0.4 });
     } else {
@@ -4364,14 +4527,13 @@ function updateStillBoss(m, alvo) {
     if (Math.abs(dist) > 110) { m.x = clamp(m.x + dir * 0.45, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
-      const k = m.cycle % SERAF_WAVE_EVERY;
-      if (k === 0) {
-        m.state = 'warn'; m.warnNext = 'wave';
-        if (typeof SFX !== 'undefined') SFX.play('castBlood', { x: m.x, volume: 0.4, throttle: 120 });
-      } else if (k === 2) {
-        m.state = 'warn'; m.warnNext = 'rain';
-        if (typeof SFX !== 'undefined') SFX.play('castBlood', { x: m.x, volume: 0.35, throttle: 120 });
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['wind', 'rain', 'wind', 'wave'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
+      const token = seq[idx];
+      if (token === 'wave' || token === 'rain') {
+        m.state = 'warn'; m.warnNext = token;
+        if (typeof SFX !== 'undefined') SFX.play('castBlood', { x: m.x, volume: token === 'wave' ? 0.4 : 0.35, throttle: 120 });
       } else m.state = 'wind';
     }
   } else if (m.state === 'warn') {
@@ -4604,16 +4766,16 @@ function updateGeneral(m, alvo) {
     if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.45, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['stomp', 'heal?', 'storm', 'slash'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
       m.facing = dir;
-      const k = m.cycle % 4;
-      if (k === 0) m.state = 'slash';
-      else if (k === 1) m.state = 'stomp';
-      else if (k === 2) m.state = m.hp < m.maxHp * 0.8 ? 'heal' : 'attack';
-      else {
+      let token = seq[idx];
+      if (token === 'heal?') token = m.hp < m.maxHp * 0.8 ? 'heal' : 'attack';
+      if (token === 'storm') {
         m.state = 'warn'; m.warnNext = 'storm';
         if (typeof SFX !== 'undefined') SFX.play('castLightning', { x: m.x, volume: 0.35, throttle: 120 });
-      }
+      } else m.state = (token === 'slash' || token === 'stomp' || token === 'heal' || token === 'attack') ? token : 'attack';
     }
   } else if (m.state === 'warn') {
     m.facing = dir;
@@ -4687,9 +4849,11 @@ function updateBaby(m, alvo) {
     if (Math.abs(dist) > 110) { m.facing = dir; m.x = clamp(m.x + dir * 0.6, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['attack', 'vomit'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
       m.facing = dir;
-      m.state = m.cycle % 2 === 0 ? 'vomit' : 'attack';
+      m.state = seq[idx] === 'vomit' ? 'vomit' : 'attack';
     }
   } else if (m.state === 'attack') {
     if (m.st === 36) {
@@ -4740,18 +4904,20 @@ function updateSamurai(m, alvo) {
     if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.7, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['wings', 'dive', 'dodge', 'shout', 'attack'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
       m.facing = dir;
       const raivoso = bossHpFrac(m) < 0.5;          // abaixo de metade da vida total, o grito com trovão aparece mais cedo
-      const k = m.cycle % 5;
-      if (k === 4 || (raivoso && k === 1)) {
-        m.state = 'shout'; m.rage = raivoso;
+      m.rage = raivoso;
+      let token = seq[idx];
+      if (token === 'wings' && raivoso) token = 'shout';
+      if (!['attack', 'wings', 'dive', 'dodge', 'shout'].includes(token)) token = 'attack';
+      m.state = token;
+      if (m.state === 'shout') {
         if (typeof SFX !== 'undefined') SFX.bossRoar(m);
-      } else {
-        m.state = k === 0 ? 'attack' : k === 1 ? 'wings' : k === 2 ? 'dive' : 'dodge';
-        if (m.state === 'dodge' && typeof SFX !== 'undefined') {
-          SFX.play('whooshLight', { x: m.x, volume: 0.26, rate: 1.15, throttle: 100, priority: 3 });
-        }
+      } else if (m.state === 'dodge' && typeof SFX !== 'undefined') {
+        SFX.play('whooshLight', { x: m.x, volume: 0.26, rate: 1.15, throttle: 100, priority: 3 });
       }
     }
   } else if (m.state === 'attack') {
@@ -4831,10 +4997,12 @@ function updateSentinel(m, alvo) {
     }
     if (Math.abs(dist) <= alcance && m.st > BOSS_IDLE && Math.sign(dist) === m.facing) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
-      // Soco é o golpe mais comum: metade da sequência
-      const SENT_SEQ = ['punch', 'sweep', 'punch', 'erupt', 'punch', 'roar'];
-      m.state = SENT_SEQ[m.cycle % SENT_SEQ.length];
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['sweep', 'punch', 'erupt', 'punch', 'roar', 'punch'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
+      let token = seq[idx];
+      if (!['punch', 'sweep', 'erupt', 'roar'].includes(token)) token = 'punch';
+      m.state = token;
     }
   } else if (m.state === 'punch') {
     // Punho sísmico: ergue os dois punhos e bate no chão à frente
@@ -4946,14 +5114,17 @@ function updateOgre(m, alvo) {
     if (Math.abs(dist) > 120) { m.facing = dir; m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['kick', 'punch', 'smash', 'stomp', 'thunder', 'slam'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
       m.facing = dir;
-      const k = m.cycle % 6;
       const raivoso = bossHpFrac(m) < 0.5;          // abaixo de metade da vida total, o trovão vem mais cedo e mais forte
-      if (k === 5 || (raivoso && k === 1)) {
-        m.state = 'thunder'; m.rage = raivoso;
-        if (typeof SFX !== 'undefined') SFX.play('castLightning', { x: m.x, volume: 0.35, throttle: 120 });
-      } else m.state = k === 0 ? 'slam' : k === 2 ? 'punch' : k === 3 ? 'smash' : k === 4 ? 'stomp' : 'kick';
+      m.rage = raivoso;
+      let token = seq[idx];
+      if (token === 'kick' && raivoso) token = 'thunder';
+      if (!['slam', 'kick', 'punch', 'smash', 'stomp', 'thunder'].includes(token)) token = 'slam';
+      m.state = token;
+      if (m.state === 'thunder' && typeof SFX !== 'undefined') SFX.play('castLightning', { x: m.x, volume: 0.35, throttle: 120 });
     }
   } else if (m.state === 'slam') {
     if (m.st === 36) slamImpact(m);
@@ -5288,8 +5459,11 @@ function updateBoss(m, alvo) {
     if (Math.abs(dist) > alcance) { m.x = clamp(m.x + dir * 0.5, lo, hi); m.moving = true; }
     else if (m.st > BOSS_IDLE) {
       m.st = 0;
-      m.cycle = (m.cycle || 0) + 1;
-      if (bossAoeKind(m) && m.cycle % BOSS_AOE_EVERY === 0) startBossAoe(m);
+      const seq = Array.isArray(m.rotation) && m.rotation.length ? m.rotation : ['basic', 'basic', 'basic', 'aoe'];
+      const idx = Math.max(0, Number(m.cycle) || 0) % seq.length;
+      m.cycle = idx + 1;
+      const token = seq[idx];
+      if (token === 'aoe' && bossAoeKind(m)) startBossAoe(m);
       else m.state = 'wind';
     }
   } else if (m.state === 'aoeWarn') {
@@ -5709,7 +5883,8 @@ function updateFight() {
     // novamente do zero ou selecionar outro estágio.
     if (waveFailed) return;
     waveWait++;
-    if (waveWait >= breakLen()) {   // 2 s de tela entre os estágios
+    const metaStageHold = typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.stageRewardBlocks === 'function' && window.CasteloMeta.stageRewardBlocks();
+    if (waveWait >= breakLen() && !metaStageHold) {   // 2 s de tela entre os estágios (ou oferta de dobrar ouro)
       const next = WAVE + 1;
       WAVE_MAX = Math.max(WAVE_MAX, next);
       startStage(next, { ageCards: true, heal: WAVE_HEAL });
@@ -6059,6 +6234,9 @@ function killMonster(m, killerCi) {
     if (Number.isInteger(killerCi)) addXP(killerCi, KILL_XP);
   }
   dropLootFor(m);
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.onMonsterKilled === 'function') {
+    try { window.CasteloMeta.onMonsterKilled(m); } catch (e) { /* meta opcional */ }
+  }
   return true;
 }
 
@@ -7753,6 +7931,25 @@ function drawMonsters() {
 
 // Chefe: aura, sombra, sprite da planilha e flash branco ao levar dano.
 // O Serafim usa duas tiras (voo/golpe) e encara a câmera, então nunca é espelhado.
+// Copia offscreen do quadro do chefe com tintura opcional (variações de cor) e flash de dano.
+function bossTintedSprite(c, img, srcX, srcY, bw, bh, tint, flashColor) {
+  if (!tint && !flashColor) return null;
+  const key = (img.__assetSrc || '') + '|' + srcX + ',' + srcY + '|' + bw + 'x' + bh + '|' + (tint || '') + '|' + (flashColor || '');
+  if (!c._spriteCache) c._spriteCache = new Map();
+  let cv = c._spriteCache.get(key);
+  if (cv) return cv;
+  cv = document.createElement('canvas');
+  cv.width = bw; cv.height = bh;
+  const g = cv.getContext('2d');
+  g.drawImage(img, srcX, srcY, bw, bh, 0, 0, bw, bh);
+  g.globalCompositeOperation = 'source-atop';
+  if (tint) { g.fillStyle = tint; g.fillRect(0, 0, bw, bh); }
+  if (flashColor) { g.fillStyle = flashColor; g.fillRect(0, 0, bw, bh); }
+  g.globalCompositeOperation = 'source-over';
+  if (c._spriteCache.size > 520) c._spriteCache.delete(c._spriteCache.keys().next().value);
+  c._spriteCache.set(key, cv);
+  return cv;
+}
 function drawBoss(m) {
   const c = BOSS_SHEETS[m.sheet];
   if (!c || !c.img.complete || !c.img.naturalWidth) return;
@@ -7793,24 +7990,14 @@ function drawBoss(m) {
     const bw = rect ? rect.w : c.cw, bh = rect ? rect.h : c.ch;
     const srcX = sx + bx, srcY = sy + by;
     let drawImg = img, ssx = srcX, ssy = srcY, sw = bw, shh = bh;
-    if (m.flash > 0) {
-      const flashColor = c.glacial ? 'rgba(190,245,255,0.5)' : (c.still || c.general) ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)';
-      const key = (img.__assetSrc || '') + '|' + fr + '|' + srcX + ',' + srcY + '|' + bw + 'x' + bh + '|' + flashColor;
-      if (!c._flashCache) c._flashCache = new Map();
-      let cv = c._flashCache.get(key);
-      if (!cv) {
-        cv = document.createElement('canvas');
-        cv.width = bw; cv.height = bh;
-        const g = cv.getContext('2d');
-        g.drawImage(img, srcX, srcY, bw, bh, 0, 0, bw, bh);
-        g.globalCompositeOperation = 'source-atop';
-        g.fillStyle = flashColor;
-        g.fillRect(0, 0, bw, bh);
-        g.globalCompositeOperation = 'source-over';
-        if (c._flashCache.size > 420) c._flashCache.delete(c._flashCache.keys().next().value);
-        c._flashCache.set(key, cv);
-      }
-      drawImg = cv; ssx = 0; ssy = 0; sw = cv.width; shh = cv.height;
+    // Variações alternativas usam a mesma folha do chefe base com tintura por
+    // cima (cacheada por quadro); o flash de dano entra na mesma cópia.
+    const flashColor = m.flash > 0
+      ? (c.glacial ? 'rgba(190,245,255,0.5)' : (c.still || c.general) ? 'rgba(255,80,110,0.38)' : 'rgba(255,255,255,0.7)')
+      : '';
+    if (m.tint || flashColor) {
+      const cv = bossTintedSprite(c, img, srcX, srcY, bw, bh, m.tint || null, flashColor);
+      if (cv) { drawImg = cv; ssx = 0; ssy = 0; sw = cv.width; shh = cv.height; }
     }
     // O chefe é gigante: qualidade baixa no upscale evita custo alto no mobile.
     const suave = ctx.imageSmoothingEnabled, qual = ctx.imageSmoothingQuality;
@@ -8333,6 +8520,18 @@ function warmGameImages() {
 
 </script>
 
+<section id="modal-meta" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Recompensas e Loja">
+  <div class="modal-window meta-window">
+    <div class="meta-head">
+      <h2>RECOMPENSAS &amp; LOJA</h2>
+      <button type="button" class="account-close" id="meta-close" aria-label="Fechar recompensas e loja" title="Fechar">×</button>
+    </div>
+    <div class="meta-tabs" id="meta-tabs"></div>
+    <div id="meta-body" class="meta-body"></div>
+    <div class="modal-actions"><button type="button" class="btn" id="meta-close-2">FECHAR</button></div>
+  </div>
+</section>
+
 <div id="account-sheet" class="account-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="account-sheet-title">
     <div class="account-panel">
       <button class="account-close" id="account-close" type="button" aria-label="Fechar conta" title="Fechar">×</button>
@@ -8361,13 +8560,22 @@ function warmGameImages() {
 <script src="legendary-weapons.js?v=1"></script>
 <script src="accessory-pack.js?v=1"></script>
 <script src="relic-pack.js?v=1"></script>
-<script src="items.js?v=3.50"></script>
-<script src="cards.js?v=21"></script>
-<script src="skills.js?v=7"></script>
-<script src="sfx.js?v=6"></script>
-<script src="i18n.js?v=50"></script>
-<script src="ui.js?v=3.63"></script>
+<script src="items.js?v=3.53"></script>
+<script src="cards.js?v=22"></script>
+<script src="skills.js?v=9"></script>
+<script src="sfx.js?v=8"></script>
+<script src="i18n.js?v=55"></script>
+<script src="admob-config.js?v=2"></script>
+<script src="store-config.js?v=1"></script>
+<script src="vendor/capacitor-admob.js?v=1"></script>
+<script src="vendor/capacitor-purchase.js?v=1"></script>
+<script src="vendor/capacitor-notifications.js?v=1"></script>
+<script src="ads.js?v=2"></script>
+<script src="store.js?v=1"></script>
+<script src="notifications.js?v=1"></script>
+<script src="ui.js?v=3.67"></script>
+<script src="meta.js?v=1"></script>
 <script src="firebase-config.js?v=1"></script>
-<script src="auth.js?v=5"></script>
+<script src="auth.js?v=6"></script>
 </body>
 </html>

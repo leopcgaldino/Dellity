@@ -112,8 +112,8 @@ const ICONS = {
 };
 
 function iconSvg(name) {
-  const inner = ICONS[name] || ICONS.rune;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${inner}</svg>`;
+  const key = typeof name === 'string' && Object.prototype.hasOwnProperty.call(ICONS, name) ? name : 'rune';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${ICONS[key]}</svg>`;
 }
 const ICON_IMGS = new Map();
 const ICON_VERSIONS = [
@@ -132,11 +132,26 @@ function normalizeIconUrl(name) {
   return name;
 }
 function isImageIcon(name) { return typeof name === 'string' && /\.(png|webp|jpe?g)(\?|$)/i.test(name); }
+// Caminho de ícone seguro: relativo, sem aspas/espaços/esquema e sem subir de pasta.
+// Um save importado/adulterado não pode injetar atributos no innerHTML via icon.
+function safeIconSrc(src) {
+  if (typeof src !== 'string') return '';
+  const s = src.trim();
+  if (!s || s.length > 240) return '';
+  if (!/^[A-Za-z0-9_\-./?=&%]+$/.test(s)) return '';
+  if (s.startsWith('/') || s.includes('..') || s.includes('\\')) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return '';
+  return s;
+}
 function iconMarkup(name, cls = '') {
   const src = normalizeIconUrl(name);
   if (isImageIcon(src)) {
-    const smooth = /^icons\/(potions|accessories|relics)\//.test(src) ? ' icon-smooth' : '';
-    return `<img class="icon-img${smooth} ${cls}" src="${src}" alt="" draggable="false" loading="lazy" decoding="async">`;
+    const safe = safeIconSrc(src);
+    if (safe) {
+      const smooth = /^icons\/(potions|accessories|relics)\//.test(safe) ? ' icon-smooth' : '';
+      const attr = safe.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `<img class="icon-img${smooth} ${cls}" src="${attr}" alt="" draggable="false" loading="lazy" decoding="async">`;
+    }
   }
   return iconSvg(name).replace('<svg ', `<svg class="icon-img ${cls}" `);
 }
@@ -144,7 +159,8 @@ function iconImage(name) {
   const src = normalizeIconUrl(name);
   if (!ICON_IMGS.has(src)) {
     const im = new Image();
-    im.src = isImageIcon(src) ? src : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name));
+    const safe = safeIconSrc(src);
+    im.src = isImageIcon(src) && safe ? safe : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name));
     ICON_IMGS.set(src, im);
   }
   return ICON_IMGS.get(src);
@@ -766,6 +782,97 @@ let BAG_FULL_WARN_AT = -1e9;   // evita repetir o aviso de bolsa cheia a cada te
 let OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, musicVolume: 100, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: 'pt' };
 let LOOT_UID = 1;
 let ITEM_UID = 1;
+// Limite mensal de compras do Âmbar da Segunda Chama. A janela é o mês do
+// calendário local do aparelho; o contador fica salvo junto da jornada.
+const AMBER_MONTHLY_LIMIT = 3;
+let AMBER_PURCHASES = { month: '', count: 0 };
+
+/* ---------- estado das fases 1/2/3 (baús, bênção, login, missões, IAP) ---------- */
+function defaultMetaState() {
+  return {
+    dailyChest: { date: '', freeClaims: 0, adClaims: 0 },
+    stageReward: { nonce: '', wave: 0, waveGold: 0, at: 0, doubled: false, decided: true },
+    blessing: { until: 0, date: '', adsToday: 0, passDate: '' },
+    ads: { date: '', rewardedToday: 0, lastAdAt: 0, lastRewardedAt: 0, lastInterstitialAt: 0, stagesSinceInterstitial: 0 },
+    login: { lastClaimDate: '', streak: 0, pending: null },
+    quests: { date: '', kills: 0, stages: 0, market: 0, claimed: { kills: false, stages: false, market: false } },
+    offline: { lastSeenAt: 0, pendingGold: 0, pendingHours: 0, claimedDate: '' },
+    collectionClaimed: [],
+    entitlements: { removeAds: false, starterPack: false, cosmeticsPack: false, passUntil: 0 },
+    cosmetics: { theme: 'default' },
+    recruitTokens: 0,
+    notifications: { enabled: false },
+    purchases: [],
+    eventNotifiedDate: ''
+  };
+}
+const META_THEMES = ['default', 'crimson', 'glacial', 'golden'];
+function normalizeMetaState(raw) {
+  const d = defaultMetaState();
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const num = (v, min, max, def = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
+  const int = (v, min, max, def = 0) => Math.floor(num(v, min, max, def));
+  const str = (v, max = 128) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const bool = (v) => v === true;
+  const dc = obj(r.dailyChest);
+  d.dailyChest = { date: str(dc.date, 10), freeClaims: int(dc.freeClaims, 0, 5), adClaims: int(dc.adClaims, 0, 3) };
+  const sr = obj(r.stageReward);
+  d.stageReward = {
+    nonce: str(sr.nonce, 64), wave: int(sr.wave, 0, 100000),
+    waveGold: int(sr.waveGold, 0, 1e9), at: num(sr.at, 0, 1e15),
+    doubled: bool(sr.doubled), decided: sr.decided !== false
+  };
+  const bl = obj(r.blessing);
+  d.blessing = { until: num(bl.until, 0, 1e15), date: str(bl.date, 10), adsToday: int(bl.adsToday, 0, 3), passDate: str(bl.passDate, 10) };
+  const ad = obj(r.ads);
+  d.ads = {
+    date: str(ad.date, 10), rewardedToday: int(ad.rewardedToday, 0, 1000),
+    lastAdAt: num(ad.lastAdAt, 0, 1e15), lastRewardedAt: num(ad.lastRewardedAt, 0, 1e15),
+    lastInterstitialAt: num(ad.lastInterstitialAt, 0, 1e15),
+    stagesSinceInterstitial: int(ad.stagesSinceInterstitial, 0, 100000)
+  };
+  const lg = obj(r.login);
+  const pend = lg.pending && typeof lg.pending === 'object' ? lg.pending : null;
+  d.login = {
+    lastClaimDate: str(lg.lastClaimDate, 10), streak: int(lg.streak, 0, 7),
+    pending: pend ? { date: str(pend.date, 10), day: int(pend.day, 1, 7), doubled: bool(pend.doubled) } : null
+  };
+  const qu = obj(r.quests);
+  const qc = obj(qu.claimed);
+  d.quests = {
+    date: str(qu.date, 10), kills: int(qu.kills, 0, 1e6), stages: int(qu.stages, 0, 1e6), market: int(qu.market, 0, 1e3),
+    claimed: { kills: bool(qc.kills), stages: bool(qc.stages), market: bool(qc.market) }
+  };
+  const of = obj(r.offline);
+  d.offline = {
+    lastSeenAt: num(of.lastSeenAt, 0, 1e15), pendingGold: int(of.pendingGold, 0, 1e9),
+    pendingHours: int(of.pendingHours, 0, 48), claimedDate: str(of.claimedDate, 10)
+  };
+  if (Array.isArray(r.collectionClaimed)) {
+    d.collectionClaimed = Array.from(new Set(r.collectionClaimed.map((v) => int(v, 0, 1e6)).filter((v) => v > 0))).slice(0, 50);
+  }
+  const en = obj(r.entitlements);
+  // Passe limitado a no máximo ~2 anos à frente (evita save adulterado com data absurda).
+  const maxPassUntil = Date.now() + 730 * 24 * 60 * 60 * 1000;
+  d.entitlements = {
+    removeAds: bool(en.removeAds), starterPack: bool(en.starterPack),
+    cosmeticsPack: bool(en.cosmeticsPack), passUntil: Math.min(num(en.passUntil, 0, maxPassUntil), maxPassUntil)
+  };
+  const co = obj(r.cosmetics);
+  d.cosmetics = { theme: META_THEMES.includes(co.theme) ? co.theme : 'default' };
+  d.recruitTokens = int(r.recruitTokens, 0, 100);
+  d.notifications = { enabled: bool(obj(r.notifications).enabled) };
+  if (Array.isArray(r.purchases)) {
+    d.purchases = r.purchases.slice(0, 100).map((p) => {
+      const o = obj(p);
+      return { productId: str(o.productId, 64), txId: str(o.txId, 128), at: num(o.at, 0, 1e15) };
+    }).filter((p) => p.productId);
+  }
+  d.eventNotifiedDate = str(r.eventNotifiedDate, 10);
+  return d;
+}
+let META = defaultMetaState();
 
 const POTION_ICONS = {
   health: 'icons/potions/ruby_red_healing_potion.png',
@@ -788,6 +895,40 @@ const makePotion = (kind = 'health') => {
     stackable: true, maxStack: kind === 'revive' ? 9 : 999, value: d.value, flavor: d.flavor
   };
 };
+
+function amberMonthKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  return y + '-' + m;
+}
+// Zera o contador quando o mês vira e limita o valor salvo a [0, limite].
+function normalizeAmberPurchases() {
+  const month = amberMonthKey();
+  const raw = AMBER_PURCHASES && typeof AMBER_PURCHASES === 'object' ? AMBER_PURCHASES : {};
+  if (raw.month !== month) {
+    const changed = raw.month !== '' || raw.count !== 0;
+    AMBER_PURCHASES = { month, count: 0 };
+    return changed;
+  }
+  const count = Math.max(0, Math.min(AMBER_MONTHLY_LIMIT, Math.floor(Number(raw.count) || 0)));
+  const changed = count !== raw.count;
+  AMBER_PURCHASES = { month, count };
+  return changed;
+}
+function amberPurchasesUsed() {
+  normalizeAmberPurchases();
+  return AMBER_PURCHASES.count;
+}
+function amberPurchasesLeft() {
+  return Math.max(0, AMBER_MONTHLY_LIMIT - amberPurchasesUsed());
+}
+function recordAmberPurchase() {
+  normalizeAmberPurchases();
+  if (AMBER_PURCHASES.count >= AMBER_MONTHLY_LIMIT) return false;
+  AMBER_PURCHASES.count += 1;
+  markSave();
+  return true;
+}
 const MATERIAL_DEFS = {
   bone: { name: 'Osso Antigo', icon: 'icons/material_bone.png?v=2.55', value: 8, flavor: 'Osso denso, usado pela forja de relíquias do Serafim.' },
   gem: { name: 'Gema Infernal', icon: 'icons/material_gem_red.png?v=2.55', value: 35, flavor: 'Uma pedra que parece pulsar quando o fogo se apaga.' },
@@ -847,7 +988,7 @@ function restoreItemDex(data) {
   if (!data || typeof data !== 'object') return;
   for (const [key, arr] of Object.entries(data)) {
     if (!Array.isArray(arr)) continue;
-    const found = new Set(arr.filter((rarity) => RARITY_ORDER[rarity] !== undefined));
+    const found = new Set(arr.filter((rarity) => typeof rarity === 'string' && Object.prototype.hasOwnProperty.call(RARITY_ORDER, rarity)));
     if (found.size) ITEM_DEX.set(key, found);
   }
 }
@@ -1515,6 +1656,36 @@ function normalizeEquipmentClasses() {
     if (!eq.weapon) eq.weapon = makeStarterWeapon(ci);
   }
 }
+const VALID_ITEM_STATS = ['atk', 'dmg', 'def', 'hp', 'agi', 'crit', 'cdr', 'leech'];
+const VALID_RARITIES = new Set(['common', 'magic', 'rare', 'legendary', 'mythic']);
+let SANITIZE_UID_SEQ = 0;
+// Saves importados ou sincronizados podem ter sido editados. Normaliza campos
+// usados em HTML/atributos (raridade, ícone, UID, stats) para evitar XSS e
+// valores absurdos sem descartar itens legítimos.
+function sanitizeLoadedItem(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  if (typeof item.icon !== 'string') item.icon = 'rune';
+  if (isImageIcon(item.icon) && !safeIconSrc(normalizeIconUrl(item.icon))) item.icon = 'rune';
+  if (!VALID_RARITIES.has(item.rarity)) item.rarity = 'common';
+  const cleanStats = (obj) => {
+    const out = {};
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+    for (const k of VALID_ITEM_STATS) {
+      const v = Number(obj[k]);
+      if (Number.isFinite(v) && v !== 0) out[k] = Math.max(-9999, Math.min(999999, v));
+    }
+    return out;
+  };
+  item.stats = cleanStats(item.stats);
+  if (item.baseStats) item.baseStats = cleanStats(item.baseStats);
+  item.value = Math.max(0, Math.min(1e9, Math.floor(Number(item.value) || 0)));
+  if (item.type === 'equipment') {
+    item.ilvl = Math.max(1, Math.min(9999, Math.floor(Number(item.ilvl) || 1)));
+    item.xp = Math.max(0, Math.min(1e9, Math.floor(Number(item.xp) || 0)));
+  }
+  if (typeof item.uid !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(item.uid)) item.uid = 'item_sanitized_' + (++SANITIZE_UID_SEQ);
+  return item;
+}
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -1531,12 +1702,31 @@ function loadSave() {
     const savedWave = Number.isFinite(Number(data.wave)) ? Math.max(1, Math.floor(Number(data.wave))) : savedMax;
     WAVE_MAX = Math.max(1, savedMax, savedWave);
     WAVE = Math.max(1, Math.min(WAVE_MAX, savedWave));
-    GOLD = Number(data.gold) || 0;
-    BAG = Array.isArray(data.bag) ? data.bag : defaultBag();
+    GOLD = Math.max(0, Math.min(1e12, Math.floor(Number(data.gold) || 0)));
+    const rawBag = Array.isArray(data.bag) ? data.bag : defaultBag();
+    BAG = [];
+    // Limita a quantidade lida de um save adulterado (evita travar o carregamento).
+    for (const slot of rawBag.slice(0, 5000)) {
+      if (!slot || typeof slot !== 'object') continue;
+      const item = sanitizeLoadedItem(slot.item);
+      if (!item) continue;
+      const qty = Math.max(1, Math.min(999999, Math.floor(Number(slot.qty) || 1)));
+      BAG.push({ item, qty });
+    }
     compactBag();
     normalizePotionItems();
     normalizeFoodItems();
-    EQUIP = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
+    const rawEquip = data.equip && typeof data.equip === 'object' ? data.equip : defaultEquip();
+    EQUIP = defaultEquip();
+    for (const c of CHARS) {
+      const srcEq = rawEquip[c.id];
+      if (!srcEq || typeof srcEq !== 'object') continue;
+      for (const slotKey of Object.keys(EQUIP[c.id])) {
+        if (Object.prototype.hasOwnProperty.call(srcEq, slotKey)) {
+          EQUIP[c.id][slotKey] = srcEq[slotKey] ? sanitizeLoadedItem(srcEq[slotKey]) : null;
+        }
+      }
+    }
     // O contador não era salvo em saves antigos. Retoma depois do maior UID
     // existente para não colidir com itens guardados.
     ITEM_UID = Math.max(1, Number(data.itemUid) || 0, maxItemUid() + 1);
@@ -1604,12 +1794,19 @@ function loadSave() {
     const savedDda = data.dda && typeof data.dda === 'object' ? data.dda : {};
     const ddaRating = Number(savedDda.rating);
     DDA = {
-      rating: Number.isFinite(ddaRating) ? Math.max(0.75, Math.min(1.4, ddaRating)) : 1,
+      rating: Number.isFinite(ddaRating) ? Math.max(0.7, Math.min(2.4, ddaRating)) : 1,
       clears: Math.max(0, Math.floor(Number(savedDda.clears) || 0)),
       fails: Math.max(0, Math.floor(Number(savedDda.fails) || 0)),
       failStreak: Math.max(0, Math.floor(Number(savedDda.failStreak) || 0)),
       lastWave: Math.max(1, Math.floor(Number(savedDda.lastWave) || 1))
     };
+    const savedAmber = data.amberPurchases && typeof data.amberPurchases === 'object' ? data.amberPurchases : {};
+    AMBER_PURCHASES = {
+      month: typeof savedAmber.month === 'string' ? savedAmber.month : '',
+      count: Math.max(0, Math.min(AMBER_MONTHLY_LIMIT, Math.floor(Number(savedAmber.count) || 0)))
+    };
+    normalizeAmberPurchases();
+    META = normalizeMetaState(data.meta);
     for (const c of CHARS) {
       // Personagem novo em um save antigo: cria a ficha e já entrega a arma inicial.
       if (!EQUIP[c.id]) {
@@ -1632,6 +1829,8 @@ function saveGame() {
   // Uma recarga de conta/importação não pode gravar o estado antigo por cima.
   if (window.CASTELO_SUPPRESS_SAVE) return;
   try {
+    normalizeAmberPurchases();
+    if (META && META.offline) META.offline.lastSeenAt = Date.now();
     const levelsById = {}, skillPointsById = {};
     CHARS.forEach((c, i) => {
       levelsById[c.id] = LEVELS[i] || { lvl: 0, xp: 0 };
@@ -1648,6 +1847,8 @@ function saveGame() {
       ownedChars: OWNED_CHARS.slice(),
       milestones: MILESTONES,
       dda: DDA,
+      amberPurchases: { month: AMBER_PURCHASES.month, count: AMBER_PURCHASES.count },
+      meta: META,
       itemDex: serializeItemDex(),
       options: OPTIONS,
       itemUid: ITEM_UID
@@ -1686,6 +1887,9 @@ function resetProgress() {
   // não somem ao começar outra jornada.
   const keepOwned = OWNED_CHARS.slice();
   const keepLang = (OPTIONS && OPTIONS.language) || 'pt';
+  // O limite mensal de Âmbar não pode ser contornado criando um "Novo Jogo".
+  normalizeAmberPurchases();
+  const keepAmber = { month: AMBER_PURCHASES.month, count: AMBER_PURCHASES.count };
   clearSave();
   SAVE_STARTED = false;
   LOOT = [];
@@ -1704,6 +1908,10 @@ function resetProgress() {
   TEAM = defaultTeam();
   SELECTED = defaultSelected();
   OPTIONS = { auto: true, speed: 1, scene: 'eyes', autoUse: true, autoUseProfile: 'equilibrado', music: true, musicVolume: 100, sfx: true, combatMusic: 'auto', renderScale: 1.5, language: keepLang };
+  AMBER_PURCHASES = keepAmber;
+  normalizeAmberPurchases();
+  META = normalizeMetaState(META);
+  if (META.stageReward) META.stageReward.decided = true;
   applyEquipmentDefaults(true);
   backfillItemDex(true);
   invalidateStatTotals();
@@ -1726,6 +1934,8 @@ function initItems() {
     SKILL_POINTS = CHARS.map(() => 1);
     SKILL_RANKS = defaultSkills();
     DDA = Object.assign({}, DDA_DEFAULTS);
+    AMBER_PURCHASES = { month: amberMonthKey(), count: 0 };
+    META = defaultMetaState();
     OWNED_CHARS = INITIAL_CHAR_IDS.slice();
     TEAM = defaultTeam();
     SELECTED = defaultSelected();
@@ -1870,6 +2080,9 @@ function rollHit(f, n, sides, opts = {}) {
   let roll = rollDice(n, sides) + forBonus(ci) + (t.atk || 0);
   roll *= fxMul(f, 'dmg');
   roll *= HERO_DMG_MULT;
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.damageMultiplier === 'function') {
+    roll *= window.CasteloMeta.damageMultiplier();
+  }
   // Habilidades também crescem com FOR, além do bônus plano de dano.
   if (opts.ability && typeof abilityDamageMul === 'function') roll *= abilityDamageMul(ci);
   const crit = Math.random() * 100 < (t.crit || 0);
@@ -2353,8 +2566,15 @@ function addLootLog(data) {
   if (typeof updateLootChatIncremental === 'function') updateLootChatIncremental(entry, false);
   return entry;
 }
-function logGold(amount) {
-  if (!(amount > 0)) return;
+function logGold(amount, opts = {}) {
+  if (!(amount > 0)) return 0;
+  if (!opts || !opts.skipMultiplier) {
+    const meta = window.CasteloMeta;
+    if (meta && typeof meta.goldMultiplier === 'function') {
+      const mul = Number(meta.goldMultiplier());
+      if (Number.isFinite(mul) && mul > 0) amount = Math.max(1, Math.round(amount * mul));
+    }
+  }
   GOLD += amount;
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const last = LOOT_LOG[0];
@@ -2369,6 +2589,7 @@ function logGold(amount) {
   }
   if (typeof SFX !== 'undefined') SFX.coin();
   markSave();
+  return amount;
 }
 function spawnGroundLoot(x, kind, payload, dx = 0, opts = {}) {
   LOOT.push({
@@ -2452,7 +2673,8 @@ function dropLootFor(m) {
   // No máximo um item extra por abate, com chance menor: o registro substitui a enxurrada de loot no chão.
   // Cartas de sorte multiplicam apenas a chance de equipamento, com teto de 6%.
   const dropMul = typeof cardDropMul === 'function' ? cardDropMul() : 1;
-  const itemChance = Math.min(0.06, normalItemChance(baseInfo, WAVE) * DROP_RATE_MULT * dropMul);
+  const metaDrop = (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.dropMultiplier === 'function') ? Number(window.CasteloMeta.dropMultiplier()) || 1 : 1;
+  const itemChance = Math.min(0.06, normalItemChance(baseInfo, WAVE) * DROP_RATE_MULT * dropMul * metaDrop);
   const materialChance = 0.018 * DROP_RATE_MULT;
   const consumableChance = Math.min(0.22, (baseInfo.consumable || 0.3) * 0.32 * DROP_RATE_MULT);
   const roll = Math.random();
@@ -2527,11 +2749,14 @@ function lootClick(worldX, worldY) {
 
 /* ---------- progressão ---------- */
 function onWaveComplete(wave) {
-  logGold(25 + wave * 8);
+  const credited = logGold(25 + wave * 8) || (25 + wave * 8);
   const reward = makePotion('health');
   const gotPotion = addToBag(reward, 1);
   addLootLog({ kind: 'item', item: reward, name: reward.name, icon: reward.icon, rarity: reward.rarity, qty: 1, status: gotPotion ? 'bag' : 'full' });
-  if (typeof showToast === 'function') showToast('Estágio ' + wave + ' concluído', '+' + (25 + wave * 8) + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
+  if (typeof showToast === 'function') showToast('Estágio ' + wave + ' concluído', '+' + credited + ' ouro' + (gotPotion ? ' · poção de vida' : ' · bolsa cheia'), 'coin');
+  if (typeof window.CasteloMeta === 'object' && window.CasteloMeta && typeof window.CasteloMeta.onStageReward === 'function') {
+    try { window.CasteloMeta.onStageReward(wave, credited); } catch (e) { /* meta opcional */ }
+  }
   markSave();
   // A escolha abre somente quando o intervalo de 5 s entre ondas terminar.
   if (typeof queueCardPick === 'function') queueCardPick(wave);

@@ -148,7 +148,8 @@
 
   const BOSS_ELEMENT = {
     0: 'poison', 1: 'void', 2: 'blood', 3: 'blood',
-    4: 'poison', 5: 'earth', 6: 'blood', 7: 'ice', 8: 'earth'
+    4: 'poison', 5: 'earth', 6: 'blood', 7: 'ice', 8: 'earth',
+    9: 'earth', 10: 'poison'
   };
 
   const FAMILY_ATTACK = {
@@ -554,14 +555,14 @@
       this.play((ELEMENTS[el] || ELEMENTS.physical).hit, {
         x, volume: 0.58, rate: 0.9, priority: 5
       });
-      if (m.sheet === 5 || m.sheet === 7 || m.sheet === 8) {
+      if (m.sheet === 5 || m.sheet === 7 || m.sheet === 8 || m.sheet === 9) {
         this.play('stomp', { x, volume: 0.24, rate: 0.9, throttle: 70 });
       }
     },
 
     bossRoar(m) {
       const dragon = m && (m.sheet === 2 || m.sheet === 7);
-      const demon = m && (m.sheet === 3 || m.sheet === 4);
+      const demon = m && (m.sheet === 3 || m.sheet === 4 || m.sheet === 10);
       this.play(dragon ? 'dragonRoar' : demon ? 'demonRoar' : 'bossRoar', {
         x: m ? m.x : undefined, volume: 0.46, throttle: 200, priority: 4
       });

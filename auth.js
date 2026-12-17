@@ -15,10 +15,21 @@
   const LAST_UID_KEY = 'castelo_sombrio_last_uid';
   const IMPORT_KEY = 'castelo_sombrio_import_pending';
   const SDK = '10.12.2';
+  // Versão fixa + SRI (sha384): se o CDN devolver outro conteúdo, o navegador
+  // recusa o script em vez de executar código não verificado.
   const SDK_FILES = [
-    `https://www.gstatic.com/firebasejs/${SDK}/firebase-app-compat.js`,
-    `https://www.gstatic.com/firebasejs/${SDK}/firebase-auth-compat.js`,
-    `https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore-compat.js`
+    {
+      url: `https://www.gstatic.com/firebasejs/${SDK}/firebase-app-compat.js`,
+      integrity: 'sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9'
+    },
+    {
+      url: `https://www.gstatic.com/firebasejs/${SDK}/firebase-auth-compat.js`,
+      integrity: 'sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1'
+    },
+    {
+      url: `https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore-compat.js`,
+      integrity: 'sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC'
+    }
   ];
 
   const state = {
@@ -205,7 +216,9 @@
     if (code === 'permission-denied') return 'Sem permissão para acessar o save na nuvem. Verifique as regras do Firestore.';
     return 'Não foi possível entrar agora. O jogo segue como convidado.';
   }
-  function loadScript(src) {
+  function loadScript(entry) {
+    const src = typeof entry === 'string' ? entry : entry.url;
+    const integrity = typeof entry === 'string' ? '' : entry.integrity;
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
       let settled = false;
@@ -218,6 +231,10 @@
       const timer = setTimeout(() => {
         finish(reject, new Error('Tempo esgotado ao carregar ' + src));
       }, 15000);
+      if (integrity) {
+        s.integrity = integrity;
+        s.crossOrigin = 'anonymous';
+      }
       s.src = src;
       s.async = true;
       s.onload = () => finish(resolve);
